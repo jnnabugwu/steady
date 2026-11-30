@@ -2,8 +2,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'subscription_status.freezed.dart';
 
-/// The two plans in Steady's one subscription group: $4.99 a month and
-/// $39.99 a year (prices come from the store, never from here).
+/// The two plans in Steady's one subscription group: $10.99 a month and
+/// $89.99 a year (prices come from the store, never from here).
 enum SubscriptionPlan {
   /// Billed every month.
   monthly,
