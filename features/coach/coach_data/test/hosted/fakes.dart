@@ -252,3 +252,19 @@ class FakeProxy extends http.BaseClient {
         headers: {'content-type': 'application/json'},
       );
 }
+
+/// A [CoachSubscriptionProof] that answers [jws], or throws.
+class FakeSubscriptionProof implements CoachSubscriptionProof {
+  FakeSubscriptionProof(this.jws) : _throws = false;
+
+  FakeSubscriptionProof.throwing() : jws = null, _throws = true;
+
+  String? jws;
+  final bool _throws;
+
+  @override
+  Future<String?> signedTransaction() async {
+    if (_throws) throw StateError('StoreKit unavailable');
+    return jws;
+  }
+}

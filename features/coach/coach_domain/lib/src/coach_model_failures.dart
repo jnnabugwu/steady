@@ -51,6 +51,30 @@ final class CoachDeviceNotVerifiedFailure extends CoachUnavailableFailure {
   }) : super(message);
 }
 
+/// The proxy found no subscription that counts (`not_subscribed`): none
+/// on this Apple Account, or it ended or was refunded (#182). The proxy
+/// checks Apple's signed transaction itself, so this can come even when the
+/// app's own view of the subscription was out of date. The coach screens
+/// offer the paywall; past sessions stay readable.
+final class CoachNotSubscribedFailure extends CoachUnavailableFailure {
+  /// Creates the failure; [message] defaults to plain-English copy.
+  const CoachNotSubscribedFailure({
+    String message = "The coach needs Steady's subscription.",
+    super.cause,
+  }) : super(message);
+}
+
+/// The subscription is already in use on the most devices the proxy allows
+/// (`device_limit`: 5, counting those that used the coach in the last 30
+/// days). Nothing to retry now; a device unused for 30 days frees its place.
+final class CoachDeviceLimitFailure extends CoachUnavailableFailure {
+  /// Creates the failure; [message] defaults to plain-English copy.
+  const CoachDeviceLimitFailure({
+    String message = 'This subscription is in use on too many devices.',
+    super.cause,
+  }) : super(message);
+}
+
 /// No connection, or the proxy didn't answer in time. Worth trying again.
 final class CoachOfflineFailure extends CoachModelFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
@@ -60,12 +84,32 @@ final class CoachOfflineFailure extends CoachModelFailure {
   }) : super(message);
 }
 
-/// This iPhone's daily limit, or the coach's overall one, is used up
-/// (`rate_limited`, HTTP 429).
+/// Which of the proxy's limits a [CoachRateLimitedFailure] hit (its
+/// `scope`).
+enum CoachLimit {
+  /// The subscription's chat messages for today ([coachDailyChatLimit]).
+  chatMessages,
+
+  /// The subscription's weekly check-in allowance for this week.
+  weeklyCheckIn,
+
+  /// Anything else: the coach's overall limit, a device's own limit
+  /// without a verified subscription, or a proxy that didn't say.
+  coachBusy,
+}
+
+/// How many chat messages a subscription gets a day: the paywall's "Up to
+/// 15 coach messages a day". The proxy enforces it
+/// (`COACH_CHAT_DAILY_LIMIT` in steady-backend); change both together.
+const int coachDailyChatLimit = 15;
+
+/// A limit is used up (`rate_limited`, HTTP 429): [limit] says which.
 final class CoachRateLimitedFailure extends CoachModelFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachRateLimitedFailure({
     this.retryAfter,
+    this.resetsAt,
+    this.limit = CoachLimit.coachBusy,
     String message = 'The coach has reached its limit for today.',
     super.cause,
   }) : super(message);
@@ -73,8 +117,16 @@ final class CoachRateLimitedFailure extends CoachModelFailure {
   /// How long until the limit resets, if the proxy said.
   final Duration? retryAfter;
 
+  /// When the limit resets, if the proxy said: [retryAfter] from when the
+  /// failure arrived, so a screen left open doesn't move it later. The
+  /// screens show it in the person's local time.
+  final DateTime? resetsAt;
+
+  /// Which limit was hit.
+  final CoachLimit limit;
+
   @override
-  List<Object?> get props => [message, retryAfter];
+  List<Object?> get props => [message, retryAfter, resetsAt, limit];
 }
 
 /// The model declined to answer (`refusal`), even after the proxy's

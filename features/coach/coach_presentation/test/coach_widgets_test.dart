@@ -4,6 +4,26 @@ import 'package:failures/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test("a limit's reset time, in local time", () {
+    expect(coachResetLabel(null), 'later');
+    expect(coachResetLabel(DateTime(2026, 11, 30, 18)), 'after 6:00 PM');
+    expect(coachResetLabel(DateTime(2026, 11, 30, 9, 5)), 'after 9:05 AM');
+    expect(coachResetLabel(DateTime(2026, 12)), 'after 12:00 AM');
+    expect(coachResetLabel(DateTime(2026, 11, 30, 12, 30)), 'after 12:30 PM');
+    // 2026-11-29 is a Sunday.
+    expect(
+      coachResetLabel(DateTime(2026, 11, 29, 18), weekday: true),
+      'on Sunday at 6:00 PM',
+    );
+  });
+
+  test('a UTC reset time is shown in local time', () {
+    final utc = DateTime.utc(2026, 12);
+    final local = utc.toLocal();
+    final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+    expect(coachResetLabel(utc), startsWith('after $hour:00 '));
+  });
+
   test('a rate limit says when it lifts, roughly', () {
     expect(coachRetryAfterLabel(null), 'later');
     expect(

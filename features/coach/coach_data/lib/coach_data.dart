@@ -24,4 +24,5 @@ export 'src/hosted/coach_proxy_config.dart';
 export 'src/hosted/coach_proxy_wire.dart'
     show CoachProxyWire, coachFailureForCode, encodeCoachRequest;
 export 'src/hosted/coach_sse.dart';
+export 'src/hosted/coach_subscription_proof.dart';
 export 'src/hosted/hosted_coach_model.dart';

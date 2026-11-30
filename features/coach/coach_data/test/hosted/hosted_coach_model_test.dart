@@ -32,11 +32,13 @@ void main() {
   HostedCoachModel model({
     CoachProxyConfig? config,
     Duration requestTimeout = const Duration(seconds: 20),
+    CoachSubscriptionProof? subscriptionProof,
   }) => HostedCoachModel(
     config: config ?? CoachProxyConfig(baseUrl: _base),
     appAttest: attest,
     keyStore: keys,
     consentGiven: () => consent,
+    subscriptionProof: subscriptionProof,
     client: proxy,
     requestTimeout: requestTimeout,
   );
@@ -391,10 +393,115 @@ void main() {
     });
   });
 
+  group('the subscription (#182)', () {
+    const jws = 'header.payload.signature';
+
+    test('goes inside the signed body: the bytes sent, hashed and '
+        'asserted', () async {
+      keys.keyId = 'key-1';
+      final events = await replyTo(
+        model(subscriptionProof: FakeSubscriptionProof(jws)),
+      );
+      expect(failureOf(events), isNull);
+      final reply = proxy.replyRequests.single;
+      expect(reply.json['subscription'], {
+        'store': 'app_store',
+        'signedTransaction': jws,
+      });
+      expect(reply.body, encodeCoachRequest(_chat, signedTransaction: jws));
+      expect(
+        attest.asserted.single.$2,
+        _sha256([...utf8.encode(FakeProxy.challenge(1)), ...reply.body]),
+      );
+    });
+
+    test('is read for every reply, so a renewal is picked up', () async {
+      keys.keyId = 'key-1';
+      final proof = FakeSubscriptionProof('first');
+      final coach = model(subscriptionProof: proof);
+      await replyTo(coach);
+      proof.jws = 'renewed';
+      await replyTo(coach);
+      expect(
+        [
+          for (final r in proxy.replyRequests)
+            (r.json['subscription']! as Map)['signedTransaction'],
+        ],
+        ['first', 'renewed'],
+      );
+    });
+
+    test("none, or one that can't be read: the request goes without it, "
+        'and the proxy decides', () async {
+      keys.keyId = 'key-1';
+      await replyTo(model(subscriptionProof: FakeSubscriptionProof(null)));
+      await replyTo(model(subscriptionProof: FakeSubscriptionProof.throwing()));
+      await replyTo(model());
+      expect(proxy.replyRequests, hasLength(3));
+      for (final r in proxy.replyRequests) {
+        expect(r.json.containsKey('subscription'), false);
+      }
+    });
+
+    test('not_subscribed and device_limit are unavailable failures', () async {
+      keys.keyId = 'k';
+      proxy.replies
+        ..add(
+          (_) => FakeProxy.events(402, [
+            sse('error', {'code': 'not_subscribed'}),
+          ]),
+        )
+        ..add(
+          (_) => FakeProxy.events(403, [
+            sse('error', {'code': 'device_limit'}),
+          ]),
+        );
+      final coach = model(subscriptionProof: FakeSubscriptionProof(jws));
+      expect(
+        failureOf(await replyTo(coach)),
+        isA<CoachNotSubscribedFailure>().having(
+          (f) => f,
+          'unavailable',
+          isA<CoachUnavailableFailure>(),
+        ),
+      );
+      expect(failureOf(await replyTo(coach)), isA<CoachDeviceLimitFailure>());
+    });
+
+    test("rate_limited's scope says which limit", () async {
+      keys.keyId = 'k';
+      for (final scope in ['chat', 'weekly', 'device', 'global', null]) {
+        proxy.replies.add(
+          (_) => FakeProxy.events(429, [
+            sse('error', {
+              'code': 'rate_limited',
+              'retryAfter': 60,
+              'scope': ?scope,
+            }),
+          ]),
+        );
+      }
+      final coach = model();
+      final limits = [
+        for (var i = 0; i < 5; i++)
+          (failureOf(await replyTo(coach))! as CoachRateLimitedFailure).limit,
+      ];
+      expect(limits, [
+        CoachLimit.chatMessages,
+        CoachLimit.weeklyCheckIn,
+        CoachLimit.coachBusy,
+        CoachLimit.coachBusy,
+        CoachLimit.coachBusy,
+      ]);
+    });
+  });
+
   group('every proxy error code becomes its failure', () {
     final cases = <String, (int, Matcher)>{
       'refusal': (200, isA<CoachRefusalFailure>()),
       'rate_limited': (429, isA<CoachRateLimitedFailure>()),
+      'not_subscribed': (402, isA<CoachNotSubscribedFailure>()),
+      'device_limit': (403, isA<CoachDeviceLimitFailure>()),
       'coach_disabled': (503, isA<CoachTurnedOffFailure>()),
       'bad_request': (400, isA<CoachServerFailure>()),
       'upstream_unavailable': (503, isA<CoachServerFailure>()),
@@ -443,18 +550,20 @@ void main() {
           ),
         );
       final coach = model();
-      expect(
-        failureOf(await replyTo(coach)),
-        const CoachRateLimitedFailure(retryAfter: Duration(hours: 1)),
-      );
-      expect(
-        failureOf(await replyTo(coach)),
-        const CoachRateLimitedFailure(retryAfter: Duration(minutes: 2)),
-      );
-      expect(
-        failureOf(await replyTo(coach)),
-        const CoachRateLimitedFailure(retryAfter: Duration(minutes: 1)),
-      );
+      for (final expected in const [
+        Duration(hours: 1),
+        Duration(minutes: 2),
+        Duration(minutes: 1),
+      ]) {
+        final before = DateTime.now();
+        final failure =
+            failureOf(await replyTo(coach))! as CoachRateLimitedFailure;
+        expect(failure.retryAfter, expected);
+        // When it resets: retryAfter from when the failure arrived.
+        final resetsAt = failure.resetsAt!;
+        expect(resetsAt.isBefore(before.add(expected)), false);
+        expect(resetsAt.isAfter(DateTime.now().add(expected)), false);
+      }
     });
 
     test('a refusal after snapshots still ends in the refusal', () async {

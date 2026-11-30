@@ -886,7 +886,10 @@ extracted Swift package — there's less shared logic to isolate there than with
 `RAGKitCore` (mostly "call the native API, marshal the result"), so extracting it now
 would be premature.
 
-**The coach's only native code is the App Attest client** (#150), runner-adjacent for the
+**The coach's only native code is the App Attest client** (#150) **and the subscription's
+signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
+`steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
+coach's products that expires last, as its `jwsRepresentation`), runner-adjacent for the
 same reason as HealthKit: mostly "call the native API, marshal the result". The model itself
 is reached over HTTPS from Dart (`HostedCoachModel`, §11), so there's no inference channel,
 and nothing coach-related exists in `app/macos/` — not a disabled path, an absent one.
@@ -1060,17 +1063,24 @@ server-sent events.
   configured proxy, a verifiable iPhone), so the nudge and the Coach tab never call the network.
 - **`HostedCoachModel`** (`coach_data`): `package:http` (injectable `http.Client`, abortable
   requests) with SSE parsed in `coach_sse.dart`. Per reply: refuse without consent or a proxy
-  URL; serialize the body once (those bytes are hashed and sent); register an App Attest key
+  URL; read StoreKit's signed transaction for the subscription (`CoachSubscriptionProof`,
+  #182; none is fine, the proxy decides) and serialize the body once with it, under
+  `subscription` (those bytes are hashed and sent, so the assertion covers it); register an App Attest key
   once per install, then a fresh challenge and an assertion over SHA-256(challenge ‖ body) for
   every reply. On `attestation_failed` it forgets the key, re-attests and retries once. One
   reply in flight at a time (the proxy rejects an out-of-order counter); cancelling aborts the
   request. A stream that closes without `done` or `error` is a server error.
 - **Typed failures** (`CoachModelFailure`, sealed, `coach_domain`), one per thing the screens
   say: `CoachConsentNotGivenFailure`, `CoachTurnedOffFailure` (kill switch, or no proxy URL in
-  the build), `CoachDeviceNotVerifiedFailure` (no App Attest), `CoachOfflineFailure`,
-  `CoachRateLimitedFailure` (with `retryAfter`), `CoachRefusalFailure`, `CoachServerFailure`.
-  The first three are `CoachUnavailableFailure`s: the screen shows why instead of a
-  conversation.
+  the build), `CoachDeviceNotVerifiedFailure` (no App Attest), `CoachNotSubscribedFailure`
+  (the proxy's `not_subscribed`, #182; "See plans" opens the paywall through the session's
+  `onSubscriptionRequested`, and the session retries once subscribed),
+  `CoachDeviceLimitFailure` (`device_limit`: the subscription on 5 other devices),
+  `CoachOfflineFailure`, `CoachRateLimitedFailure` (with `retryAfter`, `resetsAt` and which
+  `CoachLimit`: the subscription's `coachDailyChatLimit` (15) chat messages, its weekly
+  check-in allowance, or the coach being busy; the screens show the reset in local time),
+  `CoachRefusalFailure`, `CoachServerFailure`. The first five are `CoachUnavailableFailure`s:
+  the screen shows why instead of a conversation.
 - **Build config** (`CoachProxyConfig.fromEnvironment`): `--dart-define=COACH_PROXY_URL`, one per
   build type, with no default. **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
   `x-steady-dev-bypass` where App Attest is unsupported (the Simulator), and
