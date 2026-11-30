@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 17 November 2026.
+Effective 30 November 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -18,6 +18,10 @@ check-in. This policy describes what the app does with your data.
   happened, such as "a check-in was saved", with a few yes/no answers or labels, so the
   developer can see what's used. Never an amount or Health value, what a craving was about,
   or anything you write (see "Anonymous usage events").
+- The coach is a subscription. If you subscribe, the purchase goes through Apple and
+  RevenueCat, a purchase service, under a random ID with no sign-in, and Steady's coach server
+  checks Apple's signed record of it. Neither RevenueCat nor Steady's server gets your name,
+  email or Health data. See "Subscription".
 - No ads and no tracking. Nothing is ever used for advertising.
 
 ## What Steady stores
@@ -85,8 +89,9 @@ On iPhone, Steady's coach talks with you about your week: what you logged, your 
 your steps and your craving check-ins. It's powered by Claude, an AI model made by
 [Anthropic](https://www.anthropic.com). The coach is **off until you turn it on**: the first
 time you open it, Steady shows what it sends and asks first, and nothing is sent unless you
-tap "Allow and continue". You can turn it off any time in Settings → Coach, which stops it
-sending anything at once, including a reply that's still coming in.
+tap "Allow and continue". It also needs a subscription (see "Subscription"). You can turn it
+off any time in Settings → Coach, which stops it sending anything at once, including a reply
+that's still coming in.
 
 **What's sent, and only while the coach is on:**
 
@@ -107,7 +112,8 @@ passes it on to Anthropic's API and streams the reply back. Steady's server does
 what's in the conversation: it doesn't store or log what you said or what the coach
 replied. To stop misuse, each request carries an Apple App Attest signature proving it comes
 from the genuine Steady app on a real iPhone, and the server counts requests per iPhone for a
-daily limit; neither identifies you.
+daily limit; neither identifies you. Each request also carries Apple's signed record of your
+subscription, which only Steady's server sees (see "Subscription").
 
 Anthropic receives this only to write the coach's replies. Steady's server adds nothing that
 identifies you or your iPhone: it doesn't pass on the App Attest key or any other identifier.
@@ -138,6 +144,53 @@ used for advertising.
   about, such as your steps.
 - The coach isn't medical advice and can't diagnose or treat anything. It won't set calorie
   targets, weight goals or diets. For questions about your health, talk to a doctor.
+
+## Subscription
+
+On iPhone, the coach (coach chat and the weekly coach check-in) is an auto-renewable
+subscription. Everything else in Steady is free. You buy, manage and cancel it through Apple,
+with your Apple Account. Steady never sees your payment details, and the app keeps no record
+of its own about your subscription: the App Store is the record.
+
+A subscription includes up to 15 coach chat messages a day. The weekly coach check-in has its
+own allowance and doesn't count against the 15. The daily count resets at midnight UTC; the
+app shows when that is in your local time.
+
+**RevenueCat.** Steady uses [RevenueCat](https://www.revenuecat.com/privacy/) to handle
+purchases: showing the plans, buying, restoring, and checking whether your subscription is
+active.
+
+- RevenueCat identifies this install by a random ID it makes. There's no sign-in, and
+  Steady doesn't give it your name, email, Apple ID, any Health data, anything from the coach,
+  or any advertising or attribution identifier.
+- It receives your purchase records from Apple (which plan, when it was bought and renews,
+  its price and country), your device type and iOS version, and Apple's identifierForVendor,
+  an ID Apple gives each app developer for a device, which RevenueCat's iOS SDK sends with
+  every request.
+- RevenueCat processes this for Steady under its standard data processing agreement, and
+  stores it on Amazon Web Services in the United States. It's never used for advertising.
+
+**Steady's coach server checks the subscription.** Each coach request carries Apple's signed
+record of your subscription (a StoreKit signed transaction), so Steady's coach server can
+check that it's genuine and active. It goes to Steady's server only, never to Anthropic. It
+contains the product (monthly or yearly), the purchase and expiry dates, the price and
+currency, the App Store country, and Apple's transaction IDs, including the original
+transaction ID, which stays the same across renewals. It contains nothing about you: no name,
+email or Apple ID.
+
+Steady's server keeps:
+
+- the subscription's original transaction ID, with hashes of the App Attest keys (see
+  "Coach") that used it, so one subscription works on up to 5 devices. Each key's hash is
+  dropped after 30 days unused;
+- how many coach requests the subscription made today and this week, for the limits above;
+- Apple's answer about the subscription's status, for 24 hours.
+
+About once a day, the server asks Apple's App Store Server API for the subscription's status,
+so a refunded subscription stops working. Its logs hold only a short hash (12 characters) of
+the subscription's ID and whether it was bought in the App Store or Apple's test environment,
+never the signed transaction or its IDs. None of this is kept with what you said to the coach
+or what it replied: the server doesn't keep those at all.
 
 ## Apple Health
 
@@ -194,14 +247,17 @@ any time.
 
 ## What Steady doesn't do
 
-- No Steady servers that keep your data. Two things leave your devices: the coach's
+- No Steady servers that keep your data. What leaves your devices: the coach's
   conversations, if you turn it on, which go through Steady's coach server, which keeps none
-  of it, to Anthropic, only for the coach's replies (see "Coach"); and the anonymous usage
-  events, which the developer sees in PostHog (see "Anonymous usage events").
+  of it, to Anthropic, only for the coach's replies (see "Coach"); if you subscribe, your
+  purchase records, through RevenueCat, and Apple's signed record of the subscription, which
+  Steady's coach server checks, keeping only the purchase ID, key hashes and counts described
+  in "Subscription"; and the anonymous usage events, which the developer sees in PostHog (see
+  "Anonymous usage events").
 - No advertising or tracking. The third parties that receive anything are Anthropic, for the
-  coach's replies with your permission, and PostHog, for the anonymous usage events
-  described above.
-- No selling of your data, and no sharing of it beyond those two.
+  coach's replies with your permission, RevenueCat, for purchases, and PostHog, for the
+  anonymous usage events described above.
+- No selling of your data, and no sharing of it beyond those three.
 
 Apple may pass crash reports to the developer if you've turned on sharing with app
 developers in your device's analytics settings, and feedback you send through TestFlight goes
@@ -218,6 +274,9 @@ where you send it through the system share sheet. Steady doesn't send it anywher
   Coach. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
+- **Subscription:** manage or cancel it in Settings → Subscription → "Manage subscription",
+  or in your Apple Account's subscriptions. Cancelling doesn't delete your coach
+  conversations.
 
 ## Changes
 
