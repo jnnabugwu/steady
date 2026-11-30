@@ -533,6 +533,7 @@ class CoachChatRoute extends GoRouteData with $CoachChatRoute {
     // Opened without consent (a link, say): the session starts by itself
     // once it's allowed.
     onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
 
@@ -558,6 +559,7 @@ class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
     onClosed: () =>
         context.canPop() ? context.pop() : const CoachRoute().go(context),
     onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
 
@@ -582,6 +584,23 @@ Future<bool> _unlockCoach(BuildContext context) async {
   if (given) return true;
   if (!context.mounted) return false;
   return await _askCoachConsent(context);
+}
+
+/// "See plans" in a session the proxy refused as not subscribed (#182):
+/// the proxy checks Apple's signed transaction itself, so it can know of a
+/// lapse or a refund before the store's status here does. Reads the status
+/// again (so the Coach tab locks too), then shows the paywall. `null` where
+/// there's no subscription (the Mac), which hides the button.
+Future<bool> Function()? _subscribeFromSession(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (!container.read(subscriptionSupportAvailableProvider)) return null;
+  return () async {
+    await container
+        .read(subscriptionStatusControllerProvider.notifier)
+        .refreshSubscription();
+    if (!context.mounted) return false;
+    return await _openPaywall(context);
+  };
 }
 
 /// Shows the paywall ([PaywallRoute]); completes with `true` once the

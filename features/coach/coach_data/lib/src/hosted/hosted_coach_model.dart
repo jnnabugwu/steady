@@ -7,6 +7,7 @@ import 'package:coach_data/src/app_attest/app_attest.dart';
 import 'package:coach_data/src/hosted/coach_proxy_config.dart';
 import 'package:coach_data/src/hosted/coach_proxy_wire.dart';
 import 'package:coach_data/src/hosted/coach_sse.dart';
+import 'package:coach_data/src/hosted/coach_subscription_proof.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:crypto/crypto.dart';
 import 'package:failures/failures.dart';
@@ -23,8 +24,12 @@ import 'package:http/http.dart' as http;
 ///    ([CoachConsentNotGivenFailure]) or a proxy URL ([CoachTurnedOffFailure]).
 ///    Consent is read again right before the reply's `POST`, so a "no"
 ///    given while the challenge was fetched still stops it.
-/// 2. Serialize the request once ([encodeCoachRequest]): those exact bytes
-///    are hashed and sent.
+/// 2. Read StoreKit's signed transaction for the subscription, if there is
+///    one ([CoachSubscriptionProof], #182), and serialize the request with
+///    it once ([encodeCoachRequest]): those exact bytes are hashed and sent,
+///    so the assertion covers the subscription too. Without one the
+///    request still goes, and the proxy decides (`not_subscribed`, mapped to
+///    [CoachNotSubscribedFailure]).
 /// 3. With App Attest: register a key once per install (a fresh challenge,
 ///    `generateKey`, `attestKey` over SHA-256(challenge), `POST
 ///    /api/attest/register`, then the key id is stored), then a fresh
@@ -57,7 +62,9 @@ class HostedCoachModel implements CoachModel {
   /// Creates the model.
   ///
   /// `consentGiven` is read before every reply and again right before its
-  /// `POST`, and nothing is sent unless it says `true` (#153). [client] is
+  /// `POST`, and nothing is sent unless it says `true` (#153).
+  /// `subscriptionProof` is read once per reply; without one (the default,
+  /// for tests and builds before #182) no subscription is sent. [client] is
   /// for tests; by default the model owns an [http.Client] ([close] closes
   /// it). [requestTimeout] bounds every request up to its response headers
   /// (and a challenge's or registration's whole body); [replyIdleTimeout]
@@ -68,6 +75,7 @@ class HostedCoachModel implements CoachModel {
     required this._appAttest,
     required this._keyStore,
     required this._consentGiven,
+    this._subscriptionProof,
     http.Client? client,
     this.requestTimeout = const Duration(seconds: 20),
     this.replyIdleTimeout = const Duration(seconds: 120),
@@ -78,6 +86,7 @@ class HostedCoachModel implements CoachModel {
   final AppAttest _appAttest;
   final AppAttestKeyStore _keyStore;
   final bool Function() _consentGiven;
+  final CoachSubscriptionProof? _subscriptionProof;
   final http.Client _client;
   final bool _ownsClient;
 
@@ -157,7 +166,12 @@ class HostedCoachModel implements CoachModel {
     if (!_hasConsent()) throw const _Stop(CoachConsentNotGivenFailure());
     final base = _config.baseUrl;
     if (base == null) throw const _Stop(_notConfigured);
-    final body = encodeCoachRequest(request);
+    final signedTransaction = await _signedTransaction();
+    call.check();
+    final body = encodeCoachRequest(
+      request,
+      signedTransaction: signedTransaction,
+    );
     final auth = await _auth();
     call.check();
     switch (auth) {
@@ -211,6 +225,16 @@ class HostedCoachModel implements CoachModel {
   static const _attestationKeptFailing = _Stop(
     CoachServerFailure(cause: 'attestation_failed after one re-attest'),
   );
+
+  /// The subscription's signed transaction, or `null`: none, or it couldn't
+  /// be read. Never a failure; the proxy decides.
+  Future<String?> _signedTransaction() async {
+    try {
+      return await _subscriptionProof?.signedTransaction();
+    } on Object {
+      return null;
+    }
+  }
 
   bool _hasConsent() {
     try {
@@ -360,6 +384,7 @@ class HostedCoachModel implements CoachModel {
                     retryAfter:
                         coachRetryAfter(data?['retryAfter']) ??
                         retryAfterHeader,
+                    scope: data?['scope'],
                   ),
                 );
             }
@@ -371,7 +396,10 @@ class HostedCoachModel implements CoachModel {
             // No `done` or `error`: a broken connection, or not the proxy
             // answering at all (a login page, say). The status is a hint.
             response.statusCode == 429
-                ? CoachRateLimitedFailure(retryAfter: retryAfterHeader)
+                ? coachFailureForCode(
+                    'rate_limited',
+                    retryAfter: retryAfterHeader,
+                  )
                 : CoachServerFailure(
                     cause:
                         'stream closed without done or error '

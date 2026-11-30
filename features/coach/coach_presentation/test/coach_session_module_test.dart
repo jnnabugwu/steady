@@ -32,6 +32,7 @@ void main() {
     bool accessibleNavigation = false,
     bool disableAnimations = false,
     bool consentGiven = true,
+    Future<bool> Function()? onSubscriptionRequested,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
@@ -55,6 +56,7 @@ void main() {
               child: CoachSessionModule(
                 onClosed: () => closed++,
                 onConsentRequested: () => consentAsks++,
+                onSubscriptionRequested: onSubscriptionRequested,
               ),
             ),
           ),
@@ -209,8 +211,15 @@ void main() {
         "Couldn't reach the coach. Check your connection and try sending it "
         'again.',
     const CoachRateLimitedFailure(retryAfter: Duration(hours: 5)):
-        'The coach has reached its limit for today. Try again in about 5 '
-        'hours.',
+        'The coach has a daily limit, and it’s been reached. Try again in '
+        'about 5 hours.',
+    // The subscription's 15 a day (#182), with the reset in local time.
+    CoachRateLimitedFailure(
+      limit: CoachLimit.chatMessages,
+      retryAfter: const Duration(hours: 2),
+      resetsAt: DateTime(2026, 11, 30, 18),
+    ): 'You’ve used today’s 15 coach messages. You can send more after '
+        '6:00 PM. Your weekly coach check-in still works.',
   };
   for (final MapEntry(key: failure, value: line) in replyFailures.entries) {
     testWidgets('a failed reply (${failure.runtimeType}) says so, without '
@@ -258,6 +267,77 @@ void main() {
     expect(find.byKey(const Key('coachCheckAgain')), findsNothing);
     expect(model.requests, isEmpty);
     expect(model.availabilityChecks, 0);
+  });
+
+  group('the subscription (#182)', () {
+    testWidgets('the proxy finds none: "See plans" opens the paywall; once '
+        'subscribed, the last message is sent again', (tester) async {
+      var asks = 0;
+      await pump(
+        tester,
+        onSubscriptionRequested: () async {
+          asks++;
+          return true;
+        },
+      );
+      await send(tester, 'Hi');
+      model.fail(const CoachNotSubscribedFailure());
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text("The coach is part of Steady's subscription"),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('coachCheckAgain')), findsNothing);
+      final before = model.requests.length;
+
+      await tester.tap(find.byKey(const Key('coachSeePlans')));
+      await tester.pump();
+      await tester.pump();
+      expect(asks, 1);
+      expect(model.requests, hasLength(before + 1));
+    });
+
+    testWidgets('"Not now" on the paywall leaves things as they were', (
+      tester,
+    ) async {
+      await pump(tester, onSubscriptionRequested: () async => false);
+      await send(tester, 'Hi');
+      model.fail(const CoachNotSubscribedFailure());
+      await tester.pump();
+      await tester.pump();
+      final before = model.requests.length;
+      await tester.tap(find.byKey(const Key('coachSeePlans')));
+      await tester.pump();
+      await tester.pump();
+      expect(model.requests, hasLength(before));
+      expect(find.byKey(const Key('coachSeePlans')), findsOneWidget);
+    });
+
+    testWidgets('without a way to the paywall, no button', (tester) async {
+      await pump(tester);
+      await send(tester, 'Hi');
+      model.fail(const CoachNotSubscribedFailure());
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('coachSeePlans')), findsNothing);
+    });
+
+    testWidgets('too many devices says so, with nothing to retry', (
+      tester,
+    ) async {
+      await pump(tester, onSubscriptionRequested: () async => true);
+      await send(tester, 'Hi');
+      model.fail(const CoachDeviceLimitFailure());
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text('Your subscription is on too many devices'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('coachSeePlans')), findsNothing);
+      expect(find.byKey(const Key('coachCheckAgain')), findsNothing);
+    });
   });
 
   testWidgets('without consent, "Turn on the coach" asks for it; once given, '

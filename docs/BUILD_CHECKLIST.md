@@ -453,8 +453,14 @@ Research: `docs/research/revenuecat_paywall.md` (#168).
 - [ ] #180: the custom offer code in App Store Connect, and the `EARLY_COACH_OFFER_CODE`
       secret. 1.1.0's release notes say the coach becomes part of the subscription and that
       people who used it get two weeks free.
-- [ ] #182 the signed transaction to the proxy; #174 the onboarding offer before screen 8
-      (skipping 7 and 8 when not subscribing).
+- [x] #182 the signed transaction to the proxy: `steady/coach_subscription` (iOS) reads the
+      coach's `jwsRepresentation`, `HostedCoachModel` includes that Apple-signed JWS in every request's body (which the
+      App Attest assertion covers);
+      `not_subscribed` ("See plans", then the session retries), `device_limit`, and
+      `rate_limited`'s scope ("You've used today's 15 coach messages… after 6:00 PM").
+- [ ] Switch the proxy's `COACH_REQUIRE_SUBSCRIPTION` on once a build with #182 is on
+      TestFlight, and before 1.1.0 is submitted.
+- [ ] #174 the onboarding offer before screen 8 (skipping 7 and 8 when not subscribing).
 - [ ] Sandbox and TestFlight on a real iPhone (#185).
 
 ## HealthKit (CLAUDE.md §1/§7/§8)

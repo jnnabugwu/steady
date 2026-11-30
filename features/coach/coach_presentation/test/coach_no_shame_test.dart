@@ -167,6 +167,16 @@ void main() {
       const CoachDeviceNotVerifiedFailure(),
       const CoachOfflineFailure(),
       const CoachRateLimitedFailure(retryAfter: Duration(hours: 3)),
+      CoachRateLimitedFailure(
+        limit: CoachLimit.chatMessages,
+        resetsAt: DateTime(2026, 11, 30, 18),
+      ),
+      CoachRateLimitedFailure(
+        limit: CoachLimit.weeklyCheckIn,
+        resetsAt: DateTime(2026, 11, 29, 18),
+      ),
+      const CoachNotSubscribedFailure(),
+      const CoachDeviceLimitFailure(),
       const CoachServerFailure(),
     ].indexed) {
       model.availability = Err(failure);

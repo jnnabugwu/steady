@@ -330,6 +330,14 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         // only a settled yes counts (a withdrawal being written is a no).
         consentGiven: () =>
             isCoachConsentGiven(ref.read(coachConsentGivenProvider)),
+        // StoreKit's signed transaction, read for every reply, so the proxy
+        // checks the subscription itself (#182).
+        subscriptionProof: MethodChannelCoachSubscriptionProof(
+          products: const [
+            SteadySubscriptionIds.monthlyProduct,
+            SteadySubscriptionIds.yearlyProduct,
+          ],
+        ),
       );
       ref.onDispose(model.close);
       return model;
