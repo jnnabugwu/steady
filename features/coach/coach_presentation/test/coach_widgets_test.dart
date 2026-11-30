@@ -21,7 +21,9 @@ void main() {
     final utc = DateTime.utc(2026, 12);
     final local = utc.toLocal();
     final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
-    expect(coachResetLabel(utc), startsWith('after $hour:00 '));
+    // Not always :00: half- and quarter-hour zones (India, Nepal) move it.
+    final minute = local.minute.toString().padLeft(2, '0');
+    expect(coachResetLabel(utc), startsWith('after $hour:$minute '));
   });
 
   test('a rate limit says when it lifts, roughly', () {
