@@ -8,10 +8,10 @@ abstract final class SteadySubscriptionIds {
   /// RevenueCat's entitlement the coach checks. Both products grant it.
   static const entitlement = 'coach';
 
-  /// The monthly product ($4.99 a month).
+  /// The monthly product ($10.99 a month).
   static const monthlyProduct = 'steady_monthly';
 
-  /// The yearly product ($39.99 a year).
+  /// The yearly product ($89.99 a year).
   static const yearlyProduct = 'steady_yearly';
 }
 
