@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart' show AnalyticsEvent;
+import 'package:announcements_presentation/announcements_presentation.dart'
+    show announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_presentation/coach_presentation.dart'
     show
@@ -295,6 +297,11 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         _refreshHealth();
         _rollOverDay();
         _syncReminders();
+        // Who an announcement is for can change while away (the reminder
+        // turned on, onboarding finished). Only once something has read it.
+        if (ref.exists(announcementCandidatesProvider)) {
+          ref.invalidate(announcementCandidatesProvider);
+        }
         // Local and cheap (no network): consent may have changed meanwhile
         // (Settings → Coach, #153).
         if (ref.read(coachSupportAvailableProvider)) {

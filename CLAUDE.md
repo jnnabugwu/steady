@@ -116,6 +116,12 @@ steady/
 │   └── macos/
 │
 ├── features/                      # One folder per feature; FFCA layer packages inside
+│   ├── announcements/              # Something new, said once on Today in the tortoise's box.
+│   │   │                            # Shipped with the release, never fetched
+│   │   ├── announcements_domain/    # Announcement, nextAnnouncement, AnnouncementRepository
+│   │   ├── announcements_data/      # announcements.json: which were seen (device-only)
+│   │   └── announcements_presentation/ # AnnouncementBox, CurrentAnnouncement. The list,
+│   │                                # who each is for and its button: app/lib/announcements.dart
 │   ├── account/                    # iCloud account status + non-blocking sync banner. No login:
 │   │   │                            # the Apple Account is the account (§1, §7)
 │   │   ├── account_domain/          # AccountStatus, AccountStatusRepository
@@ -556,7 +562,12 @@ midnight of `checkInClockProvider`, which tests pin). The app root (`SteadyApp` 
 every resume, so a screen left open overnight moves to the new day and its date-keyed
 cards re-key. The coach nudge (§11) fills the `TodayScreen.coachNudge` slot:
 `HomeRoute` passes coach's `CoachNudgeCard`, which renders nothing on the Mac and nothing
-on the iPhone unless the weekly check-in is ready. Its "Talk now" opens `CoachWeeklyRoute`
+on the iPhone unless the weekly check-in is ready. **Announcements** fill the
+`TodayScreen.announcement` slot, floating above the tab bar: `AnnouncementBox` shows the
+first one this device hasn't seen from `app/lib/announcements.dart` (each with a rule for
+who it's for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once.
+They ship with the release that brings the feature: no server, nothing fetched. Adding one
+is documented at the top of that file. Its "Talk now" opens `CoachWeeklyRoute`
 (`/weekly-check-in`, top-level on the root navigator, since both Today and the Coach tab
 open it; it redirects home on the Mac), after the consent screen when consent isn't given.
 
@@ -864,6 +875,10 @@ waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) 
 other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody
 answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
 answer from the lock screen".
+
+**Which announcements were seen is device-only too.** `FileAnnouncementRepository`
+(`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
+`onboarding.json`; missing or unreadable reads as nothing seen.
 
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
 (`share_plus`), built inside the owning feature's `_presentation` package. The card reads

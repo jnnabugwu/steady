@@ -30,6 +30,9 @@
 ///    an iPhone from Friday to Sunday and renders nothing otherwise.
 /// 7. The cravings feature's [CravingHomeSection], iPhone only (it renders
 ///    nothing on macOS).
+/// 8. The announcement slot, [TodayScreen.announcement], floating above the
+///    tab bar: the app router puts `AnnouncementBox` there, the tortoise
+///    saying something new once (`announcements.dart`).
 library;
 
 import 'package:account_presentation/account_presentation.dart';
@@ -67,6 +70,7 @@ class TodayScreen extends ConsumerWidget {
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
     this.coachNudge,
+    this.announcement,
     super.key,
   });
 
@@ -88,6 +92,11 @@ class TodayScreen extends ConsumerWidget {
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
   /// there's no nudge (and always on the Mac).
   final Widget? coachNudge;
+
+  /// An announcement, floating above the tab bar, or `null` for none. The
+  /// router passes `AnnouncementBox`, which sizes to nothing when there's
+  /// nothing to say (and always on the Mac).
+  final Widget? announcement;
 
   /// Keeps the cards phone-width on a wide macOS window.
   static const double maxWidth = 480;
@@ -187,6 +196,20 @@ class TodayScreen extends ConsumerWidget {
               ),
             ),
           ),
+          // Floats just above the tab bar, which the shell keeps clear of
+          // through the bottom padding.
+          if (announcement case final announcement?)
+            Positioned(
+              left: 12,
+              right: 12,
+              bottom: padding.bottom + 12,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: maxWidth),
+                  child: announcement,
+                ),
+              ),
+            ),
         ],
       ),
     );

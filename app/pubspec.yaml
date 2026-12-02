@@ -36,6 +36,12 @@ dependencies:
     path: ../features/account/account_presentation
   analytics:
     path: ../packages/shared/analytics
+  announcements_data:
+    path: ../features/announcements/announcements_data
+  announcements_domain:
+    path: ../features/announcements/announcements_domain
+  announcements_presentation:
+    path: ../features/announcements/announcements_presentation
   checkin_data:
     path: ../features/checkin/checkin_data
   checkin_domain:

@@ -53,6 +53,8 @@ import 'dart:async';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart';
+import 'package:announcements_presentation/announcements_presentation.dart'
+    show AnnouncementBox;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
@@ -67,6 +69,7 @@ import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart'
     show CheckInReminderSettingsCard;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
 import 'package:steady/developer_card.dart';
@@ -222,6 +225,14 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       // Renders nothing on the Mac, and nothing on the iPhone unless the
       // weekly check-in is ready (check-in data only, #81).
       coachNudge: CoachNudgeCard(onTalkNow: () => unawaited(_talkNow(context))),
+      // Renders nothing unless there's something new for this person
+      // (iPhone only, `announcements.dart`).
+      announcement: AnnouncementBox(
+        onOpen: (announcement) => switch (openAnnouncement(announcement)) {
+          AnnouncementDestination.settings => const SettingsRoute().go(context),
+          null => null,
+        },
+      ),
     );
   }
 
