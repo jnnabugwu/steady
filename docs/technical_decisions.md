@@ -60,7 +60,9 @@ the app, so it removes a step instead of adding one.
   only in `UserDefaults`, so another device sees it after that, through CloudKit as usual.
   If the same day is changed in the app in between, the app's later write wins: the pending
   answer is applied first, at launch.
-- **No new data collection.** Nothing is sent anywhere, so the App Privacy label and
+- **No new data collection.** An answer becomes an ordinary check-in, stored and synced
+  through the user's own CloudKit like any other. The reminder adds no new kind of data and
+  no new destination: no push service, no server. So the App Privacy label and
   `docs/PRIVACY.md`'s list of what leaves the phone don't change.
 - **The native path can only be checked on a device.** Unit tests cover the scheduling rule,
   applying answers and the channel's wire format against a fake. A background launch from a
