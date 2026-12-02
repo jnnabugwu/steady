@@ -20,10 +20,12 @@ class _NoCheckIns implements CheckInRepository {
 void main() {
   late FakeReminderScheduler scheduler;
   late InMemoryReminderSettingsRepository settings;
+  late int changes;
 
   setUp(() {
     scheduler = FakeReminderScheduler();
     settings = InMemoryReminderSettingsRepository();
+    changes = 0;
   });
 
   Future<void> pump(WidgetTester tester, {bool supported = true}) async {
@@ -37,6 +39,7 @@ void main() {
           reminderClockProvider.overrideWithValue(
             () => DateTime(2026, 12, 2, 9),
           ),
+          reminderSettingsChangedProvider.overrideWithValue(() => changes++),
         ],
         child: const ShadcnApp(
           theme: steadyTheme,
@@ -80,6 +83,7 @@ void main() {
     expect(settings.settings.enabled, isTrue);
     expect(scheduler.scheduled, hasLength(7));
     expect(find.byKey(const Key('checkInReminderTime')), findsOneWidget);
+    expect(changes, 1);
   });
 
   testWidgets('a no from iOS leaves it off and points to Settings', (
@@ -90,6 +94,7 @@ void main() {
     await toggle(tester);
     expect(settings.settings.enabled, isFalse);
     expect(scheduler.scheduled, isEmpty);
+    expect(changes, 0);
     expect(find.byKey(const Key('checkInReminderDenied')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('checkInReminderOpenSettings')));

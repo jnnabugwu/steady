@@ -46,6 +46,15 @@ CheckInRepository reminderCheckInRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 DateTime Function() reminderClock(Ref ref) => DateTime.now;
 
+/// Called after the setting is changed in Settings (on, off, the time),
+/// once it's saved and the schedule follows, so the app can re-read
+/// whatever depends on it (Today's announcement). A no-op unless the app
+/// binds it.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+void Function() reminderSettingsChanged(Ref ref) => () {};
+
 /// Called after answers given on the notification are saved, with the days
 /// they were for, so the app can re-read whatever shows check-ins. A no-op
 /// unless the app binds it.

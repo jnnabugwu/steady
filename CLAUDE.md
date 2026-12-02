@@ -562,14 +562,18 @@ midnight of `checkInClockProvider`, which tests pin). The app root (`SteadyApp` 
 every resume, so a screen left open overnight moves to the new day and its date-keyed
 cards re-key. The coach nudge (§11) fills the `TodayScreen.coachNudge` slot:
 `HomeRoute` passes coach's `CoachNudgeCard`, which renders nothing on the Mac and nothing
-on the iPhone unless the weekly check-in is ready. **Announcements** fill the
-`TodayScreen.announcement` slot, floating above the tab bar: `AnnouncementBox` shows the
-first one this device hasn't seen from `app/lib/announcements.dart` (each with a rule for
-who it's for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once.
-They ship with the release that brings the feature: no server, nothing fetched. Adding one
-is documented at the top of that file. Its "Talk now" opens `CoachWeeklyRoute`
-(`/weekly-check-in`, top-level on the root navigator, since both Today and the Coach tab
-open it; it redirects home on the Mac), after the consent screen when consent isn't given.
+on the iPhone unless the weekly check-in is ready. The nudge's "Talk now" opens
+`CoachWeeklyRoute` (`/weekly-check-in`, top-level on the root navigator, since both Today
+and the Coach tab open it; it redirects home on the Mac), after the consent screen when
+consent isn't given.
+
+**Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
+scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
+this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
+for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once. Who they're
+for is re-read on resume, after onboarding and after a reminder change. They ship with the
+release that brings the feature: no server, nothing fetched. Adding one is documented at
+the top of that file.
 
 **First launch (`/onboarding`).** Everyone sees onboarding once, 1.0 users included: no
 `onboarding.json` reads as not completed. `SteadyApp` decides once per launch, in

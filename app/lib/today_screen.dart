@@ -38,6 +38,7 @@ library;
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -146,73 +147,155 @@ class TodayScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SingleChildScrollView(
-            key: const Key('todayScroll'),
-            padding: EdgeInsets.only(
-              top: padding.top + 16,
-              bottom: padding.bottom,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: maxWidth),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(
-                      now: now,
-                      onImportRequested: showImport ? onImportRequested : null,
-                    ),
-                    // Carries its own padding; takes no space when hidden.
-                    ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 12,
-                        children: [
-                          CheckInCard(date: today),
-                          CairnWeekCard(
-                            date: today,
-                            liveCaloriesEaten: healthCaloriesEaten,
-                          ),
-                          TodayMetricTiles(
-                            date: today,
-                            onConnectHealth: offerHealth
-                                ? onConnectHealthRequested
-                                : null,
-                            emptyHint: emptyHint,
-                          ),
-                          // Sizes to nothing on the Mac, and once Health
-                          // has calories eaten.
-                          CalAiHealthCard(date: today),
-                          ?coachNudge,
-                        ],
+          _AnnouncementInset(
+            announcement: announcement,
+            bottom: padding.bottom,
+            // Pads the scroll by the floating announcement's height, so the
+            // last cards can scroll clear of it.
+            builder: (extraBottom) => SingleChildScrollView(
+              key: const Key('todayScroll'),
+              padding: EdgeInsets.only(
+                top: padding.top + 16,
+                bottom: padding.bottom + extraBottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: maxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(
+                        now: now,
+                        onImportRequested: showImport
+                            ? onImportRequested
+                            : null,
                       ),
-                    ),
-                    // Carries its own padding; nothing on macOS.
-                    CravingHomeSection(onCravingRequested: onCravingRequested),
-                  ],
+                      // Carries its own padding; takes no space when hidden.
+                      ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 12,
+                          children: [
+                            CheckInCard(date: today),
+                            CairnWeekCard(
+                              date: today,
+                              liveCaloriesEaten: healthCaloriesEaten,
+                            ),
+                            TodayMetricTiles(
+                              date: today,
+                              onConnectHealth: offerHealth
+                                  ? onConnectHealthRequested
+                                  : null,
+                              emptyHint: emptyHint,
+                            ),
+                            // Sizes to nothing on the Mac, and once Health
+                            // has calories eaten.
+                            CalAiHealthCard(date: today),
+                            ?coachNudge,
+                          ],
+                        ),
+                      ),
+                      // Carries its own padding; nothing on macOS.
+                      CravingHomeSection(
+                        onCravingRequested: onCravingRequested,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          // Floats just above the tab bar, which the shell keeps clear of
-          // through the bottom padding.
-          if (announcement case final announcement?)
-            Positioned(
-              left: 12,
-              right: 12,
-              bottom: padding.bottom + 12,
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: maxWidth),
-                  child: announcement,
-                ),
-              ),
-            ),
         ],
       ),
     );
+  }
+}
+
+/// Today's scroll view with [announcement] floating just above the tab bar
+/// (which the shell keeps clear of through the bottom padding, [bottom]).
+/// While the announcement takes space, [builder] gets its height plus a
+/// gap, to pad the scroll by; `0` when there's none or it renders nothing.
+class _AnnouncementInset extends StatefulWidget {
+  const _AnnouncementInset({
+    required this.announcement,
+    required this.bottom,
+    required this.builder,
+  });
+
+  final Widget? announcement;
+  final double bottom;
+  final Widget Function(double extraBottom) builder;
+
+  @override
+  State<_AnnouncementInset> createState() => _AnnouncementInsetState();
+}
+
+class _AnnouncementInsetState extends State<_AnnouncementInset> {
+  static const double _gap = 12;
+  double _height = 0;
+
+  void _onHeight(double height) {
+    if (mounted && height != _height) setState(() => _height = height);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final announcement = widget.announcement;
+    final extra = announcement == null || _height == 0 ? 0.0 : _height + _gap;
+    return Stack(
+      children: [
+        widget.builder(extra),
+        if (announcement != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: widget.bottom + _gap,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: TodayScreen.maxWidth,
+                ),
+                child: _ReportHeight(onHeight: _onHeight, child: announcement),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Reports its child's laid-out height after each frame it changes.
+class _ReportHeight extends SingleChildRenderObjectWidget {
+  const _ReportHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReportHeight(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderReportHeight renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderReportHeight extends RenderProxyBox {
+  _RenderReportHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
   }
 }
 

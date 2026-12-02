@@ -57,7 +57,7 @@ final class ReminderSettingsControllerProvider
 }
 
 String _$reminderSettingsControllerHash() =>
-    r'a1251bfecd3ba07aaec2d8744be85c8005cfc39e';
+    r'196fd8b36b36aa683304950b7c7ed4dc1e8a1658';
 
 /// Settings → Check-in reminder (#211). Turning it on is the only thing in
 /// Steady that shows iOS's notification permission sheet, and only from

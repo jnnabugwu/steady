@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
+import 'package:reminder_presentation/reminder_presentation.dart'
+    show reminderSettingsChangedProvider;
 import 'package:steady/announcements.dart';
 import 'package:steady/providers.dart';
 
@@ -81,6 +83,18 @@ void main() {
       await container.read(announcementCandidatesProvider.future),
       isEmpty,
     );
+  });
+
+  test('turning the reminder on takes it away in the same session', () async {
+    final container = await ios();
+    expect(
+      await container.read(currentAnnouncementProvider.future),
+      checkInReminderAnnouncement,
+    );
+    reminder(enabled: true);
+    // What the Settings card's controller calls after a change.
+    container.read(reminderSettingsChangedProvider)();
+    expect(await container.read(currentAnnouncementProvider.future), isNull);
   });
 
   test('not before onboarding is done', () async {

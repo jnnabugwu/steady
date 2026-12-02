@@ -333,6 +333,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     reminderCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
     ),
+    // Today's announcement is for people with the reminder off.
+    reminderSettingsChangedProvider.overrideWith(
+      (ref) =>
+          () => ref.invalidate(announcementCandidatesProvider),
+    ),
     reminderAnswersSavedProvider.overrideWith(
       (ref) =>
           (_) => refreshAfterReminderAnswers(ref),

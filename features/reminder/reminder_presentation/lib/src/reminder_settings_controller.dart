@@ -108,6 +108,7 @@ class ReminderSettingsController extends _$ReminderSettingsController {
         await ref.read(reminderSyncProvider.notifier).syncCheckInReminders();
         if (!ref.mounted) return;
         state = AsyncData((settings: value, permission: permission));
+        ref.read(reminderSettingsChangedProvider)();
       case Err(:final failure):
         state = AsyncError(failure, StackTrace.current);
     }

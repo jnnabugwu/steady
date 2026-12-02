@@ -54,9 +54,7 @@ void main() {
     expect(find.byType(SteadyTortoise), findsOneWidget);
   });
 
-  testWidgets('"Not now" hides it for good, and opens nothing', (
-    tester,
-  ) async {
+  testWidgets('"Not now" hides it for good, and opens nothing', (tester) async {
     await pump(tester, candidates: const [first]);
     await tester.tap(find.byKey(const Key('announcementDismiss')));
     await tester.pumpAndSettle();
@@ -90,6 +88,23 @@ void main() {
   ) async {
     repository.failWith = const AnnouncementStorageFailure('disk');
     await pump(tester);
+    expect(find.byKey(const Key('announcementBox')), findsNothing);
+  });
+
+  testWidgets('dismissed stays gone this session even if the record failed', (
+    tester,
+  ) async {
+    await pump(tester, candidates: const [first]);
+    repository.failWith = const AnnouncementStorageFailure('disk');
+    await tester.tap(find.byKey(const Key('announcementDismiss')));
+    await tester.pumpAndSettle();
+    repository.failWith = null;
+
+    // Who it's for is read again (as on resume).
+    ProviderScope.containerOf(
+      tester.element(find.byType(AnnouncementBox)),
+    ).invalidate(announcementCandidatesProvider);
+    await tester.pumpAndSettle();
     expect(find.byKey(const Key('announcementBox')), findsNothing);
   });
 

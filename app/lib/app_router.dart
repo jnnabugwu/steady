@@ -54,7 +54,7 @@ import 'dart:async';
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart';
 import 'package:announcements_presentation/announcements_presentation.dart'
-    show AnnouncementBox;
+    show AnnouncementBox, announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
@@ -451,8 +451,11 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     void toToday() {
-      // Screen 2's answer decides Today's import button.
-      container.invalidate(onboardingFoodTrackingProvider);
+      // Screen 2's answer decides Today's import button, and announcements
+      // wait until onboarding is done.
+      container
+        ..invalidate(onboardingFoodTrackingProvider)
+        ..invalidate(announcementCandidatesProvider);
       const HomeRoute().go(context);
     }
 
