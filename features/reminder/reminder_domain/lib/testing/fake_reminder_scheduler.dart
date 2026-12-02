@@ -85,7 +85,13 @@ class FakeReminderScheduler implements ReminderScheduler {
   @override
   ResultFuture<Unit> clearAnswers(List<ReminderAnswer> cleared) async {
     if (failWith != null) return Err(failWith!);
-    answers.removeWhere(cleared.contains);
+    // As iOS does: by date and answeredAt, so one given again since is
+    // kept.
+    answers.removeWhere(
+      (answer) => cleared.any(
+        (c) => c.date == answer.date && c.answeredAt == answer.answeredAt,
+      ),
+    );
     return const Ok(unit);
   }
 

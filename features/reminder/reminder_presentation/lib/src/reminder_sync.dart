@@ -22,9 +22,13 @@ typedef ReminderSyncResult = ({
 /// 1. **Saves answers given on the notification** as those days'
 ///    check-ins, oldest first, each on the day its notification was for.
 ///    Each is cleared only once saved, so a failure leaves it for next time.
-///    This happens even when the reminder has since been turned off.
+///    This happens even when the reminder has since been turned off. An
+///    answer given before a check-in made in the app for the same day
+///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off.
+///    check-in, at the set time, or none while the reminder is off. If the
+///    setting can't be read, the schedule is left as it is until the next
+///    sync, rather than cancelled.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -34,8 +38,24 @@ typedef ReminderSyncResult = ({
 class ReminderSync extends _$ReminderSync {
   Future<void> _queue = Future<void>.value();
 
+  /// When each day was last checked in from the app, this session.
+  final _inAppAt = <DateTime, DateTime>{};
+
   @override
   void build() {}
+
+  /// Domain event: CheckInLoggedInApp.
+  ///
+  /// [day] was just checked in from the app: an answer for it given on
+  /// the notification before now is older, so it's dropped rather than
+  /// saved over this one (say, one whose earlier save failed). Then syncs,
+  /// which also cancels [day]'s reminder.
+  Future<ReminderSyncResult> checkInLoggedInApp(DateTime day) {
+    _inAppAt[DateTime(day.year, day.month, day.day)] = ref.read(
+      reminderClockProvider,
+    )();
+    return syncCheckInReminders();
+  }
 
   /// Domain event: CheckInRemindersSynced.
   Future<ReminderSyncResult> syncCheckInReminders() {
@@ -51,12 +71,16 @@ class ReminderSync extends _$ReminderSync {
     final savedDays = await _saveAnswers(scheduler, checkIns);
     if (savedDays.isNotEmpty) ref.read(reminderAnswersSavedProvider)(savedDays);
 
-    final settings = switch (await ref
-        .read(reminderSettingsRepositoryProvider)
-        .read()) {
-      Ok(:final value) => value,
-      Err(:final failure) => _logged(failure, ReminderSettings.initial),
-    };
+    final ReminderSettings settings;
+    switch (await ref.read(reminderSettingsRepositoryProvider).read()) {
+      case Ok(:final value):
+        settings = value;
+      case Err(:final failure):
+        // Leave the schedule as it is: cancelling it over a storage hiccup
+        // would silently stop reminders someone turned on.
+        _logged(failure, null);
+        return (savedDays: savedDays, scheduled: const <DateTime>[]);
+    }
     final now = ref.read(reminderClockProvider)();
     final checkedIn = <DateTime>{};
     if (settings.enabled) {
@@ -99,7 +123,13 @@ class ReminderSync extends _$ReminderSync {
         return _logged<List<DateTime>>(failure, const []);
     }
     final saved = <ReminderAnswer>[];
+    final superseded = <ReminderAnswer>[];
     for (final answer in answers) {
+      if (_inAppAt[answer.date] case final inApp?
+          when answer.answeredAt.isBefore(inApp)) {
+        superseded.add(answer);
+        continue;
+      }
       final result = await checkIns.logCheckIn(
         answer.date,
         checkInStatusFor(answer.choice),
@@ -111,8 +141,10 @@ class ReminderSync extends _$ReminderSync {
           _logged(failure, null);
       }
     }
-    if (saved.isNotEmpty) {
-      if (await scheduler.clearAnswers(saved) case Err(:final failure)) {
+    if (saved.isNotEmpty || superseded.isNotEmpty) {
+      if (await scheduler.clearAnswers([...saved, ...superseded]) case Err(
+        :final failure,
+      )) {
         // Saved but not cleared: saved again next time, to the same value.
         _logged(failure, null);
       }

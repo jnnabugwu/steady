@@ -4,7 +4,8 @@
 /// meets checkin, metrics and the coach:
 ///
 /// - [RemindingCheckInRepository] re-syncs after every check-in made in the
-///   app, so checking in cancels tonight's reminder.
+///   app, so checking in cancels tonight's reminder, and an older answer
+///   from the notification for that day is never saved over it.
 /// - [refreshAfterReminderAnswers] re-reads everything that shows
 ///   check-ins once answers given on the notification are saved.
 /// - [startReminderSync] runs a sync without waiting, from the app root
@@ -39,8 +40,9 @@ class RemindingCheckInRepository implements CheckInRepository {
 
   final CheckInRepository _inner;
 
-  /// Called after a check-in is recorded, not after a failed one.
-  final void Function() afterLog;
+  /// Called with the day after a check-in is recorded, not after a failed
+  /// one.
+  final void Function(DateTime day) afterLog;
 
   @override
   ResultFuture<CheckInStatus?> getStatus(DateTime date) =>
@@ -49,16 +51,16 @@ class RemindingCheckInRepository implements CheckInRepository {
   @override
   ResultFuture<Unit> logCheckIn(DateTime date, CheckInStatus status) async {
     final result = await _inner.logCheckIn(date, status);
-    if (result is Ok) afterLog();
+    if (result is Ok) afterLog(date);
     return result;
   }
 }
 
-/// Runs [sync] without waiting. Failures are already logged inside it; an
-/// unexpected throw is logged here, never surfaced: a reminder is never
-/// worth an error on screen.
-void startReminderSync(ReminderSync sync) => unawaited(
-  sync.syncCheckInReminders().then<void>(
+/// Lets [sync] (a `ReminderSync` call) run without waiting. Failures are
+/// already logged inside it; an unexpected throw is logged here, never
+/// surfaced: a reminder is never worth an error on screen.
+void startReminderSync(Future<ReminderSyncResult> sync) => unawaited(
+  sync.then<void>(
     (_) {},
     onError: (Object error, StackTrace stackTrace) => developer.log(
       'Check-in reminder sync failed',

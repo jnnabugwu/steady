@@ -81,11 +81,17 @@ void main() {
   test('skips days that already have a check-in', () async {
     checkIns.statuses[DateTime(2026, 12, 2)] = CheckInStatus.logged;
     await sync(makeContainer());
-    expect(
-      scheduler.scheduled,
-      isNot(contains(DateTime(2026, 12, 2, 20, 30))),
-    );
+    expect(scheduler.scheduled, isNot(contains(DateTime(2026, 12, 2, 20, 30))));
     expect(scheduler.scheduled, hasLength(6));
+  });
+
+  test('a setting that cannot be read leaves the schedule as it is', () async {
+    settings.failWith = const ReminderStorageFailure('disk');
+    scheduler.answers.add(answer(28, ReminderChoice.logged));
+    final result = await sync(makeContainer());
+    expect(scheduler.scheduleCalls, 0);
+    // Answers are still saved: they don't depend on the setting.
+    expect(result.savedDays, [DateTime(2026, 11, 28)]);
   });
 
   test('cancels everything while the reminder is off', () async {
@@ -139,10 +145,7 @@ void main() {
       checkIns.failOn.clear();
       await sync(container);
       expect(scheduler.answers, isEmpty);
-      expect(
-        checkIns.statuses[DateTime(2026, 11, 29)],
-        CheckInStatus.partial,
-      );
+      expect(checkIns.statuses[DateTime(2026, 11, 29)], CheckInStatus.partial);
     });
 
     test('are saved even after the reminder was turned off', () async {
@@ -165,6 +168,46 @@ void main() {
         scheduler.scheduled,
         isNot(contains(DateTime(2026, 12, 2, 20, 30))),
       );
+    });
+
+    test(
+      'an older answer never overwrites a check-in made in the app',
+      () async {
+        // Answered on the notification at 8:00; its save failed.
+        scheduler.answers.add(answer(28, ReminderChoice.skipped));
+        checkIns.failOn.add(DateTime(2026, 11, 28));
+        final container = makeContainer();
+        await sync(container);
+        expect(scheduler.answers, hasLength(1));
+
+        // Then, at 9:00, the day was checked in from the app.
+        checkIns
+          ..failOn.clear()
+          ..statuses[DateTime(2026, 11, 28)] = CheckInStatus.logged;
+        await container
+            .read(reminderSyncProvider.notifier)
+            .checkInLoggedInApp(DateTime(2026, 11, 28));
+
+        expect(checkIns.statuses[DateTime(2026, 11, 28)], CheckInStatus.logged);
+        expect(checkIns.writes, isEmpty);
+        expect(scheduler.answers, isEmpty);
+      },
+    );
+
+    test('an answer given after a check-in in the app still counts', () async {
+      final container = makeContainer();
+      await container
+          .read(reminderSyncProvider.notifier)
+          .checkInLoggedInApp(DateTime(2026, 12, 2));
+      scheduler.answers.add(
+        ReminderAnswer(
+          date: DateTime(2026, 12, 2),
+          choice: ReminderChoice.partial,
+          answeredAt: now.add(const Duration(hours: 1)),
+        ),
+      );
+      await sync(container);
+      expect(checkIns.statuses[DateTime(2026, 12, 2)], CheckInStatus.partial);
     });
 
     test('nothing saved, nothing announced', () async {

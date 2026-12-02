@@ -102,15 +102,23 @@ class FileReminderSettingsRepository implements ReminderSettingsRepository {
 }
 
 /// `reminder.json`'s text as a setting. Anything that isn't the shape
-/// Steady writes (bad JSON, a field missing or out of range) is
-/// [ReminderSettings.initial]: off.
+/// Steady writes (bad JSON, no `version` of at least 1, a field missing or
+/// out of range) is [ReminderSettings.initial]: off. A newer version with
+/// the same fields still reads.
 ReminderSettings decodeReminderFile(String text) {
   try {
-    if (jsonDecode(text) case {
-      'enabled': final bool enabled,
-      'hour': final int hour,
-      'minute': final int minute,
-    } when hour >= 0 && hour < 24 && minute >= 0 && minute < 60) {
+    if (jsonDecode(text)
+        case {
+          'version': final int version,
+          'enabled': final bool enabled,
+          'hour': final int hour,
+          'minute': final int minute,
+        }
+        when version >= 1 &&
+            hour >= 0 &&
+            hour < 24 &&
+            minute >= 0 &&
+            minute < 60) {
       return ReminderSettings(enabled: enabled, hour: hour, minute: minute);
     }
   } on FormatException {

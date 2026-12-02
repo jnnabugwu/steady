@@ -34,7 +34,15 @@ void main() {
     ('not JSON', 'nope'.codeUnits),
     ('not UTF-8', [0xff, 0xfe, 0x00]),
     ('a field missing', '{"version":1,"enabled":true,"hour":20}'.codeUnits),
-    ('an hour out of range', '{"enabled":true,"hour":24,"minute":0}'.codeUnits),
+    ('no version', '{"enabled":true,"hour":20,"minute":30}'.codeUnits),
+    (
+      'a version below 1',
+      '{"version":0,"enabled":true,"hour":20,"minute":30}'.codeUnits,
+    ),
+    (
+      'an hour out of range',
+      '{"version":1,"enabled":true,"hour":24,"minute":0}'.codeUnits,
+    ),
   ]) {
     test('$name reads as off', () async {
       await file.parent.create(recursive: true);

@@ -3,8 +3,9 @@ import 'package:reminder_domain/src/reminder_settings.dart';
 
 /// Where the reminder's setting is kept: on this iPhone only.
 abstract class ReminderSettingsRepository {
-  /// The stored setting, or `ReminderSettings.initial` if there's none (or
-  /// it can't be read).
+  /// The stored setting. `ReminderSettings.initial` (off) if there's none,
+  /// or if what's stored isn't a setting Steady wrote.
+  /// `Err(ReminderStorageFailure)` if the storage itself can't be read.
   ResultFuture<ReminderSettings> read();
 
   /// Stores [settings] and returns them.
