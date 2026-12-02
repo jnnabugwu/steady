@@ -9,6 +9,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Before returning: an answer given on a check-in reminder while Steady
+    // wasn't running is delivered to the delegate set by then (#211).
+    SteadyCheckInReminder.install()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -19,6 +22,7 @@ import UIKit
     }
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
+    SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
       SteadyInstallChannel.register(messenger: registrar.messenger())
     }

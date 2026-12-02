@@ -1,0 +1,36 @@
+name: reminder_presentation
+description: "The check-in reminder's Settings card, its controller, and the sync that saves answers given on the notification and schedules the next week."
+version: 0.0.1
+homepage:
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  # Answers given on the notification are saved as check-ins, and days
+  # already checked in get no reminder: checkin's domain only (CLAUDE.md §2).
+  checkin_domain:
+    path: ../../checkin/checkin_domain
+  failures:
+    path: ../../../packages/shared/failures
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  # Domain only: never reminder_data (CLAUDE.md §3).
+  reminder_domain:
+    path: ../reminder_domain
+  riverpod_annotation: ^4.0.7
+  shadcn_flutter: ^0.0.53
+  ui_kit:
+    path: ../../../packages/shared/ui_kit
+
+dev_dependencies:
+  build_runner: ^2.16.2
+  flutter_test:
+    sdk: flutter
+  riverpod_generator: ^4.0.9
+  very_good_analysis: ^11.0.0
+
+flutter:

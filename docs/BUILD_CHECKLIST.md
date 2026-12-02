@@ -322,11 +322,26 @@ Foundation Models path is removed. CLAUDE.md §7, §11, §12. Tracking issue: "H
 - [ ] Notes retrieval (#85) feeds a hosted prompt: the retrieved notes count as sent data,
       under the same consent and disclosure.
 
-## Feature: notifications — dropped
+## Feature: check-in reminder (#211)
 
-No end-of-day reminder notification. Cal AI owns food logging and has its own reminders,
-so the `notifications` packages were removed (`docs/technical_decisions.md`, "No end-of-day
-reminder"). The in-app nudge card on the check-in screen (Feature: coach) remains.
+The old 10pm reminder was dropped (2026-10-23). This replaces it with an opt-in evening
+notification that is the check-in itself (`docs/technical_decisions.md`, "A check-in reminder
+you answer from the lock screen").
+
+- [x] `reminder_domain`: `ReminderSettings` (off, 8:30 PM to start), `ReminderAnswer`,
+      `reminderTimes` (the next 7 evenings, skipping checked-in days and past times),
+      `ReminderScheduler`, `ReminderSettingsRepository`, fakes in `lib/testing.dart`.
+- [x] `reminder_data`: `MethodChannelReminderScheduler` (`steady/checkin_reminder`) and
+      `FileReminderSettingsRepository` (`reminder.json`, device-only).
+- [x] `reminder_presentation`: `ReminderSync` (saves answers given on the notification, then
+      schedules the week) and Settings → Check-in reminder (switch, time, iOS Settings link).
+- [x] iOS: `CheckInReminderChannel.swift`, its delegate installed at launch; the three answers
+      (Logged fully, Partial, Skipped) don't open the app.
+- [x] Wired on iOS only; every in-app check-in reschedules (`RemindingCheckInRepository`).
+- [ ] Checked on a physical iPhone: the permission sheet, a reminder at the set time, an
+      answer from the lock screen with Steady not running, saved on the next open.
+- [ ] Step 3: the press-and-hold view with the tortoise (Notification Content Extension and an
+      App Group).
 
 ## Feature: notes (RAG) — "designed, not yet built" (product doc §8)
 

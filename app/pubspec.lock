@@ -990,6 +990,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  reminder_data:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  reminder_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  reminder_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   riverpod:
     dependency: transitive
     description:

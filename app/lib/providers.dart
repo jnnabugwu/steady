@@ -122,7 +122,10 @@ import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf_import_data/pdf_import_data.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
+import 'package:reminder_data/reminder_data.dart';
+import 'package:reminder_presentation/reminder_presentation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:steady/check_in_reminders.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
@@ -268,9 +271,15 @@ Future<File> earlyCoachOfferFile() async => File(
 Future<File> onboardingFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/onboarding.json');
 
+/// The device-only check-in reminder setting (#211): `reminder.json` in the
+/// application support directory, next to `onboarding.json`. On or off,
+/// and the time. Never synced. Looked up on first use.
+Future<File> reminderFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/reminder.json');
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
-/// are Apple Health, craving support, the coach, its subscription and
-/// onboarding, all bound
+/// are Apple Health, craving support, the coach, its subscription,
+/// onboarding and the check-in reminder, all bound
 /// only when [isIOS] (see the library comment). A function, not just the
 /// list, so tests can build the iOS wiring on any host.
 List<Override> appProviderOverridesFor({required bool isIOS}) => [
@@ -300,6 +309,24 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     onboardingSupportAvailableProvider.overrideWithValue(true),
     onboardingRepositoryProvider.overrideWith(
       (ref) => FileOnboardingRepository.locatedBy(onboardingFile),
+    ),
+    // The check-in reminder (#211): local notifications, the device-only
+    // setting, and the plain check-in repository its sync saves answers
+    // through (not the reminding one below, so a save doesn't start
+    // another sync). The same shared store either way.
+    reminderSupportAvailableProvider.overrideWithValue(true),
+    reminderSchedulerProvider.overrideWith(
+      (ref) => MethodChannelReminderScheduler(),
+    ),
+    reminderSettingsRepositoryProvider.overrideWith(
+      (ref) => FileReminderSettingsRepository.locatedBy(reminderFile),
+    ),
+    reminderCheckInRepositoryProvider.overrideWith(
+      (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
+    ),
+    reminderAnswersSavedProvider.overrideWith(
+      (ref) =>
+          (_) => refreshAfterReminderAnswers(ref),
     ),
     // The coach's subscription (#181): RevenueCat, anonymous, with the
     // build's key. Configured at launch by main.dart.
@@ -369,9 +396,20 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
   accountStatusRepositoryProvider.overrideWith(
     (ref) => MethodChannelAccountStatusRepository(),
   ),
-  checkInRepositoryProvider.overrideWith(
-    (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
-  ),
+  // On iOS every check-in made in the app reschedules the check-in
+  // reminder (#211), so checking in cancels tonight's.
+  checkInRepositoryProvider.overrideWith((ref) {
+    final repository = CheckInRepositoryImpl(
+      ref.watch(dailyMetricRepositoryProvider),
+    );
+    if (!isIOS) return repository;
+    return RemindingCheckInRepository(
+      repository,
+      afterLog: (day) => startReminderSync(
+        ref.read(reminderSyncProvider.notifier).checkInLoggedInApp(day),
+      ),
+    );
+  }),
   metricsRepositoryProvider.overrideWith(
     (ref) => MetricsRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
   ),

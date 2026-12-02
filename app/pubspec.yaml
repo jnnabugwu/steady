@@ -106,6 +106,12 @@ dependencies:
 
   pdfrx_engine: ^0.7.4
   posthog_flutter: ^5.58.3
+  reminder_data:
+    path: ../features/reminder/reminder_data
+  reminder_domain:
+    path: ../features/reminder/reminder_domain
+  reminder_presentation:
+    path: ../features/reminder/reminder_presentation
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
 
