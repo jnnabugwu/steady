@@ -34,13 +34,13 @@ void main() {
     }
   });
 
-  test(r'$4.99 a month and $39.99 a year, a free week on both, Family '
+  test(r'$10.99 a month and $89.99 a year, a free week on both, Family '
       'Sharing off', () {
     final subs = [
       for (final s in (groups.single! as Map)['subscriptions'] as List)
         s as Map,
     ];
-    expect(subs.map((s) => s['displayPrice']), ['4.99', '39.99']);
+    expect(subs.map((s) => s['displayPrice']), ['10.99', '89.99']);
     expect(subs.map((s) => s['recurringSubscriptionPeriod']), ['P1M', 'P1Y']);
     for (final s in subs) {
       expect(s['familyShareable'], isFalse);
