@@ -1,0 +1,24 @@
+name: announcements_data
+description: "In-app announcements' data layer: the device-only announcements.json record of which have been seen."
+version: 0.0.1
+homepage:
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  announcements_domain:
+    path: ../announcements_domain
+  failures:
+    path: ../../../packages/shared/failures
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.0.0
+
+flutter:

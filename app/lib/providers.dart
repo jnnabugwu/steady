@@ -104,6 +104,8 @@ import 'dart:io';
 import 'package:account_data/account_data.dart';
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart';
+import 'package:announcements_data/announcements_data.dart';
+import 'package:announcements_presentation/announcements_presentation.dart';
 import 'package:checkin_data/checkin_data.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_data/coach_data.dart';
@@ -125,6 +127,7 @@ import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_data/reminder_data.dart';
 import 'package:reminder_presentation/reminder_presentation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:subscription_data/subscription_data.dart';
@@ -277,6 +280,12 @@ Future<File> onboardingFile() async =>
 Future<File> reminderFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/reminder.json');
 
+/// The device-only record of which announcements were seen:
+/// `announcements.json` in the application support directory, next to
+/// `onboarding.json`. Never synced. Looked up on first use.
+Future<File> announcementsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/announcements.json');
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
 /// onboarding and the check-in reminder, all bound
@@ -324,9 +333,20 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     reminderCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
     ),
+    // Today's announcement is for people with the reminder off.
+    reminderSettingsChangedProvider.overrideWith(
+      (ref) =>
+          () => ref.invalidate(announcementCandidatesProvider),
+    ),
     reminderAnswersSavedProvider.overrideWith(
       (ref) =>
           (_) => refreshAfterReminderAnswers(ref),
+    ),
+    // Announcements on Today (`announcements.dart`): the list and its
+    // rules, and the device-only seen record.
+    announcementCandidatesProvider.overrideWith(steadyAnnouncements),
+    announcementRepositoryProvider.overrideWith(
+      (ref) => FileAnnouncementRepository.locatedBy(announcementsFile),
     ),
     // The coach's subscription (#181): RevenueCat, anonymous, with the
     // build's key. Configured at launch by main.dart.

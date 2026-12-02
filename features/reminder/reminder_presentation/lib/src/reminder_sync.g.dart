@@ -15,9 +15,13 @@ part of 'reminder_sync.dart';
 /// 1. **Saves answers given on the notification** as those days'
 ///    check-ins, oldest first, each on the day its notification was for.
 ///    Each is cleared only once saved, so a failure leaves it for next time.
-///    This happens even when the reminder has since been turned off.
+///    This happens even when the reminder has since been turned off. An
+///    answer given before a check-in made in the app for the same day
+///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off.
+///    check-in, at the set time, or none while the reminder is off. If the
+///    setting can't be read, the schedule is left as it is until the next
+///    sync, rather than cancelled.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -34,9 +38,13 @@ final reminderSyncProvider = ReminderSyncProvider._();
 /// 1. **Saves answers given on the notification** as those days'
 ///    check-ins, oldest first, each on the day its notification was for.
 ///    Each is cleared only once saved, so a failure leaves it for next time.
-///    This happens even when the reminder has since been turned off.
+///    This happens even when the reminder has since been turned off. An
+///    answer given before a check-in made in the app for the same day
+///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off.
+///    check-in, at the set time, or none while the reminder is off. If the
+///    setting can't be read, the schedule is left as it is until the next
+///    sync, rather than cancelled.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -50,9 +58,13 @@ final class ReminderSyncProvider extends $NotifierProvider<ReminderSync, void> {
   /// 1. **Saves answers given on the notification** as those days'
   ///    check-ins, oldest first, each on the day its notification was for.
   ///    Each is cleared only once saved, so a failure leaves it for next time.
-  ///    This happens even when the reminder has since been turned off.
+  ///    This happens even when the reminder has since been turned off. An
+  ///    answer given before a check-in made in the app for the same day
+  ///    ([checkInLoggedInApp]) is dropped, never written over it.
   /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-  ///    check-in, at the set time, or none while the reminder is off.
+  ///    check-in, at the set time, or none while the reminder is off. If the
+  ///    setting can't be read, the schedule is left as it is until the next
+  ///    sync, rather than cancelled.
   ///
   /// Runs one at a time: a call made while one is running runs after it, so
   /// two never read the same answers.
@@ -85,7 +97,7 @@ final class ReminderSyncProvider extends $NotifierProvider<ReminderSync, void> {
   }
 }
 
-String _$reminderSyncHash() => r'362de10591b705ae9265787504a34bde286e103b';
+String _$reminderSyncHash() => r'a044f9bdb30fcc026291d5b0574684ba68e492c6';
 
 /// Brings the phone's reminders in line with Steady (#211). Run at launch,
 /// on every return to the app, after every check-in, and when an answer
@@ -94,9 +106,13 @@ String _$reminderSyncHash() => r'362de10591b705ae9265787504a34bde286e103b';
 /// 1. **Saves answers given on the notification** as those days'
 ///    check-ins, oldest first, each on the day its notification was for.
 ///    Each is cleared only once saved, so a failure leaves it for next time.
-///    This happens even when the reminder has since been turned off.
+///    This happens even when the reminder has since been turned off. An
+///    answer given before a check-in made in the app for the same day
+///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off.
+///    check-in, at the set time, or none while the reminder is off. If the
+///    setting can't be read, the schedule is left as it is until the next
+///    sync, rather than cancelled.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
