@@ -64,6 +64,8 @@ import 'package:go_router/go_router.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
+import 'package:reminder_presentation/reminder_presentation.dart'
+    show CheckInReminderSettingsCard;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
@@ -330,6 +332,8 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         AboutMeSettingsCard(
           onOpen: () => unawaited(const AboutMeRoute().push<void>(context)),
         ),
+      // The evening check-in notification (#211). Renders nothing on macOS.
+      const CheckInReminderSettingsCard(),
       const AppleHealthCard(),
       // Both render nothing on macOS.
       const CravingSettingsCard(),

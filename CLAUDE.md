@@ -158,6 +158,13 @@ steady/
 │   │                                # (FirstStone), screen 10 sets it beside the cairn;
 │   │                                # Settings → About me (AboutMeModule, its controller,
 │   │                                # the AboutMeSettingsCard row)
+│   ├── reminder/                   # iPhone only: the check-in reminder (#211), an opt-in
+│   │   │                            # evening notification answered on the lock screen
+│   │   ├── reminder_domain/         # ReminderSettings, ReminderAnswer, reminderTimes,
+│   │   │                            # ReminderScheduler; lib/testing.dart fakes
+│   │   ├── reminder_data/           # steady/checkin_reminder channel, reminder.json
+│   │   └── reminder_presentation/   # ReminderSync (saves answers, schedules the week),
+│   │                                # CheckInReminderSettingsCard and its controller
 │   ├── subscription/               # iPhone only: the coach's subscription (#179). Nothing
 │   │   │                            # stored by Steady: the store is the record
 │   │   ├── subscription_domain/     # SubscriptionStatus, SubscriptionOffer,
@@ -206,7 +213,8 @@ context's sources, all bound on iOS only;
 the sources
 to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
-`pdf_import_presentation` and `subscription_presentation` (bound on iOS only) today. Generated files (`*.g.dart`,
+`pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
+(both bound on iOS only) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -382,6 +390,7 @@ copy:
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
+| `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
 | `coachNudgeDismissalProvider` ("Not tonight") | `keepAlive: true` | Holds the day the nudge was dismissed; it has to outlive Today's rebuilds. In memory only, so a relaunch shows the nudge again. |
 | `coachConsentGivenProvider` (the `CoachConsentGiven` AsyncNotifier) | `keepAlive: true` | The one consent answer every coach request checks (§11); a settled `true` for the current consent version is the only yes (`isCoachConsentGiven`). |
 | `coachSessionControllerProvider(kind, sessionId)` | auto-dispose family, plus a `KeepAliveLink` while `endCoachSession` runs | Keyed by a fresh id per opening, so a session still writing its summary after its screen closed is never reused; the link is closed in `finally`. |
@@ -401,8 +410,8 @@ share card, or a future widget or shortcut) has to land on that day from a cold 
 `CheckInRoute(date: DateTime)`, not a bare `/checkin` string a screen then has to figure
 out the date for separately — and typed routes make that date a compile-checked
 parameter. `CheckInRoute` resolves `/checkin/<date>` from a cold start today, and
-`app/test/app_router_test.dart` covers it. (There's no end-of-day reminder notification;
-it was dropped, see `docs/technical_decisions.md`.)
+`app/test/app_router_test.dart` covers it. (The check-in reminder (#211) doesn't link
+into a day: it's answered on the notification itself, and tapping the banner opens Today.)
 
 Following FFCA's routing pattern, **features never import the router or each other's
 routes.** A feature's `presentation` Module exposes typed callbacks; the app layer wires
@@ -847,6 +856,15 @@ Missing reads as not completed. Unreadable counts as done, and the next write re
 Screen 3's answer (where the person heard about Steady) is never stored: it's only the
 `onboarding_source` event.
 
+**The check-in reminder is device-only too** (#211). `FileReminderSettingsRepository`
+(`reminder_data`) keeps `reminder.json` (`{"version": 1, "enabled", "hour", "minute"}`) next
+to `onboarding.json`; missing or unreadable reads as off. An answer given on the notification
+waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) until
+`ReminderSync` saves it as that day's check-in through the shared store, so it syncs like any
+other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody
+answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
+answer from the lock screen".
+
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
 (`share_plus`), built inside the owning feature's `_presentation` package. The card reads
 existing check-in and metric data through those features' domain repositories (§2, §9); no new
@@ -885,6 +903,14 @@ app. The channel contract is documented in the plugin's `lib/daily_metrics_store
 extracted Swift package — there's less shared logic to isolate there than with
 `RAGKitCore` (mostly "call the native API, marshal the result"), so extracting it now
 would be premature.
+
+**The check-in reminder's native code** (#211) is `app/ios/Runner/CheckInReminderChannel.swift`
+on `steady/checkin_reminder` (permission, one-off calendar triggers, the answers' category
+and the answers waiting to be saved), runner-adjacent like HealthKit. Its notification-center
+delegate is installed in `didFinishLaunchingWithOptions`, because an answer can launch Steady
+in the background with no Flutter engine; it records the answer and Dart saves it on the next
+run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
+side is `MethodChannelReminderScheduler` in `reminder_data`.
 
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
