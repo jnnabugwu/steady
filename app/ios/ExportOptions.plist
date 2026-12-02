@@ -5,8 +5,8 @@
   with fastlane match's profile, by name, so the export needs no Apple ID
   in Xcode (automatic signing failed with "No Accounts" and fell back to a
   cached store profile without App Attest). match keeps the name when it
-  renews the profile. After adding a capability to the App ID, run
-  `cd app/ios && bundle exec fastlane match appstore --force` once.
+  renews the profile. After adding a capability to the App ID, renew it
+  once with match's force option (docs/fastlane.md).
 -->
 <plist version="1.0">
 <dict>

@@ -151,11 +151,16 @@ Export the same variables (`ASC_*`, `MATCH_GIT_URL`, `MATCH_PASSWORD`). You don'
 `cd app/ios && bundle exec fastlane ios beta`.
 
 **`scripts/build-ios-ipa.sh`** builds the same signed `.ipa` without the lane, for uploading
-through Transporter. It archives with Xcode's automatic signing and exports with match's
-profile by name (`app/ios/ExportOptions.plist`), so **it needs no Apple ID in Xcode**. Before
-this (builds 9 to 11), the export used automatic signing too, and failed with "No Accounts" and
-a cached store profile without App Attest whenever Xcode wasn't signed in. The script checks
-for the profile first. To install it on a new Mac, run
+through Transporter. It archives with Xcode's automatic (development) signing and exports
+with match's profile by name (`app/ios/ExportOptions.plist`), so **the export needs no Apple
+ID in Xcode**. Before this (builds 9 to 11), the export used automatic signing too, and failed
+with "No Accounts" and a cached store profile without App Attest whenever Xcode wasn't signed
+in. The script checks for the profile first.
+
+The archive step still uses Xcode's cached development profile (`iOS Team Provisioning
+Profile: com.jmagic.steady`, valid until 2027-11-04). It needs an Apple ID signed in to Xcode
+(Settings → Accounts) only when that profile has to be renewed: after a new capability, or
+once it expires. To install it on a new Mac, run
 `cd app/ios && MATCH_GIT_URL=https://github.com/jnnabugwu/steady-certificates.git bundle exec fastlane match appstore --readonly`.
 Use `--force` instead after adding a capability to the App ID.
 
