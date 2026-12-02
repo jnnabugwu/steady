@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  How scripts/build-ios-ipa.sh exports the App Store .ipa. Manual signing
+  with fastlane match's profile, by name, so the export needs no Apple ID
+  in Xcode (automatic signing failed with "No Accounts" and fell back to a
+  cached store profile without App Attest). match keeps the name when it
+  renews the profile. After adding a capability to the App ID, run
+  `cd app/ios && bundle exec fastlane match appstore --force` once.
+-->
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>export</string>
+	<key>teamID</key>
+	<string>UXZV3C926U</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.jmagic.steady</key>
+		<string>match AppStore com.jmagic.steady</string>
+	</dict>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>
