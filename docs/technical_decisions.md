@@ -344,7 +344,7 @@ confirm it on one updated from 1.0 (#185).
    the **weekly coach check-in** (paid) clearly apart in the paywall copy and the App Store
    listing, since both are called "check-in".
 5. **Prices: $10.99 a month, $89.99 a year**, one auto-renewable subscription group (raised
-   by Jordan on 2026-12-02 from $4.99 and $39.99, before 1.1.0's first submission). The yearly
+   by Jordan on 2026-11-30 from $4.99 and $39.99, before 1.1.0's first submission). The yearly
    plan is still about a third off twelve months ($131.88). Earlier: $29.99 a year was
    proposed first and didn't cover cost (below), and $49.99 was passed over at the old monthly
    price, since it was only about two months free.
