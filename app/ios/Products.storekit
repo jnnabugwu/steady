@@ -46,7 +46,7 @@
               "subscriptionPeriod" : "P2W"
             }
           ],
-          "displayPrice" : "10.99",
+          "displayPrice" : "4.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "21500002",
@@ -88,7 +88,7 @@
               "subscriptionPeriod" : "P2W"
             }
           ],
-          "displayPrice" : "89.99",
+          "displayPrice" : "39.99",
           "familyShareable" : false,
           "groupNumber" : 1,
           "internalID" : "21500004",
