@@ -234,13 +234,15 @@ is a second install for everyone in the group.
 - **A regular logger** (three meals a day plus a few redos, about 100 estimates a month): about
   **$1.20 a month on Opus**, $0.60 on Sonnet, $0.03 on Haiku.
 - **Against the prices** ("The coach is paid", cost check):
-  - The yearly plan nets about **$2.83 a month**. Weekly coach sessions already use about
-    $1 to $2 of it, so adding food estimates on Opus puts a regular yearly subscriber at or
-    under break-even before any chat.
-  - The monthly plan ($4.24 net) still covers it.
-  - Someone at the full 20 a day costs about $7.20 a month on Opus, $0.18 on Haiku.
+  - The yearly plan nets about **$6.37 a month** ($89.99, since 2026-11-30). Weekly coach
+    sessions use about $1 to $2 of it, so food estimates on Opus bring a regular yearly
+    subscriber to about $2.20 to $3.20, with room left for chat. At the old $39.99 (about
+    $2.83 net) the same use was at or under break-even.
+  - The monthly plan ($9.34 net) covers it comfortably.
+  - Someone at the full 20 a day costs about $7.20 a month on Opus, $0.18 on Haiku: above
+    the yearly plan's net on Opus, so the daily limit still matters.
 - **So the checkpoint decides the model with these numbers in hand.** If only Opus passes,
-  revisit the yearly price or the limit before 1.2.0 ships.
+  check the heaviest users against the limit before 1.2.0 ships.
 
 **Consequences:**
 
