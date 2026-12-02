@@ -94,10 +94,11 @@ void main() {
     ],
   );
 
-  /// Lets a sync started without waiting finish.
-  Future<void> settle() async {
-    for (var i = 0; i < 20; i++) {
-      await Future<void>.delayed(Duration.zero);
+  /// Waits (real time, up to 5 s) for a sync started without waiting to
+  /// reach [done]. The sync reads real files, so microtasks aren't enough.
+  Future<void> until(bool Function() done) async {
+    for (var i = 0; i < 500 && !done(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
     }
   }
 
@@ -141,7 +142,7 @@ void main() {
     await container
         .read(checkInRepositoryProvider)
         .logCheckIn(today, CheckInStatus.partial);
-    await settle();
+    await until(() => scheduleCalls > 0);
     expect(scheduleCalls, 1);
     expect(scheduled.map((r) => r['date']), isNot(contains('2026-12-02')));
     expect(scheduled, hasLength(6));
@@ -167,7 +168,7 @@ void main() {
     expect(await statusOn(DateTime(2026, 11, 30)), CheckInStatus.skipped);
 
     // Saving them didn't start a second sync through the app's repository.
-    await settle();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
     expect(scheduleCalls, 1);
   });
 }

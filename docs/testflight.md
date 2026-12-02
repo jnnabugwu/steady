@@ -184,6 +184,7 @@ The answers (all **not linked to the user's identity** and **not used for tracki
 | **Usage Data → Product Interaction** | Yes: **Analytics**, not linked, not tracking | The anonymous usage events (a check-in saved, an import finished, and so on). |
 | **Usage Data → Other Usage Data** | Yes: **Analytics**, not linked, not tracking | PostHog's lifecycle events (installed, opened, backgrounded). Declared in the SDK's privacy manifest. |
 | **Diagnostics → Crash Data** | Yes: **Analytics**, not linked, not tracking | Declared in the SDK's privacy manifest (PLCrashReporter), so the label matches it even though Steady doesn't turn PostHog's crash reporting on. |
+| **Purchases → Purchase History** | Yes: App Functionality, not linked, not tracking | RevenueCat's SDK (purchase records) and Steady's proxy (the signed transaction and its original transaction id, kept with App Attest key hashes up to 30 days unused). Its "not linked" is a judgment call: see below the table. |
 | **Contact Info, Location, Financial Info, etc.** | No | Nothing else leaves the phone. |
 
 "Not linked to identity": there are no accounts, no email, no name. The proxy keeps the App
@@ -195,6 +196,12 @@ whatever they choose to say.) The proxy sent a hash of the key id as `metadata.u
 (2026-11-17) removed it, precisely so this answer holds. Adding any per-device id to
 Anthropic requests again means changing Health, Fitness and Other User Content to "Linked to
 you" first. An IP address is seen in transit only, never kept, and not used for location.
+
+Purchase History "not linked" is a **judgment call**: the original transaction id is a stable
+purchase id, and Apple's "User ID" includes an assigned id. It's declared not linked for the
+same reason as the rest: no accounts, no name or email, and the proxy never stores the purchase
+id with message content (it keeps none). RevenueCat's ids are anonymous, with no customer
+attributes. If that reading changes, Purchase History becomes "Linked to you".
 
 **Settled 2026-11-17** (formerly open questions):
 
