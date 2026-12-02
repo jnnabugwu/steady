@@ -7,6 +7,83 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## A check-in reminder you answer from the lock screen (2026-12-02)
+
+**Status: decided, step 2 being built.** Tracking issue: #211. Supersedes "No end-of-day
+reminder" (2026-10-23, below).
+
+**Why it came up.** The 10pm reminder was dropped because it was a second nudge about food
+logging, which Cal AI already reminds people about. Jordan proposed a different notification:
+one that *is* the check-in. "How did tracking go today?" with Logged fully / Partial / Skipped
+on the notification itself. Answering takes one tap on the lock screen, less work than opening
+the app, so it removes a step instead of adding one.
+
+**Decision:**
+
+1. **An evening notification, iPhone only, off until the person turns it on.** Settings →
+   Check-in reminder has the switch and the time (8:30 PM to start). Turning it on is the only
+   thing that shows iOS's notification permission sheet, and the row says what it sends
+   first, like Apple Health's permission (CLAUDE.md §1). Nothing asks at launch or in
+   onboarding.
+2. **It's the check-in, answered where it lands.** The banner is iOS's fixed layout: the app
+   icon, **Tonight's check-in**, "How did tracking go today? Press and hold to answer."
+   Pressing and holding shows three `UNNotificationAction`s with the check-in card's own
+   labels: **Logged fully**, **Partial**, **Skipped**. None opens the app. Tapping the banner
+   opens Steady on Today. No sound.
+3. **Scheduled on the phone, a week at a time, skipping days already checked in.** Local
+   notifications only: no push service, no server, nothing leaves the phone. Steady schedules
+   one per day for the next 7 days at the chosen time, leaving out any day that already has a
+   status, and does it again at launch, on every return to the app and after every check-in
+   (so checking in cancels tonight's). Someone who hasn't opened Steady for a week stops
+   getting reminders. That's deliberate: a reminder that keeps arriving after someone has
+   stepped away is the kind of nudge Steady doesn't send.
+4. **Answers are caught natively and saved by Dart.** iOS delivers an action by launching
+   Steady in the background if it isn't running, and with the UIScene setup that starts no
+   Flutter engine. So `AppDelegate` writes the answer (`{date, status, answeredAt}`) to the
+   app's `UserDefaults` and calls iOS back. Dart saves it through `CheckInRepository` the next
+   time the app runs (launch or resume), or at once when the app is already running, then
+   clears it. The native side stays a thin bridge, as with HealthKit and App Attest: every
+   rule (which days, the copy, what a status means) is Dart's, and no second SwiftData
+   container is opened from a background isolate.
+5. **A press-and-hold view with the tortoise comes later** (step 3 of #211): a Notification
+   Content Extension showing the tortoise, the question and the week's strip, and "Added to
+   this week's stack" after an answer. It needs its own target and an App Group, so it's
+   separate.
+
+**Consequences:**
+
+- **New feature: `features/reminder`** (`reminder_domain`, `reminder_data`,
+  `reminder_presentation`), bound on iOS only. Its setting (`reminder.json`: on or off, and
+  the time) is device-only like onboarding's: a reminder belongs to one phone, and nothing
+  about it is synced.
+- **A day answered from the notification shows up when Steady next opens.** Until then it's
+  only in `UserDefaults`, so another device sees it after that, through CloudKit as usual.
+  If the same day is changed in the app in between, the app's later write wins: the pending
+  answer is applied first, at launch.
+- **No new data collection.** An answer becomes an ordinary check-in, stored and synced
+  through the user's own CloudKit like any other. The reminder adds no new kind of data and
+  no new destination: no push service, no server. So the App Privacy label and
+  `docs/PRIVACY.md`'s list of what leaves the phone don't change.
+- **The native path can only be checked on a device.** Unit tests cover the scheduling rule,
+  applying answers and the channel's wire format against a fake. A background launch from a
+  lock-screen answer needs a physical iPhone.
+
+**Alternatives considered:**
+
+- **Actions that open the app** (`.foreground`). Simpler, since Dart is always running, but it
+  turns a one-tap answer back into opening the app, which is the cost this removes.
+- **A Dart background isolate** (`flutter_local_notifications`' background handler). It
+  would need plugins registered in a second engine and a second SwiftData container on the
+  same CloudKit-mirrored store in one process, which Core Data warns against.
+- **Writing the status in Swift**, straight into the store. The partial-field merge lives in
+  `SwiftDataDailyMetricRepository` (Dart, CLAUDE.md §8), so Swift would need a copy of it.
+- **A repeating daily trigger.** It can't skip a day that's already checked in, so it would
+  ask about a day that's already answered.
+- **On by default, or asked in onboarding.** The old reasons against a reminder still hold
+  for anyone who didn't ask for one, so it stays opt-in.
+
+---
+
 ## Voice food logging writes to Apple Health, and is paid (2026-11-26)
 
 **Status: decided for 1.2.0, not built.** Tracking issue: #205. Nothing here
@@ -957,6 +1034,10 @@ shows a gentle weekly line ("3 cravings this week, mostly in the evening"); Sett
 ---
 
 ## No end-of-day reminder (2026-10-23)
+
+**Superseded (2026-12-02)** by "A check-in reminder you answer from the lock screen" (above):
+an opt-in evening notification that is the check-in itself. The reasons below are why it's
+opt-in and answers on the notification, rather than a reminder to go and log.
 
 **Decision:** Steady sends no end-of-day reminder. The planned 10pm local notification (fired
 only if nothing was logged that day, cancelled on check-in) is dropped, not deferred.
