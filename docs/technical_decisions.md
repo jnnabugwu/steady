@@ -343,10 +343,11 @@ confirm it on one updated from 1.0 (#185).
    (`docs/design/onboarding.md` already follows this). Keep the **daily check-in** (free) and
    the **weekly coach check-in** (paid) clearly apart in the paywall copy and the App Store
    listing, since both are called "check-in".
-5. **Prices: $4.99 a month, $39.99 a year**, one auto-renewable subscription group. The yearly
-   plan is a third off twelve months. $29.99 was proposed first and didn't cover cost (below);
-   $49.99 was considered and passed over, since it's only about two months free and the yearly
-   plan should read as a clear deal.
+5. **Prices: $10.99 a month, $89.99 a year**, one auto-renewable subscription group (raised
+   by Jordan on 2026-12-02 from $4.99 and $39.99, before 1.1.0's first submission). The yearly
+   plan is still about a third off twelve months ($131.88). Earlier: $29.99 a year was
+   proposed first and didn't cover cost (below), and $49.99 was passed over at the old monthly
+   price, since it was only about two months free.
 6. **A free week**, as a StoreKit introductory offer (7 days free) on both plans. Apple allows
    it once per Apple Account per subscription group, so Steady keeps no record of who tried it.
    **Family Sharing is off.** Once it's turned on for a product it can't be turned off, and each
@@ -407,23 +408,24 @@ confirm it on one updated from 1.0 (#185).
     - **RevenueCat is not on the coach's request path.** The proxy trusts Apple's signed
       transaction (item 8), not RevenueCat's API. RevenueCat is the purchase layer and its
       dashboard (trials, conversion, churn), and it carries Google Play later if Android ships.
-    - **Cost:** free below $2,500 in monthly tracked revenue, then 1%. At $4.99 a month that's
-      roughly 500 paying subscribers before any fee.
+    - **Cost:** free below $2,500 in monthly tracked revenue, then 1%. At $10.99 a month
+      that's roughly 225 paying subscribers before any fee.
 
 **Check before launch: cost per person against the price.**
 
 - The proxy README puts a reply at about 2 to 4 cents (`low` effort, cached instructions). A
   weekly session is roughly a dozen replies plus the summary, about $0.25 to $0.50, so four a
   month is about $1 to $2 before any chat.
-- With the App Store Small Business Program (15%; enrol first, it isn't automatic), $4.99 a
-  month nets about $4.24. $29.99 a year nets about $25.49, **about $2.12 a month**.
-- At $29.99 a year the yearly plan roughly broke even on the weekly sessions alone, which is
-  why it's $39.99: that nets about $33.99, **about $2.83 a month**. The monthly plan covers a
-  regular user with room for chat. Before launch, measure real cost per reply and per
-  subscriber from the proxy's logged token counts on TestFlight.
-- No useful cap keeps a heavy yearly subscriber at break-even: $2.83 a month covers about 94
-  replies, and four weekly check-ins use about 56. Price on the average person. Someone at the
-  full 15 a day every day costs about $13 to $14 a month on top of their check-ins.
+- With the App Store Small Business Program (15%; enrol first, it isn't automatic), $10.99 a
+  month nets about $9.34, and $89.99 a year nets about $76.49, **about $6.37 a month**.
+- At the first prices the yearly plan was the tight one: $29.99 a year (about $2.12 a month
+  net) roughly broke even on the weekly sessions alone, and $39.99 (about $2.83) covered them
+  with a little room. At $89.99 both plans cover a regular user with room for chat. Before
+  launch, measure real cost per reply and per subscriber from the proxy's logged token counts
+  on TestFlight.
+- No useful cap keeps the heaviest user at break-even: $6.37 a month covers about 210 replies,
+  and four weekly check-ins use about 56. Price on the average person. Someone at the full 15
+  a day every day costs about $13 to $14 a month on top of their check-ins.
 - A free week costs about one weekly session plus some chat per person who doesn't subscribe.
 
 **Rationale:**
