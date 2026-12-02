@@ -128,13 +128,12 @@ class MethodChannelReminderScheduler implements ReminderScheduler {
     }
   }
 
-  static ReminderPermission _decodePermission(Object? reply) =>
-      switch (reply) {
-        'allowed' => ReminderPermission.allowed,
-        'denied' => ReminderPermission.denied,
-        'notDetermined' => ReminderPermission.notDetermined,
-        _ => throw FormatException('Unknown permission', reply),
-      };
+  static ReminderPermission _decodePermission(Object? reply) => switch (reply) {
+    'allowed' => ReminderPermission.allowed,
+    'denied' => ReminderPermission.denied,
+    'notDetermined' => ReminderPermission.notDetermined,
+    _ => throw FormatException('Unknown permission', reply),
+  };
 }
 
 /// [day] as the wire's `yyyy-MM-dd`, its local calendar date.

@@ -10,8 +10,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 class _NoCheckIns implements CheckInRepository {
   @override
-  ResultFuture<CheckInStatus?> getStatus(DateTime date) async =>
-      const Ok(null);
+  ResultFuture<CheckInStatus?> getStatus(DateTime date) async => const Ok(null);
 
   @override
   ResultFuture<Unit> logCheckIn(DateTime date, CheckInStatus status) async =>

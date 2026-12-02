@@ -339,7 +339,9 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
 
   void _syncReminders() {
     if (!ref.read(reminderSupportAvailableProvider)) return;
-    startReminderSync(ref.read(reminderSyncProvider.notifier));
+    startReminderSync(
+      ref.read(reminderSyncProvider.notifier).syncCheckInReminders(),
+    );
   }
 
   /// The once-per-launch onboarding decision (see the class comment). The

@@ -141,13 +141,16 @@ the Friday session's step thread (below) with nothing to discuss. Transcripts st
 iPhone too, since they quote that data. The session is a deliberate 5 minutes (decided 2026-10-25), sized for the phone. Full consequences are in `CLAUDE.md` §11; decision record:
 `docs/technical_decisions.md`, "The coach runs on the iPhone".
 
-**End-of-day check-in UX — in-app only, no reminder.**
+**End-of-day check-in UX — in the app, or answered on an opt-in reminder.**
 An always-visible home-screen card is the zero-friction path for whenever the user is already
-in the app. Steady sends no end-of-day reminder notification: food logging happens in Cal AI,
-which has its own reminders, so a second nudge from Steady would add noise without value. The
-coach's nudge card on the check-in screen stays the in-app prompt, and the coach stays
-something the user goes to, never something that chases them. Decision record:
-`docs/technical_decisions.md`, "No end-of-day reminder".
+in the app. On the iPhone, someone who wants it can turn on an evening reminder (Settings →
+Check-in reminder, off until they do): the notification *is* the check-in, answered on the
+lock screen with Logged fully, Partial or Skipped, and it skips days already checked in. It
+isn't a nudge to go and log: food logging happens in Cal AI, which has its own reminders. The
+coach's nudge card stays the in-app prompt, and the coach stays something the user goes to,
+never something that chases them. Decision records: `docs/technical_decisions.md`, "A
+check-in reminder you answer from the lock screen", which supersedes "No end-of-day
+reminder".
 
 **Friday coach session structure — separate talks.**
 Logging-consistency and step-goal-consistency get their own distinct conversational threads

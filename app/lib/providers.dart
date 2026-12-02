@@ -420,8 +420,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     if (!isIOS) return repository;
     return RemindingCheckInRepository(
       repository,
-      afterLog: () =>
-          startReminderSync(ref.read(reminderSyncProvider.notifier)),
+      afterLog: (day) => startReminderSync(
+        ref.read(reminderSyncProvider.notifier).checkInLoggedInApp(day),
+      ),
     );
   }),
   metricsRepositoryProvider.overrideWith(
