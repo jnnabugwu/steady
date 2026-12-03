@@ -1,3 +1,9 @@
+// WARNING, on a physical iPhone: pass `--no-uninstall`. `flutter test`
+// uninstalls the app after the run by default, which deletes everything
+// Steady keeps only on the phone (craving check-ins, coach history,
+// onboarding answers, the coach consent, the reminder setting). A simulator
+// is safe either way.
+
 // A device check, not a unit test: run on a simulator with
 // `flutter test integration_test/reminder_time_screenshot_test.dart -d <id>`
 // and take a screenshot (`xcrun simctl io <id> screenshot`) at each

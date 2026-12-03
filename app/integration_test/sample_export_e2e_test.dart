@@ -1,3 +1,9 @@
+// WARNING, on a physical iPhone: pass `--no-uninstall`. `flutter test`
+// uninstalls the app after the run by default, which deletes everything
+// Steady keeps only on the phone (craving check-ins, coach history,
+// onboarding answers, the coach consent, the reminder setting). A simulator
+// is safe either way.
+
 import 'package:daily_metrics_data/testing/daily_metrics_store_test_control.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
