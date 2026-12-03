@@ -1,0 +1,130 @@
+// Throwaway PR screenshot render (the pr-screenshots skill). Copy to
+// app/test/zz_pr_screenshot_test.dart, adapt the marked parts, run with
+// PR_SCREENSHOT_OUT=<dir>, then delete it. Never commit it.
+//
+// It pumps the real SteadyApp (shell, tab bar, router) at iPhone size, with
+// real fonts, so a screenshot shows what a phone shows. Skipped unless
+// PR_SCREENSHOT_OUT is set.
+// ignore_for_file: avoid_print
+
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:health_sync_data/health_sync_data.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/main.dart';
+import 'package:steady/providers.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+// ADAPT: the route the app cold-starts at.
+const _route = '/settings';
+
+// ADAPT: what the screen needs that the Mac binding doesn't give it. The test
+// host is a Mac, so `appProviderOverrides` is the Mac's: iOS-only features
+// (reminder, onboarding, coach, subscription, cravings) are unbound and
+// render nothing until you bind them here with their in-memory fakes. Use
+// made-up values only: the repo is public.
+List<Override> _overrides() => [
+  // The iPhone's Health wording, not the Mac's.
+  healthKitRepositoryProvider.overrideWithValue(InMemoryHealthKitRepository()),
+  // Example, the check-in reminder turned on at 20:30:
+  // reminderSupportAvailableProvider.overrideWithValue(true),
+  // reminderSchedulerProvider.overrideWithValue(
+  //   FakeReminderScheduler(permissionNow: ReminderPermission.allowed),
+  // ),
+  // reminderSettingsRepositoryProvider.overrideWithValue(
+  //   InMemoryReminderSettingsRepository(
+  //     const ReminderSettings(enabled: true, hour: 20, minute: 30),
+  //   ),
+  // ),
+  // reminderCheckInRepositoryProvider.overrideWithValue(<CheckIn fake>),
+];
+
+// ADAPT: get to each state and capture it. Print what's on screen, so a
+// render can be checked against the widget tree, not only by eye.
+Future<void> _scenes(WidgetTester tester, String out) async {
+  await capture(tester, '$out/screen.png');
+
+  // Example:
+  // await tester.tap(find.byKey(const Key('checkInReminderTime')));
+  // await tester.pumpAndSettle();
+  // print('dialogs: ${find.byType(AlertDialog).evaluate().length}');
+  // await capture(tester, '$out/picker-open.png');
+}
+
+/// iPhone 16 / 15 logical size; captured at 2x.
+const Size _phone = Size(390, 844);
+const _key = ValueKey('pr-screenshot');
+
+void main() {
+  final out = Platform.environment['PR_SCREENSHOT_OUT'];
+
+  testWidgets('PR screenshots', skip: out == null, (tester) async {
+    await _loadFonts();
+    WidgetsApp.debugAllowBannerOverride = false;
+    addTearDown(() => WidgetsApp.debugAllowBannerOverride = true);
+    tester.view
+      ..physicalSize = _phone
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    tester.platformDispatcher.defaultRouteNameTestValue = _route;
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _key,
+        child: ProviderScope(
+          overrides: [...appProviderOverrides, ..._overrides()],
+          child: const SteadyApp(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _scenes(tester, out!);
+  });
+}
+
+/// Saves the whole app (dialogs and sheets included) as a PNG at [path].
+Future<void> capture(WidgetTester tester, String path) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byKey(_key),
+  );
+  final bytes = await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: 2);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(bytes!);
+  print('captured $path');
+}
+
+/// Geist under Steady's font names (SF Pro doesn't resolve under
+/// flutter_test) plus the Lucide icons, as the goldens load them.
+Future<void> _loadFonts() async {
+  const fonts = 'packages/shadcn_flutter/lib/fonts';
+  FontLoader geistAs(String family) {
+    final loader = FontLoader(family);
+    for (final weight in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      loader.addFont(rootBundle.load('$fonts/Geist-$weight.otf'));
+    }
+    return loader;
+  }
+
+  final lucide = FontLoader('packages/shadcn_flutter/LucideIcons')
+    ..addFont(
+      rootBundle.load('packages/shadcn_flutter/lib/icons/LucideIcons.ttf'),
+    );
+  await Future.wait([
+    geistAs(SteadyType.fontFamily).load(),
+    geistAs(SteadyType.displayFontFamily).load(),
+    lucide.load(),
+  ]);
+}
