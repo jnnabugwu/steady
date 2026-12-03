@@ -106,7 +106,11 @@ class _CheckInReminderSettingsCardState
                     hour: settings.hour,
                     minute: settings.minute,
                   ),
-                  mode: PromptMode.popover,
+                  // The default, a centered dialog, and never a popover: a
+                  // popover opens below the row and runs under the floating
+                  // tab bar, worst in 12-hour time, where it's taller. The
+                  // dialog also saves once, on Save, not on every tick.
+                  dialogTitle: const Text('Reminder time'),
                   enabled: !reminder.isLoading,
                   onChanged: (time) {
                     if (time == null) return;
