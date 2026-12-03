@@ -917,6 +917,12 @@ against real SwiftData on a separate test store. Dependency direction:
 `daily_metrics_data` → `daily_metrics_store`, which is what registers the plugin in the
 app. The channel contract is documented in the plugin's `lib/daily_metrics_store.dart`.
 
+**Device checks (`app/integration_test/`) on a physical iPhone need `--no-uninstall`.**
+`flutter test` uninstalls the app after a device run by default, and an uninstall deletes
+everything kept only on the phone (§7: cravings, coach history, onboarding, consent, the
+reminder). Each file's header says so; a simulator is safe either way. A check that writes
+the install's own files puts them back when it finishes (`reminder_time_screenshot_test.dart`).
+
 **HealthKit platform channels** live directly in `app/ios/` runner-adjacent plugin code
 (iOS only; there's no macOS HealthKit implementation, see §1) rather than as a separately
 extracted Swift package — there's less shared logic to isolate there than with

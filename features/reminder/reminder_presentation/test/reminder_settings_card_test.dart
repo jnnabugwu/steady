@@ -124,4 +124,60 @@ void main() {
     await toggle(tester);
     expect(find.byKey(const Key('checkInReminderError')), findsOneWidget);
   });
+  group('the time', () {
+    setUp(() {
+      settings.settings = const ReminderSettings(
+        enabled: true,
+        hour: 20,
+        minute: 30,
+      );
+      scheduler.permissionNow = ReminderPermission.allowed;
+    });
+
+    Future<void> openPicker(WidgetTester tester) async {
+      await tester.tap(find.byKey(const Key('checkInReminderTime')));
+      await tester.pumpAndSettle();
+    }
+
+    Finder hourField() => find
+        .descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(EditableText),
+        )
+        .first;
+
+    testWidgets('opens as a dialog, with AM/PM on a 12-hour phone', (
+      tester,
+    ) async {
+      await pump(tester);
+      await openPicker(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Reminder time'), findsOneWidget);
+      expect(find.text('PM'), findsOneWidget);
+    });
+
+    testWidgets('saves only on Save', (tester) async {
+      await pump(tester);
+      await openPicker(tester);
+      await tester.enterText(hourField(), '9');
+      await tester.pumpAndSettle();
+      expect(settings.settings.hour, 20);
+
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(settings.settings.hour, 21);
+      expect(settings.settings.minute, 30);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('Cancel keeps the time it had', (tester) async {
+      await pump(tester);
+      await openPicker(tester);
+      await tester.enterText(hourField(), '9');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(settings.settings.hour, 20);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+  });
 }
