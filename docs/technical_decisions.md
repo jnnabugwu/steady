@@ -610,7 +610,7 @@ on by default, with the switch in Settings → Usage sharing. Every event in
 record below, and onboarding's two (#161):
 
 - `onboarding_source`: where the person heard about Steady, as a fixed code (`friend`,
-  `instagram`, `reddit`, `appStore`, `tiktok`, `other`), sent only when screen 3 is
+  `instagram`, `reddit`, `appStore`, `tiktok`, `founder`, `other`), sent only when screen 3 is
   answered.
 - `onboarding_exited`: the screen's fixed code (an `OnboardingStep`, or `unknown` when the
   stored answers couldn't be read) when someone leaves onboarding with "Not now". Not sent

@@ -230,7 +230,7 @@ any time.
   it had) or failed; the craving check-in reached its end; whether the coach can run on this
   iPhone (and if not, why: it's switched off, or this iPhone can't be verified); where you
   heard about Steady, if you answer that question when you first open the app (one of: a
-  friend or family, Instagram, Reddit, App Store search, TikTok, something else); which
+  friend or family, Instagram, Reddit, App Store search, TikTok, from Steady's founder, something else); which
   screen of that first-run introduction you left on, if you tap "Not now" (or that it isn't
   known, if your earlier answers couldn't be read); and, once per launch,
   whether Apple Health returned any steps and any calories eaten in the last seven days (yes
