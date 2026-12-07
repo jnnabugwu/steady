@@ -102,7 +102,7 @@ written. It keeps its typing indicator and gets the bar while waiting for the fi
 
 ## Work that takes a while runs in the background
 
-Decided 2026-12-07 ("Steady is the food log, and photo estimates ship in 1.2.0", item 11).
+Decided 2026-12-07 ("Steady is the food log, and photo estimates ship in 2.0.0", item 11).
 The first case is a food estimate; anything later that takes several seconds and doesn't need
 the person while it runs follows the same pattern.
 
