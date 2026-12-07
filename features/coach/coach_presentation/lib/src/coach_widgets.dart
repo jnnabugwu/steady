@@ -229,9 +229,42 @@ class CoachHelpCard extends StatelessWidget {
         'Everything else in Steady works as usual.',
     canRetry: false,
   ),
+  // The proxy found no subscription that counts (#182): the way back is
+  // the paywall ("See plans"), not "Check again".
+  CoachNotSubscribedFailure() => (
+    title: "The coach is part of Steady's subscription",
+    body:
+        'There’s no active subscription on this Apple Account. Your past '
+        'conversations stay readable, and everything else in Steady works '
+        'as usual.',
+    canRetry: false,
+  ),
+  CoachDeviceLimitFailure() => (
+    title: 'Your subscription is on too many devices',
+    body:
+        'It’s been used with the coach on 5 other devices in the last 30 '
+        'days. A device that hasn’t used the coach for 30 days frees its '
+        'place.',
+    canRetry: false,
+  ),
   CoachOfflineFailure() => (
     title: "Can't reach the coach",
     body: 'Check your internet connection, then try again.',
+    canRetry: true,
+  ),
+  CoachRateLimitedFailure(limit: CoachLimit.chatMessages, :final resetsAt) => (
+    title: "That's today's coach messages",
+    body:
+        'You’ve used today’s $coachDailyChatLimit coach messages. You can '
+        'send more ${coachResetLabel(resetsAt)}. Your weekly coach check-in '
+        'still works.',
+    canRetry: true,
+  ),
+  CoachRateLimitedFailure(limit: CoachLimit.weeklyCheckIn, :final resetsAt) => (
+    title: 'The weekly check-in is done for this week',
+    body:
+        'It’s used this week’s replies. It opens again '
+        '${coachResetLabel(resetsAt, weekday: true)}.',
     canRetry: true,
   ),
   CoachRateLimitedFailure(:final retryAfter) => (
@@ -248,6 +281,28 @@ class CoachHelpCard extends StatelessWidget {
   ),
 };
 
+/// When one of the subscription's limits resets, in the person's local
+/// time: "after 6:00 PM", or with [weekday] "on Sunday at 6:00 PM"; "later"
+/// when the proxy didn't say.
+String coachResetLabel(DateTime? resetsAt, {bool weekday = false}) {
+  if (resetsAt == null) return 'later';
+  final local = resetsAt.toLocal();
+  final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+  final minute = local.minute.toString().padLeft(2, '0');
+  final time = '$hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}';
+  if (!weekday) return 'after $time';
+  const days = [
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
+  ];
+  return 'on ${days[local.weekday - 1]} at $time';
+}
+
 /// When a rate limit lifts, in words: "in a few minutes", "in about an
 /// hour", "in about 5 hours", or "later" when the proxy didn't say.
 String coachRetryAfterLabel(Duration? retryAfter) {
@@ -262,7 +317,8 @@ String coachRetryAfterLabel(Duration? retryAfter) {
 /// The unavailable state as a coach-tinted card: [coachUnavailableCopy]'s
 /// title and line, and "Check again" (44pt) when that could help. For
 /// [CoachConsentNotGivenFailure], **Turn on the coach** instead, which
-/// opens the consent screen ([onTurnOn]).
+/// opens the consent screen ([onTurnOn]); for [CoachNotSubscribedFailure],
+/// **See plans**, which opens the paywall ([onSubscribe]).
 class CoachUnavailableCard extends StatelessWidget {
   /// Creates the card for [failure]. [onRetry] null hides "Check again";
   /// [onTurnOn] null hides "Turn on the coach".
@@ -270,6 +326,7 @@ class CoachUnavailableCard extends StatelessWidget {
     required this.failure,
     this.onRetry,
     this.onTurnOn,
+    this.onSubscribe,
     super.key,
   });
 
@@ -281,6 +338,9 @@ class CoachUnavailableCard extends StatelessWidget {
 
   /// Opens the consent screen, for [CoachConsentNotGivenFailure].
   final VoidCallback? onTurnOn;
+
+  /// Opens the paywall, for [CoachNotSubscribedFailure].
+  final VoidCallback? onSubscribe;
 
   @override
   Widget build(BuildContext context) {
@@ -306,6 +366,17 @@ class CoachUnavailableCard extends StatelessWidget {
                 key: const Key('coachTurnOn'),
                 onPressed: onTurnOn,
                 child: const Center(child: Text('Turn on the coach')),
+              ),
+            ),
+          ],
+          if (failure is CoachNotSubscribedFailure && onSubscribe != null) ...[
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 52,
+              child: PrimaryButton(
+                key: const Key('coachSeePlans'),
+                onPressed: onSubscribe,
+                child: const Center(child: Text('See plans')),
               ),
             ),
           ],

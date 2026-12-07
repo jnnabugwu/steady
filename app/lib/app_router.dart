@@ -53,6 +53,8 @@ import 'dart:async';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart';
+import 'package:announcements_presentation/announcements_presentation.dart'
+    show AnnouncementBox, announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
@@ -64,7 +66,10 @@ import 'package:go_router/go_router.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
+import 'package:reminder_presentation/reminder_presentation.dart'
+    show CheckInReminderSettingsCard;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
 import 'package:steady/developer_card.dart';
@@ -189,10 +194,10 @@ class SettingsBranch extends StatefulShellBranchData {
 
 /// `/`, the Today tab: the [TodayScreen] (issue #70). The app layer only
 /// composes it from the features' cards (CLAUDE.md §2–3) and wires their
-/// callbacks here: the header's import button opens [ImportRoute], the
-/// iCloud banner's "Open Settings" goes through the account repository's
-/// platform channel, and "Having a craving?" (iPhone only) opens
-/// [CravingRoute].
+/// callbacks here: the header's gear switches to the Settings tab
+/// ([SettingsRoute]), the iCloud banner's "Open Settings" goes through the
+/// account repository's platform channel, and "Having a craving?" (iPhone
+/// only) opens [CravingRoute].
 ///
 /// The coach nudge slot holds coach's [CoachNudgeCard]: on an iPhone, from
 /// Friday to Sunday, when last week's weekly check-in is ready. Its "Talk
@@ -209,7 +214,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return TodayScreen(
-      onImportRequested: () => unawaited(_import(context, container)),
+      onSettingsRequested: () => const SettingsRoute().go(context),
       onOpenAccountSettings: () => unawaited(_openAccountSettings(container)),
       onCravingRequested: () => unawaited(_craving(context, container)),
       onConnectHealthRequested: () => unawaited(
@@ -220,6 +225,14 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       // Renders nothing on the Mac, and nothing on the iPhone unless the
       // weekly check-in is ready (check-in data only, #81).
       coachNudge: CoachNudgeCard(onTalkNow: () => unawaited(_talkNow(context))),
+      // Renders nothing unless there's something new for this person
+      // (iPhone only, `announcements.dart`).
+      announcement: AnnouncementBox(
+        onOpen: (announcement) => switch (openAnnouncement(announcement)) {
+          AnnouncementDestination.settings => const SettingsRoute().go(context),
+          null => null,
+        },
+      ),
     );
   }
 
@@ -259,18 +272,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       (_) {},
     );
   }
-
-  /// Opens the import flow, then refreshes what shows imported days however
-  /// it closes. Refreshing on return rather than on completion also covers
-  /// leaving mid-commit, when the days are written but the import screen is
-  /// gone before it can report completion.
-  static Future<void> _import(
-    BuildContext context,
-    ProviderContainer container,
-  ) async {
-    await const ImportRoute().push<void>(context);
-    _invalidateImportReaders(container);
-  }
 }
 
 /// Re-reads everything that shows imported (Cal AI) days: the Week tab's
@@ -283,8 +284,8 @@ void _invalidateImportReaders(ProviderContainer container) => container
 
 /// `/week`, the Week tab: the metrics history ([MetricsHistoryModule]), every
 /// imported day with the latest week's tiles. A placeholder for the week
-/// view proper. Its header has the import button (shared with Today) and
-/// the gear, which switches to the Settings tab.
+/// view proper. Its header has the import button and the gear, which
+/// switches to the Settings tab.
 class WeekRoute extends GoRouteData with $WeekRoute {
   /// Creates the Week route.
   const WeekRoute();
@@ -293,9 +294,21 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return MetricsHistoryModule(
-      onImportRequested: () => unawaited(HomeRoute._import(context, container)),
+      onImportRequested: () => unawaited(_import(context, container)),
       onOpenSettings: () => const SettingsRoute().go(context),
     );
+  }
+
+  /// Opens the import flow, then refreshes what shows imported days however
+  /// it closes. Refreshing on return rather than on completion also covers
+  /// leaving mid-commit, when the days are written but the import screen is
+  /// gone before it can report completion.
+  static Future<void> _import(
+    BuildContext context,
+    ProviderContainer container,
+  ) async {
+    await const ImportRoute().push<void>(context);
+    _invalidateImportReaders(container);
   }
 }
 
@@ -330,6 +343,8 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         AboutMeSettingsCard(
           onOpen: () => unawaited(const AboutMeRoute().push<void>(context)),
         ),
+      // The evening check-in notification (#211). Renders nothing on macOS.
+      const CheckInReminderSettingsCard(),
       const AppleHealthCard(),
       // Both render nothing on macOS.
       const CravingSettingsCard(),
@@ -367,9 +382,9 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
 /// **Today follows each edit straight away:** after every save the editor
 /// calls `onAboutMeChanged`, and this invalidates
 /// `onboardingFoodTrackingProvider`, the one read of the record that
-/// Today's import button, its Apple Health prompt and its empty-metrics
-/// text all derive from (`onboarding.dart`). Today stays mounted in its
-/// own branch, so it re-reads at once; no relaunch.
+/// Today's Apple Health prompt and its empty-metrics text derive from
+/// (`onboarding.dart`). Today stays mounted in its own branch, so it
+/// re-reads at once; no relaunch.
 ///
 /// Redirects to `/settings` where there's no onboarding (the Mac, and
 /// tests that don't bind it), so a typed-in link can't open it where the
@@ -436,8 +451,11 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     void toToday() {
-      // Screen 2's answer decides Today's import button.
-      container.invalidate(onboardingFoodTrackingProvider);
+      // Screen 2's answer decides Today's Cal AI card and empty-metrics
+      // text, and announcements wait until onboarding is done.
+      container
+        ..invalidate(onboardingFoodTrackingProvider)
+        ..invalidate(announcementCandidatesProvider);
       const HomeRoute().go(context);
     }
 
@@ -533,6 +551,7 @@ class CoachChatRoute extends GoRouteData with $CoachChatRoute {
     // Opened without consent (a link, say): the session starts by itself
     // once it's allowed.
     onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
 
@@ -558,6 +577,7 @@ class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
     onClosed: () =>
         context.canPop() ? context.pop() : const CoachRoute().go(context),
     onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
 
@@ -582,6 +602,23 @@ Future<bool> _unlockCoach(BuildContext context) async {
   if (given) return true;
   if (!context.mounted) return false;
   return await _askCoachConsent(context);
+}
+
+/// "See plans" in a session the proxy refused as not subscribed (#182):
+/// the proxy checks Apple's signed transaction itself, so it can know of a
+/// lapse or a refund before the store's status here does. Reads the status
+/// again (so the Coach tab locks too), then shows the paywall. `null` where
+/// there's no subscription (the Mac), which hides the button.
+Future<bool> Function()? _subscribeFromSession(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (!container.read(subscriptionSupportAvailableProvider)) return null;
+  return () async {
+    await container
+        .read(subscriptionStatusControllerProvider.notifier)
+        .refreshSubscription();
+    if (!context.mounted) return false;
+    return await _openPaywall(context);
+  };
 }
 
 /// Shows the paywall ([PaywallRoute]); completes with `true` once the

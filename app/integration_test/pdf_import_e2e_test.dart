@@ -1,3 +1,9 @@
+// WARNING, on a physical iPhone: pass `--no-uninstall`. `flutter test`
+// uninstalls the app after the run by default, which deletes everything
+// Steady keeps only on the phone (craving check-ins, coach history,
+// onboarding answers, the coach consent, the reminder setting). A simulator
+// is safe either way.
+
 import 'dart:io';
 
 import 'package:daily_metrics_data/testing/daily_metrics_store_test_control.dart';
@@ -99,6 +105,9 @@ void main() {
     );
 
     await tester.pumpWidget(app());
+    await tester.pumpAndSettle();
+    // The import is on the Week tab's header.
+    await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('importButton_header')));
     await tester.pumpAndSettle();

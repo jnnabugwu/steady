@@ -4,9 +4,9 @@
 /// **Each value's `name` is the code** the app sends as the
 /// `onboarding_source` analytics event's only property
 /// (docs/design/onboarding.md): `friend`, `instagram`, `reddit`,
-/// `appStore`, `tiktok`, `other`. There's no free text. Nothing here is
-/// stored, and it never reaches the coach. Renaming a value changes the
-/// analytics contract, so don't; `test/onboarding_copy_test.dart` pins
+/// `appStore`, `tiktok`, `founder`, `other`. There's no free text. Nothing
+/// here is stored, and it never reaches the coach. Renaming a value changes
+/// the analytics contract, so don't; `test/onboarding_copy_test.dart` pins
 /// every code.
 enum OnboardingSource {
   /// "A friend or family".
@@ -23,6 +23,9 @@ enum OnboardingSource {
 
   /// "TikTok".
   tiktok('TikTok'),
+
+  /// "Jordan, who made Steady": heard about it from the founder directly.
+  founder('Jordan, who made Steady'),
 
   /// "Something else".
   other('Something else');

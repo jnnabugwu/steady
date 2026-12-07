@@ -55,7 +55,7 @@ dimmer one.
 |---|---|---|---|
 | 1 | Place your first stone | The person taps (or drags) a stone onto the tortoise's back (the mascot, #176); it wobbles and settles. Steady's version of hatching the egg. "Log more days, without the guilt." | — |
 | 2 | How you track food | Cal AI / another app that writes to Apple Health / I'm just starting. Reason line: so Today shows the right thing. | `tracking`; whether Today shows the import button |
-| 3 | Where did you hear about Steady? | A friend or family / Instagram / Reddit / App Store search / TikTok / something else. Reason line: helps a small app know what's working. Cal AI's attribution question. | PostHog event `onboarding_source` (`source`: a fixed code such as `tiktok`); never sent to the coach |
+| 3 | Where did you hear about Steady? | A friend or family / Instagram / Reddit / App Store search / TikTok / Jordan, who made Steady / something else. Reason line: helps a small app know what's working. Cal AI's attribution question. | PostHog event `onboarding_source` (`source`: a fixed code such as `tiktok`); never sent to the coach |
 | 4 | Apple Health | A preview of the Today tiles first, then the system permission. | Health access |
 | 5 | Your week | Activity chips (tennis, gym, walks, runs, yoga, other) and "my weekends are busier / quieter / all over the place". | `activities`, `weekends` |
 | 6 | What gets in the way | Eating out, late nights, weekends, forgetting, travel, feeling judged. | `hardParts` |
@@ -66,7 +66,7 @@ dimmer one.
 
 **Where screen 3's answer goes (decided 2026-11-17): PostHog.** One anonymous event,
 `onboarding_source`, whose only property is a fixed code (`friend`, `instagram`, `reddit`,
-`appStore`, `tiktok`, `other`). There's no free text, so "something else" is just `other`. A
+`appStore`, `tiktok`, `founder`, `other`). There's no free text, so "something else" is just `other`. A
 skip sends nothing. This needs, in order:
 
 1. **#156 merged.** Its hold ("until 1.0 is approved") is lifted: 1.0 is live.

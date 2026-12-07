@@ -39,7 +39,7 @@ abstract final class CoachProxyWire {
   static const String doneEvent = 'done';
 
   /// The reply failed: `{"code": "<code>"}`, plus `retryAfter` (seconds)
-  /// for `rate_limited`.
+  /// and `scope` for `rate_limited`.
   static const String errorEvent = 'error';
 
   /// The proxy's `attestation_failed` code: re-attest once and retry.
@@ -51,7 +51,15 @@ abstract final class CoachProxyWire {
 ///
 /// A summary leaves out the week's context (the proxy ignores it) and any
 /// app turns (the proxy allows them only in a weekly request).
-Uint8List encodeCoachRequest(CoachRequest request) {
+///
+/// [signedTransaction], when there is one, is StoreKit's signed transaction
+/// for the coach's subscription (#182), sent as
+/// `{"subscription": {"store": "app_store", "signedTransaction": ...}}`.
+/// It's inside the body, so the App Attest assertion covers it.
+Uint8List encodeCoachRequest(
+  CoachRequest request, {
+  String? signedTransaction,
+}) {
   final summary = request.kind == CoachRequestKind.summary;
   return utf8.encode(
     jsonEncode({
@@ -62,6 +70,11 @@ Uint8List encodeCoachRequest(CoachRequest request) {
         for (final turn in request.turns)
           if (!(summary && turn is CoachTopicTurn)) _turnJson(turn),
       ],
+      if (signedTransaction != null)
+        'subscription': {
+          'store': 'app_store',
+          'signedTransaction': signedTransaction,
+        },
     }),
   );
 }
@@ -80,22 +93,44 @@ CoachStopReason coachStopReasonFromWire(Object? value) => switch (value) {
 };
 
 /// The failure for a proxy error [code] (an `error` event's, or an error
-/// response's), with [retryAfter] for `rate_limited`.
+/// response's), with [retryAfter] and [scope] for `rate_limited`.
 ///
 /// `attestation_failed` only lands here once the one re-attest and retry
 /// has been spent, so it's a server error; `bad_request` is a bug in this
-/// build, never retried.
-CoachModelFailure coachFailureForCode(Object? code, {Duration? retryAfter}) =>
-    switch (code) {
-      'refusal' => const CoachRefusalFailure(),
-      'rate_limited' => CoachRateLimitedFailure(retryAfter: retryAfter),
-      'coach_disabled' => const CoachTurnedOffFailure(),
-      'upstream_unavailable' => const CoachServerFailure(
-        message: 'The coach is busy right now. Try again shortly.',
-      ),
-      // The code goes in `cause`, for diagnostics; the message stays plain.
-      _ => CoachServerFailure(cause: 'proxy error code: $code'),
-    };
+/// build, never retried. [now] (for tests) dates `rate_limited`'s
+/// `resetsAt`.
+CoachModelFailure coachFailureForCode(
+  Object? code, {
+  Duration? retryAfter,
+  Object? scope,
+  DateTime? now,
+}) => switch (code) {
+  'refusal' => const CoachRefusalFailure(),
+  'rate_limited' => CoachRateLimitedFailure(
+    retryAfter: retryAfter,
+    resetsAt: retryAfter == null
+        ? null
+        : (now ?? DateTime.now()).add(retryAfter),
+    limit: coachLimitFromWire(scope),
+  ),
+  'not_subscribed' => const CoachNotSubscribedFailure(),
+  'device_limit' => const CoachDeviceLimitFailure(),
+  'coach_disabled' => const CoachTurnedOffFailure(),
+  'upstream_unavailable' => const CoachServerFailure(
+    message: 'The coach is busy right now. Try again shortly.',
+  ),
+  // The code goes in `cause`, for diagnostics; the message stays plain.
+  _ => CoachServerFailure(cause: 'proxy error code: $code'),
+};
+
+/// A `rate_limited` event's `scope`: `chat` and `weekly` are the
+/// subscription's own limits; `device`, `global` and anything this build
+/// doesn't know read as the coach being busy.
+CoachLimit coachLimitFromWire(Object? scope) => switch (scope) {
+  'chat' => CoachLimit.chatMessages,
+  'weekly' => CoachLimit.weeklyCheckIn,
+  _ => CoachLimit.coachBusy,
+};
 
 /// A `retryAfter` or `retry-after` value in seconds, as a [Duration], or
 /// `null` if it isn't a non-negative number.

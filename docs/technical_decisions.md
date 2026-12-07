@@ -7,11 +7,519 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Steady is the food log, and photo estimates ship in 1.2.0 (2026-12-07)
+
+**Status: decided for 1.2.0, not built.** A major upgrade, still numbered 1.2.0 (Jordan,
+2026-12-07): Steady becomes a food log with photos, macros and a Live Activity. Amends "Voice food logging writes to Apple Health,
+and is paid" (2026-11-26, below), which still holds except where this says otherwise.
+Tracking issue: #205. Mockups: <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>. No food
+logging code until the design is settled.
+
+**Why it came up.** Jordan decided (2026-12-07) that Steady becomes a food log in its own
+right, not only a viewer and coach on top of Cal AI, to bring in revenue: the estimate is the
+part people pay for, and a photo is the fastest way to log. The 2026-11-26 record left photos
+out of the release to keep it to one new idea. That's reversed: 1.2.0 ships describing a meal
+and photographing it together, with protein, carbs and fat beside calories (item 12) and
+today's food on the Lock Screen and in the Dynamic Island (item 13).
+
+**Decision:**
+
+1. **Steady is the food log.** The product overview's "Cal AI is the food log; this app
+   doesn't replace it" no longer holds. Cal AI import stays for people who use Cal AI, and
+   Today still counts what other apps write to Apple Health (the calories-eaten rule in the
+   2026-11-26 record, item 3).
+2. **Logging opens from a + button beside the tab bar.** The bar has three tabs: Today, Week
+   and Coach. Settings leaves the bar; it's the gear in Today's and Week's headers (#224).
+   The + opens a sheet: Snap a photo and Describe it (both with the subscription badge), Add
+   by hand, then "Having a craving?" and "Import a Cal AI PDF", which move into the sheet.
+3. **Snap a photo: the same estimate, from a picture.**
+   - **Flow:** + → Snap a photo (the camera, or a picture picked with the system photo
+     picker) → the photo goes to the proxy → the same review screen as a description →
+     confirmed items are written to Apple Health. Nothing is saved without the review.
+   - **An optional line of text** can go with the photo ("I ate half"), counted in the same
+     1,000-code-point limit.
+   - **The photo is kept only until the estimate comes back.** Steady never saves it to the
+     photo library. While the estimate runs in the background (item 11), the shrunk photo
+     waits in the app's caches directory on the iPhone (excluded from backups), and it's
+     deleted as soon as the estimate comes back, the person cancels, or 24 hours pass. The
+     proxy keeps no copy (metadata-only logs, as for the coach). After that, the Today card
+     shows how a meal was logged (photo, described, by hand), not a picture.
+   - **Shrunk and cleaned on the phone.** Re-encoded as JPEG at about 1.15 megapixels at
+     most, with the long side also at most 1,568 px (Anthropic's guidance for images that
+     aren't resized again): 1,268 × 951 px for a 4:3 iPhone photo, about 1,600 tokens. The
+     re-encode also drops EXIF, so no location or device data is sent.
+   - **Permissions:** the camera prompt appears on the first tap of Snap a photo, after a line
+     saying the photo is deleted once it's estimated, never at launch. The system photo picker needs no photo
+     library permission. `NSCameraUsageDescription` is new in Info.plist.
+4. **One endpoint, one limit.** `POST /api/food/estimate` (the 2026-11-26 record, item 7)
+   takes either the meal text or a photo (base64 JPEG, at most 2 MB after shrinking) plus the
+   optional text, and returns the same JSON. Photo and description share the **20 estimates a
+   day**; failed estimates don't count. If TestFlight shows heavy photo use, a lower photo cap
+   inside the 20 is the next lever.
+5. **Paid, like describing.** Both call the model. Free people see Snap a photo with the
+   subscription badge; tapping it opens the paywall, then consent.
+6. **One consent covers both.** The food-estimate consent (2026-11-26 record, item 9) hasn't
+   shipped, so its version 1 covers photos from the start; nobody is asked twice. Its copy:
+   "To estimate a meal, the photo you take, or the words you type or say, go to Steady's
+   server and on to Anthropic (Claude). Nothing else is sent: no Apple Health data, no
+   check-ins, no About me." Then: the voice stays on this iPhone; the photo stays on this
+   iPhone only until the estimate comes back, then it's deleted, and Steady's server keeps no
+   copy; Anthropic's retention terms, as in the coach consent;
+   every number is confirmed before it reaches Apple Health; Settings → Food estimates turns
+   it off. Adding by hand never sends anything to the estimate service or Anthropic.
+7. **Guardrails, plus two for photos.** Everything in the 2026-11-26 record, item 10, and:
+   - **A photo with no food** returns `notFood`, and the screen says "No food in that one.
+     Try another, or describe it."
+   - **People in a photo are ignored.** The proxy's prompt returns items only; it never
+     describes or comments on a person or a body. The eval checks photos with people in them.
+8. **Model: Opus 5.5 to start.** A cheaper model only if it passes a food-estimate eval
+   with photos in it (mixed plates, packaged food, a photo with no food, a person in frame).
+9. **Announced once, on Today.** An announcement in the tortoise's box: "Log food right
+   here. Tap + to describe a meal, snap a photo or scan a barcode…" (the barcode clause only
+   if barcodes ship), with "Try it" opening the + sheet. Its rule: onboarding done and no
+   food logged in Steady yet.
+10. **Loading follows "Loading shows a progress bar and a skeleton" (2026-12-07).** The
+    estimate shows staged progress (sending, estimating, ready) over a skeleton of the row it
+    will fill (item 11), or of the review screen's rows if the person waits on it.
+11. **Estimates run in the background; one review tap before Apple Health** (Jordan,
+    2026-12-07, after Cal AI's flow). The person doesn't wait for an estimate:
+    - **Saved at once, in Steady.** After the shutter (or Estimate, for a description) the
+      person is back on Today. The meal is a row in Today's food straight away, marked
+      "estimating", with the progress bar and a skeleton, and they can do anything else.
+    - **Where a waiting meal lives:** `pending_estimates.json`, device-only, next to
+      `onboarding.json`, like cravings (CLAUDE.md §7): the meal's time, its kind (photo or
+      described), the text if any, and the estimate once it's back. Never CloudKit. A meal
+      leaves the file when it's reviewed, discarded, or 24 hours old.
+    - **Leaving the app mid-estimate.** The request runs under a background task, which iOS
+      gives about 30 seconds after the app leaves the screen; an estimate should fit. If it
+      doesn't, it's sent again the next time Steady opens (the photo is still in caches).
+    - **When it's ready:** in the app, a banner ("Your lunch estimate is ready. Check it,
+      then it's saved to Apple Health.") with Review. Outside the app, a local notification
+      saying the same, with the item and "about" calories; iOS's own Show Previews setting
+      decides whether that shows on the Lock Screen. No server sends it. Notification
+      permission is reused if the check-in reminder already has it; otherwise it's asked once,
+      on the first background estimate, after a line saying what it's for.
+    - **Not counted until reviewed.** The row says "About 640 · not counted until you check
+      it". Today's totals, the cairn and the coach's week context count only what's in Apple
+      Health, so a waiting meal counts nowhere.
+    - **The review tap stays.** One tap on Review opens the review screen; Log it writes the
+      confirmed items to Apple Health (2026-11-26 record, item 2). The daily limit counts an
+      estimate when it comes back, as before.
+12. **Protein, carbs and fat, beside calories** (Jordan, 2026-12-07).
+    - **The estimate returns them.** Each item in the proxy's JSON gains `proteinG`,
+      `carbsG` and `fatG` (grams, whole numbers). Adding by hand takes calories and,
+      optionally, the three.
+    - **The review screen shows them** per item and as a total for the meal, and each can be
+      changed like the calories.
+    - **Written to Apple Health** beside dietary energy, one sample per item per nutrient:
+      `dietaryProtein`, `dietaryCarbohydrates` and `dietaryFatTotal`, with the same metadata
+      (`HKMetadataKeyWasUserEntered`, `SteadyEstimated`, the entry and meal ids). Write
+      permission for all four is asked together on the first save. Editing or deleting an
+      entry rewrites or removes all its samples.
+    - **Today's food card and the Live Activity show the day's totals**, read back from
+      Health like calories (other apps' macros count too, as calories do).
+    - **Eaten, never "left".** No macro targets, no rings, no comparison. Colours are new
+      `ui_kit` tokens, to confirm when built: protein clay `#D18F7E`, carbs sage `#A9B59A`,
+      fat butter `#E3CB8C`, beside calories eaten's tan. Every number is labelled, so colour
+      is never the only cue.
+13. **A Live Activity: today's food on the Lock Screen and in the Dynamic Island**
+    (Jordan, 2026-12-07, after Cal AI's). Boards 12 and 13 of the mockups.
+    - **What it shows: only what's recorded** (Jordan, 2026-12-07): calories eaten and
+      protein, carbs and fat eaten today, as saved in Apple Health. No estimate progress and
+      no "estimating" or "ready" state: an estimate's progress shows in the app only (item
+      11), and a meal reaches the Live Activity once it's reviewed and saved. Dynamic Island:
+      the cairn and calories eaten (compact), the cairn alone (minimal), the totals with "Log
+      food" and "Open Today" (expanded). Never a target or "left".
+    - **So it never has to change while Steady is in the background.** It updates when a
+      meal is saved (always with the app open, since saving is the review tap), so nothing
+      depends on updating a Live Activity from the background, which the `live_activities`
+      package says it can't do.
+    - **How it's built:** a Widget Extension target with the views in SwiftUI, an App Group
+      shared with the app, `NSSupportsLiveActivities` in both Info.plists, and the
+      `live_activities` Flutter package to start, update and end it from Dart. The day's
+      totals it shows are written to the App Group on the phone only; never synced.
+    - **When it runs:** it starts when the person saves food (the app is open), updates on
+      every save, edit and delete, and ends on its own after the system's limit; the next save
+      starts it again. Food another app writes to Health shows only once Steady is opened:
+      updating it without the app would need a server push, and the proxy holds no data.
+    - **Opt-in:** offered once, after the first logged meal ("Show today's food on your Lock
+      Screen?"), with a switch in Settings, since it shows food numbers on a locked phone.
+      iOS's own per-app Live Activities switch applies too.
+    - **Checked before building** (a checkpoint ticket): Apple's limits, which couldn't be
+      read when this was written (about 8 hours active, then up to 4 on the Lock Screen;
+      started only while the app is open; about 4 KB of data), and the App Review risk of an
+      all-day total, since Apple describes Live Activities as for tasks with a start and an
+      end. The all-day total is what Cal AI ships.
+
+**Cost check (estimates; measure on TestFlight):**
+
+- **A photo estimate** adds about 1,600 image tokens to the description's sizes (2026-11-26
+  record): about **1.8 cents on Opus 5.5**, 0.9 cents on Sonnet 5.5, 0.05 cents on Haiku 5.5.
+- **A regular logger** (two photos and one description a day, plus weekly coach sessions):
+  about $1.46 a month of estimates and $1 to $2 of coach on Opus, so **$2.50 to $3.50**,
+  under the yearly plan's $6.37 net a month and the monthly plan's $9.34.
+- **The heaviest use** (20 photos every day): about **$11 a month on Opus**, above either
+  plan's net. $5.50 on Sonnet, $0.28 on Haiku. That's why the limit stays and the cheaper
+  model's eval matters more than it did for text alone.
+
+**Consequences:**
+
+- **App Privacy label:** add **Photos or Videos** (User Content): collected, not linked, not
+  tracking, App Functionality. Confirm it with the 2026-11-26 record's answers before 1.2.0
+  goes to review, and update `docs/PRIVACY.md` (also for macros, the notification and the
+  Live Activity).
+- **Cost:** macros add about 60 output tokens per estimate, about 0.1 cent on Opus 5.5.
+- **Analytics:** `food_logged`'s method gains `photo` (still never a food name or a number).
+- **App Review notes** say estimates from photos are confirmed before reaching Health, and
+  give a way to try it with the review account.
+- **Still proposed for 1.3.0, not decided:** barcode (VisionKit + Open Food Facts), reading a
+  nutrition label on the phone, and one-tap "usuals". All free, since none calls the model.
+
+**Alternatives considered:**
+
+- **Keep photos for a later release (the 2026-11-26 call):** rejected. The photo is what people expect
+  from a paid food log, and the revenue case rests on it.
+- **Keep the photo on the phone to show in Today's card:** rejected. Health can't hold
+  images, so it would mean a device-only photo store beside Health. The photo waits on the
+  phone only while it's being estimated (item 3).
+- **Save the estimate straight to Apple Health, as Cal AI does, and let the person fix it
+  later:** rejected. App Store 5.1.3(ii) says apps must not write inaccurate data into
+  HealthKit, and the 2026-11-26 record writes only numbers the person confirmed. One tap on
+  Review keeps that and still lets the estimate run in the background.
+- **Make the person wait on the estimate screen:** rejected (Jordan, 2026-12-07). Estimates
+  take several seconds, and logging should never hold the app hostage.
+- **A separate daily limit for photos:** not yet. One limit is simpler to explain; revisit
+  with TestFlight numbers.
+
+---
+
+## Loading shows a progress bar and a skeleton (2026-12-07)
+
+**Status: decided, not built.** Rules and building blocks: `docs/ux_practices.md`. Jordan
+confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
+skeleton) for an action with nothing new to show, and a bar that eases within a stage it
+can't measure (waiting on the model).
+
+**Why it came up.** Jordan asked that any loading show a progress bar together with skeleton
+loading. Steady has no skeletons today: 19 places show a spinner
+(`CircularProgressIndicator`), which says something is happening but not what's coming or
+how far along it is.
+
+**Decision:** every wait the person can see shows a thin progress bar and, where content is
+coming, a skeleton shaped like that content. Determinate when the steps are real, never a
+made-up percentage. `ui_kit` gets `SteadyProgressBar` (over shadcn's
+`LinearProgressIndicator`) and `SteadySkeleton` (shadcn_flutter 0.0.55 has none). The
+spinners move over screen by screen; new screens use the new pair from the start.
+
+**Alternative considered:** spinners only, as now. Rejected for the reason above.
+
+---
+
+## A check-in reminder you answer from the lock screen (2026-12-02)
+
+**Status: decided, step 2 being built.** Tracking issue: #211. Supersedes "No end-of-day
+reminder" (2026-10-23, below).
+
+**Why it came up.** The 10pm reminder was dropped because it was a second nudge about food
+logging, which Cal AI already reminds people about. Jordan proposed a different notification:
+one that *is* the check-in. "How did tracking go today?" with Logged fully / Partial / Skipped
+on the notification itself. Answering takes one tap on the lock screen, less work than opening
+the app, so it removes a step instead of adding one.
+
+**Decision:**
+
+1. **An evening notification, iPhone only, off until the person turns it on.** Settings →
+   Check-in reminder has the switch and the time (8:30 PM to start). Turning it on is the only
+   thing that shows iOS's notification permission sheet, and the row says what it sends
+   first, like Apple Health's permission (CLAUDE.md §1). Nothing asks at launch or in
+   onboarding.
+2. **It's the check-in, answered where it lands.** The banner is iOS's fixed layout: the app
+   icon, **Tonight's check-in**, "How did tracking go today? Press and hold to answer."
+   Pressing and holding shows three `UNNotificationAction`s with the check-in card's own
+   labels: **Logged fully**, **Partial**, **Skipped**. None opens the app. Tapping the banner
+   opens Steady on Today. No sound.
+3. **Scheduled on the phone, a week at a time, skipping days already checked in.** Local
+   notifications only: no push service, no server, nothing leaves the phone. Steady schedules
+   one per day for the next 7 days at the chosen time, leaving out any day that already has a
+   status, and does it again at launch, on every return to the app and after every check-in
+   (so checking in cancels tonight's). Someone who hasn't opened Steady for a week stops
+   getting reminders. That's deliberate: a reminder that keeps arriving after someone has
+   stepped away is the kind of nudge Steady doesn't send.
+4. **Answers are caught natively and saved by Dart.** iOS delivers an action by launching
+   Steady in the background if it isn't running, and with the UIScene setup that starts no
+   Flutter engine. So `AppDelegate` writes the answer (`{date, status, answeredAt}`) to the
+   app's `UserDefaults` and calls iOS back. Dart saves it through `CheckInRepository` the next
+   time the app runs (launch or resume), or at once when the app is already running, then
+   clears it. The native side stays a thin bridge, as with HealthKit and App Attest: every
+   rule (which days, the copy, what a status means) is Dart's, and no second SwiftData
+   container is opened from a background isolate.
+5. **A press-and-hold view with the tortoise comes later** (step 3 of #211): a Notification
+   Content Extension showing the tortoise, the question and the week's strip, and "Added to
+   this week's stack" after an answer. It needs its own target and an App Group, so it's
+   separate.
+
+**Consequences:**
+
+- **New feature: `features/reminder`** (`reminder_domain`, `reminder_data`,
+  `reminder_presentation`), bound on iOS only. Its setting (`reminder.json`: on or off, and
+  the time) is device-only like onboarding's: a reminder belongs to one phone, and nothing
+  about it is synced.
+- **A day answered from the notification shows up when Steady next opens.** Until then it's
+  only in `UserDefaults`, so another device sees it after that, through CloudKit as usual.
+  If the same day is changed in the app in between, the app's later write wins: the pending
+  answer is applied first, at launch.
+- **No new data collection.** An answer becomes an ordinary check-in, stored and synced
+  through the user's own CloudKit like any other. The reminder adds no new kind of data and
+  no new destination: no push service, no server. So the App Privacy label and
+  `docs/PRIVACY.md`'s list of what leaves the phone don't change.
+- **The native path can only be checked on a device.** Unit tests cover the scheduling rule,
+  applying answers and the channel's wire format against a fake. A background launch from a
+  lock-screen answer needs a physical iPhone.
+
+**Alternatives considered:**
+
+- **Actions that open the app** (`.foreground`). Simpler, since Dart is always running, but it
+  turns a one-tap answer back into opening the app, which is the cost this removes.
+- **A Dart background isolate** (`flutter_local_notifications`' background handler). It
+  would need plugins registered in a second engine and a second SwiftData container on the
+  same CloudKit-mirrored store in one process, which Core Data warns against.
+- **Writing the status in Swift**, straight into the store. The partial-field merge lives in
+  `SwiftDataDailyMetricRepository` (Dart, CLAUDE.md §8), so Swift would need a copy of it.
+- **A repeating daily trigger.** It can't skip a day that's already checked in, so it would
+  ask about a day that's already answered.
+- **On by default, or asked in onboarding.** The old reasons against a reminder still hold
+  for anyone who didn't ask for one, so it stays opt-in.
+
+---
+
+## Voice food logging writes to Apple Health, and is paid (2026-11-26)
+
+**Status: decided for 1.2.0, not built.** Tracking issue: #205. Nothing here
+changes 1.1.0. **Amended 2026-12-07** by "Steady is the food log, and photo estimates ship in
+1.2.0" (above): photos, macros and a Live Activity are in 1.2.0, logging opens from a +
+beside a three-tab bar, and the consent covers photos.
+
+**Why it came up.** Steady has had no food log of its own: Cal AI (a PDF import, or its
+writes to Apple Health) or another app that writes to Health supplies calories eaten. That
+leaves out the people who answer onboarding screen 2 with "I'm just starting": they install
+Steady and have nothing to look at or check in about. It's also friction for the groups
+idea in `docs/research/feedback_2026-11-25_designer_call.md`, where "you'll also need Cal AI"
+is a second install for everyone in the group.
+
+**Decision:**
+
+1. **Say or type a meal; Steady estimates it; the person confirms; Steady writes it to
+   Apple Health.** A "Log food" flow on the iPhone:
+   - **Describe:** speak or type ("two scrambled eggs, sourdough toast with butter and a
+     latte").
+   - **Estimate:** Steady sends the text to the proxy, which returns items, amounts and
+     estimated calories.
+   - **Review:** every item, amount and number can be changed or removed, and items can be
+     added.
+   - **Save:** one Apple Health sample per item.
+
+   Nothing is saved without the review screen, and nothing is saved by Steady except into
+   Health.
+2. **Apple Health is the food log; Steady stores no food entries.** Each item becomes a
+   `dietaryEnergyConsumed` sample with the item name in `HKMetadataKeyFoodType`, plus two
+   Steady metadata keys: an entry id, and a meal id shared by the items saved together.
+   - **Nothing goes in Steady's own storage.** No `DailyMetricRecord`, no CloudKit and no
+     device-only file. That keeps the 5.1.3(ii) rule ("Health data stays on the iPhone",
+     below): Steady writes the value to HealthKit and never to iCloud storage of its own.
+   - **Today and the coach get it for free.** Both already read dietary energy live from
+     Health, so they pick it up with no change to `metrics` or `coach`.
+   - **Editing and deleting.** "Today's food" lists the samples Steady wrote that day, read
+     back from Health with a source predicate. Delete removes the sample. Edit deletes it and
+     writes it again. HealthKit only lets an app delete its own samples, which is exactly
+     what's needed.
+   - **Only numbers the person has confirmed are written (5.1.3(ii)'s other half).** The
+     same guideline says "Apps must not write false or inaccurate data into HealthKit". An
+     estimate is a guess, so Steady never writes one on its own:
+     - **What a sample holds.** Every sample is a value the person typed (Add by hand) or
+       saw, could change, and saved on the review screen. Nothing is written in the
+       background, and nothing is written from the model's reply directly.
+     - **Metadata.** Every sample carries `HKMetadataKeyWasUserEntered` = true, since the
+       person entered or confirmed it. An estimated one also carries a Steady key
+       (`SteadyEstimated` = true), so the entry screen can say so and an export can tell
+       them apart.
+     - **Validation before writing:** `kcal` between 1 and 5,000, a time no later than now
+       and no earlier than yesterday, and nothing saved for `notFood`.
+     - **App Review notes** say this plainly: estimates are shown as "about" with a
+       confirm-before-saving step, and only confirmed values reach Health. Cal AI and
+       similar apps already write estimated calories to Health this way.
+3. **The calories-eaten rule changes, so a logged snack can't hide a day's PDF import.**
+   Today, a day's dietary energy from Health replaces a Cal AI PDF import's `caloriesEaten`
+   (#138). If that rule stayed, someone who imports PDFs and logs one 200-calorie snack in
+   Steady would see 200 for the day instead of 1,800. The new rule:
+   - **Calories eaten = (Health's dietary energy from other apps, or the PDF import's value
+     when Health has none from other apps) + the entries Steady wrote.**
+   - **Where it lives.** `health_sync` returns dietary energy split by source (Steady's own
+     and everyone else's), and `mergeLiveHealth` applies the rule. The coach's week context
+     gets the same number.
+   - **What it can't prevent.** Logging the same meal in two apps still counts it twice.
+     That's the person's call, so the copy says so ("Already in Cal AI? No need to log it
+     here too.").
+4. **The voice stays on the iPhone.** Speech-to-text runs on the device: `SFSpeechRecognizer`
+   with `requiresOnDeviceRecognition`, which works on iOS 17, Steady's target. `SpeechAnalyzer`
+   (iOS 26) can come later.
+   - **The audio** is never stored and never sent anywhere.
+   - **The transcript** is editable text on the screen until it's sent for an estimate or
+     thrown away.
+   - **Where on-device recognition isn't available** (the locale or the device), the mic
+     button is hidden and typing works the same.
+   - **Typing is always there.** It needs no permission, and it's the accessible path.
+   - **Permissions.** The microphone and speech-recognition prompts appear on the first mic
+     tap, after a line saying the audio stays on the phone, never at launch.
+5. **The estimate is paid. Adding by hand is free.** This follows "The coach is paid;
+   everything on the phone is free" (item 1: anything that calls the hosted model is paid),
+   restated by Jordan on 2026-11-26 as: all AI features are paid.
+   - **"Estimate" is paid.** It calls the model.
+   - **"Add by hand" is free.** It's a name (optional) and calories (required) written to
+     Health the same way, and runs only on the phone. Free people get a working food log, and
+     the paywall isn't a wall in front of logging. Jordan can reverse this one.
+   - **Free people still see "Estimate"**, with the paid badge. Tapping it opens the paywall
+     (`_unlockCoach`'s rules: paywall, then consent), like the Friday nudge.
+6. **Limits are stated, like the coach's.** Up to **20 estimates a day** per subscription.
+   - **Counted separately** from the 15 coach chat messages, keyed by the original
+     transaction id.
+   - **Failed estimates don't count.**
+   - **The reset time** shows in local time.
+   - **Limit-reached copy:** "You've used today's 20 estimates. You can estimate again after
+     {time}. Adding by hand still works."
+   - **Paywall line:** "Describe a meal and Steady estimates it, up to 20 times a day."
+7. **The proxy gets one new endpoint: `POST /api/food/estimate`** (`jnnabugwu/steady-backend`).
+   - **Auth:** the same App Attest assertion and signed subscription transaction as
+     `/api/coach/reply`.
+   - **Request:** only the meal text, at most 1,000 code points, plus the locale for units.
+   - **Response:** structured JSON from structured outputs (`output_config.format`), not a
+     stream:
+
+     ```json
+     {
+       "items": [
+         { "name": "Scrambled eggs", "amount": "2 large", "kcal": 180, "confidence": "high" }
+       ],
+       "notFood": false
+     }
+     ```
+
+   - **No free text from the model** besides item names and amounts, so there's no room for
+     commentary.
+   - **The proxy owns the prompt**, as it does the coach's. Logs are metadata only.
+8. **Model: Claude Opus 5.5 to start, like the coach; a cheaper model only if it passes the
+   eval** (Jordan's call at the checkpoint). Estimating a meal is extraction plus a nutrition
+   guess, not coaching, so the coach's eval result (Haiku 5.5 and Sonnet 5.5 failed the
+   *guardrail* eval) doesn't decide it. The cost below is why the question is worth asking.
+9. **Its own consent, asked the first time someone taps Estimate (App Store 5.1.2).** The
+   coach's consent covers the week's context, which an estimate never sends. Folding food into
+   it would mean bumping `CoachConsent.currentVersion` and asking every coach user again.
+   - **What the screen says:** "The words you said or typed about the meal go to Steady's
+     server and on to Anthropic (Claude) to estimate it. Nothing else: no Apple Health data,
+     no check-ins, no About me. Your voice stays on this iPhone." Then the same Anthropic
+     retention terms as the coach consent (§7 of CLAUDE.md).
+   - **Storage:** device-only `food_estimate_consent.json`, next to `coach_consent.json`, with
+     its own version constant.
+   - **Turning it off:** Settings → Food estimates has the switch.
+   - **Every estimate checks it first.** Nothing is sent before "Allow and continue".
+10. **Guardrails: a log, not a judge.** These are the same rules as the coach's and the
+    craving flow's (`docs/research/craving_support.md`, the eating-disorder risks):
+    - **Banned:** a daily target, "remaining", a total compared against anything, red or
+      green numbers, "healthy" or "unhealthy", or a suggestion to change a portion.
+    - **The estimate shows as "about 180 cal".** A low-confidence item says "rough guess" in
+      muted text, never a warning colour.
+    - **The review screen says** "Estimates can be off. Change any number before you save."
+    - **The proxy's prompt returns items only.** For "I binged", "how much should I eat" or
+      "I only had water" it returns the items (or `notFood`), never advice. The eval checks
+      these cases.
+
+**Cost check (estimates from assumed token counts; measure on TestFlight):**
+
+- **Assumed size of one estimate:** about 150 tokens of meal text in, cached instructions of
+  about 1,500 tokens (cache reads $0.20 per million on Opus 5.5), and about 550 tokens out
+  (JSON plus low-effort thinking).
+- **Cost per estimate:**
+  - Opus 5.5 ($4 / $20 per million): about **1.2 cents**.
+  - Sonnet 5.5 ($2 / $10): about 0.6 cents.
+  - Haiku 5.5 ($0.10 / $0.50): about 0.03 cents.
+- **A regular logger** (three meals a day plus a few redos, about 100 estimates a month): about
+  **$1.20 a month on Opus**, $0.60 on Sonnet, $0.03 on Haiku.
+- **Against the prices** ("The coach is paid", cost check):
+  - The yearly plan nets about **$6.37 a month** ($89.99, since 2026-11-30). Weekly coach
+    sessions use about $1 to $2 of it, so food estimates on Opus bring a regular yearly
+    subscriber to about $2.20 to $3.20, with room left for chat. At the old $39.99 (about
+    $2.83 net) the same use was at or under break-even.
+  - The monthly plan ($9.34 net) covers it comfortably.
+  - Someone at the full 20 a day costs about $7.20 a month on Opus, $0.18 on Haiku: above
+    the yearly plan's net on Opus, so the daily limit still matters.
+- **So the checkpoint decides the model with these numbers in hand.** If only Opus passes,
+  check the heaviest users against the limit before 1.2.0 ships.
+
+**Consequences:**
+
+- **Steady writes to Apple Health for the first time.**
+  - `NSHealthUpdateUsageDescription` currently says "Steady never writes anything to Apple
+    Health"; it has to change.
+  - So does `docs/PRIVACY.md` ("never writes anything to Apple Health").
+  - The write permission for `dietaryEnergyConsumed` is asked on the first save, from the
+    review screen (through `app/lib/health_access.dart`, never at launch). Unlike read access,
+    HealthKit says when write access is denied, so the screen can tell the person where to
+    turn it on.
+- **App Privacy label:** the food text sent for an estimate is Health & Fitness data (already
+  declared for the coach: collected, not linked, not tracking, App Functionality). Audio isn't
+  collected. Confirm the answers before 1.2.0 goes to review, and list the new endpoint in
+  PRIVACY.md.
+- **The App Attest and proxy transport moves out of `coach_data`** into a shared package, so
+  `food_log_data` can use it without depending on another feature's `_data` (CLAUDE.md §2).
+  Nothing changes in how the coach behaves.
+- **A new feature, `features/food_log`**, has `food_log_domain`, `food_log_data` and
+  `food_log_presentation`. It's bound on iOS only, like cravings and the coach. The Mac stays
+  parked and gets nothing.
+- **Today gets a "Food today" card** with the day's entries Steady wrote and a "Log food"
+  button. It derives from `onboardingFoodTrackingProvider`:
+  - "I'm just starting", another Health app, or no answer: the full card.
+  - Cal AI: a one-line "Log food" row with the "Already in Cal AI?" note.
+- **Analytics:** one event, `food_logged`, sent through `AnalyticsEvent`, with
+  - the method (`voice`, `typed` or `manual`),
+  - the item count,
+  - whether anything was edited before saving.
+
+  Never a food name or a number. Add it to PRIVACY.md's list.
+- **The data export doesn't change.** Food entries live in Health, and Health's own export
+  covers them.
+
+**Alternatives considered:**
+
+- **Store entries in Steady's SwiftData store:** rejected. It's synced through CloudKit, which
+  5.1.3(ii) rules out for health information, and it would be a second source of truth beside
+  Health.
+- **Store entries in a device-only file, like cravings:** rejected. Health is already where
+  food data lives on an iPhone, Today already reads it, and other apps the person uses can
+  read it there.
+- **Photo scanning:** not for 1.2.0. It's the most expensive call, photos are more sensitive
+  than text, mixed plates are where estimates are weakest, and it's Cal AI's core product.
+  Revisit after voice and text are measured. **Reversed 2026-12-07:** photos ship in 1.2.0
+  ("Steady is the food log, and photo estimates ship in 1.2.0", above).
+- **Barcode scanning (VisionKit plus Open Food Facts):** a good free addition, since there's
+  no model call. Not in 1.2.0, to keep the release to one new idea.
+- **Estimating on the device with Foundation Models:** rejected for the same reasons the
+  coach left it ("The coach uses a hosted model"). It only runs on Apple Intelligence iPhones,
+  and the small model is the limit on quality.
+- **Sending audio to the proxy for transcription:** rejected. On-device speech-to-text is good
+  enough, and audio never leaving the phone is a simpler promise.
+- **One consent for every AI feature:** considered. It would re-ask every coach user in 1.2.0
+  for a feature they may not use.
+- **One `HKCorrelation` (`.food`) per meal:** considered. Per-item samples with a meal id in
+  metadata are simpler and read the same in Today. Revisit if meals need to appear grouped in
+  the Health app.
+
+---
+
 ## The coach is paid; everything on the phone is free (2026-11-17)
 
 **Status: decided, being built (#179).** The purchase layer is in `features/subscription`
-(#181), with Steady's own paywall and the ways in (#183); the proxy's check (#182) is still to
-come.
+(#181), with Steady's own paywall and the ways in (#183). The proxy's check is built in
+steady-backend (#11, in shadow mode until `COACH_REQUIRE_SUBSCRIPTION` is on), and the app sends
+Apple's signed transaction with every coach request (#182).
 **Steady 1.0 (live since 2026-11-17) ships the earlier on-device coach**, free, on iPhones
 that support Apple Intelligence: it was built in late October, before the Foundation Models
 path was removed from `main` (#151, #152, merged 2026-11-04). 1.1.0 replaces it with the
@@ -316,7 +824,7 @@ on by default, with the switch in Settings → Usage sharing. Every event in
 record below, and onboarding's two (#161):
 
 - `onboarding_source`: where the person heard about Steady, as a fixed code (`friend`,
-  `instagram`, `reddit`, `appStore`, `tiktok`, `other`), sent only when screen 3 is
+  `instagram`, `reddit`, `appStore`, `tiktok`, `founder`, `other`), sent only when screen 3 is
   answered.
 - `onboarding_exited`: the screen's fixed code (an `OnboardingStep`, or `unknown` when the
   stored answers couldn't be read) when someone leaves onboarding with "Not now". Not sent
@@ -744,6 +1252,10 @@ shows a gentle weekly line ("3 cravings this week, mostly in the evening"); Sett
 ---
 
 ## No end-of-day reminder (2026-10-23)
+
+**Superseded (2026-12-02)** by "A check-in reminder you answer from the lock screen" (above):
+an opt-in evening notification that is the check-in itself. The reasons below are why it's
+opt-in and answers on the notification, rather than a reminder to go and log.
 
 **Decision:** Steady sends no end-of-day reminder. The planned 10pm local notification (fired
 only if nothing was logged that day, cancelled on check-in) is dropped, not deferred.

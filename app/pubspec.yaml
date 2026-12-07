@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.1.0+8
+version: 1.1.1+11
 
 environment:
   sdk: ^3.13.0
@@ -36,6 +36,12 @@ dependencies:
     path: ../features/account/account_presentation
   analytics:
     path: ../packages/shared/analytics
+  announcements_data:
+    path: ../features/announcements/announcements_data
+  announcements_domain:
+    path: ../features/announcements/announcements_domain
+  announcements_presentation:
+    path: ../features/announcements/announcements_presentation
   checkin_data:
     path: ../features/checkin/checkin_data
   checkin_domain:
@@ -106,6 +112,12 @@ dependencies:
 
   pdfrx_engine: ^0.7.4
   posthog_flutter: ^5.58.3
+  reminder_data:
+    path: ../features/reminder/reminder_data
+  reminder_domain:
+    path: ../features/reminder/reminder_domain
+  reminder_presentation:
+    path: ../features/reminder/reminder_presentation
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
 

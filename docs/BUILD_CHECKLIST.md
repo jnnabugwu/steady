@@ -5,6 +5,7 @@ entirely by Claude Code across disconnected sessions (CLAUDE.md §3/§12). Every
 traces back to a section of `CLAUDE.md` or `docs/steady_product_overview.md` — nothing
 here is new scope, just the existing specs turned into a checklist. Update this file as
 items land; don't let it drift into a change log — keep it a current-state checklist.
+What each released version changed, and what's planned next, is in `docs/ROADMAP.md`.
 
 ## Design system — done
 
@@ -322,11 +323,26 @@ Foundation Models path is removed. CLAUDE.md §7, §11, §12. Tracking issue: "H
 - [ ] Notes retrieval (#85) feeds a hosted prompt: the retrieved notes count as sent data,
       under the same consent and disclosure.
 
-## Feature: notifications — dropped
+## Feature: check-in reminder (#211)
 
-No end-of-day reminder notification. Cal AI owns food logging and has its own reminders,
-so the `notifications` packages were removed (`docs/technical_decisions.md`, "No end-of-day
-reminder"). The in-app nudge card on the check-in screen (Feature: coach) remains.
+The old 10pm reminder was dropped (2026-10-23). This replaces it with an opt-in evening
+notification that is the check-in itself (`docs/technical_decisions.md`, "A check-in reminder
+you answer from the lock screen").
+
+- [x] `reminder_domain`: `ReminderSettings` (off, 8:30 PM to start), `ReminderAnswer`,
+      `reminderTimes` (the next 7 evenings, skipping checked-in days and past times),
+      `ReminderScheduler`, `ReminderSettingsRepository`, fakes in `lib/testing.dart`.
+- [x] `reminder_data`: `MethodChannelReminderScheduler` (`steady/checkin_reminder`) and
+      `FileReminderSettingsRepository` (`reminder.json`, device-only).
+- [x] `reminder_presentation`: `ReminderSync` (saves answers given on the notification, then
+      schedules the week) and Settings → Check-in reminder (switch, time, iOS Settings link).
+- [x] iOS: `CheckInReminderChannel.swift`, its delegate installed at launch; the three answers
+      (Logged fully, Partial, Skipped) don't open the app.
+- [x] Wired on iOS only; every in-app check-in reschedules (`RemindingCheckInRepository`).
+- [ ] Checked on a physical iPhone: the permission sheet, a reminder at the set time, an
+      answer from the lock screen with Steady not running, saved on the next open.
+- [ ] Step 3: the press-and-hold view with the tortoise (Notification Content Extension and an
+      App Group).
 
 ## Feature: notes (RAG) — "designed, not yet built" (product doc §8)
 
@@ -390,9 +406,10 @@ Design: `docs/design/onboarding.md`.
       Apple Health, Today's "Connect Apple Health" and the Cal AI card ask
       (`requestHealthAccess`).
 - [x] Screen 8 asks for the coach's consent through `CoachConsentRoute`.
-- [x] Screen 2's answer hides Today's import button for `otherHealthApp` and
-      `justStarting` (Week keeps its own), and the Cal AI card with it. The empty-metrics
-      text follows the answer too (no PDF mention unless Cal AI or unanswered).
+- [x] Screen 2's answer hides the Cal AI card for `otherHealthApp` and `justStarting`.
+      The empty-metrics text follows the answer too (no PDF mention unless Cal AI or
+      unanswered). Today's header no longer has an import button (a Settings gear took
+      its place); the import is on Week's header, for everyone.
 - [x] One Health prompt on Today: the Cal AI card or the tiles' "Connect Apple Health",
       never both (`todayHealthPromptProvider`; every combination tested).
 - [x] `onboarding_source` and `onboarding_exited` usage events, sent like the rest (App
@@ -402,7 +419,7 @@ Design: `docs/design/onboarding.md`.
       editable on its own and saved through `saveAboutMe` (never changes whether
       onboarding is done); clearing an answer puts it back to skipped; the voice and the
       note carry the paid badge; a failed save keeps the edit on screen with the quiet
-      line. A tracking edit changes Today's import button, Cal AI card and empty text
+      line. A tracking edit changes Today's Cal AI card and empty text
       straight away (`onboardingFoodTrackingProvider`, invalidated after every save).
 - [x] The mascot in onboarding (#176): screen 1's first stone lands on the tortoise's back
       (tap, drag, spring and the accessible tap kept); screen 10 sets the tortoise,
@@ -453,8 +470,14 @@ Research: `docs/research/revenuecat_paywall.md` (#168).
 - [ ] #180: the custom offer code in App Store Connect, and the `EARLY_COACH_OFFER_CODE`
       secret. 1.1.0's release notes say the coach becomes part of the subscription and that
       people who used it get two weeks free.
-- [ ] #182 the signed transaction to the proxy; #174 the onboarding offer before screen 8
-      (skipping 7 and 8 when not subscribing).
+- [x] #182 the signed transaction to the proxy: `steady/coach_subscription` (iOS) reads the
+      coach's `jwsRepresentation`, `HostedCoachModel` includes that Apple-signed JWS in every request's body (which the
+      App Attest assertion covers);
+      `not_subscribed` ("See plans", then the session retries), `device_limit`, and
+      `rate_limited`'s scope ("You've used today's 15 coach messages… after 6:00 PM").
+- [ ] Switch the proxy's `COACH_REQUIRE_SUBSCRIPTION` on once a build with #182 is on
+      TestFlight, and before 1.1.0 is submitted.
+- [ ] #174 the onboarding offer before screen 8 (skipping 7 and 8 when not subscribing).
 - [ ] Sandbox and TestFlight on a real iPhone (#185).
 
 ## HealthKit (CLAUDE.md §1/§7/§8)

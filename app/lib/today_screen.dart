@@ -6,10 +6,8 @@
 /// §2–3, §5). Top to bottom:
 ///
 /// 1. The header: today's date in teal, a time-of-day greeting and a
-///    [GlassIconButton] that asks for a Cal AI PDF import. The button is
-///    left out for someone who told onboarding they track with another
-///    Health app or are just starting (`todayImportButtonShownProvider`,
-///    `onboarding.dart`); the Week tab keeps its own.
+///    gear [GlassIconButton] that opens the Settings tab. The Cal AI PDF
+///    import is on the Week tab's header.
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
 /// 3. Tonight's check-in: checkin's [CheckInCard] for today.
@@ -30,11 +28,15 @@
 ///    an iPhone from Friday to Sunday and renders nothing otherwise.
 /// 7. The cravings feature's [CravingHomeSection], iPhone only (it renders
 ///    nothing on macOS).
+/// 8. The announcement slot, [TodayScreen.announcement], floating above the
+///    tab bar: the app router puts `AnnouncementBox` there, the tortoise
+///    saying something new once (`announcements.dart`).
 library;
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -62,16 +64,17 @@ import 'package:ui_kit/ui_kit.dart';
 class TodayScreen extends ConsumerWidget {
   /// Creates the Today screen.
   const TodayScreen({
-    required this.onImportRequested,
+    required this.onSettingsRequested,
     required this.onOpenAccountSettings,
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
     this.coachNudge,
+    this.announcement,
     super.key,
   });
 
-  /// Called when the header's import button is tapped.
-  final void Function() onImportRequested;
+  /// Called when the header's gear is tapped.
+  final void Function() onSettingsRequested;
 
   /// Called when the iCloud banner's "Open Settings" is tapped.
   final void Function() onOpenAccountSettings;
@@ -88,6 +91,11 @@ class TodayScreen extends ConsumerWidget {
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
   /// there's no nudge (and always on the Mac).
   final Widget? coachNudge;
+
+  /// An announcement, floating above the tab bar, or `null` for none. The
+  /// router passes `AnnouncementBox`, which sizes to nothing when there's
+  /// nothing to say (and always on the Mac).
+  final Widget? announcement;
 
   /// Keeps the cards phone-width on a wide macOS window.
   static const double maxWidth = 480;
@@ -109,7 +117,6 @@ class TodayScreen extends ConsumerWidget {
       for (final MapEntry(key: day, value: totals) in health.entries)
         day: ?totals.caloriesEaten,
     };
-    final showImport = ref.watch(todayImportButtonShownProvider);
     final offerHealth =
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
@@ -137,52 +144,60 @@ class TodayScreen extends ConsumerWidget {
               ),
             ),
           ),
-          SingleChildScrollView(
-            key: const Key('todayScroll'),
-            padding: EdgeInsets.only(
-              top: padding.top + 16,
-              bottom: padding.bottom,
-            ),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: maxWidth),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(
-                      now: now,
-                      onImportRequested: showImport ? onImportRequested : null,
-                    ),
-                    // Carries its own padding; takes no space when hidden.
-                    ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        spacing: 12,
-                        children: [
-                          CheckInCard(date: today),
-                          CairnWeekCard(
-                            date: today,
-                            liveCaloriesEaten: healthCaloriesEaten,
-                          ),
-                          TodayMetricTiles(
-                            date: today,
-                            onConnectHealth: offerHealth
-                                ? onConnectHealthRequested
-                                : null,
-                            emptyHint: emptyHint,
-                          ),
-                          // Sizes to nothing on the Mac, and once Health
-                          // has calories eaten.
-                          CalAiHealthCard(date: today),
-                          ?coachNudge,
-                        ],
+          _AnnouncementInset(
+            announcement: announcement,
+            bottom: padding.bottom,
+            // Pads the scroll by the floating announcement's height, so the
+            // last cards can scroll clear of it.
+            builder: (extraBottom) => SingleChildScrollView(
+              key: const Key('todayScroll'),
+              padding: EdgeInsets.only(
+                top: padding.top + 16,
+                bottom: padding.bottom + extraBottom,
+              ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: maxWidth),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Header(
+                        now: now,
+                        onSettingsRequested: onSettingsRequested,
                       ),
-                    ),
-                    // Carries its own padding; nothing on macOS.
-                    CravingHomeSection(onCravingRequested: onCravingRequested),
-                  ],
+                      // Carries its own padding; takes no space when hidden.
+                      ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: 12,
+                          children: [
+                            CheckInCard(date: today),
+                            CairnWeekCard(
+                              date: today,
+                              liveCaloriesEaten: healthCaloriesEaten,
+                            ),
+                            TodayMetricTiles(
+                              date: today,
+                              onConnectHealth: offerHealth
+                                  ? onConnectHealthRequested
+                                  : null,
+                              emptyHint: emptyHint,
+                            ),
+                            // Sizes to nothing on the Mac, and once Health
+                            // has calories eaten.
+                            CalAiHealthCard(date: today),
+                            ?coachNudge,
+                          ],
+                        ),
+                      ),
+                      // Carries its own padding; nothing on macOS.
+                      CravingHomeSection(
+                        onCravingRequested: onCravingRequested,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -193,13 +208,99 @@ class TodayScreen extends ConsumerWidget {
   }
 }
 
+/// Today's scroll view with [announcement] floating just above the tab bar
+/// (which the shell keeps clear of through the bottom padding, [bottom]).
+/// While the announcement takes space, [builder] gets its height plus a
+/// gap, to pad the scroll by; `0` when there's none or it renders nothing.
+class _AnnouncementInset extends StatefulWidget {
+  const _AnnouncementInset({
+    required this.announcement,
+    required this.bottom,
+    required this.builder,
+  });
+
+  final Widget? announcement;
+  final double bottom;
+  final Widget Function(double extraBottom) builder;
+
+  @override
+  State<_AnnouncementInset> createState() => _AnnouncementInsetState();
+}
+
+class _AnnouncementInsetState extends State<_AnnouncementInset> {
+  static const double _gap = 12;
+  double _height = 0;
+
+  void _onHeight(double height) {
+    if (mounted && height != _height) setState(() => _height = height);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final announcement = widget.announcement;
+    final extra = announcement == null || _height == 0 ? 0.0 : _height + _gap;
+    return Stack(
+      children: [
+        widget.builder(extra),
+        if (announcement != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: widget.bottom + _gap,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: TodayScreen.maxWidth,
+                ),
+                child: _ReportHeight(onHeight: _onHeight, child: announcement),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Reports its child's laid-out height after each frame it changes.
+class _ReportHeight extends SingleChildRenderObjectWidget {
+  const _ReportHeight({required this.onHeight, super.child});
+
+  final ValueChanged<double> onHeight;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderReportHeight(onHeight);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderReportHeight renderObject,
+  ) => renderObject.onHeight = onHeight;
+}
+
+class _RenderReportHeight extends RenderProxyBox {
+  _RenderReportHeight(this.onHeight);
+
+  ValueChanged<double> onHeight;
+  double? _reported;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _reported) return;
+    _reported = height;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onHeight(height));
+  }
+}
+
 /// The artboard's header: the date in teal over the greeting, and the round
-/// glass import button unless [onImportRequested] is `null`.
+/// glass gear that opens Settings.
 class _Header extends StatelessWidget {
-  const _Header({required this.now, required this.onImportRequested});
+  const _Header({required this.now, required this.onSettingsRequested});
 
   final DateTime now;
-  final void Function()? onImportRequested;
+  final void Function() onSettingsRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -226,13 +327,12 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          if (onImportRequested case final onImport?)
-            GlassIconButton(
-              key: const Key('importButton_header'),
-              icon: LucideIcons.arrowDownToLine,
-              semanticLabel: 'Import Cal AI PDF',
-              onPressed: onImport,
-            ),
+          GlassIconButton(
+            key: const Key('settingsButton_header'),
+            icon: LucideIcons.settings,
+            semanticLabel: 'Settings',
+            onPressed: onSettingsRequested,
+          ),
         ],
       ),
     );

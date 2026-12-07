@@ -4,6 +4,8 @@ import 'dart:io';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart' show AnalyticsEvent;
+import 'package:announcements_presentation/announcements_presentation.dart'
+    show announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_presentation/coach_presentation.dart'
     show
@@ -19,9 +21,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
 import 'package:path_provider/path_provider.dart';
+import 'package:reminder_presentation/reminder_presentation.dart'
+    show
+        reminderSchedulerProvider,
+        reminderSupportAvailableProvider,
+        reminderSyncProvider;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/cal_ai_health_card.dart';
+import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
@@ -249,6 +257,12 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// logged by the controller, not thrown. On macOS Health isn't bound, so
 /// the call is a no-op.
 ///
+/// It also keeps the check-in reminder (#211, iPhone only) in step: at
+/// launch, on every return to the foreground, and as soon as an answer
+/// given on the notification arrives while Steady is running, it saves
+/// any answers waiting from the notification and schedules the next week
+/// (`check_in_reminders.dart`). Fire-and-forget, like Health's refresh.
+///
 /// It also decides, once per launch, whether onboarding shows
 /// (`onboarding.dart`): only on an ordinary launch (the platform's initial
 /// route is `/`), when the record says not completed, and only if Today is
@@ -268,6 +282,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   late final AppLifecycleListener _lifecycle;
   Timer? _midnight;
   OnboardingLaunchCheck? _onboardingCheck;
+  StreamSubscription<void>? _reminderAnswers;
 
   @override
   void initState() {
@@ -281,6 +296,12 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         );
         _refreshHealth();
         _rollOverDay();
+        _syncReminders();
+        // Who an announcement is for can change while away (the reminder
+        // turned on, onboarding finished). Only once something has read it.
+        if (ref.exists(announcementCandidatesProvider)) {
+          ref.invalidate(announcementCandidatesProvider);
+        }
         // Local and cheap (no network): consent may have changed meanwhile
         // (Settings → Coach, #153).
         if (ref.read(coachSupportAvailableProvider)) {
@@ -300,7 +321,27 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     );
     _refreshHealth();
     _scheduleMidnight();
+    _startCheckInReminders();
     _showOnboardingIfDue();
+  }
+
+  /// Syncs the check-in reminder now, and again whenever an answer arrives
+  /// while Steady is running. Nothing where it isn't bound (the Mac, tests
+  /// that don't opt in).
+  void _startCheckInReminders() {
+    if (!ref.read(reminderSupportAvailableProvider)) return;
+    _reminderAnswers = ref
+        .read(reminderSchedulerProvider)
+        .answersArrived
+        .listen((_) => _syncReminders());
+    _syncReminders();
+  }
+
+  void _syncReminders() {
+    if (!ref.read(reminderSupportAvailableProvider)) return;
+    startReminderSync(
+      ref.read(reminderSyncProvider.notifier).syncCheckInReminders(),
+    );
   }
 
   /// The once-per-launch onboarding decision (see the class comment). The
@@ -360,6 +401,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   void dispose() {
     _midnight?.cancel();
     _onboardingCheck?.cancel();
+    unawaited(_reminderAnswers?.cancel());
     _lifecycle.dispose();
     super.dispose();
   }

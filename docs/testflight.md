@@ -110,7 +110,7 @@ TestFlight → Test Information:
   2. Purpose and audience: Steady is for adults who already log food in a tracker such as Cal AI and want a calm, judgment-free view of their week. Food trackers show one day at a time; Steady shows calories eaten beside calories burned, steps and weight trend, plus a one-tap end-of-day check-in (logged fully, partial or skipped) so people can see their tracking pattern without streaks or red marks. It also offers a short guided check-in for food cravings and an AI coach (Claude, by Anthropic) for a short look back at the week. The coach is off until the user turns it on: a consent screen says what it sends to Anthropic and why, and nothing is sent until the user taps Allow and continue. It can be turned off any time in Settings > Coach. It is not medical advice and never gives calorie targets, weight goals or diets.
 
   3. Setup: no login or credentials needed. Open the app to the Today tab.
-  - Sample data: tap the import button (top right of Today) > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
+  - Sample data: open the Week tab and tap the import button (top right) > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
   - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady only reads steps, active and resting energy, weight and dietary energy, live, and never writes to Health or stores Health data in iCloud.
   - Check-in: on Today, tap Logged fully, Partial or Skipped.
   - Cravings: Today > Having a craving?
@@ -129,7 +129,7 @@ TestFlight → Test Information:
   Recording, 2 to 4 minutes, starting on the Home Screen:
   1. Tap the Steady icon.
   2. Today: tap **Logged fully**.
-  3. Import button → **Try a sample export → Import 7 days → Done**, then the **Week** tab.
+  3. The **Week** tab's import button → **Try a sample export → Import 7 days → Done**.
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.
   5. **Having a craving?**, through the whole guided check-in.
@@ -184,6 +184,7 @@ The answers (all **not linked to the user's identity** and **not used for tracki
 | **Usage Data → Product Interaction** | Yes: **Analytics**, not linked, not tracking | The anonymous usage events (a check-in saved, an import finished, and so on). |
 | **Usage Data → Other Usage Data** | Yes: **Analytics**, not linked, not tracking | PostHog's lifecycle events (installed, opened, backgrounded). Declared in the SDK's privacy manifest. |
 | **Diagnostics → Crash Data** | Yes: **Analytics**, not linked, not tracking | Declared in the SDK's privacy manifest (PLCrashReporter), so the label matches it even though Steady doesn't turn PostHog's crash reporting on. |
+| **Purchases → Purchase History** | Yes: App Functionality, not linked, not tracking | RevenueCat's SDK (purchase records) and Steady's proxy (the signed transaction and its original transaction id, kept with App Attest key hashes up to 30 days unused). Its "not linked" is a judgment call: see below the table. |
 | **Contact Info, Location, Financial Info, etc.** | No | Nothing else leaves the phone. |
 
 "Not linked to identity": there are no accounts, no email, no name. The proxy keeps the App
@@ -195,6 +196,12 @@ whatever they choose to say.) The proxy sent a hash of the key id as `metadata.u
 (2026-11-17) removed it, precisely so this answer holds. Adding any per-device id to
 Anthropic requests again means changing Health, Fitness and Other User Content to "Linked to
 you" first. An IP address is seen in transit only, never kept, and not used for location.
+
+Purchase History "not linked" is a **judgment call**: the original transaction id is a stable
+purchase id, and Apple's "User ID" includes an assigned id. It's declared not linked for the
+same reason as the rest: no accounts, no name or email, and the proxy never stores the purchase
+id with message content (it keeps none). RevenueCat's ids are anonymous, with no customer
+attributes. If that reading changes, Purchase History becomes "Linked to you".
 
 **Settled 2026-11-17** (formerly open questions):
 

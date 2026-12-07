@@ -1,12 +1,12 @@
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
+import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
-import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
@@ -111,7 +111,8 @@ void main() {
       expect(find.byType(TodayScreen), findsOneWidget);
       expect(find.text('Thursday, Oct 22'), findsOneWidget);
       expect(find.text('Good evening'), findsOneWidget);
-      expect(find.byKey(const Key('importButton_header')), findsOneWidget);
+      expect(find.byKey(const Key('settingsButton_header')), findsOneWidget);
+      expect(find.byKey(const Key('importButton_header')), findsNothing);
 
       // Tonight's check-in, the week and today's metrics.
       expect(find.byType(CheckInCard), findsOneWidget);
@@ -203,16 +204,40 @@ void main() {
       );
     });
 
-    testWidgets('the header import button opens the import flow', (
-      tester,
-    ) async {
+    testWidgets("the header's gear opens the Settings tab", (tester) async {
       await pumpApp(tester);
 
-      await tester.tap(find.byKey(const Key('importButton_header')));
+      await tester.tap(find.byKey(const Key('settingsButton_header')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PdfImportModule), findsOneWidget);
+      expect(find.byType(DataExportModule), findsOneWidget);
+      expect(find.byType(TodayScreen), findsNothing);
     });
+  });
+
+  testWidgets('the gear calls onSettingsRequested', (tester) async {
+    var settingsRequests = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...appProviderOverrides,
+          checkInClockProvider.overrideWithValue(() => now),
+        ],
+        child: ShadcnApp(
+          theme: steadyTheme,
+          home: TodayScreen(
+            onSettingsRequested: () => settingsRequests++,
+            onOpenAccountSettings: () {},
+            onCravingRequested: () {},
+            onConnectHealthRequested: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('settingsButton_header')));
+    expect(settingsRequests, 1);
   });
 
   testWidgets('the coach nudge slot shows what it is given', (tester) async {
@@ -225,7 +250,7 @@ void main() {
         child: ShadcnApp(
           theme: steadyTheme,
           home: TodayScreen(
-            onImportRequested: () {},
+            onSettingsRequested: () {},
             onOpenAccountSettings: () {},
             onCravingRequested: () {},
             onConnectHealthRequested: () {},

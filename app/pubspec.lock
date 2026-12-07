@@ -61,6 +61,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.0.2"
+  announcements_data:
+    dependency: "direct main"
+    description:
+      path: "../features/announcements/announcements_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  announcements_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/announcements/announcements_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  announcements_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/announcements/announcements_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   archive:
     dependency: transitive
     description:
@@ -990,6 +1011,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  reminder_data:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  reminder_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  reminder_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/reminder/reminder_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   riverpod:
     dependency: transitive
     description:

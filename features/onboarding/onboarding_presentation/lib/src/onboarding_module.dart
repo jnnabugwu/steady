@@ -48,9 +48,9 @@ class OnboardingModule extends ConsumerWidget {
   final void Function(OnboardingStep? at) onLeft;
 
   /// Screen 3 answered: `code` is an [OnboardingSource]'s code (`friend`,
-  /// `instagram`, `reddit`, `appStore`, `tiktok`, `other`). Called only
-  /// when an answer is chosen and Continue tapped; never on Skip or "Not
-  /// now". Nothing is stored. The app sends `onboarding_source`.
+  /// `instagram`, `reddit`, `appStore`, `tiktok`, `founder`, `other`).
+  /// Called only when an answer is chosen and Continue tapped; never on Skip
+  /// or "Not now". Nothing is stored. The app sends `onboarding_source`.
   final void Function(String code) onSourceChosen;
 
   /// Screen 4's "Connect Apple Health": the app asks for Apple Health and

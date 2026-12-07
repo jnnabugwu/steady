@@ -170,10 +170,10 @@ enum TodayHealthPrompt {
 /// - **None** on the Mac (no Health), while Health's status is loading, and
 ///   where Health is unavailable.
 /// - **The Cal AI card** when all of these hold: screen 2's answer is
-///   `calAi` or there's none (no record, unreadable, or still loading, as
-///   for the import button); "Not now" isn't in force (and the snooze has
-///   been read); and either Health hasn't been asked yet, or it has and
-///   the window has been read with no dietary energy in it.
+///   `calAi` or there's none (no record, unreadable, or still loading);
+///   "Not now" isn't in force (and the snooze has been read); and either
+///   Health hasn't been asked yet, or it has and the window has been read
+///   with no dietary energy in it.
 /// - **The pill** when the card isn't showing and Health's permission sheet
 ///   hasn't been shown (`notDetermined`).
 ///

@@ -116,6 +116,7 @@ void main() {
       'reddit',
       'appStore',
       'tiktok',
+      'founder',
       'other',
     ]);
   });

@@ -7,8 +7,11 @@ void main() {
     CoachConsentNotGivenFailure(),
     CoachTurnedOffFailure(),
     CoachDeviceNotVerifiedFailure(),
+    CoachNotSubscribedFailure(),
+    CoachDeviceLimitFailure(),
     CoachOfflineFailure(),
     CoachRateLimitedFailure(retryAfter: Duration(hours: 3)),
+    CoachRateLimitedFailure(limit: CoachLimit.chatMessages),
     CoachRefusalFailure(),
     CoachServerFailure(),
   ];
@@ -38,6 +41,8 @@ void main() {
         CoachConsentNotGivenFailure() => 'not set up',
         CoachTurnedOffFailure() => 'off',
         CoachDeviceNotVerifiedFailure() => 'not verified',
+        CoachNotSubscribedFailure() => 'paywall',
+        CoachDeviceLimitFailure() => 'too many devices',
         CoachOfflineFailure() => 'offline',
         CoachRateLimitedFailure() => 'limit',
         CoachRefusalFailure() => 'help line',
@@ -47,15 +52,29 @@ void main() {
     }
   });
 
-  test('consent, the kill switch and verification are "unavailable"; the '
-      'rest are reply failures', () {
+  test('consent, the kill switch, verification and the subscription are '
+      '"unavailable"; the rest are reply failures', () {
     expect(
       failures.whereType<CoachUnavailableFailure>().map((f) => f.runtimeType),
       [
         CoachConsentNotGivenFailure,
         CoachTurnedOffFailure,
         CoachDeviceNotVerifiedFailure,
+        CoachNotSubscribedFailure,
+        CoachDeviceLimitFailure,
       ],
+    );
+  });
+
+  test('which limit, and when it resets, are part of a rate limit', () {
+    expect(const CoachRateLimitedFailure().limit, CoachLimit.coachBusy);
+    expect(
+      const CoachRateLimitedFailure(limit: CoachLimit.chatMessages),
+      isNot(const CoachRateLimitedFailure(limit: CoachLimit.weeklyCheckIn)),
+    );
+    expect(
+      CoachRateLimitedFailure(resetsAt: DateTime(2026, 11, 30, 18)),
+      isNot(CoachRateLimitedFailure(resetsAt: DateTime(2026, 11, 30, 19))),
     );
   });
 

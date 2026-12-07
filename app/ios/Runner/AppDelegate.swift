@@ -9,6 +9,9 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Before returning: an answer given on a check-in reminder while Steady
+    // wasn't running is delivered to the delegate set by then (#211).
+    SteadyCheckInReminder.install()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -19,9 +22,59 @@ import UIKit
     }
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
+    SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
       SteadyInstallChannel.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(
+      forPlugin: "SteadyCoachSubscriptionChannel")
+    {
+      SteadyCoachSubscriptionChannel.register(messenger: registrar.messenger())
+    }
+  }
+}
+
+/// The `steady/coach_subscription` platform channel, iOS only (#182): the
+/// signed transaction that proves the coach's subscription to Steady's
+/// proxy, which verifies Apple's signature itself. The Dart side is
+/// `MethodChannelCoachSubscriptionProof` in `features/coach/coach_data`;
+/// change both together.
+///
+/// Methods:
+/// - `signedTransaction`, with `{"products": [String]}`: among StoreKit 2's
+///   `Transaction.currentEntitlements`, the verified, unrevoked transaction
+///   for one of those products that expires last, as its
+///   `jwsRepresentation`, or `nil` when there's none. Thin: StoreKit reads
+///   its own local copy; nothing is fetched or stored here.
+private enum SteadyCoachSubscriptionChannel {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "steady/coach_subscription", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "signedTransaction":
+        let arguments = call.arguments as? [String: Any]
+        let products = Set(arguments?["products"] as? [String] ?? [])
+        Task { @MainActor in result(await signedTransaction(products: products)) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  private static func signedTransaction(products: Set<String>) async -> String? {
+    var latest: (jws: String, expires: Date)?
+    for await entitlement in Transaction.currentEntitlements {
+      guard case .verified(let transaction) = entitlement,
+        products.contains(transaction.productID),
+        transaction.revocationDate == nil
+      else { continue }
+      let expires = transaction.expirationDate ?? .distantFuture
+      if latest == nil || expires > latest!.expires {
+        latest = (entitlement.jwsRepresentation, expires)
+      }
+    }
+    return latest?.jws
   }
 }
 

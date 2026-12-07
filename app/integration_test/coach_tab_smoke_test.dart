@@ -1,3 +1,9 @@
+// WARNING, on a physical iPhone: pass `--no-uninstall`. `flutter test`
+// uninstalls the app after the run by default, which deletes everything
+// Steady keeps only on the phone (craving check-ins, coach history,
+// onboarding answers, the coach consent, the reminder setting). A simulator
+// is safe either way.
+
 // A device check, not a unit test: run on an iPhone or simulator with
 // `flutter test integration_test/coach_tab_smoke_test.dart -d <device>`.
 // ignore_for_file: avoid_print

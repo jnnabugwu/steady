@@ -37,6 +37,7 @@ const onboardingSourceCodes = {
   'reddit',
   'appStore',
   'tiktok',
+  'founder',
   'other',
 };
 

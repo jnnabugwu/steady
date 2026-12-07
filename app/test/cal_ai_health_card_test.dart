@@ -221,7 +221,7 @@ void main() {
                   child: ShadcnApp(
                     theme: steadyTheme,
                     home: TodayScreen(
-                      onImportRequested: () {},
+                      onSettingsRequested: () {},
                       onOpenAccountSettings: () {},
                       onCravingRequested: () {},
                       onConnectHealthRequested: () {},

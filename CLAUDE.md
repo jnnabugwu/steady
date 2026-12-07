@@ -103,8 +103,8 @@ steady/
 │   │   ├── app_router.dart        # routerProvider + typed routes, wires feature callbacks (§5)
 │   │   ├── app_shell.dart          # AppShell: the tab branches under the floating GlassTabBar (§5)
 │   │   ├── providers.dart          # appProviderOverrides: binds feature providers to impls (§9)
-│   │   ├── onboarding.dart         # once-per-launch onboarding decision; Today's import
-│   │   │                            # button from screen 2's answer, or About me's (§5)
+│   │   ├── onboarding.dart         # once-per-launch onboarding decision; screen 2's
+│   │   │                            # answer (or About me's) for Today's cards (§5)
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
 │   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
@@ -116,6 +116,12 @@ steady/
 │   └── macos/
 │
 ├── features/                      # One folder per feature; FFCA layer packages inside
+│   ├── announcements/              # Something new, said once on Today in the tortoise's box.
+│   │   │                            # Shipped with the release, never fetched
+│   │   ├── announcements_domain/    # Announcement, nextAnnouncement, AnnouncementRepository
+│   │   ├── announcements_data/      # announcements.json: which were seen (device-only)
+│   │   └── announcements_presentation/ # AnnouncementBox, CurrentAnnouncement. The list,
+│   │                                # who each is for and its button: app/lib/announcements.dart
 │   ├── account/                    # iCloud account status + non-blocking sync banner. No login:
 │   │   │                            # the Apple Account is the account (§1, §7)
 │   │   ├── account_domain/          # AccountStatus, AccountStatusRepository
@@ -158,6 +164,13 @@ steady/
 │   │                                # (FirstStone), screen 10 sets it beside the cairn;
 │   │                                # Settings → About me (AboutMeModule, its controller,
 │   │                                # the AboutMeSettingsCard row)
+│   ├── reminder/                   # iPhone only: the check-in reminder (#211), an opt-in
+│   │   │                            # evening notification answered on the lock screen
+│   │   ├── reminder_domain/         # ReminderSettings, ReminderAnswer, reminderTimes,
+│   │   │                            # ReminderScheduler; lib/testing.dart fakes
+│   │   ├── reminder_data/           # steady/checkin_reminder channel, reminder.json
+│   │   └── reminder_presentation/   # ReminderSync (saves answers, schedules the week),
+│   │                                # CheckInReminderSettingsCard and its controller
 │   ├── subscription/               # iPhone only: the coach's subscription (#179). Nothing
 │   │   │                            # stored by Steady: the store is the record
 │   │   ├── subscription_domain/     # SubscriptionStatus, SubscriptionOffer,
@@ -195,6 +208,7 @@ steady/
     ├── steady_product_overview.md
     ├── technical_decisions.md        # Decision records (D1–D6 and others)
     ├── BUILD_CHECKLIST.md            # What's built vs. outstanding
+    ├── ROADMAP.md                    # What each version changed, and what's planned
     ├── fastlane.md                   # Manual TestFlight / App Store lanes (Ship iOS workflow)
     └── freezed_riverpod_migration.md # Migration plan + factory run record
 ```
@@ -206,7 +220,8 @@ context's sources, all bound on iOS only;
 the sources
 to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
-`pdf_import_presentation` and `subscription_presentation` (bound on iOS only) today. Generated files (`*.g.dart`,
+`pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
+(both bound on iOS only) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -382,6 +397,7 @@ copy:
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
+| `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
 | `coachNudgeDismissalProvider` ("Not tonight") | `keepAlive: true` | Holds the day the nudge was dismissed; it has to outlive Today's rebuilds. In memory only, so a relaunch shows the nudge again. |
 | `coachConsentGivenProvider` (the `CoachConsentGiven` AsyncNotifier) | `keepAlive: true` | The one consent answer every coach request checks (§11); a settled `true` for the current consent version is the only yes (`isCoachConsentGiven`). |
 | `coachSessionControllerProvider(kind, sessionId)` | auto-dispose family, plus a `KeepAliveLink` while `endCoachSession` runs | Keyed by a fresh id per opening, so a session still writing its summary after its screen closed is never reused; the link is closed in `finally`. |
@@ -401,8 +417,8 @@ share card, or a future widget or shortcut) has to land on that day from a cold 
 `CheckInRoute(date: DateTime)`, not a bare `/checkin` string a screen then has to figure
 out the date for separately — and typed routes make that date a compile-checked
 parameter. `CheckInRoute` resolves `/checkin/<date>` from a cold start today, and
-`app/test/app_router_test.dart` covers it. (There's no end-of-day reminder notification;
-it was dropped, see `docs/technical_decisions.md`.)
+`app/test/app_router_test.dart` covers it. (The check-in reminder (#211) doesn't link
+into a day: it's answered on the notification itself, and tapping the banner opens Today.)
 
 Following FFCA's routing pattern, **features never import the router or each other's
 routes.** A feature's `presentation` Module exposes typed callbacks; the app layer wires
@@ -527,7 +543,8 @@ wrapping itself in a bottom `SafeArea`.
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, and the cravings
 feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
-greeting and the import button (hidden by screen 2's answer; "First launch", below).
+greeting and a gear that switches to the Settings tab (`settingsButton_header`). The Cal
+AI PDF import is on Week's header, not Today's.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
 (`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
 Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
@@ -547,9 +564,18 @@ midnight of `checkInClockProvider`, which tests pin). The app root (`SteadyApp` 
 every resume, so a screen left open overnight moves to the new day and its date-keyed
 cards re-key. The coach nudge (§11) fills the `TodayScreen.coachNudge` slot:
 `HomeRoute` passes coach's `CoachNudgeCard`, which renders nothing on the Mac and nothing
-on the iPhone unless the weekly check-in is ready. Its "Talk now" opens `CoachWeeklyRoute`
-(`/weekly-check-in`, top-level on the root navigator, since both Today and the Coach tab
-open it; it redirects home on the Mac), after the consent screen when consent isn't given.
+on the iPhone unless the weekly check-in is ready. The nudge's "Talk now" opens
+`CoachWeeklyRoute` (`/weekly-check-in`, top-level on the root navigator, since both Today
+and the Coach tab open it; it redirects home on the Mac), after the consent screen when
+consent isn't given.
+
+**Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
+scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
+this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
+for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once. Who they're
+for is re-read on resume, after onboarding and after a reminder change. They ship with the
+release that brings the feature: no server, nothing fetched. Adding one is documented at
+the top of that file.
 
 **First launch (`/onboarding`).** Everyone sees onboarding once, 1.0 users included: no
 `onboarding.json` reads as not completed. `SteadyApp` decides once per launch, in
@@ -580,10 +606,8 @@ onboarding), nothing is read, and `OnboardingRoute` redirects home.
 - `onHealthRequested` calls `requestHealthAccess` (§1).
 - `onConsentRequested` is `_askCoachConsent` (below).
 
-Screen 2's answer decides Today's header import button (`todayImportButtonShownProvider`).
-It's hidden for `otherHealthApp` and `justStarting`, and shown for `calAi`, no answer, an
-unreadable record and while loading. Week's header keeps its import button for everyone.
-The same answer decides the Cal AI card and the empty-metrics text ("Today", above).
+Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
+Week's header has the import button for everyone.
 
 **About me (`/settings/about-me`, #172).** Every onboarding answer can be changed later:
 Settings opens with an "About me" row (onboarding's `AboutMeSettingsCard`, shown only
@@ -593,8 +617,8 @@ it, cold starts included. Where onboarding isn't bound (the Mac) there's no row,
 route redirects to `/settings`. It shows `AboutMeModule`, which saves each edit through
 `saveAboutMe` (never changing whether onboarding is done). **Today follows each edit
 straight away:** `onboardingFoodTrackingProvider` (`app/lib/onboarding.dart`) is the one
-read of the record that the import button, `todayHealthPromptProvider` and
-`todayMetricsEmptyHintProvider` all derive from, and the route's `onAboutMeChanged`
+read of the record that `todayHealthPromptProvider` and
+`todayMetricsEmptyHintProvider` both derive from, and the route's `onAboutMeChanged`
 invalidates it after every save. Today stays mounted in its own branch, so it re-reads at
 once, with no relaunch. Anything new on Today that follows an answer should derive from
 that provider too, not read the repository itself.
@@ -636,6 +660,13 @@ screen through `steadyTheme` and `ui_kit` widgets; a Material widget reads neith
 `CircularProgressIndicator` while loading. It needs a `ShadcnApp` ancestor and no Material ones;
 its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
 `docs/technical_decisions.md`, "Feature screens are shadcn-only".
+
+**Loading (decided 2026-12-07, not built yet).** Every wait the person can see shows a
+progress bar (`SteadyProgressBar`) and, where content is coming, a skeleton shaped like it
+(`SteadySkeleton`), both in `ui_kit`: real progress or an indeterminate bar, never a made-up
+percentage; nothing for the first 300 ms; a refresh keeps the content and shows only the bar.
+New screens use them from the start, and the spinners above move over. Rules, timing and the
+list of spinners: `docs/ux_practices.md`.
 
 **The mascot (#176).** `SteadyTortoise` (`ui_kit`) is the "Cairn carrier": a tortoise
 carrying the icon's three stones (tan, mauve, blue), drawn with a `CustomPainter`, no Rive
@@ -847,6 +878,19 @@ Missing reads as not completed. Unreadable counts as done, and the next write re
 Screen 3's answer (where the person heard about Steady) is never stored: it's only the
 `onboarding_source` event.
 
+**The check-in reminder is device-only too** (#211). `FileReminderSettingsRepository`
+(`reminder_data`) keeps `reminder.json` (`{"version": 1, "enabled", "hour", "minute"}`) next
+to `onboarding.json`; missing or unreadable reads as off. An answer given on the notification
+waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) until
+`ReminderSync` saves it as that day's check-in through the shared store, so it syncs like any
+other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody
+answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
+answer from the lock screen".
+
+**Which announcements were seen is device-only too.** `FileAnnouncementRepository`
+(`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
+`onboarding.json`; missing or unreadable reads as nothing seen.
+
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
 (`share_plus`), built inside the owning feature's `_presentation` package. The card reads
 existing check-in and metric data through those features' domain repositories (§2, §9); no new
@@ -880,13 +924,30 @@ against real SwiftData on a separate test store. Dependency direction:
 `daily_metrics_data` → `daily_metrics_store`, which is what registers the plugin in the
 app. The channel contract is documented in the plugin's `lib/daily_metrics_store.dart`.
 
+**Device checks (`app/integration_test/`) on a physical iPhone need `--no-uninstall`.**
+`flutter test` uninstalls the app after a device run by default, and an uninstall deletes
+everything kept only on the phone (§7: cravings, coach history, onboarding, consent, the
+reminder). Each file's header says so; a simulator is safe either way. A check that writes
+the install's own files puts them back when it finishes (`reminder_time_screenshot_test.dart`).
+
 **HealthKit platform channels** live directly in `app/ios/` runner-adjacent plugin code
 (iOS only; there's no macOS HealthKit implementation, see §1) rather than as a separately
 extracted Swift package — there's less shared logic to isolate there than with
 `RAGKitCore` (mostly "call the native API, marshal the result"), so extracting it now
 would be premature.
 
-**The coach's only native code is the App Attest client** (#150), runner-adjacent for the
+**The check-in reminder's native code** (#211) is `app/ios/Runner/CheckInReminderChannel.swift`
+on `steady/checkin_reminder` (permission, one-off calendar triggers, the answers' category
+and the answers waiting to be saved), runner-adjacent like HealthKit. Its notification-center
+delegate is installed in `didFinishLaunchingWithOptions`, because an answer can launch Steady
+in the background with no Flutter engine; it records the answer and Dart saves it on the next
+run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
+side is `MethodChannelReminderScheduler` in `reminder_data`.
+
+**The coach's only native code is the App Attest client** (#150) **and the subscription's
+signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
+`steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
+coach's products that expires last, as its `jwsRepresentation`), runner-adjacent for the
 same reason as HealthKit: mostly "call the native API, marshal the result". The model itself
 is reached over HTTPS from Dart (`HostedCoachModel`, §11), so there's no inference channel,
 and nothing coach-related exists in `app/macos/` — not a disabled path, an absent one.
@@ -1060,17 +1121,24 @@ server-sent events.
   configured proxy, a verifiable iPhone), so the nudge and the Coach tab never call the network.
 - **`HostedCoachModel`** (`coach_data`): `package:http` (injectable `http.Client`, abortable
   requests) with SSE parsed in `coach_sse.dart`. Per reply: refuse without consent or a proxy
-  URL; serialize the body once (those bytes are hashed and sent); register an App Attest key
+  URL; read StoreKit's signed transaction for the subscription (`CoachSubscriptionProof`,
+  #182; none is fine, the proxy decides) and serialize the body once with it, under
+  `subscription` (those bytes are hashed and sent, so the assertion covers it); register an App Attest key
   once per install, then a fresh challenge and an assertion over SHA-256(challenge ‖ body) for
   every reply. On `attestation_failed` it forgets the key, re-attests and retries once. One
   reply in flight at a time (the proxy rejects an out-of-order counter); cancelling aborts the
   request. A stream that closes without `done` or `error` is a server error.
 - **Typed failures** (`CoachModelFailure`, sealed, `coach_domain`), one per thing the screens
   say: `CoachConsentNotGivenFailure`, `CoachTurnedOffFailure` (kill switch, or no proxy URL in
-  the build), `CoachDeviceNotVerifiedFailure` (no App Attest), `CoachOfflineFailure`,
-  `CoachRateLimitedFailure` (with `retryAfter`), `CoachRefusalFailure`, `CoachServerFailure`.
-  The first three are `CoachUnavailableFailure`s: the screen shows why instead of a
-  conversation.
+  the build), `CoachDeviceNotVerifiedFailure` (no App Attest), `CoachNotSubscribedFailure`
+  (the proxy's `not_subscribed`, #182; "See plans" opens the paywall through the session's
+  `onSubscriptionRequested`, and the session retries once subscribed),
+  `CoachDeviceLimitFailure` (`device_limit`: the subscription on 5 other devices),
+  `CoachOfflineFailure`, `CoachRateLimitedFailure` (with `retryAfter`, `resetsAt` and which
+  `CoachLimit`: the subscription's `coachDailyChatLimit` (15) chat messages, its weekly
+  check-in allowance, or the coach being busy; the screens show the reset in local time),
+  `CoachRefusalFailure`, `CoachServerFailure`. The first five are `CoachUnavailableFailure`s:
+  the screen shows why instead of a conversation.
 - **Build config** (`CoachProxyConfig.fromEnvironment`): `--dart-define=COACH_PROXY_URL`, one per
   build type, with no default. **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
   `x-steady-dev-bypass` where App Attest is unsupported (the Simulator), and

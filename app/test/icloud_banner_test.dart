@@ -155,6 +155,8 @@ void main() {
       tester,
     ) async {
       final container = await pumpApp(tester);
+      await tester.tap(find.text('Week'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('importButton_header')));
       await tester.pumpAndSettle();
 
