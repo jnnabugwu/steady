@@ -145,7 +145,8 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
   over a skeleton of the review screen. The app's spinners move over to the same pair.
 - **Nothing that judges.** No targets, nothing "remaining", no red or green, and nothing
   called healthy or unhealthy.
-- **New, decided 2026-12-07:**
+- **New, decided 2026-12-07** (recorded in "Steady is the food log, and photo estimates ship
+  in 1.2.0", items 2 and 9, #226):
   - Food logging opens from a **+ button beside the tab bar**.
   - The tab bar goes to **three tabs: Today, Week and Coach**. Settings leaves it and is
     reached from the header gear on Today and Week.
