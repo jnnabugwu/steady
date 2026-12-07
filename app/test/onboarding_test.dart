@@ -258,9 +258,7 @@ void main() {
         postHog.captured.map((e) => e.$1),
         isNot(contains('onboarding_exited')),
       );
-      // Screen 2's answer hides Today's import button; Health was asked,
-      // so Today offers no "Connect Apple Health".
-      expect(byKey('importButton_header'), findsNothing);
+      // Health was asked, so Today offers no "Connect Apple Health".
       expect(byKey('todayConnectHealth'), findsNothing);
     });
 
@@ -416,42 +414,6 @@ void main() {
       }
     });
 
-    group("Today's import button follows screen 2", () {
-      for (final (tracking, shown) in [
-        (FoodTracking.calAi, true),
-        (null, true),
-        (FoodTracking.otherHealthApp, false),
-        (FoodTracking.justStarting, false),
-      ]) {
-        testWidgets('${tracking?.name ?? 'unanswered'}: '
-            '${shown ? 'shown' : 'hidden'}, and Week keeps its own', (
-          tester,
-        ) async {
-          await pumpApp(
-            tester,
-            InMemoryOnboardingRepository(
-              OnboardingRecord(
-                completed: true,
-                aboutMe: AboutMe(tracking: tracking),
-              ),
-            ),
-          );
-          expect(find.byType(TodayScreen), findsOneWidget);
-          expect(byKey('importButton_header'), shown ? findsOne : findsNothing);
-
-          await tester.tap(find.text('Week'));
-          await tester.pumpAndSettle();
-          expect(find.byType(MetricsHistoryModule), findsOneWidget);
-          expect(byKey('importButton_header'), findsOneWidget);
-        });
-      }
-
-      testWidgets('an unreadable record shows it', (tester) async {
-        await pumpApp(tester, InMemoryOnboardingRepository()..makeUnreadable());
-        expect(byKey('importButton_header'), findsOneWidget);
-      });
-    });
-
     group('Settings → About me (#172)', () {
       const calAiDone = OnboardingRecord(
         completed: true,
@@ -514,8 +476,8 @@ void main() {
         );
       });
 
-      testWidgets('Today follows a tracking edit straight away: the import '
-          'button, the Cal AI card and the empty text', (tester) async {
+      testWidgets('Today follows a tracking edit straight away: the Cal AI '
+          'card and the empty text', (tester) async {
         // Health asked and empty: a Cal AI tracker gets the Cal AI card,
         // and the week is empty, so the empty text shows.
         health = InMemoryHealthKitRepository(
@@ -523,18 +485,16 @@ void main() {
         );
         final onboarding = InMemoryOnboardingRepository(calAiDone);
         await pumpApp(tester, onboarding);
-        expect(byKey('importButton_header'), findsOneWidget);
         expect(byKey('calAiHealthCard'), findsOneWidget);
         await tester.ensureVisible(byKey('todayMetricsEmpty'));
         expect(emptyText(tester), TodayMetricsEmptyHint.calAiImport.text);
 
-        // Another Health app: no import button, no Cal AI card, and the
-        // empty text says calories come through Apple Health.
+        // Another Health app: no Cal AI card, and the empty text says
+        // calories come through Apple Health.
         await openAboutMe(tester);
         await tapKey(tester, 'aboutMeOption_otherHealthApp');
         expect(onboarding.record.aboutMe.tracking, FoodTracking.otherHealthApp);
         await backToToday(tester);
-        expect(byKey('importButton_header'), findsNothing);
         expect(byKey('calAiHealthCard'), findsNothing);
         await tester.ensureVisible(byKey('todayMetricsEmpty'));
         expect(emptyText(tester), TodayMetricsEmptyHint.healthApp.text);
@@ -545,7 +505,6 @@ void main() {
         await tapKey(tester, 'aboutMeOption_otherHealthApp');
         expect(onboarding.record.aboutMe.tracking, isNull);
         await backToToday(tester);
-        expect(byKey('importButton_header'), findsOneWidget);
         expect(byKey('calAiHealthCard'), findsOneWidget);
         await tester.ensureVisible(byKey('todayMetricsEmpty'));
         expect(emptyText(tester), TodayMetricsEmptyHint.calAiImport.text);
@@ -566,7 +525,8 @@ void main() {
         expect(byKey('aboutMeSaveFailed'), findsOneWidget);
 
         await backToToday(tester);
-        expect(byKey('importButton_header'), findsOneWidget);
+        await tester.ensureVisible(byKey('todayMetricsEmpty'));
+        expect(emptyText(tester), TodayMetricsEmptyHint.calAiImport.text);
       });
     });
 

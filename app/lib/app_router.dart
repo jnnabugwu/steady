@@ -194,10 +194,10 @@ class SettingsBranch extends StatefulShellBranchData {
 
 /// `/`, the Today tab: the [TodayScreen] (issue #70). The app layer only
 /// composes it from the features' cards (CLAUDE.md §2–3) and wires their
-/// callbacks here: the header's import button opens [ImportRoute], the
-/// iCloud banner's "Open Settings" goes through the account repository's
-/// platform channel, and "Having a craving?" (iPhone only) opens
-/// [CravingRoute].
+/// callbacks here: the header's gear switches to the Settings tab
+/// ([SettingsRoute]), the iCloud banner's "Open Settings" goes through the
+/// account repository's platform channel, and "Having a craving?" (iPhone
+/// only) opens [CravingRoute].
 ///
 /// The coach nudge slot holds coach's [CoachNudgeCard]: on an iPhone, from
 /// Friday to Sunday, when last week's weekly check-in is ready. Its "Talk
@@ -214,7 +214,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return TodayScreen(
-      onImportRequested: () => unawaited(_import(context, container)),
+      onSettingsRequested: () => const SettingsRoute().go(context),
       onOpenAccountSettings: () => unawaited(_openAccountSettings(container)),
       onCravingRequested: () => unawaited(_craving(context, container)),
       onConnectHealthRequested: () => unawaited(
@@ -272,18 +272,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       (_) {},
     );
   }
-
-  /// Opens the import flow, then refreshes what shows imported days however
-  /// it closes. Refreshing on return rather than on completion also covers
-  /// leaving mid-commit, when the days are written but the import screen is
-  /// gone before it can report completion.
-  static Future<void> _import(
-    BuildContext context,
-    ProviderContainer container,
-  ) async {
-    await const ImportRoute().push<void>(context);
-    _invalidateImportReaders(container);
-  }
 }
 
 /// Re-reads everything that shows imported (Cal AI) days: the Week tab's
@@ -296,8 +284,8 @@ void _invalidateImportReaders(ProviderContainer container) => container
 
 /// `/week`, the Week tab: the metrics history ([MetricsHistoryModule]), every
 /// imported day with the latest week's tiles. A placeholder for the week
-/// view proper. Its header has the import button (shared with Today) and
-/// the gear, which switches to the Settings tab.
+/// view proper. Its header has the import button and the gear, which
+/// switches to the Settings tab.
 class WeekRoute extends GoRouteData with $WeekRoute {
   /// Creates the Week route.
   const WeekRoute();
@@ -306,9 +294,21 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return MetricsHistoryModule(
-      onImportRequested: () => unawaited(HomeRoute._import(context, container)),
+      onImportRequested: () => unawaited(_import(context, container)),
       onOpenSettings: () => const SettingsRoute().go(context),
     );
+  }
+
+  /// Opens the import flow, then refreshes what shows imported days however
+  /// it closes. Refreshing on return rather than on completion also covers
+  /// leaving mid-commit, when the days are written but the import screen is
+  /// gone before it can report completion.
+  static Future<void> _import(
+    BuildContext context,
+    ProviderContainer container,
+  ) async {
+    await const ImportRoute().push<void>(context);
+    _invalidateImportReaders(container);
   }
 }
 
@@ -382,9 +382,9 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
 /// **Today follows each edit straight away:** after every save the editor
 /// calls `onAboutMeChanged`, and this invalidates
 /// `onboardingFoodTrackingProvider`, the one read of the record that
-/// Today's import button, its Apple Health prompt and its empty-metrics
-/// text all derive from (`onboarding.dart`). Today stays mounted in its
-/// own branch, so it re-reads at once; no relaunch.
+/// Today's Apple Health prompt and its empty-metrics text derive from
+/// (`onboarding.dart`). Today stays mounted in its own branch, so it
+/// re-reads at once; no relaunch.
 ///
 /// Redirects to `/settings` where there's no onboarding (the Mac, and
 /// tests that don't bind it), so a typed-in link can't open it where the
@@ -451,8 +451,8 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     void toToday() {
-      // Screen 2's answer decides Today's import button, and announcements
-      // wait until onboarding is done.
+      // Screen 2's answer decides Today's Cal AI card and empty-metrics
+      // text, and announcements wait until onboarding is done.
       container
         ..invalidate(onboardingFoodTrackingProvider)
         ..invalidate(announcementCandidatesProvider);

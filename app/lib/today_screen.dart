@@ -6,10 +6,8 @@
 /// §2–3, §5). Top to bottom:
 ///
 /// 1. The header: today's date in teal, a time-of-day greeting and a
-///    [GlassIconButton] that asks for a Cal AI PDF import. The button is
-///    left out for someone who told onboarding they track with another
-///    Health app or are just starting (`todayImportButtonShownProvider`,
-///    `onboarding.dart`); the Week tab keeps its own.
+///    gear [GlassIconButton] that opens the Settings tab. The Cal AI PDF
+///    import is on the Week tab's header.
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
 /// 3. Tonight's check-in: checkin's [CheckInCard] for today.
@@ -66,7 +64,7 @@ import 'package:ui_kit/ui_kit.dart';
 class TodayScreen extends ConsumerWidget {
   /// Creates the Today screen.
   const TodayScreen({
-    required this.onImportRequested,
+    required this.onSettingsRequested,
     required this.onOpenAccountSettings,
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
@@ -75,8 +73,8 @@ class TodayScreen extends ConsumerWidget {
     super.key,
   });
 
-  /// Called when the header's import button is tapped.
-  final void Function() onImportRequested;
+  /// Called when the header's gear is tapped.
+  final void Function() onSettingsRequested;
 
   /// Called when the iCloud banner's "Open Settings" is tapped.
   final void Function() onOpenAccountSettings;
@@ -119,7 +117,6 @@ class TodayScreen extends ConsumerWidget {
       for (final MapEntry(key: day, value: totals) in health.entries)
         day: ?totals.caloriesEaten,
     };
-    final showImport = ref.watch(todayImportButtonShownProvider);
     final offerHealth =
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
@@ -166,9 +163,7 @@ class TodayScreen extends ConsumerWidget {
                     children: [
                       _Header(
                         now: now,
-                        onImportRequested: showImport
-                            ? onImportRequested
-                            : null,
+                        onSettingsRequested: onSettingsRequested,
                       ),
                       // Carries its own padding; takes no space when hidden.
                       ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
@@ -300,12 +295,12 @@ class _RenderReportHeight extends RenderProxyBox {
 }
 
 /// The artboard's header: the date in teal over the greeting, and the round
-/// glass import button unless [onImportRequested] is `null`.
+/// glass gear that opens Settings.
 class _Header extends StatelessWidget {
-  const _Header({required this.now, required this.onImportRequested});
+  const _Header({required this.now, required this.onSettingsRequested});
 
   final DateTime now;
-  final void Function()? onImportRequested;
+  final void Function() onSettingsRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -332,13 +327,12 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          if (onImportRequested case final onImport?)
-            GlassIconButton(
-              key: const Key('importButton_header'),
-              icon: LucideIcons.arrowDownToLine,
-              semanticLabel: 'Import Cal AI PDF',
-              onPressed: onImport,
-            ),
+          GlassIconButton(
+            key: const Key('settingsButton_header'),
+            icon: LucideIcons.settings,
+            semanticLabel: 'Settings',
+            onPressed: onSettingsRequested,
+          ),
         ],
       ),
     );

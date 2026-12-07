@@ -110,7 +110,7 @@ TestFlight → Test Information:
   2. Purpose and audience: Steady is for adults who already log food in a tracker such as Cal AI and want a calm, judgment-free view of their week. Food trackers show one day at a time; Steady shows calories eaten beside calories burned, steps and weight trend, plus a one-tap end-of-day check-in (logged fully, partial or skipped) so people can see their tracking pattern without streaks or red marks. It also offers a short guided check-in for food cravings and an AI coach (Claude, by Anthropic) for a short look back at the week. The coach is off until the user turns it on: a consent screen says what it sends to Anthropic and why, and nothing is sent until the user taps Allow and continue. It can be turned off any time in Settings > Coach. It is not medical advice and never gives calorie targets, weight goals or diets.
 
   3. Setup: no login or credentials needed. Open the app to the Today tab.
-  - Sample data: tap the import button (top right of Today) > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
+  - Sample data: open the Week tab and tap the import button (top right) > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
   - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady only reads steps, active and resting energy, weight and dietary energy, live, and never writes to Health or stores Health data in iCloud.
   - Check-in: on Today, tap Logged fully, Partial or Skipped.
   - Cravings: Today > Having a craving?
@@ -129,7 +129,7 @@ TestFlight → Test Information:
   Recording, 2 to 4 minutes, starting on the Home Screen:
   1. Tap the Steady icon.
   2. Today: tap **Logged fully**.
-  3. Import button → **Try a sample export → Import 7 days → Done**, then the **Week** tab.
+  3. The **Week** tab's import button → **Try a sample export → Import 7 days → Done**.
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.
   5. **Having a craving?**, through the whole guided check-in.

@@ -106,6 +106,9 @@ void main() {
 
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
+    // The import is on the Week tab's header.
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('importButton_header')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pdfImport_chooseButton')));
