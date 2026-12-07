@@ -661,6 +661,13 @@ screen through `steadyTheme` and `ui_kit` widgets; a Material widget reads neith
 its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
 `docs/technical_decisions.md`, "Feature screens are shadcn-only".
 
+**Loading (decided 2026-12-07, not built yet).** Every wait the person can see shows a
+progress bar (`SteadyProgressBar`) and, where content is coming, a skeleton shaped like it
+(`SteadySkeleton`), both in `ui_kit`: real progress or an indeterminate bar, never a made-up
+percentage; nothing for the first 300 ms; a refresh keeps the content and shows only the bar.
+New screens use them from the start, and the spinners above move over. Rules, timing and the
+list of spinners: `docs/ux_practices.md`.
+
 **The mascot (#176).** `SteadyTortoise` (`ui_kit`) is the "Cairn carrier": a tortoise
 carrying the icon's three stones (tan, mauve, blue), drawn with a `CustomPainter`, no Rive
 or image assets. Its colours are `SteadyColors.mascot*` tokens plus existing ones. It takes

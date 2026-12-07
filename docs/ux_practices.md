@@ -1,0 +1,98 @@
+# UX practices
+
+How Steady's screens behave, beyond the design tokens (`docs/steady_product_overview.md` §10)
+and the widgets in `packages/shared/ui_kit`. Each rule names the decision record it comes
+from in `docs/technical_decisions.md`. New screens follow these from the start; existing
+screens move over when they're next touched, or in a sweep.
+
+---
+
+## Loading: a progress bar and a skeleton
+
+Decided 2026-12-07 ("Loading shows a progress bar and a skeleton"). **Status: not built.**
+Today, 19 places show a spinner (`CircularProgressIndicator`; list below).
+
+### The rule
+
+Every wait the person can see shows **both**:
+
+1. **A progress bar**: `SteadyProgressBar`, a 3 px teal (`SteadyColors.accentTeal`) bar
+   across the top of the area that's loading: the card for a card, the screen for a screen.
+2. **A skeleton**: `SteadySkeleton`, placeholder blocks in the shape of the content that's
+   coming (the same rows, tiles and line lengths), so nothing jumps when it arrives.
+
+### Progress: real, or none
+
+- **Determinate when the steps are real.** A food estimate has stages: sending, estimating,
+  ready. A PDF import has pages. The bar moves to a fixed mark as each real stage ends.
+- **Inside a long stage** (waiting on the model), the bar eases toward the next mark and
+  stops short of it until that stage really ends. It never reaches the end early.
+- **Indeterminate when there are no steps** (a single read from disk or HealthKit). Never a
+  made-up percentage.
+- **A label says what's happening** when the wait is likely to pass a second or two:
+  "Estimating your meal…", "Reading page 3 of 8…". Calm copy, no "almost there!".
+
+### Skeletons
+
+- **Shape:** blocks in `SteadyColors.glassFill` on glass cards, the content's own radii,
+  text lines at the widths real text tends to have (not all full width).
+- **Motion:** a slow shimmer (about 1.5 s a sweep). With Reduce Motion on
+  (`MediaQuery.disableAnimationsOf`), the blocks are static; the bar stays.
+- **Only where content is coming.** An action with nothing new to show (saving a check-in,
+  Restore purchases) shows the bar on its card and disables the button, keeping its size; no
+  skeleton.
+
+### Timing
+
+- **Nothing for the first 300 ms.** Most reads finish sooner; showing a skeleton for 80 ms is
+  a flicker. If the content arrives first, it just appears.
+- **Once shown, at least 500 ms**, then the content replaces it in place.
+
+### Refreshing what's already on screen
+
+- **Keep the content; show only the bar.** When a provider reloads with a value already on
+  screen (Riverpod's `AsyncValue` with `hasValue` and `isLoading`, e.g. Today after a resume
+  or a day change), the cards stay and the bar runs above them. No skeleton flash.
+
+### When it fails
+
+- **The skeleton is replaced by the error copy** for that card or screen (the operation-
+  neutral "Something went wrong: …" of CLAUDE.md §4, or the feature's typed-failure copy).
+- **Never a skeleton forever.** Every load already ends in data or a typed `Failure`
+  (CLAUDE.md §4: a `Failure` isn't retried), so a skeleton always resolves.
+
+### Accessibility
+
+- **The skeleton is hidden from VoiceOver** (`ExcludeSemantics`); the bar carries the
+  semantics: a "Loading <what>" label, and its value for a determinate bar.
+- **Contrast:** skeleton blocks are decoration, so they're exempt, but the label text meets
+  WCAG AA like any other text.
+
+### Building blocks (`ui_kit`)
+
+- **`SteadyProgressBar`**: wraps shadcn_flutter's `LinearProgressIndicator`
+  (`value: null` for indeterminate), with Steady's colour, height and semantics.
+- **`SteadySkeleton`**: Steady's own; shadcn_flutter 0.0.55 has no skeleton widget. A box,
+  a line and a circle, plus a `SteadySkeleton.card` that lays them out like a `GlassCard`.
+- **`SteadyLoading`**: puts the two together with the 300 ms / 500 ms timing, so a screen
+  writes `SteadyLoading(skeleton: …)` once instead of re-implementing the timers.
+- **Tests:** a widget test per screen that its loading state shows both, and a golden for
+  each skeleton next to its loaded screen's golden.
+
+### Where spinners are today
+
+To move over (from a search for `CircularProgressIndicator`, 2026-12-07):
+
+- **app:** `sample_data_card.dart`, `developer_card.dart`, `apple_health_card.dart`
+- **checkin:** `cairn_week_card.dart`, `share_week_dialog.dart`, `check_in_card.dart`
+- **coach:** `coach_session_module.dart`, `coach_transcript_module.dart`,
+  `coach_home_module.dart`, `coach_settings_card.dart`
+- **cravings:** `craving_settings_card.dart`
+- **data_export:** `data_export_module.dart`
+- **metrics:** `metrics_history_module.dart`, `today_metrics.dart`
+- **onboarding:** `about_me_module.dart`, `onboarding_module.dart`
+- **pdf_import:** `pdf_import_module.dart`
+- **subscription:** `subscription_settings_card.dart`, `paywall_module.dart`
+
+The coach's streamed reply is the one place a skeleton doesn't fit: text arrives as it's
+written. It keeps its typing indicator and gets the bar while waiting for the first words.
