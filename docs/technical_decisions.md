@@ -7,6 +7,214 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Steady is the food log, and photo estimates ship in 1.2.0 (2026-12-07)
+
+**Status: decided for 1.2.0, not built.** A major upgrade, still numbered 1.2.0 (Jordan,
+2026-12-07): Steady becomes a food log with photos, macros and a Live Activity. Amends "Voice food logging writes to Apple Health,
+and is paid" (2026-11-26, below), which still holds except where this says otherwise.
+Tracking issue: #205. Mockups: <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>. No food
+logging code until the design is settled.
+
+**Why it came up.** Jordan decided (2026-12-07) that Steady becomes a food log in its own
+right, not only a viewer and coach on top of Cal AI, to bring in revenue: the estimate is the
+part people pay for, and a photo is the fastest way to log. The 2026-11-26 record left photos
+out of the release to keep it to one new idea. That's reversed: 1.2.0 ships describing a meal
+and photographing it together, with protein, carbs and fat beside calories (item 12) and
+today's food on the Lock Screen and in the Dynamic Island (item 13).
+
+**Decision:**
+
+1. **Steady is the food log.** The product overview's "Cal AI is the food log; this app
+   doesn't replace it" no longer holds. Cal AI import stays for people who use Cal AI, and
+   Today still counts what other apps write to Apple Health (the calories-eaten rule in the
+   2026-11-26 record, item 3).
+2. **Logging opens from a + button beside the tab bar.** The bar has three tabs: Today, Week
+   and Coach. Settings leaves the bar; it's the gear in Today's and Week's headers (#224).
+   The + opens a sheet: Snap a photo and Describe it (both with the subscription badge), Add
+   by hand, then "Having a craving?" and "Import a Cal AI PDF", which move into the sheet.
+3. **Snap a photo: the same estimate, from a picture.**
+   - **Flow:** + → Snap a photo (the camera, or a picture picked with the system photo
+     picker) → the photo goes to the proxy → the same review screen as a description →
+     confirmed items are written to Apple Health. Nothing is saved without the review.
+   - **An optional line of text** can go with the photo ("I ate half"), counted in the same
+     1,000-code-point limit.
+   - **The photo is kept only until the estimate comes back.** Steady never saves it to the
+     photo library. While the estimate runs in the background (item 11), the shrunk photo
+     waits in the app's caches directory on the iPhone (excluded from backups), and it's
+     deleted as soon as the estimate comes back, the person cancels, or 24 hours pass. The
+     proxy keeps no copy (metadata-only logs, as for the coach). After that, the Today card
+     shows how a meal was logged (photo, described, by hand), not a picture.
+   - **Shrunk and cleaned on the phone.** Re-encoded as JPEG at about 1.15 megapixels at
+     most, with the long side also at most 1,568 px (Anthropic's guidance for images that
+     aren't resized again): 1,268 × 951 px for a 4:3 iPhone photo, about 1,600 tokens. The
+     re-encode also drops EXIF, so no location or device data is sent.
+   - **Permissions:** the camera prompt appears on the first tap of Snap a photo, after a line
+     saying the photo is deleted once it's estimated, never at launch. The system photo picker needs no photo
+     library permission. `NSCameraUsageDescription` is new in Info.plist.
+4. **One endpoint, one limit.** `POST /api/food/estimate` (the 2026-11-26 record, item 7)
+   takes either the meal text or a photo (base64 JPEG, at most 2 MB after shrinking) plus the
+   optional text, and returns the same JSON. Photo and description share the **20 estimates a
+   day**; failed estimates don't count. If TestFlight shows heavy photo use, a lower photo cap
+   inside the 20 is the next lever.
+5. **Paid, like describing.** Both call the model. Free people see Snap a photo with the
+   subscription badge; tapping it opens the paywall, then consent.
+6. **One consent covers both.** The food-estimate consent (2026-11-26 record, item 9) hasn't
+   shipped, so its version 1 covers photos from the start; nobody is asked twice. Its copy:
+   "To estimate a meal, the photo you take, or the words you type or say, go to Steady's
+   server and on to Anthropic (Claude). Nothing else is sent: no Apple Health data, no
+   check-ins, no About me." Then: the voice stays on this iPhone; the photo stays on this
+   iPhone only until the estimate comes back, then it's deleted, and Steady's server keeps no
+   copy; Anthropic's retention terms, as in the coach consent;
+   every number is confirmed before it reaches Apple Health; Settings → Food estimates turns
+   it off. Adding by hand never sends anything to the estimate service or Anthropic.
+7. **Guardrails, plus two for photos.** Everything in the 2026-11-26 record, item 10, and:
+   - **A photo with no food** returns `notFood`, and the screen says "No food in that one.
+     Try another, or describe it."
+   - **People in a photo are ignored.** The proxy's prompt returns items only; it never
+     describes or comments on a person or a body. The eval checks photos with people in them.
+8. **Model: Opus 5.5 to start.** A cheaper model only if it passes a food-estimate eval
+   with photos in it (mixed plates, packaged food, a photo with no food, a person in frame).
+9. **Announced once, on Today.** An announcement in the tortoise's box: "Log food right
+   here. Tap + to describe a meal, snap a photo or scan a barcode…" (the barcode clause only
+   if barcodes ship), with "Try it" opening the + sheet. Its rule: onboarding done and no
+   food logged in Steady yet.
+10. **Loading follows "Loading shows a progress bar and a skeleton" (2026-12-07).** The
+    estimate shows staged progress (sending, estimating, ready) over a skeleton of the row it
+    will fill (item 11), or of the review screen's rows if the person waits on it.
+11. **Estimates run in the background; one review tap before Apple Health** (Jordan,
+    2026-12-07, after Cal AI's flow). The person doesn't wait for an estimate:
+    - **Saved at once, in Steady.** After the shutter (or Estimate, for a description) the
+      person is back on Today. The meal is a row in Today's food straight away, marked
+      "estimating", with the progress bar and a skeleton, and they can do anything else.
+    - **Where a waiting meal lives:** `pending_estimates.json`, device-only, next to
+      `onboarding.json`, like cravings (CLAUDE.md §7): the meal's time, its kind (photo or
+      described), the text if any, and the estimate once it's back. Never CloudKit. A meal
+      leaves the file when it's reviewed, discarded, or 24 hours old.
+    - **Leaving the app mid-estimate.** The request runs under a background task, which iOS
+      gives about 30 seconds after the app leaves the screen; an estimate should fit. If it
+      doesn't, it's sent again the next time Steady opens (the photo is still in caches).
+    - **When it's ready:** in the app, a banner ("Your lunch estimate is ready. Check it,
+      then it's saved to Apple Health.") with Review. Outside the app, a local notification
+      saying the same, with the item and "about" calories; iOS's own Show Previews setting
+      decides whether that shows on the Lock Screen. No server sends it. Notification
+      permission is reused if the check-in reminder already has it; otherwise it's asked once,
+      on the first background estimate, after a line saying what it's for.
+    - **Not counted until reviewed.** The row says "About 640 · not counted until you check
+      it". Today's totals, the cairn and the coach's week context count only what's in Apple
+      Health, so a waiting meal counts nowhere.
+    - **The review tap stays.** One tap on Review opens the review screen; Log it writes the
+      confirmed items to Apple Health (2026-11-26 record, item 2). The daily limit counts an
+      estimate when it comes back, as before.
+12. **Protein, carbs and fat, beside calories** (Jordan, 2026-12-07).
+    - **The estimate returns them.** Each item in the proxy's JSON gains `proteinG`,
+      `carbsG` and `fatG` (grams, whole numbers). Adding by hand takes calories and,
+      optionally, the three.
+    - **The review screen shows them** per item and as a total for the meal, and each can be
+      changed like the calories.
+    - **Written to Apple Health** beside dietary energy, one sample per item per nutrient:
+      `dietaryProtein`, `dietaryCarbohydrates` and `dietaryFatTotal`, with the same metadata
+      (`HKMetadataKeyWasUserEntered`, `SteadyEstimated`, the entry and meal ids). Write
+      permission for all four is asked together on the first save. Editing or deleting an
+      entry rewrites or removes all its samples.
+    - **Today's food card and the Live Activity show the day's totals**, read back from
+      Health like calories (other apps' macros count too, as calories do).
+    - **Eaten, never "left".** No macro targets, no rings, no comparison. Colours are new
+      `ui_kit` tokens, to confirm when built: protein clay `#D18F7E`, carbs sage `#A9B59A`,
+      fat butter `#E3CB8C`, beside calories eaten's tan. Every number is labelled, so colour
+      is never the only cue.
+13. **A Live Activity: today's food on the Lock Screen and in the Dynamic Island**
+    (Jordan, 2026-12-07, after Cal AI's). Boards 12 and 13 of the mockups.
+    - **What it shows: only what's recorded** (Jordan, 2026-12-07): calories eaten and
+      protein, carbs and fat eaten today, as saved in Apple Health. No estimate progress and
+      no "estimating" or "ready" state: an estimate's progress shows in the app only (item
+      11), and a meal reaches the Live Activity once it's reviewed and saved. Dynamic Island:
+      the cairn and calories eaten (compact), the cairn alone (minimal), the totals with "Log
+      food" and "Open Today" (expanded). Never a target or "left".
+    - **So it never has to change while Steady is in the background.** It updates when a
+      meal is saved (always with the app open, since saving is the review tap), so nothing
+      depends on updating a Live Activity from the background, which the `live_activities`
+      package says it can't do.
+    - **How it's built:** a Widget Extension target with the views in SwiftUI, an App Group
+      shared with the app, `NSSupportsLiveActivities` in both Info.plists, and the
+      `live_activities` Flutter package to start, update and end it from Dart. The day's
+      totals it shows are written to the App Group on the phone only; never synced.
+    - **When it runs:** it starts when the person saves food (the app is open), updates on
+      every save, edit and delete, and ends on its own after the system's limit; the next save
+      starts it again. Food another app writes to Health shows only once Steady is opened:
+      updating it without the app would need a server push, and the proxy holds no data.
+    - **Opt-in:** offered once, after the first logged meal ("Show today's food on your Lock
+      Screen?"), with a switch in Settings, since it shows food numbers on a locked phone.
+      iOS's own per-app Live Activities switch applies too.
+    - **Checked before building** (a checkpoint ticket): Apple's limits, which couldn't be
+      read when this was written (about 8 hours active, then up to 4 on the Lock Screen;
+      started only while the app is open; about 4 KB of data), and the App Review risk of an
+      all-day total, since Apple describes Live Activities as for tasks with a start and an
+      end. The all-day total is what Cal AI ships.
+
+**Cost check (estimates; measure on TestFlight):**
+
+- **A photo estimate** adds about 1,600 image tokens to the description's sizes (2026-11-26
+  record): about **1.8 cents on Opus 5.5**, 0.9 cents on Sonnet 5.5, 0.05 cents on Haiku 5.5.
+- **A regular logger** (two photos and one description a day, plus weekly coach sessions):
+  about $1.46 a month of estimates and $1 to $2 of coach on Opus, so **$2.50 to $3.50**,
+  under the yearly plan's $6.37 net a month and the monthly plan's $9.34.
+- **The heaviest use** (20 photos every day): about **$11 a month on Opus**, above either
+  plan's net. $5.50 on Sonnet, $0.28 on Haiku. That's why the limit stays and the cheaper
+  model's eval matters more than it did for text alone.
+
+**Consequences:**
+
+- **App Privacy label:** add **Photos or Videos** (User Content): collected, not linked, not
+  tracking, App Functionality. Confirm it with the 2026-11-26 record's answers before 1.2.0
+  goes to review, and update `docs/PRIVACY.md` (also for macros, the notification and the
+  Live Activity).
+- **Cost:** macros add about 60 output tokens per estimate, about 0.1 cent on Opus 5.5.
+- **Analytics:** `food_logged`'s method gains `photo` (still never a food name or a number).
+- **App Review notes** say estimates from photos are confirmed before reaching Health, and
+  give a way to try it with the review account.
+- **Still proposed for 1.3.0, not decided:** barcode (VisionKit + Open Food Facts), reading a
+  nutrition label on the phone, and one-tap "usuals". All free, since none calls the model.
+
+**Alternatives considered:**
+
+- **Keep photos for a later release (the 2026-11-26 call):** rejected. The photo is what people expect
+  from a paid food log, and the revenue case rests on it.
+- **Keep the photo on the phone to show in Today's card:** rejected. Health can't hold
+  images, so it would mean a device-only photo store beside Health. The photo waits on the
+  phone only while it's being estimated (item 3).
+- **Save the estimate straight to Apple Health, as Cal AI does, and let the person fix it
+  later:** rejected. App Store 5.1.3(ii) says apps must not write inaccurate data into
+  HealthKit, and the 2026-11-26 record writes only numbers the person confirmed. One tap on
+  Review keeps that and still lets the estimate run in the background.
+- **Make the person wait on the estimate screen:** rejected (Jordan, 2026-12-07). Estimates
+  take several seconds, and logging should never hold the app hostage.
+- **A separate daily limit for photos:** not yet. One limit is simpler to explain; revisit
+  with TestFlight numbers.
+
+---
+
+## Loading shows a progress bar and a skeleton (2026-12-07)
+
+**Status: decided, not built.** Rules and building blocks: `docs/ux_practices.md`. Jordan
+confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
+skeleton) for an action with nothing new to show, and a bar that eases within a stage it
+can't measure (waiting on the model).
+
+**Why it came up.** Jordan asked that any loading show a progress bar together with skeleton
+loading. Steady has no skeletons today: 19 places show a spinner
+(`CircularProgressIndicator`), which says something is happening but not what's coming or
+how far along it is.
+
+**Decision:** every wait the person can see shows a thin progress bar and, where content is
+coming, a skeleton shaped like that content. Determinate when the steps are real, never a
+made-up percentage. `ui_kit` gets `SteadyProgressBar` (over shadcn's
+`LinearProgressIndicator`) and `SteadySkeleton` (shadcn_flutter 0.0.55 has none). The
+spinners move over screen by screen; new screens use the new pair from the start.
+
+**Alternative considered:** spinners only, as now. Rejected for the reason above.
+
+---
+
 ## A check-in reminder you answer from the lock screen (2026-12-02)
 
 **Status: decided, step 2 being built.** Tracking issue: #211. Supersedes "No end-of-day
@@ -87,7 +295,9 @@ the app, so it removes a step instead of adding one.
 ## Voice food logging writes to Apple Health, and is paid (2026-11-26)
 
 **Status: decided for 1.2.0, not built.** Tracking issue: #205. Nothing here
-changes 1.1.0.
+changes 1.1.0. **Amended 2026-12-07** by "Steady is the food log, and photo estimates ship in
+1.2.0" (above): photos, macros and a Live Activity are in 1.2.0, logging opens from a +
+beside a three-tab bar, and the consent covers photos.
 
 **Why it came up.** Steady has had no food log of its own: Cal AI (a PDF import, or its
 writes to Apple Health) or another app that writes to Health supplies calories eaten. That
@@ -287,7 +497,8 @@ is a second install for everyone in the group.
   read it there.
 - **Photo scanning:** not for 1.2.0. It's the most expensive call, photos are more sensitive
   than text, mixed plates are where estimates are weakest, and it's Cal AI's core product.
-  Revisit after voice and text are measured.
+  Revisit after voice and text are measured. **Reversed 2026-12-07:** photos ship in 1.2.0
+  ("Steady is the food log, and photo estimates ship in 1.2.0", above).
 - **Barcode scanning (VisionKit plus Open Food Facts):** a good free addition, since there's
   no model call. Not in 1.2.0, to keep the release to one new idea.
 - **Estimating on the device with Foundation Models:** rejected for the same reasons the
