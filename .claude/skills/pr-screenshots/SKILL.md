@@ -22,10 +22,12 @@ A PR that changes what a screen shows gets screenshots in its body: the changed 
    PR_SCREENSHOT_OUT=<scratchpad>/pr-shots/after flutter test test/zz_pr_screenshot_test.dart
    ```
 
-3. **Before:** render the same test on the base branch in its own worktree. Never switch branches or stash in the main checkout: other sessions share it.
+3. **Before:** render the same test on the PR's base branch in its own worktree. Never switch branches or stash in the main checkout: other sessions share it. Use the PR's actual base, not `main`: a stacked PR's base is the branch below it. Before the PR exists, use the branch you'll open it against.
 
    ```sh
-   git worktree add .claude/worktrees/pr-shots-base origin/main
+   base=$(gh pr view --json baseRefName --jq .baseRefName)  # no PR yet: base=main (or the branch below)
+   git fetch origin "$base"
+   git worktree add --detach .claude/worktrees/pr-shots-base "origin/$base"
    cp app/test/zz_pr_screenshot_test.dart .claude/worktrees/pr-shots-base/app/test/
    (cd .claude/worktrees/pr-shots-base/app && PR_SCREENSHOT_OUT=<scratchpad>/pr-shots/before flutter test test/zz_pr_screenshot_test.dart)
    git worktree remove --force .claude/worktrees/pr-shots-base
