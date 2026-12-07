@@ -12,10 +12,10 @@ Apple-only), each with their own private copy of their data.*
 
 **Core features:**
 
-- **Log food in Steady** (planned for 2.0.0): the + beside the tab bar opens describe a meal,
+- **Log food in Steady** (planned for 1.2.0): the + beside the tab bar opens describe a meal,
   snap a photo, or add by hand. Estimates come with the subscription; adding by hand is free.
   What's saved goes to Apple Health, never a target or a "remaining" number
-  (`docs/technical_decisions.md`, "Steady is the food log, and photo estimates ship in 2.0.0").
+  (`docs/technical_decisions.md`, "Steady is the food log, and photo estimates ship in 1.2.0").
 
 - Import weekly Cal AI PDF exports and parse them into structured daily food data.
 - View calories, steps, and calories burned in an **adjustable 7-day window** (defaults to
@@ -59,7 +59,7 @@ Apple-only), each with their own private copy of their data.*
 | PDF parsing | **`pdfrx_engine`** (pure Dart), on-device | No backend at all — validated against real Cal AI exports (see `CLAUDE.md` §6 for the parsing algorithm and validation results) |
 | Local storage | **SwiftData** (CloudKit-backed) | Daily metrics and check-ins — same store syncs automatically across iPhone and Mac. Coach transcripts, the coach consent answer and cravings stay device-only on the iPhone (`CLAUDE.md` §7, §11) |
 | Step/energy data | **HealthKit** via a `steady/healthkit` platform channel, **iOS only** | Read live on the iPhone and never stored in iCloud (App Store 5.1.3(ii); see `docs/technical_decisions.md`). The Mac has no Health data: `HKHealthStore.isHealthDataAvailable()` is `false` on macOS (checked on 26.6.2) |
-| Food data source | **Steady's own food log** (from 2.0.0: describe a meal, snap a photo, or add by hand, with protein, carbs and fat; written to Apple Health), plus Cal AI's PDF export and anything other apps write to Apple Health | Steady is the food log as of the 2026-12-07 decision (`docs/technical_decisions.md`, "Steady is the food log, and photo estimates ship in 2.0.0"). Estimates are paid; adding by hand is free. Cal AI import stays for people who use it. |
+| Food data source | **Steady's own food log** (from 1.2.0: describe a meal, snap a photo, or add by hand, with protein, carbs and fat; written to Apple Health), plus Cal AI's PDF export and anything other apps write to Apple Health | Steady is the food log as of the 2026-12-07 decision (`docs/technical_decisions.md`, "Steady is the food log, and photo estimates ship in 1.2.0"). Estimates are paid; adding by hand is free. Cal AI import stays for people who use it. |
 
 **Platform requirement note:** the coach needs the person's consent, a network connection
 and an iPhone that App Attest can verify (and a build with the proxy's URL). Those are
