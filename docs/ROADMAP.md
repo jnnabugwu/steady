@@ -95,17 +95,17 @@ Not released yet.
 
 ---
 
-## 2.0.0 — Planned: Steady becomes a food log
+## 1.2.0 — Planned: Steady becomes a food log
 
-Planned as 1.2.0 until 2026-12-07, when Jordan made it a major version. Until now Cal AI (or
-another app that writes to Apple Health) has been the food log, and Steady showed and coached
-on what it logged. From 2.0.0 Steady logs food itself, and the estimate is part of the
+A major upgrade, still numbered 1.2.0. Until now Cal AI (or another app that writes to Apple
+Health) has been the food log, and Steady showed and coached on what it logged. From 1.2.0
+Steady logs food itself, and the estimate is part of the
 subscription. Jordan decided on 2026-12-07 that this change in what Steady is, is fine: it's
 meant to bring in revenue.
 
 Decision records: `docs/technical_decisions.md`, "Voice food logging writes to Apple Health,
 and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimates ship in
-2.0.0" (2026-12-07, #226). Tracking issue: #205.
+1.2.0" (2026-12-07, #226). Tracking issue: #205.
 
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
   through the same review screen as a description.
@@ -121,8 +121,8 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
 - **Protein, carbs and fat** beside calories: estimated per item, shown on the review screen
   and Today's food card, and written to Apple Health. Eaten, never "left".
 - **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity): calories
-  and the three macros eaten, and an estimate's progress. Opt-in, offered after the first
-  logged meal. Apple's limits are checked before it's built.
+  and the three macros eaten, only what's recorded: an estimate's progress shows in the app,
+  never on the Lock Screen. Opt-in, offered after the first logged meal. Apple's limits are checked before it's built.
 - **Log a meal by describing it.** Say or type it ("two scrambled eggs, sourdough toast
   with butter and a latte"). Steady estimates the items and calories, the person checks
   and changes any of them, and only then is anything saved.
@@ -158,7 +158,7 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
   - `NSCameraUsageDescription` is new, and the notification and Live Activity show food
     numbers outside the app.
 
-## 2.1.0 — Proposed: more ways to log food
+## 1.3.0 — Proposed: more ways to log food
 
 Being designed, not decided. All free, since none calls the model. Mockups:
 <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>.
