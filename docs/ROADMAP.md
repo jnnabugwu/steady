@@ -102,9 +102,16 @@ Steady showed and coached on what it logged. From 1.2.0 Steady logs food itself,
 estimate is part of the subscription. Jordan decided on 2026-12-07 that this change in
 what Steady is, is fine: it's meant to bring in revenue.
 
-Decision record: `docs/technical_decisions.md`, "Voice food logging writes to Apple Health,
-and is paid" (2026-11-26). Tracking issue: #205.
+Decision records: `docs/technical_decisions.md`, "Voice food logging writes to Apple Health,
+and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimates ship in
+1.2.0" (2026-12-07, #226). Tracking issue: #205.
 
+- **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
+  through the same review screen as a description.
+  - Paid, and counted against the same 20 estimates a day.
+  - The photo is never kept: not in the photo library, not in Steady's files, not on the
+    proxy. It's shrunk on the phone and location data is stripped before it's sent.
+  - About 1.8¢ per photo on Opus 5.5, so the daily limit stays.
 - **Log a meal by describing it.** Say or type it ("two scrambled eggs, sourdough toast
   with butter and a latte"). Steady estimates the items and calories, the person checks
   and changes any of them, and only then is anything saved.
@@ -119,8 +126,12 @@ and is paid" (2026-11-26). Tracking issue: #205.
   - other apps' Health value, or the PDF's when Health has none;
   - plus what Steady wrote.
 - **Today gets a "Food today" card** with the day's entries, to edit or delete.
-- **Its own consent screen**, the first time someone taps Estimate. It's separate from the
-  coach's, so coach users aren't asked again. It can be turned off in Settings.
+- **Its own consent screen**, the first time someone asks for an estimate, covering photos
+  and descriptions. It's separate from the coach's, so coach users aren't asked again. It
+  can be turned off in Settings.
+- **Loading shows a progress bar and a skeleton** (decided 2026-12-07,
+  `docs/ux_practices.md`): the estimate shows its real stages (sending, estimating, ready)
+  over a skeleton of the review screen. The app's spinners move over to the same pair.
 - **Nothing that judges.** No targets, nothing "remaining", no red or green, and nothing
   called healthy or unhealthy.
 - **New, decided 2026-12-07:**
@@ -131,19 +142,15 @@ and is paid" (2026-11-26). Tracking issue: #205.
 - **Store and privacy work before review:**
   - Steady writes to Apple Health for the first time. `NSHealthUpdateUsageDescription` and
     `docs/PRIVACY.md` both say it never writes, so both have to change.
-  - The App Privacy answers need confirming for the food text sent for an estimate.
+  - The App Privacy answers need confirming for the food text sent for an estimate, and
+    gain Photos or Videos for the photos.
+  - `NSCameraUsageDescription` is new.
 
 ## 1.3.0 — Proposed: more ways to log food
 
-Being designed, not decided. The 2026-11-26 decision kept photo and barcode out of 1.2.0,
-so its record has to be updated before any of this is scheduled. Mockups:
+Being designed, not decided. All free, since none calls the model. Mockups:
 <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>.
 
-- **Snap a photo** (paid). Steady estimates the plate, counted against the same daily
-  estimate limit. The 2026-11-26 decision deferred it for these reasons:
-  - it's the most expensive call;
-  - photos are more sensitive than text;
-  - mixed plates are where estimates are weakest.
 - **Barcode** (free): VisionKit with Open Food Facts. No model call.
 - **Nutrition label** (free): read on the iPhone.
 - **Usuals** (free): one tap to log something you've logged before.
