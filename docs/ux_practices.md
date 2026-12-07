@@ -15,7 +15,8 @@ places show a spinner (`CircularProgressIndicator`; list below).
 
 ### The rule
 
-Every wait the person can see shows **both**:
+Every wait the person can see shows a progress bar; when content is coming, it also shows a
+skeleton (an action with nothing new to show gets the bar alone, below):
 
 1. **A progress bar**: `SteadyProgressBar`, a 3 px teal (`SteadyColors.accentTeal`) bar
    across the top of the area that's loading: the card for a card, the screen for a screen.

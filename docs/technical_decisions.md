@@ -44,9 +44,10 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
      deleted as soon as the estimate comes back, the person cancels, or 24 hours pass. The
      proxy keeps no copy (metadata-only logs, as for the coach). After that, the Today card
      shows how a meal was logged (photo, described, by hand), not a picture.
-   - **Shrunk and cleaned on the phone.** Re-encoded as JPEG with the long side at most
-     1,568 px (about 1.15 megapixels, Anthropic's guidance for images that aren't resized
-     again), which also drops EXIF, so no location or device data is sent.
+   - **Shrunk and cleaned on the phone.** Re-encoded as JPEG at about 1.15 megapixels at
+     most, with the long side also at most 1,568 px (Anthropic's guidance for images that
+     aren't resized again): 1,268 × 951 px for a 4:3 iPhone photo, about 1,600 tokens. The
+     re-encode also drops EXIF, so no location or device data is sent.
    - **Permissions:** the camera prompt appears on the first tap of Snap a photo, after a line
      saying the photo is deleted once it's estimated, never at launch. The system photo picker needs no photo
      library permission. `NSCameraUsageDescription` is new in Info.plist.
@@ -65,7 +66,7 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
    iPhone only until the estimate comes back, then it's deleted, and Steady's server keeps no
    copy; Anthropic's retention terms, as in the coach consent;
    every number is confirmed before it reaches Apple Health; Settings → Food estimates turns
-   it off. Adding by hand never sends anything.
+   it off. Adding by hand never sends anything to the estimate service or Anthropic.
 7. **Guardrails, plus two for photos.** Everything in the 2026-11-26 record, item 10, and:
    - **A photo with no food** returns `notFood`, and the screen says "No food in that one.
      Try another, or describe it."
