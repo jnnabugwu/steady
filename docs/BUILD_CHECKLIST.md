@@ -459,7 +459,7 @@ Research: `docs/research/revenuecat_paywall.md` (#168).
       card, the nudge's "Talk now", onboarding's screen 8, the Settings switch. Settings →
       Subscription: state, Manage, See plans, Restore. Lapsed: past sessions readable. The
       paid badge says "Subscription". No paywall analytics events.
-- [x] The yearly plan also shows the store's per-month price ("about $3.33 a month", from
+- [x] The yearly plan also shows the store's per-month price ("about $7.50 a month" at $89.99, from
       `StoreProduct.pricePerMonthString`) under its billed price, smaller and dimmer; nothing
       when the store gives none.
 - [x] macOS: regenerated `ui_kit`'s `onboarding_cairn.png` golden (the badge's new wording).

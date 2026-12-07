@@ -346,7 +346,8 @@ Jordan answered every open question. The decisions are recorded in `docs/technic
 "The coach is paid; everything on the phone is free"; this note stays research input.
 
 - **Plans:** both. $4.99 a month and $39.99 a year, with a 7-day free trial as the introductory
-  offer on both.
+  offer on both. (Changed 2026-11-30 to $10.99 a month and $89.99 a year; the decision record
+  has the current prices.)
 - **Family Sharing:** off.
 - **Limits:** stated, not "fair use". 15 coach chat messages a day per subscription (keyed by the
   original transaction id, not per device). The weekly coach check-in doesn't count against it
