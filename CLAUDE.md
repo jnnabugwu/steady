@@ -103,8 +103,8 @@ steady/
 │   │   ├── app_router.dart        # routerProvider + typed routes, wires feature callbacks (§5)
 │   │   ├── app_shell.dart          # AppShell: the tab branches under the floating GlassTabBar (§5)
 │   │   ├── providers.dart          # appProviderOverrides: binds feature providers to impls (§9)
-│   │   ├── onboarding.dart         # once-per-launch onboarding decision; Today's import
-│   │   │                            # button from screen 2's answer, or About me's (§5)
+│   │   ├── onboarding.dart         # once-per-launch onboarding decision; screen 2's
+│   │   │                            # answer (or About me's) for Today's cards (§5)
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
 │   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
@@ -542,7 +542,8 @@ wrapping itself in a bottom `SafeArea`.
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, and the cravings
 feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
-greeting and the import button (hidden by screen 2's answer; "First launch", below).
+greeting and a gear that switches to the Settings tab (`settingsButton_header`). The Cal
+AI PDF import is on Week's header, not Today's.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
 (`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
 Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
@@ -604,10 +605,8 @@ onboarding), nothing is read, and `OnboardingRoute` redirects home.
 - `onHealthRequested` calls `requestHealthAccess` (§1).
 - `onConsentRequested` is `_askCoachConsent` (below).
 
-Screen 2's answer decides Today's header import button (`todayImportButtonShownProvider`).
-It's hidden for `otherHealthApp` and `justStarting`, and shown for `calAi`, no answer, an
-unreadable record and while loading. Week's header keeps its import button for everyone.
-The same answer decides the Cal AI card and the empty-metrics text ("Today", above).
+Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
+Week's header has the import button for everyone.
 
 **About me (`/settings/about-me`, #172).** Every onboarding answer can be changed later:
 Settings opens with an "About me" row (onboarding's `AboutMeSettingsCard`, shown only
@@ -617,8 +616,8 @@ it, cold starts included. Where onboarding isn't bound (the Mac) there's no row,
 route redirects to `/settings`. It shows `AboutMeModule`, which saves each edit through
 `saveAboutMe` (never changing whether onboarding is done). **Today follows each edit
 straight away:** `onboardingFoodTrackingProvider` (`app/lib/onboarding.dart`) is the one
-read of the record that the import button, `todayHealthPromptProvider` and
-`todayMetricsEmptyHintProvider` all derive from, and the route's `onAboutMeChanged`
+read of the record that `todayHealthPromptProvider` and
+`todayMetricsEmptyHintProvider` both derive from, and the route's `onAboutMeChanged`
 invalidates it after every save. Today stays mounted in its own branch, so it re-reads at
 once, with no relaunch. Anything new on Today that follows an answer should derive from
 that provider too, not read the repository itself.

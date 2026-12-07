@@ -110,11 +110,11 @@ void _log(String message, Object? error) =>
 /// couldn't be read.
 ///
 /// **The one source** for everything on Today that follows the answer
-/// ([todayImportButtonShownProvider], [todayMetricsEmptyHintProvider] and
-/// `todayHealthPromptProvider`): whoever writes the record invalidates
-/// this, and they all follow. The onboarding route does on the way out,
-/// and Settings → About me after every edit (`AboutMeRoute`), so Today
-/// changes straight away, without a relaunch.
+/// ([todayMetricsEmptyHintProvider] and `todayHealthPromptProvider`):
+/// whoever writes the record invalidates this, and they all follow. The
+/// onboarding route does on the way out, and Settings → About me after
+/// every edit (`AboutMeRoute`), so Today changes straight away, without a
+/// relaunch.
 ///
 /// Auto-dispose: read again whenever Today is built afresh too.
 @riverpod
@@ -137,17 +137,4 @@ TodayMetricsEmptyHint todayMetricsEmptyHint(Ref ref) =>
       FoodTracking.otherHealthApp => TodayMetricsEmptyHint.healthApp,
       FoodTracking.justStarting => TodayMetricsEmptyHint.justStarting,
       FoodTracking.calAi || null => TodayMetricsEmptyHint.calAiImport,
-    };
-
-/// Whether Today's header shows the Cal AI import button
-/// (docs/design/onboarding.md, screen 2: the answer decides it). Hidden
-/// only for someone who said they track with another Health app, or are
-/// just starting; shown for Cal AI, no answer, and while the answer is
-/// still being read. The Week tab's header keeps its import button for
-/// everyone.
-@riverpod
-bool todayImportButtonShown(Ref ref) =>
-    switch (ref.watch(onboardingFoodTrackingProvider).value) {
-      FoodTracking.otherHealthApp || FoodTracking.justStarting => false,
-      FoodTracking.calAi || null => true,
     };

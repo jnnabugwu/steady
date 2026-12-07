@@ -405,9 +405,10 @@ Design: `docs/design/onboarding.md`.
       Apple Health, Today's "Connect Apple Health" and the Cal AI card ask
       (`requestHealthAccess`).
 - [x] Screen 8 asks for the coach's consent through `CoachConsentRoute`.
-- [x] Screen 2's answer hides Today's import button for `otherHealthApp` and
-      `justStarting` (Week keeps its own), and the Cal AI card with it. The empty-metrics
-      text follows the answer too (no PDF mention unless Cal AI or unanswered).
+- [x] Screen 2's answer hides the Cal AI card for `otherHealthApp` and `justStarting`.
+      The empty-metrics text follows the answer too (no PDF mention unless Cal AI or
+      unanswered). Today's header no longer has an import button (a Settings gear took
+      its place); the import is on Week's header, for everyone.
 - [x] One Health prompt on Today: the Cal AI card or the tiles' "Connect Apple Health",
       never both (`todayHealthPromptProvider`; every combination tested).
 - [x] `onboarding_source` and `onboarding_exited` usage events, sent like the rest (App
@@ -417,7 +418,7 @@ Design: `docs/design/onboarding.md`.
       editable on its own and saved through `saveAboutMe` (never changes whether
       onboarding is done); clearing an answer puts it back to skipped; the voice and the
       note carry the paid badge; a failed save keeps the edit on screen with the quiet
-      line. A tracking edit changes Today's import button, Cal AI card and empty text
+      line. A tracking edit changes Today's Cal AI card and empty text
       straight away (`onboardingFoodTrackingProvider`, invalidated after every save).
 - [x] The mascot in onboarding (#176): screen 1's first stone lands on the tortoise's back
       (tap, drag, spring and the accessible tap kept); screen 10 sets the tortoise,

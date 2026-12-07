@@ -167,6 +167,22 @@ void main() {
       expect(selectedTab(tester), 0);
     });
 
+    testWidgets("Today's gear switches to the Settings tab", (tester) async {
+      final container = await pumpApp(tester);
+
+      await tester.tap(find.byKey(const Key('settingsButton_header')));
+      await tester.pumpAndSettle();
+
+      expect(location(container), '/settings');
+      expect(selectedTab(tester), 2);
+      expect(find.byType(DataExportModule), findsOneWidget);
+
+      // Today is still the first tab's root, as it was.
+      await tapTab(tester, 'Today');
+      expect(location(container), '/');
+      expect(find.byType(TodayScreen), findsOneWidget);
+    });
+
     testWidgets('tabs switch between Today, Week and Settings', (tester) async {
       final container = await pumpApp(tester);
 
@@ -253,6 +269,7 @@ void main() {
     testWidgets('the import flow is presented over the shell', (tester) async {
       await pumpApp(tester);
 
+      await tapTab(tester, 'Week');
       await tester.tap(find.byKey(const Key('importButton_header')));
       await tester.pumpAndSettle();
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_data/health_sync_data.dart';
+import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
@@ -27,21 +28,33 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the home import action opens the import screen', (tester) async {
-    await pumpApp(tester);
-
+  /// Opens the import from the Week tab's header, its one way in.
+  Future<void> openImportFromWeek(WidgetTester tester) async {
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('importButton_header')));
     await tester.pumpAndSettle();
+  }
+
+  testWidgets("Today's header has no import button", (tester) async {
+    await pumpApp(tester);
+
+    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.byKey(const Key('importButton_header')), findsNothing);
+  });
+
+  testWidgets("the Week tab's import action opens the import screen", (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openImportFromWeek(tester);
 
     expect(find.byType(PdfImportModule), findsOneWidget);
   });
 
-  testWidgets('completing an import returns to the Today screen', (
-    tester,
-  ) async {
+  testWidgets('completing an import returns to the Week tab', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('importButton_header')));
-    await tester.pumpAndSettle();
+    await openImportFromWeek(tester);
 
     tester
         .widget<PdfImportModule>(find.byType(PdfImportModule))
@@ -49,19 +62,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PdfImportModule), findsNothing);
-    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.byType(MetricsHistoryModule), findsOneWidget);
   });
 
-  testWidgets('the back button returns to the Today screen', (tester) async {
+  testWidgets('the back button returns to the Week tab', (tester) async {
     await pumpApp(tester);
-    await tester.tap(find.byKey(const Key('importButton_header')));
-    await tester.pumpAndSettle();
+    await openImportFromWeek(tester);
 
     await tester.tap(find.byKey(const Key('pdfImport_backButton')));
     await tester.pumpAndSettle();
 
     expect(find.byType(PdfImportModule), findsNothing);
-    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.byType(MetricsHistoryModule), findsOneWidget);
   });
 
   testWidgets('back from a cold start at /import goes to Today', (
