@@ -9,8 +9,9 @@ screens move over when they're next touched, or in a sweep.
 
 ## Loading: a progress bar and a skeleton
 
-Decided 2026-12-07 ("Loading shows a progress bar and a skeleton"). **Status: not built.**
-Today, 19 places show a spinner (`CircularProgressIndicator`; list below).
+Decided 2026-12-07 ("Loading shows a progress bar and a skeleton"); Jordan confirmed the
+timing, bar-only and easing rules below the same day. **Status: not built.** Today, 19
+places show a spinner (`CircularProgressIndicator`; list below).
 
 ### The rule
 
@@ -96,3 +97,25 @@ To move over (from a search for `CircularProgressIndicator`, 2026-12-07):
 
 The coach's streamed reply is the one place a skeleton doesn't fit: text arrives as it's
 written. It keeps its typing indicator and gets the bar while waiting for the first words.
+
+---
+
+## Work that takes a while runs in the background
+
+Decided 2026-12-07 ("Steady is the food log, and photo estimates ship in 1.2.0", item 11).
+The first case is a food estimate; anything later that takes several seconds and doesn't need
+the person while it runs follows the same pattern.
+
+- **Hand control back at once.** Send the person back to where they were and leave a row in
+  place for the work, with the progress bar and a skeleton of what it will become. They can
+  use the rest of the app meanwhile.
+- **Say when it's done, where they are.** In the app: a banner at the top with the one action
+  that's next (Review). Out of the app: a local notification saying the same. No sound, no
+  "time sensitive", one notification per result, never a nudge.
+- **Nothing important happens without them.** A result that still needs the person's
+  confirmation (an estimate before Apple Health) waits in the row as "ready to check"; it
+  isn't counted anywhere until they confirm it.
+- **Survive leaving the app.** Run it under a background task; if iOS stops it, resume on the
+  next launch. Never lose what they gave you (the photo, the text) until the work is done.
+- **Copy stays calm.** "Your lunch estimate is ready", not "Done! 🎉". No numbers judged, no
+  urgency.

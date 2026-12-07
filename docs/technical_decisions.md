@@ -36,15 +36,17 @@ meal and photographing it together.
      confirmed items are written to Apple Health. Nothing is saved without the review.
    - **An optional line of text** can go with the photo ("I ate half"), counted in the same
      1,000-code-point limit.
-   - **The photo is never kept.** Steady doesn't save it to the photo library or to its own
-     files; it's held in memory until the estimate comes back or the person cancels. The
-     proxy keeps no copy (metadata-only logs, as for the coach). The Today card shows how a
-     meal was logged (photo, described, by hand), not a picture.
+   - **The photo is kept only until the estimate comes back.** Steady never saves it to the
+     photo library. While the estimate runs in the background (item 11), the shrunk photo
+     waits in the app's caches directory on the iPhone (excluded from backups), and it's
+     deleted as soon as the estimate comes back, the person cancels, or 24 hours pass. The
+     proxy keeps no copy (metadata-only logs, as for the coach). After that, the Today card
+     shows how a meal was logged (photo, described, by hand), not a picture.
    - **Shrunk and cleaned on the phone.** Re-encoded as JPEG with the long side at most
      1,568 px (about 1.15 megapixels, Anthropic's guidance for images that aren't resized
      again), which also drops EXIF, so no location or device data is sent.
    - **Permissions:** the camera prompt appears on the first tap of Snap a photo, after a line
-     saying the photo isn't kept, never at launch. The system photo picker needs no photo
+     saying the photo is deleted once it's estimated, never at launch. The system photo picker needs no photo
      library permission. `NSCameraUsageDescription` is new in Info.plist.
 4. **One endpoint, one limit.** `POST /api/food/estimate` (the 2026-11-26 record, item 7)
    takes either the meal text or a photo (base64 JPEG, at most 2 MB after shrinking) plus the
@@ -57,8 +59,9 @@ meal and photographing it together.
    shipped, so its version 1 covers photos from the start; nobody is asked twice. Its copy:
    "To estimate a meal, the photo you take, or the words you type or say, go to Steady's
    server and on to Anthropic (Claude). Nothing else is sent: no Apple Health data, no
-   check-ins, no About me." Then: the voice stays on this iPhone; Steady doesn't keep the
-   photo and its server keeps no copy; Anthropic's retention terms, as in the coach consent;
+   check-ins, no About me." Then: the voice stays on this iPhone; the photo stays on this
+   iPhone only until the estimate comes back, then it's deleted, and Steady's server keeps no
+   copy; Anthropic's retention terms, as in the coach consent;
    every number is confirmed before it reaches Apple Health; Settings → Food estimates turns
    it off. Adding by hand never sends anything.
 7. **Guardrails, plus two for photos.** Everything in the 2026-11-26 record, item 10, and:
@@ -73,8 +76,32 @@ meal and photographing it together.
    if barcodes ship), with "Try it" opening the + sheet. Its rule: onboarding done and no
    food logged in Steady yet.
 10. **Loading follows "Loading shows a progress bar and a skeleton" (2026-12-07).** The
-    estimate shows staged progress (sending, estimating, ready) over a skeleton of the review
-    screen's rows.
+    estimate shows staged progress (sending, estimating, ready) over a skeleton of the row it
+    will fill (item 11), or of the review screen's rows if the person waits on it.
+11. **Estimates run in the background; one review tap before Apple Health** (Jordan,
+    2026-12-07, after Cal AI's flow). The person doesn't wait for an estimate:
+    - **Saved at once, in Steady.** After the shutter (or Estimate, for a description) the
+      person is back on Today. The meal is a row in Today's food straight away, marked
+      "estimating", with the progress bar and a skeleton, and they can do anything else.
+    - **Where a waiting meal lives:** `pending_estimates.json`, device-only, next to
+      `onboarding.json`, like cravings (CLAUDE.md §7): the meal's time, its kind (photo or
+      described), the text if any, and the estimate once it's back. Never CloudKit. A meal
+      leaves the file when it's reviewed, discarded, or 24 hours old.
+    - **Leaving the app mid-estimate.** The request runs under a background task, which iOS
+      gives about 30 seconds after the app leaves the screen; an estimate should fit. If it
+      doesn't, it's sent again the next time Steady opens (the photo is still in caches).
+    - **When it's ready:** in the app, a banner ("Your lunch estimate is ready. Check it,
+      then it's saved to Apple Health.") with Review. Outside the app, a local notification
+      saying the same, with the item and "about" calories; iOS's own Show Previews setting
+      decides whether that shows on the Lock Screen. No server sends it. Notification
+      permission is reused if the check-in reminder already has it; otherwise it's asked once,
+      on the first background estimate, after a line saying what it's for.
+    - **Not counted until reviewed.** The row says "About 640 · not counted until you check
+      it". Today's totals, the cairn and the coach's week context count only what's in Apple
+      Health, so a waiting meal counts nowhere.
+    - **The review tap stays.** One tap on Review opens the review screen; Log it writes the
+      confirmed items to Apple Health (2026-11-26 record, item 2). The daily limit counts an
+      estimate when it comes back, as before.
 
 **Cost check (estimates; measure on TestFlight):**
 
@@ -97,14 +124,25 @@ meal and photographing it together.
   give a way to try it with the review account.
 - **Still proposed for 1.3.0, not decided:** barcode (VisionKit + Open Food Facts), reading a
   nutrition label on the phone, and one-tap "usuals". All free, since none calls the model.
+- **Being designed, not decided:** today's calories and protein, carbs and fat on the Lock
+  Screen and in the Dynamic Island (a Live Activity), like Cal AI's, with Steady's copy and
+  no "left" numbers. It needs the estimate to return macros, and Steady to write
+  `dietaryProtein`, `dietaryCarbohydrates` and `dietaryFatTotal` to Apple Health beside
+  dietary energy. Mockups on the canvas above.
 
 **Alternatives considered:**
 
 - **Keep photos for 1.3.0 (the 2026-11-26 call):** rejected. The photo is what people expect
   from a paid food log, and the revenue case rests on it.
 - **Keep the photo on the phone to show in Today's card:** rejected. Health can't hold
-  images, so it would mean a device-only photo store beside Health, and "the photo isn't kept"
-  is a simpler promise.
+  images, so it would mean a device-only photo store beside Health. The photo waits on the
+  phone only while it's being estimated (item 3).
+- **Save the estimate straight to Apple Health, as Cal AI does, and let the person fix it
+  later:** rejected. App Store 5.1.3(ii) says apps must not write inaccurate data into
+  HealthKit, and the 2026-11-26 record writes only numbers the person confirmed. One tap on
+  Review keeps that and still lets the estimate run in the background.
+- **Make the person wait on the estimate screen:** rejected (Jordan, 2026-12-07). Estimates
+  take several seconds, and logging should never hold the app hostage.
 - **A separate daily limit for photos:** not yet. One limit is simpler to explain; revisit
   with TestFlight numbers.
 
@@ -112,7 +150,10 @@ meal and photographing it together.
 
 ## Loading shows a progress bar and a skeleton (2026-12-07)
 
-**Status: decided, not built.** Rules and building blocks: `docs/ux_practices.md`.
+**Status: decided, not built.** Rules and building blocks: `docs/ux_practices.md`. Jordan
+confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
+skeleton) for an action with nothing new to show, and a bar that eases within a stage it
+can't measure (waiting on the model).
 
 **Why it came up.** Jordan asked that any loading show a progress bar together with skeleton
 loading. Steady has no skeletons today: 19 places show a spinner
