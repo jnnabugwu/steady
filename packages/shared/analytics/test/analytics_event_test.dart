@@ -73,6 +73,7 @@ void main() {
         'reddit',
         'appStore',
         'tiktok',
+        'founder',
         'other',
       });
       // The ten screens, and `unknown`.
