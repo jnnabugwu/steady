@@ -95,23 +95,34 @@ Not released yet.
 
 ---
 
-## 1.2.0 — Planned: Steady becomes a food log
+## 2.0.0 — Planned: Steady becomes a food log
 
-Until now Cal AI (or another app that writes to Apple Health) has been the food log, and
-Steady showed and coached on what it logged. From 1.2.0 Steady logs food itself, and the
-estimate is part of the subscription. Jordan decided on 2026-12-07 that this change in
-what Steady is, is fine: it's meant to bring in revenue.
+Planned as 1.2.0 until 2026-12-07, when Jordan made it a major version. Until now Cal AI (or
+another app that writes to Apple Health) has been the food log, and Steady showed and coached
+on what it logged. From 2.0.0 Steady logs food itself, and the estimate is part of the
+subscription. Jordan decided on 2026-12-07 that this change in what Steady is, is fine: it's
+meant to bring in revenue.
 
 Decision records: `docs/technical_decisions.md`, "Voice food logging writes to Apple Health,
 and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimates ship in
-1.2.0" (2026-12-07, #226). Tracking issue: #205.
+2.0.0" (2026-12-07, #226). Tracking issue: #205.
 
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
   through the same review screen as a description.
   - Paid, and counted against the same 20 estimates a day.
-  - The photo is never kept: not in the photo library, not in Steady's files, not on the
-    proxy. It's shrunk on the phone and location data is stripped before it's sent.
+  - The photo stays on the phone only until its estimate comes back, then it's deleted. It
+    never goes in the photo library, and the proxy keeps no copy. It's shrunk on the phone
+    and location data is stripped before it's sent.
   - About 1.8¢ per photo on Opus 5.5, so the daily limit stays.
+- **Estimates run in the background.** After the photo or description, the person is back
+  on Today at once; the meal shows as "estimating" with the progress bar. When it's ready, a
+  banner in the app or a notification outside it says so, and one tap on Review saves it to
+  Apple Health. Nothing counts until it's reviewed.
+- **Protein, carbs and fat** beside calories: estimated per item, shown on the review screen
+  and Today's food card, and written to Apple Health. Eaten, never "left".
+- **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity): calories
+  and the three macros eaten, and an estimate's progress. Opt-in, offered after the first
+  logged meal. Apple's limits are checked before it's built.
 - **Log a meal by describing it.** Say or type it ("two scrambled eggs, sourdough toast
   with butter and a latte"). Steady estimates the items and calories, the person checks
   and changes any of them, and only then is anything saved.
@@ -144,9 +155,10 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
     `docs/PRIVACY.md` both say it never writes, so both have to change.
   - The App Privacy answers need confirming for the food text sent for an estimate, and
     gain Photos or Videos for the photos.
-  - `NSCameraUsageDescription` is new.
+  - `NSCameraUsageDescription` is new, and the notification and Live Activity show food
+    numbers outside the app.
 
-## 1.3.0 — Proposed: more ways to log food
+## 2.1.0 — Proposed: more ways to log food
 
 Being designed, not decided. All free, since none calls the model. Mockups:
 <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>.
