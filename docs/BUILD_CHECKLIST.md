@@ -5,6 +5,7 @@ entirely by Claude Code across disconnected sessions (CLAUDE.md §3/§12). Every
 traces back to a section of `CLAUDE.md` or `docs/steady_product_overview.md` — nothing
 here is new scope, just the existing specs turned into a checklist. Update this file as
 items land; don't let it drift into a change log — keep it a current-state checklist.
+What each released version changed, and what's planned next, is in `docs/ROADMAP.md`.
 
 ## Design system — done
 

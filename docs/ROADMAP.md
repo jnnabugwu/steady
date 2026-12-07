@@ -1,0 +1,166 @@
+# Steady — Roadmap
+
+What each version of Steady changed for the person using it, and what's next. Versions
+run oldest first: what's shipped, then what's in TestFlight, then what's planned. For
+what's built in the code, see `docs/BUILD_CHECKLIST.md`; for why, see
+`docs/technical_decisions.md`. Keep this file to what a person sees or what the store
+listing has to say; implementation detail belongs in those two.
+
+Labels used below:
+
+- **Released:** on the App Store.
+- **In TestFlight:** built and with testers, not yet released.
+- **Planned:** decided, with a decision record. Not built yet unless it says so.
+- **Proposed:** being designed, not decided. No code until it is.
+
+---
+
+## 1.0.0 — Released 2026-11-17
+
+The first App Store release. iPhone only (the Mac is parked, 2026-10-27). Its App Privacy
+label is "no data collected".
+
+The build number that went live isn't recorded in the repo, and git history alone can't
+tell which build it was.
+
+- **Today and Week.**
+  - Today has tonight's check-in, the week as a cairn of stacked days with calories eaten
+    beside each stone (#142), and tiles for calories eaten, burned and steps (#70).
+  - Week is the metrics history (#68).
+- **The end-of-day check-in:** Logged fully, Partial or Skipped. No streaks, and a
+  single-hue status ladder with no red or green.
+- **Cal AI PDF import, parsed on the phone** (#42, #44), with "Try a sample export" for App
+  Review (#104) and a Settings card that removes the sample days (#105).
+- **Apple Health, read live and never stored in iCloud** (#74, #75): steps, active and
+  resting energy, calories eaten (Health wins over a PDF import's value, #138) and weight
+  (#128).
+- **iCloud sync through SwiftData and CloudKit**, with a banner instead of a sign-in gate
+  when iCloud is off.
+- **Cravings:** a guided craving flow, kept on the iPhone only and never synced.
+- **Share your week as an image**, through the share sheet.
+- **Export** to CSV or JSON from Settings.
+- **The coach, on the device:** Apple's on-device model (Foundation Models), free, on
+  iPhones that support Apple Intelligence. A chat, a weekly session with the Friday nudge,
+  and past sessions (#80, #81). It was built before #151/#152 replaced it with the hosted
+  model, so it isn't on `main` any more.
+
+## 1.1.0 — Released 2026-12-04
+
+The coach moves to a hosted model and becomes paid. First launch gets onboarding. The App
+Privacy label changes with it (`docs/testflight.md` §6).
+
+- **The hosted coach** (#155): Claude Opus 5.5 through Steady's own proxy
+  (`jnnabugwu/steady-backend`), on any supported iPhone with a network connection, not only
+  Apple Intelligence ones.
+  - Only the genuine app can call the proxy: App Attest (#150).
+  - The app side is `HostedCoachModel` (#151), with the old on-device code removed (#152).
+  - Its guardrail eval passes (#154).
+- **Coach consent** (#153): a screen before anything is sent, and an on/off switch in
+  Settings → Coach.
+- **The coach is paid; everything else on the phone stays free** (decision 2026-11-17).
+  - Steady's own paywall over RevenueCat (#179, #181, #183), with Restore and Settings →
+    Subscription.
+  - The proxy checks the store's signed transaction itself (#182, #209).
+  - Prices: $10.99 a month or $89.99 a year (since 2026-11-30, #217), with a 7-day free
+    introductory offer.
+  - The two-weeks-free offer for 1.0 coach users (#188) was dropped; its code is still in
+    the repo, unused.
+- **Onboarding** (#161, #165, #166, #171, #177): ten screens on first launch, once,
+  including the people who had 1.0. Apple Health is asked for only on the screen that
+  explains why.
+- **Settings → About me** (#172, #178): every onboarding answer can be changed later, and
+  Today follows each change straight away.
+- **The mascot** (#176, #190, #192): the tortoise carrying the cairn's stones, on
+  onboarding's first and last screens.
+- **Anonymous usage events** (#156, #163), with a switch in Settings → Usage sharing.
+  Never a Health value, a craving or coach text.
+- **Weight trend fix** (#207): a gap between weigh-ins counts for its length.
+
+## 1.1.1 — In TestFlight (build 11)
+
+Not released yet.
+
+- **A check-in reminder you answer from the lock screen** (#211, #212, #213): an opt-in
+  evening notification. Press and hold it to answer Logged fully, Partial or Skipped
+  without opening Steady. This reverses the 2026-10-23 "No end-of-day reminder" decision,
+  on purpose.
+- **Announcements** (#214): something new, said once on Today in the tortoise's box. The
+  first one is the reminder's.
+- **A dark launch screen with the tortoise** (#216).
+- **The reminder's time picker** opens as a centered dialog, clear of the tab bar (#220).
+- **Onboarding's "where did you hear about Steady?"** has "Jordan, who made Steady" as an
+  answer (#223).
+- **Pending, PR #224:** a Settings gear replaces Today's import button. Importing a Cal AI
+  PDF stays on the Week tab.
+
+---
+
+## 1.2.0 — Planned: Steady becomes a food log
+
+Until now Cal AI (or another app that writes to Apple Health) has been the food log, and
+Steady showed and coached on what it logged. From 1.2.0 Steady logs food itself, and the
+estimate is part of the subscription. Jordan decided on 2026-12-07 that this change in
+what Steady is, is fine: it's meant to bring in revenue.
+
+Decision record: `docs/technical_decisions.md`, "Voice food logging writes to Apple Health,
+and is paid" (2026-11-26). Tracking issue: #205.
+
+- **Log a meal by describing it.** Say or type it ("two scrambled eggs, sourdough toast
+  with butter and a latte"). Steady estimates the items and calories, the person checks
+  and changes any of them, and only then is anything saved.
+  - Speech-to-text runs on the iPhone. The audio is never stored or sent.
+  - The estimate is paid: up to 20 a day per subscription.
+- **Add by hand is free:** a name and calories, no model involved.
+- **Apple Health is the food log.**
+  - Each confirmed item becomes a dietary energy sample in Health.
+  - Steady keeps no food entries of its own: no CloudKit and no file.
+  - Today and the coach already read calories eaten from Health, so they pick it up.
+- **The calories-eaten rule changes**, so a logged snack can't hide a day's PDF import:
+  - other apps' Health value, or the PDF's when Health has none;
+  - plus what Steady wrote.
+- **Today gets a "Food today" card** with the day's entries, to edit or delete.
+- **Its own consent screen**, the first time someone taps Estimate. It's separate from the
+  coach's, so coach users aren't asked again. It can be turned off in Settings.
+- **Nothing that judges.** No targets, nothing "remaining", no red or green, and nothing
+  called healthy or unhealthy.
+- **New, decided 2026-12-07:**
+  - Food logging opens from a **+ button beside the tab bar**.
+  - The tab bar goes to **three tabs: Today, Week and Coach**. Settings leaves it and is
+    reached from the header gear on Today and Week.
+  - An announcement on Today introduces food logging.
+- **Store and privacy work before review:**
+  - Steady writes to Apple Health for the first time. `NSHealthUpdateUsageDescription` and
+    `docs/PRIVACY.md` both say it never writes, so both have to change.
+  - The App Privacy answers need confirming for the food text sent for an estimate.
+
+## 1.3.0 — Proposed: more ways to log food
+
+Being designed, not decided. The 2026-11-26 decision kept photo and barcode out of 1.2.0,
+so its record has to be updated before any of this is scheduled. Mockups:
+<https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>.
+
+- **Snap a photo** (paid). Steady estimates the plate, counted against the same daily
+  estimate limit. The 2026-11-26 decision deferred it for these reasons:
+  - it's the most expensive call;
+  - photos are more sensitive than text;
+  - mixed plates are where estimates are weakest.
+- **Barcode** (free): VisionKit with Open Food Facts. No model call.
+- **Nutrition label** (free): read on the iPhone.
+- **Usuals** (free): one tap to log something you've logged before.
+
+---
+
+## Later, not scheduled
+
+- **Notes (RAG) feeding the coach** (#85): designed, not built (product doc §8).
+- **Groups:** tracking with friends instead of alone, an idea from
+  `docs/research/feedback_2026-11-25_designer_call.md`. Anything that shows one person's
+  data in another's app needs CloudKit's shared database, which SwiftData doesn't support
+  (`docs/live_sharing_research.md`).
+- **Android:** if it ships, it's local-only, with no accounts and no sync server (decision
+  2026-11-17).
+- **The Mac:** parked since 2026-10-27. The target stays in the repo and isn't released.
+- **The adaptive-TDEE ("confidence") engine:** prototyped, then parked until food logging
+  is consistent enough to trust (product overview §1).
+- **The mascot elsewhere** (#176): Today's empty states, the share card, App Store
+  screenshots (`docs/BUILD_CHECKLIST.md`).
