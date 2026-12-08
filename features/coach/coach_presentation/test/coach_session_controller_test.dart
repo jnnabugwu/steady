@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
 import 'package:failures/failures.dart';
@@ -16,6 +18,7 @@ void main() {
   late FakeCoachModel model;
   late FakeCoachRepository repository;
   late ProviderContainer container;
+  late RecordingAnalytics analytics;
   final provider = coachSessionControllerProvider(
     CoachSessionKind.chat,
     'session-1',
@@ -24,6 +27,7 @@ void main() {
   setUp(() {
     model = FakeCoachModel();
     repository = FakeCoachRepository();
+    analytics = RecordingAnalytics();
   });
 
   /// A container with the session's provider listened to, after its start
@@ -38,7 +42,7 @@ void main() {
         repository: repository,
         consentGiven: consentGiven,
         consent: consent,
-      ),
+      )..add(analyticsProvider.overrideWithValue(analytics)),
     )..listen(provider, (_, _) {});
     await pumpEventQueue();
     // The lint takes the notifier for a Future; it isn't one.
@@ -406,7 +410,22 @@ void main() {
       expect(state().phase, CoachSessionPhase.ended);
       expect(repository.sessions, isEmpty);
       expect(model.requests, isEmpty);
+      expect(analytics.events, isEmpty);
     });
+
+    test(
+      'records coach_session_ended with the count of messages only',
+      () async {
+        final controller = await start();
+        await controller.sendCoachMessage('I skipped Wednesday.');
+        await controller.sendCoachMessage('And Thursday.');
+        await controller.endCoachSession();
+
+        expect(analytics.events, [
+          AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 2),
+        ]);
+      },
+    );
 
     test('a failed summary still ends and stores the session', () async {
       final controller = await start();

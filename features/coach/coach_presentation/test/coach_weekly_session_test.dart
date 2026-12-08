@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
+
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
@@ -282,6 +285,31 @@ void main() {
         CoachTurn.coach('Coach reply.'),
         CoachTurn.person('Weekends are hard.'),
         CoachTurn.coach('Coach reply.'),
+      ]);
+    });
+
+    test('records how many of the topics were reached', () async {
+      final analytics = RecordingAnalytics();
+      container = ProviderContainer.test(
+        overrides: [
+          ...overrides(),
+          analyticsProvider.overrideWithValue(analytics),
+        ],
+      )..listen(provider, (_, _) {});
+      await pumpEventQueue();
+      final controller = container.read(provider.notifier);
+      await controller.startWeeklySession();
+      await controller.sendCoachMessage('Weekends are hard.');
+      await controller.moveToNextWeeklyTopic();
+      await controller.endCoachSession();
+
+      expect(analytics.events, [
+        AnalyticsEvent.coachSessionEnded(
+          kind: 'weekly',
+          messages: 1,
+          topicsReached: 2,
+          topics: 3,
+        ),
       ]);
     });
 

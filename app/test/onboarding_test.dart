@@ -260,6 +260,29 @@ void main() {
       );
       // Health was asked, so Today offers no "Connect Apple Health".
       expect(byKey('todayConnectHealth'), findsNothing);
+      // Every screen once, in order; finishing says so; consent's answer
+      // says where it was asked.
+      expect(postHog.steps, [
+        'firstStone',
+        'tracking',
+        'source',
+        'health',
+        'week',
+        'hardParts',
+        'voice',
+        'meetCoach',
+        'firstWeek',
+        'cairn',
+      ]);
+      expect(postHog.sent.last, ['onboarding_finished', <String, Object>{}]);
+      expect(
+        postHog.captured
+            .where((e) => e.$1 == 'coach_consent_closed')
+            .map((e) => e.$2),
+        [
+          {'from': 'onboarding', 'given': true},
+        ],
+      );
     });
 
     testWidgets('"Not now" sends onboarding_exited with the screen, and '
@@ -282,6 +305,7 @@ void main() {
           {'step': 'source'},
         ],
       ]);
+      expect(postHog.steps, ['source']);
     });
 
     testWidgets('"Not now" after a failed read sends step unknown', (
@@ -335,6 +359,7 @@ void main() {
           {'step': 'health'},
         ],
       ]);
+      expect(postHog.steps, ['source', 'health']);
     });
 
     for (final (why, source, off) in [
@@ -355,7 +380,7 @@ void main() {
         await tapKey(tester, 'onboardingNotNow');
 
         expect(find.byType(TodayScreen), findsOneWidget);
-        expect(postHog.sent, isEmpty);
+        expect(postHog.captured, isEmpty);
       });
     }
 
@@ -606,11 +631,21 @@ final class _FakePostHogClient implements PostHogClient {
   final captured = <(String, Map<String, Object>)>[];
 
   /// The onboarding events captured, as `[name, properties]` lists, which
-  /// `equals` compares deeply.
+  /// `equals` compares deeply. Screen views are in [steps] instead.
   List<List<Object>> get sent => [
     for (final (name, properties) in captured)
-      if (name.startsWith('onboarding_')) [name, properties],
+      if (name.startsWith('onboarding_') && name != 'onboarding_step_viewed')
+        [name, properties],
   ];
+
+  /// The onboarding screens shown, from `onboarding_step_viewed`.
+  List<Object?> get steps => [
+    for (final (name, properties) in captured)
+      if (name == 'onboarding_step_viewed') properties['step'],
+  ];
+
+  /// Every event name captured, in order.
+  List<String> get names => [for (final (name, _) in captured) name];
 
   @override
   Future<void> setup({required bool optOut}) async {}
@@ -618,6 +653,9 @@ final class _FakePostHogClient implements PostHogClient {
   @override
   Future<void> capture(String name, Map<String, Object> properties) async =>
       captured.add((name, properties));
+
+  @override
+  Future<void> screen(String name) async {}
 
   @override
   Future<void> optIn() async {}

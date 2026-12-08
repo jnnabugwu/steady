@@ -19,6 +19,7 @@ late int finished;
 late List<String> sources;
 late int healthAsks;
 late List<bool> consentAnswers;
+late List<OnboardingStep> shown;
 
 /// What the consent callback returns next.
 bool consentResult = true;
@@ -44,6 +45,7 @@ Future<void> pumpModule(
   sources = [];
   healthAsks = 0;
   consentAnswers = [];
+  shown = [];
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
@@ -64,6 +66,7 @@ Future<void> pumpModule(
                 consentAnswers.add(consentResult);
                 return consentResult;
               },
+              onStepShown: shown.add,
             ),
           ),
         ),
@@ -152,6 +155,25 @@ void main() {
       expect(find.text(OnboardingCopy.trackingTitle), findsOneWidget);
       expect(optionSelected(tester, 'calAi'), isTrue);
       expect(repository.record.step, OnboardingStep.tracking);
+    });
+
+    testWidgets('reports the screen it opens on and each one moved to', (
+      tester,
+    ) async {
+      await pumpModule(
+        tester,
+        record: const OnboardingRecord(step: OnboardingStep.week),
+      );
+      expect(shown, [OnboardingStep.week]);
+
+      await tapKey(tester, 'onboardingBack');
+      await tapSkip(tester);
+
+      expect(shown, [
+        OnboardingStep.week,
+        OnboardingStep.health,
+        OnboardingStep.week,
+      ]);
     });
   });
 

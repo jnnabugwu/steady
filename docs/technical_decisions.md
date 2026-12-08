@@ -7,6 +7,55 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Screens and button taps in the usage events, never session replay (2026-12-08)
+
+**Decision:** From 1.1.2, usage events also say which screen the person is on, for how long,
+which button they tapped, and whether they finished the loops that matter. Still from the one
+fixed list in `AnalyticsEvent` (`packages/shared/analytics`), still a fixed name plus labels,
+yes/nos or counts. Session replay stays off.
+
+- `$screen` (PostHog's own screen event, from `AnalyticsEvent.screenViewed`): one per screen,
+  named by its route's path template (`AnalyticsScreen`, mapped in `app/lib/screen_tracking.dart`),
+  never its location, since `/checkin/2026-12-08` holds a date. Sent again on coming back
+  from the background. Because it's PostHog's screen event, every later event carries
+  `$screen_name`, so a tap says where it happened.
+- `screen_left`: the screen, whole seconds on it (at most a day) and `backgrounded`, true
+  when the person left the app from it.
+- `button_tapped`: a fixed id (`AnalyticsButton`), recorded where the app wires the button's
+  callback (`app_router.dart`, the tab bar in `app_shell.dart`), so features stay unaware.
+- `onboarding_step_viewed` (each of the ten screens, by `OnboardingStep` code) and
+  `onboarding_finished`.
+- `paywall_closed` (`subscribed`, `from`) and `coach_consent_closed` (`given`, `from`), with
+  `from` the way into the coach (`CoachEntry`).
+- `coach_session_ended`: `kind` (chat or weekly), how many messages the person sent and, for
+  the weekly session, how many of its topics were reached.
+
+**Why:** 1.1.0 is live, and the question now is where people stop: how long they stay on a
+screen, which screen they close the app on, and whether they finish a loop (onboarding, the
+evening check-in, a craving, the paywall, the weekly check-in). The earlier events say that
+something finished, not where people stopped before it did.
+
+**The App Privacy label doesn't change.** Screens and taps are Usage Data → Product
+Interaction, already declared for Analytics, not linked, not tracking (`docs/testflight.md`
+§6). `docs/PRIVACY.md` lists the new events.
+
+**Session replay, rejected again** (first in "Usage events from TestFlight builds only",
+below). Today shows steps and calories, Week the history, the craving flow and the coach
+cravings and conversation text. A recording would send HealthKit data to a third party (App
+Store 5.1.3) and break PRIVACY.md's promise. Masking all text leaves grey boxes, and doesn't
+cover what's drawn rather than written (the cairn, the charts). To watch someone use it, sit
+with a tester while they share their screen.
+
+**Considered:**
+
+- *Autocaptured taps.* PostHog's automatic tap capture doesn't see individual Flutter
+  buttons, and a fixed list is what keeps what can leave the phone readable in one place.
+- *A `NavigatorObserver` for screens.* It misses tab switches inside the
+  `StatefulShellRoute`; listening to the router's delegate sees every change, pushed routes
+  included.
+
+---
+
 ## Steady is the food log, and photo estimates ship in 1.2.0 (2026-12-07)
 
 **Status: decided for 1.2.0, not built.** A major upgrade, still numbered 1.2.0 (Jordan,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/src/coach_consent_controller.dart';
 import 'package:coach_presentation/src/coach_history_providers.dart';
@@ -613,10 +614,30 @@ class CoachSessionController extends _$CoachSessionController {
           summary: summary,
         ),
       );
+      _recordEnded();
       await _save();
     } finally {
       link.close();
     }
+  }
+
+  /// Records `coach_session_ended` (usage sharing): the kind, how many
+  /// messages the person sent and, for the weekly session, how many of its
+  /// topics were reached. Counts only, never what was said.
+  void _recordEnded() {
+    final weekly = kind == CoachSessionKind.weekly;
+    ref
+        .read(analyticsProvider)
+        .record(
+          AnalyticsEvent.coachSessionEnded(
+            kind: weekly ? 'weekly' : 'chat',
+            messages: state.session.messages
+                .where((m) => m.role == CoachMessageRole.user)
+                .length,
+            topicsReached: weekly ? state.topicIndex + 1 : null,
+            topics: weekly ? state.topics.length : null,
+          ),
+        );
   }
 
   /// Domain event: CoachStartRetried.

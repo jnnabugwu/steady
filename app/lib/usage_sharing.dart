@@ -143,6 +143,10 @@ abstract interface class PostHogClient {
   /// Sends one event.
   Future<void> capture(String name, Map<String, Object> properties);
 
+  /// Sends PostHog's screen event (`$screen`) for [name]. The SDK then
+  /// adds `$screen_name` to every later [capture].
+  Future<void> screen(String name);
+
   /// Starts sending again.
   Future<void> optIn();
 
@@ -185,6 +189,9 @@ final class PosthogFlutterClient implements PostHogClient {
   @override
   Future<void> capture(String name, Map<String, Object> properties) =>
       Posthog().capture(eventName: name, properties: properties);
+
+  @override
+  Future<void> screen(String name) => Posthog().screen(screenName: name);
 
   @override
   Future<void> optIn() => Posthog().optIn();
@@ -279,9 +286,11 @@ final class PostHogAnalytics implements Analytics {
   }
 
   void _send(AnalyticsEvent event) {
+    final screen = event.screenName;
     unawaited(
-      _client
-          .capture(event.name, event.properties)
+      (screen != null
+              ? _client.screen(screen)
+              : _client.capture(event.name, event.properties))
           .catchError(
             (Object error, StackTrace stackTrace) =>
                 _log('Sending ${event.name} failed', error, stackTrace),

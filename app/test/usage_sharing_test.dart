@@ -54,6 +54,24 @@ void main() {
       },
     );
 
+    test(
+      "a screen view goes as PostHog's screen event, not a capture",
+      () async {
+        final analytics = analyticsFrom(InstallSource.appStore)
+          ..record(AnalyticsEvent.screenViewed(AnalyticsScreen.paywall));
+        await analytics.status;
+        analytics.record(AnalyticsEvent.buttonTapped(AnalyticsButton.seePlans));
+
+        expect(client.screens, ['paywall']);
+        expect(client.sent, [
+          [
+            'button_tapped',
+            {'button': 'seePlans'},
+          ],
+        ]);
+      },
+    );
+
     test('an App Store install is on by default, like TestFlight', () async {
       final analytics = analyticsFrom(InstallSource.appStore)
         ..record(AnalyticsEvent.cravingFlowFinished);
@@ -342,6 +360,11 @@ final class _FakePostHogClient implements PostHogClient {
   @override
   Future<void> capture(String name, Map<String, Object> properties) async =>
       captured.add((name, properties));
+
+  final screens = <String>[];
+
+  @override
+  Future<void> screen(String name) async => screens.add(name);
 
   @override
   Future<void> optIn() async => optIns++;
