@@ -29,9 +29,11 @@ estimate limit, and don't need the estimate consent.
    - **Flow:** + → Scan a barcode (VisionKit's `DataScannerViewController`, on the iPhone) →
      the product is looked up in Open Food Facts → the person picks how much (the package, a
      serving, or a number of servings) → the same review screen as an estimate → Apple Health.
-   - **What leaves the phone:** only the barcode number, sent straight from the iPhone to Open
-     Food Facts' public API with a User-Agent that names Steady (their rule for apps). No
-     account, no identifier, nothing from Health. Steady's server isn't involved.
+   - **What goes to Open Food Facts:** the barcode number, sent straight from the iPhone to
+     their public API with a User-Agent that names Steady (their rule for apps). Like any web
+     request, it also carries the phone's IP address. No account, no identifier, nothing from
+     Health. Steady's server isn't involved. Separately, the anonymous `food_logged` usage
+     event is sent if usage sharing is on (below), never with the barcode or the product.
    - **Not found, or no nutrition values:** the screen offers Read the label or Describe it.
      Open Food Facts is crowd-sourced, so the review screen always shows the numbers before
      anything is saved.
@@ -45,8 +47,9 @@ estimate limit, and don't need the estimate consent.
    - **Flow:** + → Read a label → the camera → Apple's Vision text recognition reads the
      Nutrition Facts panel on the iPhone → calories, protein, carbs and fat per serving, and
      the serving size → the person says how many servings → review → Apple Health.
-   - **Nothing leaves the phone.** The photo isn't sent, kept or saved to the library; it's
-     dropped once the text is read.
+   - **The photo and what's read from it stay on the phone.** The photo isn't sent, kept or
+     saved to the library; it's dropped once the text is read. Only the anonymous
+     `food_logged` usage event is sent, if usage sharing is on.
    - **Also the fallback** when a barcode isn't found.
    - **Tested without the model:** Open Food Facts has nutrition-panel photos with their
      values, so the parser gets its own free test set.
@@ -76,8 +79,9 @@ estimate limit, and don't need the estimate consent.
 
 - **1.2.0 grows** by three features and two Apple frameworks (VisionKit, Vision). Each has its
   own ticket under #205.
-- **Privacy:** barcode lookups go to a third party (Open Food Facts) from the phone.
-  `docs/PRIVACY.md` says so, and the App Privacy answers are checked for it in #204.
+- **Privacy (to do before the barcode flow ships):** barcode lookups go to a third party
+  (Open Food Facts) from the phone. `docs/PRIVACY.md` doesn't say so yet; it has to, and the
+  App Privacy answers are checked for it, in #204.
   `NSCameraUsageDescription` covers photos, barcodes and labels. Saved foods stay on the
   phone, so they add nothing to the App Privacy label.
 - **Cost:** none of the three calls the model. Re-logging a saved food is free logging that
