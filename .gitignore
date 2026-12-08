@@ -58,3 +58,6 @@ app/ios/fastlane/screenshots/
 *.mobileprovision
 *.p8
 *.p12
+
+# Golden test failure images (flutter_test writes them next to the test)
+**/test/failures/

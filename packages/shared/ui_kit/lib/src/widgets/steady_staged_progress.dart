@@ -99,8 +99,11 @@ class SteadyStagedProgressBar extends StatefulWidget {
 class _SteadyStagedProgressBarState extends State<SteadyStagedProgressBar>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker = createTicker(_tick);
-  Duration _stageStart = Duration.zero;
-  Duration _now = Duration.zero;
+
+  /// Time in the current stage. The ticker restarts at every stage change,
+  /// so its elapsed time is the stage's own, even after it was muted (under
+  /// a covered route) when the stage changed.
+  Duration _inStage = Duration.zero;
 
   bool get _done => widget.stage >= widget.stages.stageCount;
 
@@ -114,16 +117,12 @@ class _SteadyStagedProgressBarState extends State<SteadyStagedProgressBar>
   void didUpdateWidget(SteadyStagedProgressBar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.stage == oldWidget.stage) return;
-    _stageStart = _now;
-    if (_done) {
-      _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _now = _stageStart = Duration.zero;
-      _ticker.start();
-    }
+    _ticker.stop();
+    _inStage = Duration.zero;
+    if (!_done) _ticker.start();
   }
 
-  void _tick(Duration elapsed) => setState(() => _now = elapsed);
+  void _tick(Duration elapsed) => setState(() => _inStage = elapsed);
 
   @override
   void dispose() {
@@ -135,7 +134,7 @@ class _SteadyStagedProgressBarState extends State<SteadyStagedProgressBar>
   Widget build(BuildContext context) {
     return SteadyProgressBar(
       label: widget.label,
-      value: widget.stages.valueAt(widget.stage, _now - _stageStart),
+      value: widget.stages.valueAt(widget.stage, _inStage),
     );
   }
 }

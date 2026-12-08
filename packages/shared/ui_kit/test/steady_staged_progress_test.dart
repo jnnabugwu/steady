@@ -107,5 +107,28 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
+
+    testWidgets('a stage that changes while the bar is muted starts at its '
+        'mark when the bar ticks again', (tester) async {
+      Widget muted(int stage, {required bool enabled}) =>
+          TickerMode(enabled: enabled, child: bar(stage));
+
+      await tester.pumpWidget(muted(0, enabled: true));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Covered (a route over it, say) for a long time, and stage 0 ends
+      // while it's covered.
+      await tester.pumpWidget(muted(0, enabled: false));
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpWidget(muted(1, enabled: false));
+      await tester.pump(const Duration(seconds: 1));
+
+      // Uncovered: the new stage's clock started at the change, not when
+      // the bar was covered, so it's still close to stage 1's mark.
+      await tester.pumpWidget(muted(1, enabled: true));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(barValue(tester), greaterThanOrEqualTo(0.15));
+      expect(barValue(tester), lessThan(0.4));
+    });
   });
 }

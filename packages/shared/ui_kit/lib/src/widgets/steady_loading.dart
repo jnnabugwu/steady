@@ -169,12 +169,13 @@ class _SteadyLoadingState extends State<SteadyLoading> {
     final skeleton = widget.skeleton;
 
     // The skeleton stands in for a child that hasn't come yet, and for one
-    // that came during a shown phase that began without it (the 500 ms
-    // hold). Through the first 300 ms it holds its space, invisibly.
+    // that came during the 500 ms hold of a shown phase that began without
+    // it. Once the hold ends, a child replaces it even while still loading.
+    // Through the first 300 ms it holds its space, invisibly.
     final skeletonUp =
         skeleton != null &&
         (_shown
-            ? _skeletonPhase || child == null
+            ? (_skeletonPhase && !_held) || child == null
             : widget.loading && child == null);
     final Widget body;
     if (skeletonUp) {
@@ -193,8 +194,13 @@ class _SteadyLoadingState extends State<SteadyLoading> {
     } else if (child != null) {
       body = child;
     } else {
-      // Nothing to show: the bar alone, once it shows.
-      return _shown ? _bar() : const SizedBox.shrink();
+      // Nothing to show: the bar alone, once it shows, [barOffset] above
+      // the area's top edge like the bar over content.
+      if (!_shown) return const SizedBox.shrink();
+      return Transform.translate(
+        offset: Offset(0, -widget.barOffset),
+        child: _bar(),
+      );
     }
 
     // Always a Stack with the body first, so the child keeps its element
