@@ -18,9 +18,12 @@ class PdfImportRepositoryImpl implements PdfImportRepository {
   final DailyMetricRepository _dailyMetrics;
 
   @override
-  ResultFuture<List<ParsedDay>> parse(Uint8List pdfBytes) async {
+  ResultFuture<List<ParsedDay>> parse(
+    Uint8List pdfBytes, {
+    PdfParseProgress? onProgress,
+  }) async {
     try {
-      final days = await _parser.parse(pdfBytes);
+      final days = await _parser.parse(pdfBytes, onProgress: onProgress);
       return Ok(days);
     } on Exception catch (e) {
       return Err(ValidationFailure('failed to parse PDF', cause: e));

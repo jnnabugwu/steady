@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
@@ -15,7 +17,11 @@ void main() {
   // Thursday 2026-10-22, the artboard's day; its week starts Fri Oct 16.
   final day = DateTime(2026, 10, 22);
 
-  Future<void> pumpScreen(WidgetTester tester, CheckInStatus? status) async {
+  Future<void> pumpScreen(
+    WidgetTester tester,
+    CheckInStatus? status, {
+    bool loading = false,
+  }) async {
     await loadGoldenFonts();
     tester.view
       ..physicalSize = const Size(390, 844)
@@ -25,24 +31,30 @@ void main() {
       ProviderScope(
         overrides: [
           checkInRepositoryProvider.overrideWithValue(
-            FakeCheckInRepository(onGetStatus: (_) => Ok(status)),
+            FakeCheckInRepository(
+              onGetStatus: (_) => loading
+                  ? Completer<Result<CheckInStatus?>>().future
+                  : Ok(status),
+            ),
           ),
           weekMetricsRepositoryProvider.overrideWithValue(
             FakeMetricsRepository(
-              onGetRange: (_, _) => Ok([
-                for (final (i, s) in [
-                  LoggingStatus.logged,
-                  LoggingStatus.partial,
-                  LoggingStatus.skipped,
-                  LoggingStatus.logged,
-                  LoggingStatus.partial,
-                  LoggingStatus.logged,
-                ].indexed)
-                  DailyMetric(
-                    date: DateTime(2026, 10, 16 + i),
-                    loggingStatus: s,
-                  ),
-              ]),
+              onGetRange: (_, _) => loading
+                  ? Completer<Result<List<DailyMetric>>>().future
+                  : Ok([
+                      for (final (i, s) in [
+                        LoggingStatus.logged,
+                        LoggingStatus.partial,
+                        LoggingStatus.skipped,
+                        LoggingStatus.logged,
+                        LoggingStatus.partial,
+                        LoggingStatus.logged,
+                      ].indexed)
+                        DailyMetric(
+                          date: DateTime(2026, 10, 16 + i),
+                          loggingStatus: s,
+                        ),
+                    ]),
             ),
           ),
           checkInClockProvider.overrideWithValue(
@@ -55,7 +67,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (loading) {
+      // Past the 300 ms delay, and a little into the shimmer.
+      await tester.pump(SteadyLoading.delay);
+      await tester.pump(const Duration(milliseconds: 600));
+    } else {
+      await tester.pumpAndSettle();
+    }
   }
 
   // Goldens: macOS only, and only once their PNGs exist (see goldenSkip).
@@ -69,6 +87,16 @@ void main() {
       await expectLater(
         find.byType(CheckInModule),
         matchesGoldenFile('goldens/check_in_module_pending.png'),
+      );
+    });
+
+    testGolden('loading', 'goldens/check_in_module_loading.png', (
+      tester,
+    ) async {
+      await pumpScreen(tester, null, loading: true);
+      await expectLater(
+        find.byType(CheckInModule),
+        matchesGoldenFile('goldens/check_in_module_loading.png'),
       );
     });
 

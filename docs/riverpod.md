@@ -333,15 +333,27 @@ class CheckInModule extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            switch (checkIn) {
-              AsyncData(:final value) => Text(
-                value == null ? 'Not checked in yet' : 'Status: ${_label(value)}',
-              ),
-              AsyncError(error: final Failure failure) =>
-                Text('Something went wrong: ${failure.message}'),
-              AsyncError() => const Text('Something went wrong'),
-              AsyncLoading() => const CircularProgressIndicator(),
-            },
+            // ui_kit's SteadyLoading: the bar over the content while
+            // loading, with the timing (docs/ux_practices.md, "Loading").
+            SteadyLoading(
+              loading: checkIn.isLoading,
+              label: checkIn.hasValue || checkIn.hasError
+                  ? 'Saving your check-in'
+                  : 'Loading your check-in',
+              child: switch (checkIn) {
+                AsyncError(error: final Failure failure) =>
+                  Text('Something went wrong: ${failure.message}'),
+                AsyncError() => const Text('Something went wrong'),
+                // A write in flight is AsyncLoading with the saved status
+                // carried over: it stays on screen, under the bar.
+                AsyncValue(:final value, hasValue: true) => Text(
+                  value == null ? 'Not checked in yet' : 'Status: ${_label(value)}',
+                ),
+                // The first read, or a write after a failed read: the bar
+                // alone.
+                _ => null,
+              },
+            ),
             for (final status in CheckInStatus.values)
               OutlineButton(
                 key: Key('checkInButton_${status.name}'),
@@ -361,6 +373,10 @@ Rules this shows:
 - **Switch on `AsyncValue` with patterns.** Put the typed `AsyncError(error: final Failure
   failure)` arm before a bare `AsyncError()` fallback. The fallback covers errors that
   aren't `Failure`s, which in practice means bugs.
+- **Match the value with `hasValue: true`, not `AsyncData()`.** A Notifier that sets
+  `state = const AsyncLoading()` gets an `AsyncLoading` that carries the previous value,
+  so an `AsyncData` arm would drop the saved status for the length of every write. The
+  real `CheckInCard` keeps it on screen under the bar.
 - **Normalize the family key in the Module**, the one place every caller goes through.
 - **Callbacks fire on outcome, not on tap.** `onCheckInCompleted` runs only after the
   state settles to `AsyncData`, so a failed write never completes (test: `a failed log

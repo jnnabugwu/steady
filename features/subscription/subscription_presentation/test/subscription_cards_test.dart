@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:subscription_domain/subscription_domain.dart';
 import 'package:subscription_domain/testing/in_memory_subscription_repository.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers.dart';
 
@@ -90,6 +93,72 @@ void main() {
       await pumpSettings(tester);
       await tapKey(tester, 'subscriptionRestore');
       expect(find.text(PaywallCopy.nothingToRestore), findsOneWidget);
+    });
+
+    testWidgets('checking: the status line as a skeleton, the bar on the '
+        'card', (tester) async {
+      final gated = GatedSubscriptionRepository(store)
+        ..holdStatus = Completer<void>();
+      await pumpWithStore(
+        tester,
+        gated,
+        SingleChildScrollView(
+          child: SubscriptionSettingsCard(
+            onPlansRequested: () => plans++,
+            onLinkRequested: links.add,
+          ),
+        ),
+        settle: false,
+      );
+      expect(
+        find.byKey(const Key('subscriptionStatusSkeleton')),
+        findsOneWidget,
+      );
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Checking your subscription'),
+        findsOneWidget,
+      );
+
+      gated.holdStatus!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('subscriptionStatusLine')), findsOneWidget);
+      expect(find.byKey(const Key('subscriptionStatusSkeleton')), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+    });
+
+    testWidgets('restoring: the bar on the card, Restore disabled', (
+      tester,
+    ) async {
+      final gated = GatedSubscriptionRepository(store);
+      await pumpWithStore(
+        tester,
+        gated,
+        SingleChildScrollView(
+          child: SubscriptionSettingsCard(
+            onPlansRequested: () => plans++,
+            onLinkRequested: links.add,
+          ),
+        ),
+      );
+      gated.holdRestore = Completer<void>();
+      await tester.tap(find.byKey(const Key('subscriptionRestore')));
+      await tester.pump();
+      await tester.pump(SteadyLoading.delay);
+
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.bySemanticsLabel('Restoring purchases'), findsOneWidget);
+      expect(
+        tester
+            .widget<OutlineButton>(find.byKey(const Key('subscriptionRestore')))
+            .onPressed,
+        isNull,
+      );
+
+      gated.holdRestore!.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SteadyProgressBar), findsNothing);
     });
 
     testWidgets('a failed read can be tried again', (tester) async {

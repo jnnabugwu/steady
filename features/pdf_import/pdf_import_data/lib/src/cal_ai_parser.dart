@@ -70,8 +70,13 @@ class CalAIParser {
     'December': 12,
   };
 
-  /// Parses [pdfBytes] into a list of `ParsedDay`s.
-  Future<List<ParsedDay>> parse(Uint8List pdfBytes) async {
+  /// Parses [pdfBytes] into a list of `ParsedDay`s. [onProgress] hears
+  /// `(0, pageCount)` once the PDF is open, then `(n, pageCount)` after each
+  /// page.
+  Future<List<ParsedDay>> parse(
+    Uint8List pdfBytes, {
+    PdfParseProgress? onProgress,
+  }) async {
     // An explicit cache dir: pdfrx's default reads `$HOME`, which the iOS
     // app process doesn't have, and would throw before any parse.
     await pdfrxInitialize(
@@ -82,9 +87,12 @@ class CalAIParser {
     final document = await PdfDocument.openData(pdfBytes);
     try {
       final days = <ParsedDay>[];
-      for (final page in document.pages) {
+      final pages = document.pages;
+      onProgress?.call(0, pages.length);
+      for (final (i, page) in pages.indexed) {
         final rawText = await page.loadText();
         days.addAll(parsePageLines((rawText?.fullText ?? '').split('\n')));
+        onProgress?.call(i + 1, pages.length);
       }
       return days;
     } finally {

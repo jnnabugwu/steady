@@ -65,97 +65,106 @@ class DataExportModule extends ConsumerWidget {
                     const SizedBox(height: 12),
                   ],
                   GlassCard(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Your data'.toUpperCase(),
-                          style: SteadyType.eyebrow,
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Export your data',
-                          style: SteadyType.cardTitle,
-                        ),
-                        const SizedBox(height: 8),
-                        // Where it lives: synced data is in iCloud (CloudKit);
-                        // coach conversations never leave the iPhone except
-                        // in its own device backup (CLAUDE.md §7, §11).
-                        Text(
-                          hasCoach
-                              ? 'Steady keeps your daily metrics and check-ins '
-                                    'in your iCloud account, and coach '
-                                    'conversations only on this iPhone. Save '
-                                    'a copy so you keep them even if you lose '
-                                    'access to that account or this iPhone.'
-                              : 'Steady keeps your data in your iCloud '
-                                    'account. Save a copy so you keep it even '
-                                    'if you lose access to that account.',
-                          key: const Key('exportStorageLine'),
-                          style: SteadyType.body,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          hasCoach
-                              ? 'Includes daily metrics and check-ins. The '
-                                    'JSON file also includes each coach '
-                                    "session's date, type and summary, but "
-                                    'not the conversation itself.'
-                              : 'Includes daily metrics and check-ins.',
-                          key: const Key('exportContentsLine'),
-                          style: SteadyType.body.copyWith(
-                            fontSize: 13,
-                            color: SteadyColors.textMuted,
+                    // Nothing new to show while exporting: the bar on the
+                    // card, the buttons disabled at their size
+                    // (docs/ux_practices.md, "Loading").
+                    child: SteadyLoading(
+                      loading: export.isLoading,
+                      label: 'Exporting your data',
+                      barOffset: SteadyLoading.barOffsetInPadding(18),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Your data'.toUpperCase(),
+                            style: SteadyType.eyebrow,
                           ),
-                        ),
-                        const SizedBox(height: 16),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            for (final format in ExportFormat.values) ...[
-                              if (format.index > 0) const SizedBox(height: 8),
-                              _ExportButton(
-                                format: format,
-                                // Disabled while an export (or its share
-                                // sheet) is in flight; the controller also
-                                // ignores exports then.
-                                enabled: !export.isLoading,
-                                onExport: (origin) => unawaited(
-                                  ref
-                                      .read(
-                                        dataExportControllerProvider.notifier,
-                                      )
-                                      .exportData(
-                                        format,
-                                        sharePositionOrigin: origin,
-                                      ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Export your data',
+                            style: SteadyType.cardTitle,
+                          ),
+                          const SizedBox(height: 8),
+                          // Where it lives: synced data is in iCloud
+                          // (CloudKit); coach conversations never leave the
+                          // iPhone except in its own device backup
+                          // (CLAUDE.md §7, §11).
+                          Text(
+                            hasCoach
+                                ? 'Steady keeps your daily metrics and '
+                                      'check-ins in your iCloud account, and '
+                                      'coach conversations only on this '
+                                      'iPhone. Save a copy so you keep them '
+                                      'even if you lose access to that '
+                                      'account or this iPhone.'
+                                : 'Steady keeps your data in your iCloud '
+                                      'account. Save a copy so you keep it '
+                                      'even if you lose access to that '
+                                      'account.',
+                            key: const Key('exportStorageLine'),
+                            style: SteadyType.body,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            hasCoach
+                                ? 'Includes daily metrics and check-ins. The '
+                                      'JSON file also includes each coach '
+                                      "session's date, type and summary, but "
+                                      'not the conversation itself.'
+                                : 'Includes daily metrics and check-ins.',
+                            key: const Key('exportContentsLine'),
+                            style: SteadyType.body.copyWith(
+                              fontSize: 13,
+                              color: SteadyColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final format in ExportFormat.values) ...[
+                                if (format.index > 0) const SizedBox(height: 8),
+                                _ExportButton(
+                                  format: format,
+                                  // Disabled while an export (or its share
+                                  // sheet) is in flight; the controller also
+                                  // ignores exports then.
+                                  enabled: !export.isLoading,
+                                  onExport: (origin) => unawaited(
+                                    ref
+                                        .read(
+                                          dataExportControllerProvider.notifier,
+                                        )
+                                        .exportData(
+                                          format,
+                                          sharePositionOrigin: origin,
+                                        ),
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
-                          ],
-                        ),
-                        KeyedSubtree(
-                          key: const Key('exportStatus'),
-                          child: switch (export) {
-                            AsyncLoading() => const Padding(
-                              padding: EdgeInsets.only(top: 14),
-                              child: CircularProgressIndicator(),
-                            ),
-                            AsyncData(value: null) => const SizedBox.shrink(),
-                            AsyncData(:final value?) => _Status(
-                              _receiptMessage(value),
-                            ),
-                            AsyncError(error: final Failure failure) => _Status(
-                              'Export failed: ${failure.message}. '
-                              'Nothing was exported.',
-                            ),
-                            AsyncError() => const _Status(
-                              'Export failed. Nothing was exported.',
-                            ),
-                          },
-                        ),
-                      ],
+                          ),
+                          KeyedSubtree(
+                            key: const Key('exportStatus'),
+                            child: switch (export) {
+                              AsyncLoading() => const SizedBox.shrink(),
+                              AsyncData(value: null) => const SizedBox.shrink(),
+                              AsyncData(:final value?) => _Status(
+                                _receiptMessage(value),
+                              ),
+                              AsyncError(error: final Failure failure) =>
+                                _Status(
+                                  'Export failed: ${failure.message}. '
+                                  'Nothing was exported.',
+                                ),
+                              AsyncError() => const _Status(
+                                'Export failed. Nothing was exported.',
+                              ),
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],

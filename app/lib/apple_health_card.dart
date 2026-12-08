@@ -87,66 +87,74 @@ class AppleHealthCard extends ConsumerWidget {
     final (status, detail) = _describe(access, totals);
     final eaten = _caloriesEaten(authorization, totals?.value);
     final busy = access.isLoading || (totals?.isLoading ?? false);
-    final canRefresh =
-        !busy && authorization != HealthAuthorizationStatus.unavailable;
+    // The button stays (disabled) while busy, so the card keeps its size;
+    // only "unavailable" has none.
+    final hasButton = authorization != HealthAuthorizationStatus.unavailable;
     final buttonLabel = authorization == HealthAuthorizationStatus.requested
         ? 'Refresh'
         : 'Connect Apple Health';
 
     return SteadyCard(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Apple Health', style: SteadyType.cardTitle),
-          const SizedBox(height: 8),
-          Text(
-            status,
-            key: const Key('appleHealthStatus'),
-            style: SteadyType.body,
-          ),
-          if (detail != null) ...[
+      // A read or refresh: the status line says what's happening, so the
+      // bar runs on the card over what's there (docs/ux_practices.md).
+      child: SteadyLoading(
+        loading: busy,
+        label: 'Loading Apple Health',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Apple Health', style: SteadyType.cardTitle),
             const SizedBox(height: 8),
-            Text(detail, style: SteadyType.body),
-          ],
-          if (eaten != null) ...[
-            const SizedBox(height: 14),
             Text(
-              'Calories eaten',
-              style: SteadyType.body.copyWith(
-                color: SteadyColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              eaten,
-              key: const Key('appleHealthCaloriesEaten'),
+              status,
+              key: const Key('appleHealthStatus'),
               style: SteadyType.body,
             ),
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(detail, style: SteadyType.body),
+            ],
+            if (eaten != null) ...[
+              const SizedBox(height: 14),
+              Text(
+                'Calories eaten',
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                eaten,
+                key: const Key('appleHealthCaloriesEaten'),
+                style: SteadyType.body,
+              ),
+            ],
+            const SizedBox(height: 16),
+            if (hasButton)
+              PrimaryButton(
+                key: const Key('connectAppleHealthButton'),
+                leading: const Icon(LucideIcons.heartPulse),
+                // Not asked yet: this is one of the places that ask
+                // (`health_access.dart`). Asked: re-read.
+                onPressed: busy
+                    ? null
+                    : () {
+                        final access = ref.read(
+                          healthAccessControllerProvider.notifier,
+                        );
+                        unawaited(
+                          authorization == HealthAuthorizationStatus.requested
+                              ? access.refreshHealthData()
+                              : access.requestHealthAccess(),
+                        );
+                      },
+                child: Text(buttonLabel),
+              ),
           ],
-          const SizedBox(height: 16),
-          if (busy)
-            const CircularProgressIndicator()
-          else if (canRefresh)
-            PrimaryButton(
-              key: const Key('connectAppleHealthButton'),
-              leading: const Icon(LucideIcons.heartPulse),
-              // Not asked yet: this is one of the places that ask
-              // (`health_access.dart`). Asked: re-read.
-              onPressed: () {
-                final access = ref.read(
-                  healthAccessControllerProvider.notifier,
-                );
-                unawaited(
-                  authorization == HealthAuthorizationStatus.requested
-                      ? access.refreshHealthData()
-                      : access.requestHealthAccess(),
-                );
-              },
-              child: Text(buttonLabel),
-            ),
-        ],
+        ),
       ),
     );
   }

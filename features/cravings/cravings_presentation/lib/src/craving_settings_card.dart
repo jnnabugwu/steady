@@ -89,74 +89,83 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
 
     return SteadyCard(
       key: const Key('cravingSettingsCard'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Cravings', style: SteadyType.cardTitle),
-          const SizedBox(height: 8),
-          const Text(
-            "Craving check-ins stay on this iPhone. Steady doesn't sync them. "
-            "If your iPhone backs up to iCloud, they're included in that "
-            'backup, like other app data.',
-            key: Key('cravingStorageLine'),
-            style: SteadyType.body,
-          ),
-          const SizedBox(height: 16),
-          if (history.isLoading)
-            const CircularProgressIndicator()
-          else
+      // Nothing new to show while deleting: the bar on the card, and the
+      // button disabled at its size (docs/ux_practices.md, "Loading").
+      child: SteadyLoading(
+        loading: history.isLoading,
+        label: 'Deleting craving history',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Cravings', style: SteadyType.cardTitle),
+            const SizedBox(height: 8),
+            const Text(
+              "Craving check-ins stay on this iPhone. Steady doesn't sync "
+              "them. If your iPhone backs up to iCloud, they're included in "
+              'that backup, like other app data.',
+              key: Key('cravingStorageLine'),
+              style: SteadyType.body,
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               height: 44,
               child: OutlineButton(
                 key: const Key('cravingDeleteHistoryButton'),
                 leading: Icon(LucideIcons.trash2, color: destructive),
-                onPressed: () => unawaited(_confirmAndDelete()),
+                onPressed: history.isLoading
+                    ? null
+                    : () => unawaited(_confirmAndDelete()),
                 child: Text(
                   'Delete craving history',
                   style: TextStyle(color: destructive),
                 ),
               ),
             ),
-          if (status != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              status,
-              key: const Key('cravingDeleteStatus'),
-              style: SteadyType.body,
-            ),
-          ],
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 16),
-          const Text(
-            "If food ever feels out of control, you don't have to sort it "
-            "out alone. ANAD's free eating disorders helpline is open on "
-            'weekdays at 1-888-375-7767.',
-            key: Key('cravingHelpLine'),
-            style: SteadyType.body,
-          ),
-          const SizedBox(height: 4),
-          const Text('In a crisis, call or text 988.', style: SteadyType.body),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 44,
-            child: GhostButton(
-              key: const Key('cravingHelpLink'),
-              leading: const Icon(LucideIcons.externalLink),
-              onPressed: () => unawaited(_openHelp()),
-              child: const Text('ANAD helpline'),
-            ),
-          ),
-          if (_linkFailed) ...[
-            const SizedBox(height: 8),
+            if (status != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                status,
+                key: const Key('cravingDeleteStatus'),
+                style: SteadyType.body,
+              ),
+            ],
+            const SizedBox(height: 20),
+            const Divider(),
+            const SizedBox(height: 16),
             const Text(
-              "Couldn't open the link. ANAD's helpline is at anad.org.",
-              key: Key('cravingHelpLinkError'),
+              "If food ever feels out of control, you don't have to sort it "
+              "out alone. ANAD's free eating disorders helpline is open on "
+              'weekdays at 1-888-375-7767.',
+              key: Key('cravingHelpLine'),
               style: SteadyType.body,
             ),
+            const SizedBox(height: 4),
+            const Text(
+              'In a crisis, call or text 988.',
+              style: SteadyType.body,
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 44,
+              child: GhostButton(
+                key: const Key('cravingHelpLink'),
+                leading: const Icon(LucideIcons.externalLink),
+                onPressed: () => unawaited(_openHelp()),
+                child: const Text('ANAD helpline'),
+              ),
+            ),
+            if (_linkFailed) ...[
+              const SizedBox(height: 8),
+              const Text(
+                "Couldn't open the link. ANAD's helpline is at anad.org.",
+                key: Key('cravingHelpLinkError'),
+                style: SteadyType.body,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

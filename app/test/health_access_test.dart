@@ -548,9 +548,23 @@ void main() {
 
       expect(health.dailyTotalsCalls, 1);
       expect(status(tester), 'Checking Apple Health…');
+      // The status line stays; the bar runs on the card after 300 ms, and
+      // Refresh waits, disabled, at its size.
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+      expect(
+        tester
+            .widget<PrimaryButton>(
+              find.byKey(const Key('connectAppleHealthButton')),
+            )
+            .onPressed,
+        isNull,
+      );
 
       health.reply.complete(const Ok([]));
       await tester.pumpAndSettle();
+      expect(find.byType(SteadyProgressBar), findsNothing);
     });
 
     testWidgets('iOS: a failed read shows fixed copy, not the Failure', (

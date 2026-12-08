@@ -15,4 +15,8 @@ export 'src/widgets/onboarding_cairn.dart';
 export 'src/widgets/paid_badge.dart';
 export 'src/widgets/status_option_tile.dart';
 export 'src/widgets/steady_card.dart';
+export 'src/widgets/steady_loading.dart';
+export 'src/widgets/steady_progress_bar.dart';
+export 'src/widgets/steady_skeleton.dart';
+export 'src/widgets/steady_staged_progress.dart';
 export 'src/widgets/steady_tortoise.dart';

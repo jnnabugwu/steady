@@ -60,7 +60,7 @@ void main() {
   });
 
   group('DeveloperCard', () {
-    testWidgets('shows a spinner, then the record types pushed', (
+    testWidgets('shows the progress bar, then the record types pushed', (
       tester,
     ) async {
       final reply = Completer<Object?>();
@@ -72,10 +72,17 @@ void main() {
 
       await tester.tap(find.byKey(const Key('initializeCloudKitSchemaButton')));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      // Nothing new to show: the button stays, disabled, and after 300 ms
+      // the bar runs on the card. No skeleton.
+      final button = find.byKey(const Key('initializeCloudKitSchemaButton'));
+      expect(tester.widget<OutlineButton>(button).onPressed, isNull);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
       expect(
-        find.byKey(const Key('initializeCloudKitSchemaButton')),
-        findsNothing,
+        find.bySemanticsLabel('Initializing the CloudKit schema'),
+        findsOneWidget,
       );
 
       reply.complete({

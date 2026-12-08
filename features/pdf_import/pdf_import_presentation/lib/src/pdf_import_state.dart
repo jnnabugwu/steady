@@ -23,10 +23,25 @@ final class PdfImportEmpty extends PdfImportState {
   const PdfImportEmpty();
 }
 
-/// A PDF was chosen and is being parsed.
+/// A PDF was chosen and is being parsed: [pagesRead] of [pageCount] pages
+/// so far, once the PDF is open.
 final class PdfImportParsing extends PdfImportState {
-  /// Creates the parsing state.
-  const PdfImportParsing();
+  /// Creates the parsing state; [pageCount] is `null` until the PDF is
+  /// open.
+  const PdfImportParsing({this.pagesRead = 0, this.pageCount});
+
+  /// Pages read so far.
+  final int pagesRead;
+
+  /// The PDF's pages, or `null` before it's open.
+  final int? pageCount;
+
+  /// How far along, 0 to 1, by pages read; `null` until the page count is
+  /// known (an indeterminate bar, never a made-up percentage).
+  double? get progress => switch (pageCount) {
+    final count? when count > 0 => (pagesRead / count).clamp(0, 1),
+    _ => null,
+  };
 }
 
 /// Opening or parsing the PDF failed. The user can pick another file.

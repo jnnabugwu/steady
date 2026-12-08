@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,5 +71,35 @@ void main() {
         });
       });
     }
+
+    // The loading state: a read that hasn't answered, past the 300 ms delay
+    // and a little into the shimmer.
+    group(
+      'metrics_history_loading',
+      skip: goldenSkip('metrics_history_loading'),
+      () {
+        testWidgets('matches goldens/metrics_history_loading.png', (
+          tester,
+        ) async {
+          await loadGoldenFonts();
+          useGoldenSurface(tester);
+          await tester.pumpWidget(
+            _scene(
+              FakeMetricsRepository(
+                onGetRange: (_, _) =>
+                    Completer<Result<List<DailyMetric>>>().future,
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(SteadyLoading.delay);
+          await tester.pump(const Duration(milliseconds: 600));
+          await expectLater(
+            find.byType(MetricsHistoryModule),
+            matchesGoldenFile('goldens/metrics_history_loading.png'),
+          );
+        });
+      },
+    );
   });
 }

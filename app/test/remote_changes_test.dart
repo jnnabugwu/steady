@@ -8,11 +8,11 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show CircularProgressIndicator, Key;
+    show Key;
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
-import 'package:ui_kit/ui_kit.dart' show MetricTile;
+import 'package:ui_kit/ui_kit.dart' show MetricTile, SteadySkeleton;
 
 /// #73: a remote-change event (CloudKit importing another device's rows)
 /// makes every screen that shows daily metrics re-read the store.
@@ -75,7 +75,7 @@ void main() {
       expect(container.read(dailyMetricsRemoteRefreshProvider), 1);
     });
 
-    testWidgets('keeps showing its rows while it re-reads (no spinner)', (
+    testWidgets('keeps showing its rows while it re-reads (no skeleton)', (
       tester,
     ) async {
       final container = await pumpApp(tester);
@@ -88,7 +88,7 @@ void main() {
       await tester.pump();
 
       expect(container.read(metricsHistoryControllerProvider).isLoading, true);
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(SteadySkeleton), findsNothing);
       expect(find.text('1,850 kcal eaten'), findsOneWidget);
 
       await tester.pumpAndSettle();

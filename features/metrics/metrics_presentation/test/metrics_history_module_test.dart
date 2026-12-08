@@ -90,17 +90,24 @@ void main() {
       );
     });
 
-    testWidgets('shows a spinner while loading', (tester) async {
+    testWidgets('shows the skeleton and the bar while loading', (tester) async {
       final completer = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => completer.future;
 
       await pumpInScope(tester);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.text('Steady'), findsOneWidget);
+      // Nothing for the first 300 ms.
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsWidgets);
+      expect(find.bySemanticsLabel('Loading your history'), findsOneWidget);
 
       completer.complete(const Ok([]));
       await tester.pumpAndSettle();
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      expect(find.byType(SteadySkeleton), findsNothing);
+      expect(find.byKey(const Key('importButton_empty')), findsOneWidget);
     });
 
     testWidgets('the gear button calls onOpenSettings', (tester) async {

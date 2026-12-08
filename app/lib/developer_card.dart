@@ -63,39 +63,43 @@ class _DeveloperCardState extends State<DeveloperCard> {
     final result = _result;
     return SteadyCard(
       key: const Key('developerCard'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Developer (debug builds only)',
-            style: SteadyType.cardTitle,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Creates every DailyMetricRecord field in the CloudKit '
-            'development schema, using a throwaway store. Then check them '
-            'in CloudKit Console before deploying (docs/cloudkit_schema.md).',
-            style: SteadyType.body,
-          ),
-          const SizedBox(height: 16),
-          if (_running)
-            const CircularProgressIndicator()
-          else
-            OutlineButton(
-              key: const Key('initializeCloudKitSchemaButton'),
-              onPressed: () => unawaited(_initializeSchema()),
-              child: const Text('Initialize CloudKit schema'),
+      // Nothing new to show while it runs: the bar on the card, and the
+      // button disabled at its size.
+      child: SteadyLoading(
+        loading: _running,
+        label: 'Initializing the CloudKit schema',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Developer (debug builds only)',
+              style: SteadyType.cardTitle,
             ),
-          if (result != null) ...[
-            const SizedBox(height: 16),
-            Text(
-              _describe(result),
-              key: const Key('cloudKitSchemaResult'),
+            const SizedBox(height: 8),
+            const Text(
+              'Creates every DailyMetricRecord field in the CloudKit '
+              'development schema, using a throwaway store. Then check them '
+              'in CloudKit Console before deploying (docs/cloudkit_schema.md).',
               style: SteadyType.body,
             ),
+            const SizedBox(height: 16),
+            OutlineButton(
+              key: const Key('initializeCloudKitSchemaButton'),
+              onPressed: _running ? null : () => unawaited(_initializeSchema()),
+              child: const Text('Initialize CloudKit schema'),
+            ),
+            if (result != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                _describe(result),
+                key: const Key('cloudKitSchemaResult'),
+                style: SteadyType.body,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
