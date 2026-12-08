@@ -159,14 +159,15 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
   - `NSCameraUsageDescription` is new, and the notification and Live Activity show food
     numbers outside the app.
 
-## 1.3.0 — Proposed: more ways to log food
-
-Being designed, not decided. All free, since none calls the model. Mockups:
-<https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>.
-
-- **Barcode** (free): VisionKit with Open Food Facts. No model call.
-- **Nutrition label** (free): read on the iPhone.
-- **Usuals** (free): one tap to log something you've logged before.
+- **Free ways to log, decided 2026-12-08** (recorded in "Barcode, nutrition labels and saved
+  foods ship in 1.2.0, free"). None calls the model, so none is counted against the 20 a day:
+  - **Scan a barcode:** VisionKit on the iPhone, looked up in Open Food Facts. Open Food Facts
+    gets the barcode number and, as with any web request, the phone's IP address.
+  - **Read a nutrition label:** Apple's text recognition, on the iPhone. The photo and what's
+    read from it stay on the phone.
+  - **Saved and recent foods:** save any reviewed food, or tap one Steady logged recently, to
+    log it again in one tap. Saved foods stay on the phone, never in iCloud sync (CloudKit);
+    like cravings, they're in the phone's own backup.
 
 ---
 
