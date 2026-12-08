@@ -10,8 +10,8 @@ screens move over when they're next touched, or in a sweep.
 ## Loading: a progress bar and a skeleton
 
 Decided 2026-12-07 ("Loading shows a progress bar and a skeleton"); Jordan confirmed the
-timing, bar-only and easing rules below the same day. **Status: not built.** Today, 19
-places show a spinner (`CircularProgressIndicator`; list below).
+timing, bar-only and easing rules below the same day. **Status: built.** The building
+blocks are in `ui_kit` (#227), and the 19 spinners have moved over (#228; list below).
 
 ### The rule
 
@@ -77,13 +77,26 @@ skeleton (an action with nothing new to show gets the bar alone, below):
 - **`SteadySkeleton`**: Steady's own; shadcn_flutter 0.0.55 has no skeleton widget. A box,
   a line and a circle, plus a `SteadySkeleton.card` that lays them out like a `GlassCard`.
 - **`SteadyLoading`**: puts the two together with the 300 ms / 500 ms timing, so a screen
-  writes `SteadyLoading(skeleton: …)` once instead of re-implementing the timers.
+  writes `SteadyLoading(skeleton: …)` once instead of re-implementing the timers. It takes
+  `loading` and the content as `child` (`null` while there's none yet): loading with no
+  child shows the skeleton, loading with a child keeps it under the bar (a refresh, or an
+  action with nothing new to show), and no `skeleton` means the bar alone. `barOffset`
+  lifts the bar into the padding above the area, for content inside a card
+  (`SteadyLoading.barOffsetInPadding(topPadding)` centres it there).
+- **`SteadyShimmer`**: one sweep shared by every skeleton block under it, so blocks side by
+  side shimmer as one band. `SteadyLoading` puts one around its skeleton; a block with none
+  above it brings its own.
+- **`SteadyStagedProgress`** and **`SteadyStagedProgressBar`**: the marks each real stage
+  ends at (the last is 1). Inside a stage the bar eases from the last mark toward the next,
+  covering at most 90% of the gap, and jumps to the mark only when the stage ends.
+  `SteadyLoading` takes them as `stages` and `stage`.
 - **Tests:** a widget test per screen that its loading state shows both, and a golden for
   each skeleton next to its loaded screen's golden.
 
-### Where spinners are today
+### Where the spinners were
 
-To move over (from a search for `CircularProgressIndicator`, 2026-12-07):
+Moved over in #228 (from a search for `CircularProgressIndicator`, 2026-12-07; none is left in
+app or feature code):
 
 - **app:** `sample_data_card.dart`, `developer_card.dart`, `apple_health_card.dart`
 - **checkin:** `cairn_week_card.dart`, `share_week_dialog.dart`, `check_in_card.dart`
@@ -96,8 +109,24 @@ To move over (from a search for `CircularProgressIndicator`, 2026-12-07):
 - **pdf_import:** `pdf_import_module.dart`
 - **subscription:** `subscription_settings_card.dart`, `paywall_module.dart`
 
+How each one moved:
+
+- **A skeleton where content is coming:** the check-in card's first read (its title and
+  tiles), the week card (the cairn's stones and legend), Today's tiles, the history, the
+  share card's preview, a past coach conversation, the Coach tab's chat card and past
+  sessions, a coach session getting ready, About me, onboarding's first read, the paywall's
+  plans, and the subscription card's status line.
+- **The bar alone, on the card, where there's nothing new to show:** saving a check-in,
+  deleting coach or craving history, removing sample days, exporting, Restore purchases, a
+  purchase, the developer card's schema push, the Apple Health card's read, and the coach's
+  summary being written. Their buttons stay at their size, disabled.
+- **The PDF import is determinate by pages:** `PdfImportRepository.parse` reports
+  `(pagesRead, pageCount)`, and the bar moves by real pages under "Reading page 3 of 8…".
+  Before the PDF is open it's indeterminate.
+
 The coach's streamed reply is the one place a skeleton doesn't fit: text arrives as it's
-written. It keeps its typing indicator and gets the bar while waiting for the first words.
+written. It keeps its typing indicator and gets the bar, across the top of the conversation,
+while waiting for the first words.
 
 ---
 

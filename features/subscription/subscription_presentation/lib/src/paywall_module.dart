@@ -62,6 +62,10 @@ class PaywallModule extends ConsumerStatefulWidget {
 class _PaywallModuleState extends ConsumerState<PaywallModule> {
   SubscriptionPlan _chosen = SubscriptionPlan.monthly;
   bool _busy = false;
+
+  /// Whether the action in flight is Restore (else a purchase): what the
+  /// progress bar says.
+  bool _restoring = false;
   String? _message;
 
   Future<void> _run(
@@ -71,6 +75,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
   }) async {
     setState(() {
       _busy = true;
+      _restoring = isRestore;
       _message = null;
     });
     final result = await call(
@@ -99,6 +104,56 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
 
   void _restore() =>
       unawaited(_run((c) => c.restoreSubscription(), isRestore: true));
+
+  /// The plans, the small print, or why there are none: what the offer
+  /// shows once the store has answered.
+  List<Widget> _offer(
+    AsyncValue<SubscriptionOffer> offer,
+    List<SubscriptionPlanOffer> plans,
+    SubscriptionPlanOffer? chosen,
+  ) => switch (offer) {
+    AsyncError(:final error) => [
+      Text(
+        error is SubscriptionNotConfiguredFailure
+            ? PaywallCopy.failure(error)!
+            : PaywallCopy.offerUnavailable,
+        key: const Key('paywallOfferError'),
+        style: SteadyType.body,
+      ),
+      const SizedBox(height: 10),
+      SizedBox(
+        height: 44,
+        child: OutlineButton(
+          key: const Key('paywallRetry'),
+          onPressed: () => ref.invalidate(subscriptionOfferProvider),
+          child: const Center(child: Text('Try again')),
+        ),
+      ),
+    ],
+    _ when plans.isEmpty => [
+      const Text(
+        PaywallCopy.noPlans,
+        key: Key('paywallNoPlans'),
+        style: SteadyType.body,
+      ),
+    ],
+    _ => [
+      for (final plan in plans) ...[
+        _PlanTile(
+          offer: plan,
+          selected: plan.plan == chosen?.plan,
+          onPressed: _busy ? null : () => setState(() => _chosen = plan.plan),
+        ),
+        const SizedBox(height: 10),
+      ],
+      if (chosen != null)
+        Text(
+          PaywallCopy.smallPrint(chosen),
+          key: const Key('paywallSmallPrint'),
+          style: SteadyType.body.copyWith(fontSize: 13),
+        ),
+    ],
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -168,58 +223,21 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     ),
                   ],
                   const SizedBox(height: 22),
-                  ...switch (offer) {
-                    AsyncData() when plans.isEmpty => [
-                      const Text(
-                        PaywallCopy.noPlans,
-                        key: Key('paywallNoPlans'),
-                        style: SteadyType.body,
+                  // The plans' skeleton while the store answers; a re-read
+                  // keeps them under the bar (docs/ux_practices.md,
+                  // "Loading").
+                  SteadyLoading(
+                    loading: offer.isLoading,
+                    label: 'Loading plans',
+                    skeleton: const _PlansSkeleton(),
+                    child: switch (offer) {
+                      AsyncError() || AsyncValue(hasValue: true) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _offer(offer, plans, chosen),
                       ),
-                    ],
-                    AsyncData() => [
-                      for (final plan in plans) ...[
-                        _PlanTile(
-                          offer: plan,
-                          selected: plan.plan == chosen?.plan,
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _chosen = plan.plan),
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                      if (chosen != null)
-                        Text(
-                          PaywallCopy.smallPrint(chosen),
-                          key: const Key('paywallSmallPrint'),
-                          style: SteadyType.body.copyWith(fontSize: 13),
-                        ),
-                    ],
-                    AsyncError(:final error) => [
-                      Text(
-                        error is SubscriptionNotConfiguredFailure
-                            ? PaywallCopy.failure(error)!
-                            : PaywallCopy.offerUnavailable,
-                        key: const Key('paywallOfferError'),
-                        style: SteadyType.body,
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 44,
-                        child: OutlineButton(
-                          key: const Key('paywallRetry'),
-                          onPressed: () =>
-                              ref.invalidate(subscriptionOfferProvider),
-                          child: const Center(child: Text('Try again')),
-                        ),
-                      ),
-                    ],
-                    _ => [
-                      const Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    ],
-                  },
+                      _ => null,
+                    },
+                  ),
                   const SizedBox(height: 22),
                   if (_message case final message?) ...[
                     Text(
@@ -229,24 +247,27 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     ),
                     const SizedBox(height: 12),
                   ],
-                  SizedBox(
-                    height: 52,
-                    child: PrimaryButton(
-                      key: const Key('paywallBuy'),
-                      onPressed: _busy || chosen == null
-                          ? null
-                          : () => _buy(chosen.plan),
-                      child: Center(
-                        child: _busy
-                            ? const SizedBox.square(
-                                dimension: 20,
-                                child: CircularProgressIndicator(),
-                              )
-                            : Text(
-                                chosen?.freeTrial?.offered ?? false
-                                    ? PaywallCopy.startTrial
-                                    : PaywallCopy.subscribe,
-                              ),
+                  // A purchase or Restore has nothing new to show here: the
+                  // bar runs just above the buttons, which wait disabled at
+                  // their size.
+                  SteadyLoading(
+                    loading: _busy,
+                    label: _restoring ? 'Restoring purchases' : 'Subscribing',
+                    barOffset: SteadyLoading.barOffsetInPadding(22),
+                    child: SizedBox(
+                      height: 52,
+                      child: PrimaryButton(
+                        key: const Key('paywallBuy'),
+                        onPressed: _busy || chosen == null
+                            ? null
+                            : () => _buy(chosen.plan),
+                        child: Center(
+                          child: Text(
+                            chosen?.freeTrial?.offered ?? false
+                                ? PaywallCopy.startTrial
+                                : PaywallCopy.subscribe,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -394,6 +415,28 @@ class _PlanTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The plans' skeleton: a tile per plan and the small print's line.
+class _PlansSkeleton extends StatelessWidget {
+  const _PlansSkeleton();
+
+  /// A plan tile's height.
+  static const double tileHeight = 78;
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SteadySkeleton.box(height: tileHeight, radius: SteadyRadii.option),
+        SizedBox(height: 10),
+        SteadySkeleton.box(height: tileHeight, radius: SteadyRadii.option),
+        SizedBox(height: 10),
+        SteadySkeleton.line(widthFactor: 0.85),
+      ],
     );
   }
 }

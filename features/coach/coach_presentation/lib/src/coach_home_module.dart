@@ -88,20 +88,27 @@ class CoachHomeModule extends ConsumerWidget {
                 if (lockedCard case final locked?)
                   locked
                 else
-                  switch (availability) {
-                    AsyncData() => _ChatCard(onChatRequested: onChatRequested),
-                    AsyncError(:final error) => CoachUnavailableCard(
-                      failure: error is Failure
-                          ? error
-                          : const CoachServerFailure(),
-                      onRetry: () => ref.invalidate(coachAvailabilityProvider),
-                      onTurnOn: onConsentRequested,
-                    ),
-                    _ => const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-                  },
+                  // The chat card's skeleton while availability is checked
+                  // (a local check: usually too quick to show anything).
+                  SteadyLoading(
+                    loading: availability.isLoading,
+                    label: 'Checking the coach',
+                    skeleton: const SteadySkeleton.card(),
+                    child: switch (availability) {
+                      AsyncError(:final error) => CoachUnavailableCard(
+                        failure: error is Failure
+                            ? error
+                            : const CoachServerFailure(),
+                        onRetry: () =>
+                            ref.invalidate(coachAvailabilityProvider),
+                        onTurnOn: onConsentRequested,
+                      ),
+                      AsyncValue(hasValue: true) => _ChatCard(
+                        onChatRequested: onChatRequested,
+                      ),
+                      _ => null,
+                    },
+                  ),
                 if (lockedCard == null && availability is AsyncData)
                   CoachWeeklyCard(onWeeklyRequested: onWeeklyRequested),
                 const Padding(
@@ -119,31 +126,47 @@ class CoachHomeModule extends ConsumerWidget {
                     ),
                   ),
                 ),
-                ...switch (sessions) {
-                  AsyncData(:final value) when value.isEmpty => [
-                    const Text(
-                      'Your conversations with the coach will show up here. '
-                      'They stay on this iPhone.',
-                      key: Key('coachHistoryEmpty'),
-                      style: SteadyType.body,
-                    ),
-                  ],
-                  AsyncData(:final value) => [
-                    for (final session in value)
-                      _SessionTile(
-                        session: session,
-                        onPressed: () => onSessionSelected(session.id),
-                      ),
-                  ],
-                  AsyncError() => [
-                    const Text(
+                // Past sessions: a few rows' skeleton on the first read; a
+                // re-read keeps the list under the bar.
+                SteadyLoading(
+                  loading: sessions.isLoading,
+                  label: 'Loading past conversations',
+                  skeleton: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 12,
+                    children: [
+                      SteadySkeleton.box(height: 64),
+                      SteadySkeleton.box(height: 64),
+                    ],
+                  ),
+                  child: switch (sessions) {
+                    AsyncError() => const Text(
                       "Couldn't read past conversations on this iPhone.",
                       key: Key('coachHistoryError'),
                       style: SteadyType.body,
                     ),
-                  ],
-                  _ => [const Center(child: CircularProgressIndicator())],
-                },
+                    AsyncValue(:final value?) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [
+                        if (value.isEmpty)
+                          const Text(
+                            'Your conversations with the coach will show up '
+                            'here. They stay on this iPhone.',
+                            key: Key('coachHistoryEmpty'),
+                            style: SteadyType.body,
+                          )
+                        else
+                          for (final session in value)
+                            _SessionTile(
+                              session: session,
+                              onPressed: () => onSessionSelected(session.id),
+                            ),
+                      ],
+                    ),
+                    _ => null,
+                  },
+                ),
               ],
             ),
           ),

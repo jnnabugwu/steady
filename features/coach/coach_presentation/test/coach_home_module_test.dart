@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
@@ -65,6 +67,7 @@ void main() {
     WidgetTester tester, {
     FakeCoachConsentRepository? consent,
     Widget? lockedCard,
+    bool settle = true,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
@@ -88,7 +91,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 
   testWidgets('the weekly card asks for the weekly session', (tester) async {
@@ -278,6 +285,26 @@ void main() {
     expect(opened, ['c1']);
   });
 
+  testWidgets('a slow history read shows row skeletons and the bar', (
+    tester,
+  ) async {
+    repository.sessions.add(chat);
+    final pending = Completer<Result<List<CoachSession>>>();
+    repository.onList = () => pending.future;
+    await pumpHome(tester, settle: false);
+    await tester.pump(SteadyLoading.delay);
+
+    expect(find.bySemanticsLabel('Loading past conversations'), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsWidgets);
+    expect(find.byKey(const Key('coachSession_c1')), findsNothing);
+
+    pending.complete(Ok([chat]));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('coachSession_c1')), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+  });
+
   testWidgets('a history that cannot be read says so', (tester) async {
     repository.onList = () async =>
         const Err(CoachHistoryUnreadableFailure('corrupt'));
@@ -286,7 +313,11 @@ void main() {
   });
 
   group('transcript', () {
-    Future<void> pumpTranscript(WidgetTester tester, String id) async {
+    Future<void> pumpTranscript(
+      WidgetTester tester,
+      String id, {
+      bool settle = true,
+    }) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: coachTestOverrides(model: model, repository: repository),
@@ -296,8 +327,36 @@ void main() {
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      if (settle) {
+        await tester.pumpAndSettle();
+      } else {
+        await tester.pump();
+      }
     }
+
+    testWidgets('a slow read shows the conversation skeleton and the bar', (
+      tester,
+    ) async {
+      repository.sessions.add(chat);
+      final hold = Completer<void>();
+      repository.holdGet = hold.future;
+      await pumpTranscript(tester, 'c1', settle: false);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(CoachConversationSkeleton), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Loading this conversation'),
+        findsOneWidget,
+      );
+
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('coachTranscriptSummary')), findsOneWidget);
+      expect(find.byType(CoachConversationSkeleton), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+    });
 
     testWidgets('shows the summary, then the conversation, read-only', (
       tester,

@@ -71,83 +71,92 @@ class _SubscriptionSettingsCardState
 
     return SteadyCard(
       key: const Key('subscriptionSettingsCard'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Subscription', style: SteadyType.cardTitle),
-          const SizedBox(height: 8),
-          switch (status) {
-            _ when value != null => Text(
-              PaywallCopy.status(value),
-              key: const Key('subscriptionStatusLine'),
-              style: SteadyType.body,
-            ),
-            AsyncError() => Text(
-              notConfigured
-                  ? PaywallCopy.failure(
-                      const SubscriptionNotConfiguredFailure(),
-                    )!
-                  : 'Couldn’t check your subscription just now.',
-              key: const Key('subscriptionStatusError'),
-              style: SteadyType.body,
-            ),
-            _ => const Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(),
+      // Checking the subscription or restoring: the bar on the card, the
+      // buttons as they are (Restore disabled at its size); see
+      // docs/ux_practices.md, "Loading".
+      child: SteadyLoading(
+        loading: status.isLoading || _restoring,
+        label: _restoring
+            ? 'Restoring purchases'
+            : 'Checking your subscription',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('Subscription', style: SteadyType.cardTitle),
+            const SizedBox(height: 8),
+            switch (status) {
+              _ when value != null => Text(
+                PaywallCopy.status(value),
+                key: const Key('subscriptionStatusLine'),
+                style: SteadyType.body,
               ),
-            ),
-          },
-          if (!notConfigured) ...[
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (value != null && !value.isActive)
-                  OutlineButton(
-                    key: const Key('subscriptionSeePlans'),
-                    onPressed: widget.onPlansRequested,
-                    child: const Text('See plans'),
-                  ),
-                if (value != null &&
-                    value.access != SubscriptionAccess.none &&
-                    value.manageUrl != null)
-                  OutlineButton(
-                    key: const Key('subscriptionManage'),
-                    leading: const Icon(LucideIcons.externalLink),
-                    onPressed: () => widget.onLinkRequested(value.manageUrl!),
-                    child: const Text('Manage subscription'),
-                  ),
-                if (status case AsyncError() when value == null)
-                  OutlineButton(
-                    key: const Key('subscriptionRetry'),
-                    onPressed: () => unawaited(
-                      ref
-                          .read(subscriptionStatusControllerProvider.notifier)
-                          .refreshSubscription(),
+              AsyncError() => Text(
+                notConfigured
+                    ? PaywallCopy.failure(
+                        const SubscriptionNotConfiguredFailure(),
+                      )!
+                    : 'Couldn’t check your subscription just now.',
+                key: const Key('subscriptionStatusError'),
+                style: SteadyType.body,
+              ),
+              // The status line's place, until the store answers.
+              _ => const Align(
+                key: Key('subscriptionStatusSkeleton'),
+                alignment: AlignmentDirectional.centerStart,
+                child: SteadySkeleton.line(width: 180, height: 14),
+              ),
+            },
+            if (!notConfigured) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (value != null && !value.isActive)
+                    OutlineButton(
+                      key: const Key('subscriptionSeePlans'),
+                      onPressed: widget.onPlansRequested,
+                      child: const Text('See plans'),
                     ),
-                    child: const Text('Try again'),
+                  if (value != null &&
+                      value.access != SubscriptionAccess.none &&
+                      value.manageUrl != null)
+                    OutlineButton(
+                      key: const Key('subscriptionManage'),
+                      leading: const Icon(LucideIcons.externalLink),
+                      onPressed: () => widget.onLinkRequested(value.manageUrl!),
+                      child: const Text('Manage subscription'),
+                    ),
+                  if (status case AsyncError() when value == null)
+                    OutlineButton(
+                      key: const Key('subscriptionRetry'),
+                      onPressed: () => unawaited(
+                        ref
+                            .read(subscriptionStatusControllerProvider.notifier)
+                            .refreshSubscription(),
+                      ),
+                      child: const Text('Try again'),
+                    ),
+                  OutlineButton(
+                    key: const Key('subscriptionRestore'),
+                    onPressed: _restoring ? null : () => unawaited(_restore()),
+                    child: const Text(PaywallCopy.restore),
                   ),
-                OutlineButton(
-                  key: const Key('subscriptionRestore'),
-                  onPressed: _restoring ? null : () => unawaited(_restore()),
-                  child: const Text(PaywallCopy.restore),
-                ),
-              ],
-            ),
+                ],
+              ),
+            ],
+            if (_message case final message?) ...[
+              const SizedBox(height: 10),
+              Text(
+                message,
+                key: const Key('subscriptionRestoreMessage'),
+                style: SteadyType.body,
+              ),
+            ],
           ],
-          if (_message case final message?) ...[
-            const SizedBox(height: 10),
-            Text(
-              message,
-              key: const Key('subscriptionRestoreMessage'),
-              style: SteadyType.body,
-            ),
-          ],
-        ],
+        ),
       ),
     );
   }

@@ -107,7 +107,18 @@ class PdfImportController extends _$PdfImportController {
     state = const PdfImportParsing();
     Result<List<ParsedDay>> result;
     try {
-      result = await ref.read(pdfImportRepositoryProvider).parse(bytes);
+      result = await ref
+          .read(pdfImportRepositoryProvider)
+          .parse(
+            bytes,
+            onProgress: (pagesRead, pageCount) {
+              if (!ref.mounted || state is! PdfImportParsing) return;
+              state = PdfImportParsing(
+                pagesRead: pagesRead,
+                pageCount: pageCount,
+              );
+            },
+          );
     } on Object catch (error) {
       // A repository should return Err, but a throw must not strand the
       // screen in parsing, where every action is ignored.

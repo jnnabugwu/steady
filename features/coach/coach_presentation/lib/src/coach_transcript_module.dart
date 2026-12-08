@@ -53,66 +53,78 @@ class CoachTranscriptModule extends ConsumerWidget {
               : Text(coachSessionDateLabel(session.startedAt)),
         ),
       ],
-      child: switch (stored) {
-        AsyncData(value: null) => const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            "This conversation isn't on this iPhone any more.",
-            key: Key('coachTranscriptMissing'),
-            style: SteadyType.body,
+      // A past session's skeleton while it's read from this iPhone.
+      child: SteadyLoading(
+        loading: stored.isLoading,
+        label: 'Loading this conversation',
+        skeleton: const Align(
+          alignment: Alignment.topCenter,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: CoachConversationSkeleton(summary: true),
           ),
         ),
-        AsyncData(value: final session?) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              key: const Key('coachTranscriptList'),
-              padding: EdgeInsets.fromLTRB(20, 16, 20, padding.bottom),
-              children: [
-                if (session.summary case final summary?) ...[
-                  GlassCard(
-                    key: const Key('coachTranscriptSummary'),
-                    tint: GlassCardTint.coach,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      spacing: 8,
-                      children: [
-                        const Text('SUMMARY', style: SteadyType.eyebrow),
-                        Text(
-                          summary,
-                          style: SteadyType.body.copyWith(
-                            color: SteadyColors.textPrimary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                ],
-                for (final (i, message) in session.messages.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: CoachMessageBubble(
-                      key: Key('coachTranscriptMessage_$i'),
-                      role: message.role,
-                      text: message.text,
-                    ),
-                  ),
-              ],
+        child: switch (stored) {
+          AsyncError() => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              "Couldn't read this conversation on this iPhone.",
+              key: Key('coachTranscriptError'),
+              style: SteadyType.body,
             ),
           ),
-        ),
-        AsyncError() => const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text(
-            "Couldn't read this conversation on this iPhone.",
-            key: Key('coachTranscriptError'),
-            style: SteadyType.body,
+          AsyncValue(hasValue: true, value: null) => const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              "This conversation isn't on this iPhone any more.",
+              key: Key('coachTranscriptMissing'),
+              style: SteadyType.body,
+            ),
           ),
-        ),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+          AsyncValue(value: final session?) => Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: ListView(
+                key: const Key('coachTranscriptList'),
+                padding: EdgeInsets.fromLTRB(20, 16, 20, padding.bottom),
+                children: [
+                  if (session.summary case final summary?) ...[
+                    GlassCard(
+                      key: const Key('coachTranscriptSummary'),
+                      tint: GlassCardTint.coach,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 8,
+                        children: [
+                          const Text('SUMMARY', style: SteadyType.eyebrow),
+                          Text(
+                            summary,
+                            style: SteadyType.body.copyWith(
+                              color: SteadyColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+                  for (final (i, message) in session.messages.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: CoachMessageBubble(
+                        key: Key('coachTranscriptMessage_$i'),
+                        role: message.role,
+                        text: message.text,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          _ => null,
+        },
+      ),
     );
   }
 }

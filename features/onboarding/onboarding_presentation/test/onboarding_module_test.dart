@@ -30,6 +30,7 @@ Future<void> pumpModule(
   bool reducedMotion = false,
   double textScale = 1,
   void Function(RecordingOnboardingRepository)? arrange,
+  bool settle = true,
 }) async {
   tester.view
     ..physicalSize = const Size(390 * 3, 844 * 3)
@@ -73,7 +74,11 @@ Future<void> pumpModule(
       ),
     ),
   );
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+  }
 }
 
 Finder byKey(String key) => find.byKey(Key(key));
@@ -119,6 +124,28 @@ void main() {
   setUp(() => consentResult = true);
 
   group('resuming', () {
+    testWidgets('a slow read shows a screen skeleton and the bar', (
+      tester,
+    ) async {
+      final hold = Completer<void>();
+      await pumpModule(
+        tester,
+        arrange: (r) => r.holdReads = hold,
+        settle: false,
+      );
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsWidgets);
+      expect(byKey('onboardingContinue'), findsNothing);
+
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(byKey('onboardingContinue'), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+    });
+
     testWidgets('opens on the saved screen with the answers filled in', (
       tester,
     ) async {

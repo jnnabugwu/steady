@@ -176,7 +176,7 @@ void main() {
   );
 
   testWidgets(
-    'buttons are disabled and a spinner shows while an export is in flight',
+    'buttons are disabled and the bar shows while an export is in flight',
     (tester) async {
       final share = Completer<Result<ExportShareOutcome>>();
       sharer.onShare = (_) => share.future;
@@ -184,8 +184,13 @@ void main() {
 
       await tester.tap(button(ExportFormat.csv));
       await tester.pump();
+      // Nothing new to show: after 300 ms the bar on the card, no skeleton.
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+      expect(find.bySemanticsLabel('Exporting your data'), findsOneWidget);
       for (final format in ExportFormat.values) {
         expect(onPressed(tester, format), isNull);
       }
@@ -194,7 +199,7 @@ void main() {
       share.complete(const Ok(ExportShareOutcome.shared));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
       expect(sharer.sharedFiles, hasLength(1));
       for (final format in ExportFormat.values) {
         expect(onPressed(tester, format), isNotNull);

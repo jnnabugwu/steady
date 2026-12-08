@@ -67,17 +67,25 @@ class AboutMeModule extends ConsumerWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: OnboardingPage.maxWidth),
-          child: switch (editor) {
-            AsyncData(:final value) => _Editor(
-              state: value,
-              onAboutMeChanged: onAboutMeChanged,
-            ),
-            AsyncError() => _ReadFailed(
-              loading: editor.isLoading,
-              onTryAgain: () => ref.invalidate(aboutMeControllerProvider),
-            ),
-            AsyncLoading() => const Center(child: CircularProgressIndicator()),
-          },
+          // The answers' cards as a skeleton on the first read; a re-read
+          // keeps the editor (and the note being typed) under the bar
+          // (docs/ux_practices.md, "Loading").
+          child: SteadyLoading(
+            loading: editor.isLoading,
+            label: 'Loading your answers',
+            skeleton: const _AboutMeSkeleton(),
+            child: switch (editor) {
+              AsyncError() => _ReadFailed(
+                loading: editor.isLoading,
+                onTryAgain: () => ref.invalidate(aboutMeControllerProvider),
+              ),
+              AsyncValue(:final value?) => _Editor(
+                state: value,
+                onAboutMeChanged: onAboutMeChanged,
+              ),
+              _ => null,
+            },
+          ),
         ),
       ),
     );
@@ -404,4 +412,36 @@ class AboutMeSettingsCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// About me's skeleton: the intro's lines, then a card per section
+/// (tracking, your week, the hard parts, the coach's voice, the note).
+class _AboutMeSkeleton extends StatelessWidget {
+  const _AboutMeSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const SingleChildScrollView(
+      physics: NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(20, 8, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SteadySkeleton.line(widthFactor: 0.92),
+          SizedBox(height: 8),
+          SteadySkeleton.line(widthFactor: 0.6),
+          SizedBox(height: 16),
+          SteadySkeleton.card(),
+          SizedBox(height: 12),
+          SteadySkeleton.card(),
+          SizedBox(height: 12),
+          SteadySkeleton.card(),
+          SizedBox(height: 12),
+          SteadySkeleton.card(lines: 1),
+          SizedBox(height: 12),
+          SteadySkeleton.card(lines: 1),
+        ],
+      ),
+    );
+  }
 }

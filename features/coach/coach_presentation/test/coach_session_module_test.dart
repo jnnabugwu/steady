@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
 import 'package:failures/failures.dart';
@@ -116,11 +118,21 @@ void main() {
     expect(find.text('How was my week?'), findsOneWidget);
     expect(find.byKey(const Key('coachTyping')), findsOneWidget);
     expect(find.byKey(const Key('coachStop')), findsOneWidget);
+    // Waiting for the first words: the dots, and after 300 ms the bar
+    // across the top of the conversation. No skeleton: the text streams.
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byKey(const Key('coachTyping')), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
 
     model.say('You logged');
     await tester.pump();
     expect(find.text('You logged'), findsOneWidget);
     expect(find.byKey(const Key('coachTyping')), findsNothing);
+    // The words are here: the bar goes once it's had its 500 ms.
+    await tester.pump(SteadyLoading.minimumShown);
+    expect(find.byType(SteadyProgressBar), findsNothing);
 
     model.say('You logged five days.');
     await tester.pump();
@@ -134,6 +146,53 @@ void main() {
     expect(find.byKey(const Key('coachReply')), findsNothing);
     expect(find.text('You logged five days.'), findsOneWidget);
     expect(find.byKey(const Key('coachSessionEnd')), findsOneWidget);
+  });
+
+  testWidgets('getting ready shows the conversation skeleton and the bar', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    model.holdAvailability = hold.future;
+    await pump(tester);
+    expect(find.byKey(const Key('coachStarting')), findsOneWidget);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(CoachConversationSkeleton), findsOneWidget);
+    expect(find.bySemanticsLabel('Getting the coach ready'), findsOneWidget);
+
+    hold.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('coachStarting')), findsNothing);
+    expect(find.byKey(const Key('coachMessageField')), findsOneWidget);
+  });
+
+  testWidgets('writing the summary shows the bar over its line', (
+    tester,
+  ) async {
+    model.manualReplies = false;
+    final summarising = Completer<void>();
+    await pump(tester);
+    await send(tester, 'I skipped Wednesday.');
+    await tester.pump();
+    model.beforeReply = () => summarising.future;
+
+    await tester.tap(find.byKey(const Key('coachSessionEnd')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Writing a short summary…'), findsOneWidget);
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+
+    summarising.complete();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const Key('coachSummary')), findsOneWidget);
+    expect(find.byType(SteadyProgressBar), findsNothing);
   });
 
   testWidgets('the stop button stops the reply and keeps the words so far', (
@@ -496,12 +555,28 @@ void main() {
     expect(announced, isEmpty);
   });
 
-  testWidgets('the typing dots stay still with Reduce Motion', (tester) async {
+  testWidgets('the typing dots stay still with Reduce Motion; the bar stays', (
+    tester,
+  ) async {
     await pump(tester, disableAnimations: true);
     await send(tester, 'Hi');
-    // A repeating animation would never settle.
-    await tester.pumpAndSettle();
+    await tester.pump();
     expect(find.byKey(const Key('coachTyping')), findsOneWidget);
+
+    List<Color?> dots() => [
+      for (final box in tester.widgetList<DecoratedBox>(
+        find.descendant(
+          of: find.byKey(const Key('coachTyping')),
+          matching: find.byType(DecoratedBox),
+        ),
+      ))
+        (box.decoration as BoxDecoration).color,
+    ];
+    final before = dots();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(dots(), before);
+    // The progress bar isn't motion to reduce: it still shows the wait.
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
   });
 
   testWidgets('targets are at least 44pt and labelled', (tester) async {

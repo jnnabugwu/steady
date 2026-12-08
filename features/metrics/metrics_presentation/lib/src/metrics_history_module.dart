@@ -102,21 +102,29 @@ class MetricsHistoryModule extends ConsumerWidget {
     AsyncValue<List<DailyMetric>> history,
     Map<DateTime, HealthDayTotals> health,
   ) {
-    return switch (history) {
-      AsyncData(:final value) => switch (mergeLiveHealth(value, health)) {
-        final days when days.isEmpty => _EmptyState(
-          onImportRequested: onImportRequested,
+    // The history's skeleton on the first read; a re-read (a sync, an
+    // import) keeps the days on screen under the bar
+    // (docs/ux_practices.md, "Loading").
+    return SteadyLoading(
+      loading: history.isLoading,
+      label: 'Loading your history',
+      skeleton: const _HistorySkeleton(),
+      child: switch (history) {
+        AsyncError(:final error) => _ErrorState(
+          message: error is Failure
+              ? 'Something went wrong: ${error.message}'
+              : 'Something went wrong',
+          onRetry: () => ref.invalidate(metricsHistoryControllerProvider),
         ),
-        final days => _HistoryList(days: days),
+        AsyncValue(:final value?) => switch (mergeLiveHealth(value, health)) {
+          final days when days.isEmpty => _EmptyState(
+            onImportRequested: onImportRequested,
+          ),
+          final days => _HistoryList(days: days),
+        },
+        _ => null,
       },
-      AsyncError(:final error) => _ErrorState(
-        message: error is Failure
-            ? 'Something went wrong: ${error.message}'
-            : 'Something went wrong',
-        onRetry: () => ref.invalidate(metricsHistoryControllerProvider),
-      ),
-      AsyncLoading() => const Center(child: CircularProgressIndicator()),
-    };
+    );
   }
 }
 
@@ -289,6 +297,63 @@ final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
       hoverColor: SteadyColors.glassControlBorder,
     )
     .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
+
+/// The history's skeleton: the week's label and its three tiles, the
+/// summary line, then a few day rows (a date and its chips).
+class _HistorySkeleton extends StatelessWidget {
+  const _HistorySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: SteadySkeleton.line(widthFactor: 0.55, height: 10),
+          ),
+          const SizedBox(height: 10),
+          const Row(
+            spacing: 8,
+            children: [
+              Expanded(child: SteadySkeleton.box(height: 107)),
+              Expanded(child: SteadySkeleton.box(height: 107)),
+              Expanded(child: SteadySkeleton.box(height: 107)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: SteadySkeleton.line(widthFactor: 0.7),
+          ),
+          for (var i = 0; i < 4; i++) ...[
+            const SizedBox(height: 12),
+            const SteadySkeleton.card(
+              padding: EdgeInsets.fromLTRB(18, 14, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SteadySkeleton.line(width: 120, height: 14),
+                  SizedBox(height: 12),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      SteadySkeleton.box(width: 124, height: 28, radius: 14),
+                      SteadySkeleton.box(width: 96, height: 28, radius: 14),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 class _HistoryList extends StatelessWidget {
   const _HistoryList({required this.days});

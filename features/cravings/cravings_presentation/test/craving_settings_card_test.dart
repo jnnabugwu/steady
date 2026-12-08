@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cravings_domain/cravings_domain.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:failures/failures.dart';
@@ -98,6 +100,41 @@ void main() {
 
     expect(repository.deleteAllCalls, 1);
     expect(repository.events, isEmpty);
+    expect(find.text('Craving history deleted.'), findsOneWidget);
+  });
+
+  testWidgets('while deleting: the bar on the card, the button disabled', (
+    tester,
+  ) async {
+    final gate = Completer<Result<Unit>>();
+    repository.onDeleteAll = () => gate.future;
+    await pump(tester);
+    await tester.tap(find.byKey(const Key('cravingDeleteHistoryButton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cravingDeleteConfirm')));
+    await tester.pump();
+    await tester.pump(SteadyLoading.delay);
+
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(
+      tester
+          .widget<OutlineButton>(
+            find.byKey(const Key('cravingDeleteHistoryButton')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(
+      tester
+          .getSize(find.byKey(const Key('cravingDeleteHistoryButton')))
+          .height,
+      44,
+    );
+
+    gate.complete(const Ok(unit));
+    await tester.pumpAndSettle();
+    expect(find.byType(SteadyProgressBar), findsNothing);
     expect(find.text('Craving history deleted.'), findsOneWidget);
   });
 

@@ -56,6 +56,105 @@ with a tester while they share their screen.
 
 ---
 
+## Barcode, nutrition labels and saved foods ship in 1.2.0, free (2026-12-08)
+
+**Status: decided for 1.2.0, not built.** Amends "Steady is the food log, and photo estimates
+ship in 1.2.0" (2026-12-07, below), whose consequences listed these as "still proposed for
+1.3.0". That placement was an agent's proposal in the roadmap (#225), never decided: Jordan
+(2026-12-08) put barcode in 1.2.0, then label reading and saved foods with it. Tracking
+issue: #205.
+
+**Why it came up.** Jordan asked whether Steady has saved foods (it didn't) and what they'd
+imply, and said barcode was always part of 1.2.0. All three are free ways to log that never
+call the model, so they also take load off the paid estimate and its 20-a-day limit.
+
+**The rule that doesn't change:** anything that calls the model is paid; everything else is
+free. Barcode, label, saved foods and add by hand are free, aren't counted against the daily
+estimate limit, and don't need the estimate consent.
+
+**Decision:**
+
+1. **Scan a barcode** (free).
+   - **Flow:** + → Scan a barcode (VisionKit's `DataScannerViewController`, on the iPhone) →
+     the product is looked up in Open Food Facts → the person picks how much (the package, a
+     serving, or a number of servings) → the same review screen as an estimate → Apple Health.
+   - **What goes to Open Food Facts:** the barcode number, sent straight from the iPhone to
+     their public API with a User-Agent that names Steady (their rule for apps). Like any web
+     request, it also carries the phone's IP address. No account, no identifier, nothing from
+     Health. Steady's server isn't involved. Separately, the anonymous `food_logged` usage
+     event is sent if usage sharing is on (below), never with the barcode or the product.
+   - **Not found, or no nutrition values:** the screen offers Read the label or Describe it.
+     Open Food Facts is crowd-sourced, so the review screen always shows the numbers before
+     anything is saved.
+   - **Credit:** Open Food Facts' data is under the ODbL, so the review screen says "Product
+     data: Open Food Facts" where its values appear, and Settings → About credits "© Open
+     Food Facts contributors".
+   - **Before building:** the coverage check from the food eval plan (steady-backend#12):
+     scan about 50 everyday US products and count how many come back with complete nutrition
+     values. If coverage is poor, label reading carries more of the load.
+2. **Read a nutrition label** (free).
+   - **Flow:** + → Read a label → the camera → Apple's Vision text recognition reads the
+     Nutrition Facts panel on the iPhone → calories, protein, carbs and fat per serving, and
+     the serving size → the person says how many servings → review → Apple Health.
+   - **The photo and what's read from it stay on the phone.** The photo isn't sent, kept or
+     saved to the library; it's dropped once the text is read. Only the anonymous
+     `food_logged` usage event is sent, if usage sharing is on.
+   - **Also the fallback** when a barcode isn't found.
+   - **Tested without the model:** Open Food Facts has nutrition-panel photos with their
+     values, so the parser gets its own free test set.
+3. **Saved foods, two ways** (free; Jordan chose both).
+   - **Saved:** a Save switch on the review screen, whatever the source (estimate, barcode,
+     label, by hand). Kept: the name the person gives it, the amount, calories, protein, carbs
+     and fat. No photo, ever.
+   - **Recent:** the last foods Steady wrote to Apple Health, read back from Health (Steady's
+     own samples, by their metadata) and merged by name and amount. Nothing new is stored.
+   - **Logging one is one tap**, with an amount picker (½, 1, 1½, 2) and an undo banner. It
+     writes to Apple Health straight away, with no second review: the numbers were confirmed
+     when the food was first logged, so "only confirmed numbers are written" still holds.
+   - **Where saved foods live:** `saved_foods.json`, device-only, next to `onboarding.json`,
+     like cravings (CLAUDE.md §7). A list of what someone eats is health information, and
+     5.1.3(ii) bars it from iCloud, so never SwiftData/CloudKit. It's in the person's own
+     device backup.
+   - **Editing or deleting a saved food** never changes what's already in Apple Health.
+   - **Settings → Food** gets "Delete saved foods". The JSON export gains `savedFoods`
+     (`schemaVersion` 3); the CSV is unchanged.
+4. **The + sheet**, top to bottom: Snap a photo and Describe it (with the subscription
+   badge), Scan a barcode, Read a label, Add by hand, then Saved and recent foods, then
+   "Having a craving?" and "Import a Cal AI PDF". The mockup's board 2 is updated to match.
+5. **The announcement's barcode clause ships** ("…snap a photo or scan a barcode"; item 9 of
+   the 2026-12-07 record).
+
+**Consequences:**
+
+- **1.2.0 grows** by three features and two Apple frameworks (VisionKit, Vision). Each has its
+  own ticket under #205.
+- **Privacy (to do before the barcode flow ships):** barcode lookups go to a third party
+  (Open Food Facts) from the phone. `docs/PRIVACY.md` doesn't say so yet; it has to, and the
+  App Privacy answers are checked for it, in #204.
+  `NSCameraUsageDescription` covers photos, barcodes and labels. Saved foods stay on the
+  phone, so they add nothing to the App Privacy label.
+- **Cost:** none of the three calls the model. Re-logging a saved food is free logging that
+  would otherwise be a paid estimate.
+- **Analytics:** `food_logged`'s method gains `barcode`, `label`, `saved` and `recent` (still
+  never a food name or a number).
+
+**Alternatives considered:**
+
+- **Keep them for 1.3.0:** rejected by Jordan (2026-12-08).
+- **Look barcodes up through Steady's server:** considered. It would hide the phone's IP
+  address from Open Food Facts, but Steady's server would then see what people eat, and the
+  proxy is meant to hold no such data (CLAUDE.md §12).
+- **Ship a copy of Open Food Facts in the app:** rejected. The US data alone is far too large,
+  and it goes stale.
+- **Read labels with the model (a paid estimate):** rejected for this path. A label's numbers
+  are printed; reading them on the phone is free and sends nothing. A photo estimate of a
+  label still works for anyone who uses it.
+- **Only recents, or only a saved list:** rejected. Recents need no setup but can't be
+  renamed; a saved list keeps the foods someone chooses. Jordan chose both.
+- **Sync saved foods through CloudKit:** rejected (5.1.3(ii), as for cravings).
+
+---
+
 ## Steady is the food log, and photo estimates ship in 1.2.0 (2026-12-07)
 
 **Status: decided for 1.2.0, not built.** A major upgrade, still numbered 1.2.0 (Jordan,
@@ -221,8 +320,9 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
 - **Analytics:** `food_logged`'s method gains `photo` (still never a food name or a number).
 - **App Review notes** say estimates from photos are confirmed before reaching Health, and
   give a way to try it with the review account.
-- **Still proposed for 1.3.0, not decided:** barcode (VisionKit + Open Food Facts), reading a
-  nutrition label on the phone, and one-tap "usuals". All free, since none calls the model.
+- **Barcode, reading a nutrition label and saved foods ("usuals")** were listed here as
+  "still proposed for 1.3.0". **Moved into 1.2.0 (2026-12-08):** "Barcode, nutrition labels
+  and saved foods ship in 1.2.0, free", above.
 
 **Alternatives considered:**
 
@@ -244,8 +344,8 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
 
 ## Loading shows a progress bar and a skeleton (2026-12-07)
 
-**Status: decided, not built.** Rules and building blocks: `docs/ux_practices.md`. Jordan
-confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
+**Status: built.** The building blocks are in `ui_kit` (#227) and the 19 spinners moved over
+(#228). Rules and building blocks: `docs/ux_practices.md`. Jordan confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
 skeleton) for an action with nothing new to show, and a bar that eases within a stage it
 can't measure (waiting on the model).
 
@@ -549,7 +649,9 @@ is a second install for everyone in the group.
   Revisit after voice and text are measured. **Reversed 2026-12-07:** photos ship in 1.2.0
   ("Steady is the food log, and photo estimates ship in 1.2.0", above).
 - **Barcode scanning (VisionKit plus Open Food Facts):** a good free addition, since there's
-  no model call. Not in 1.2.0, to keep the release to one new idea.
+  no model call. Not in 1.2.0, to keep the release to one new idea. **Reversed 2026-12-08:**
+  barcode ships in 1.2.0 ("Barcode, nutrition labels and saved foods ship in 1.2.0, free",
+  above).
 - **Estimating on the device with Foundation Models:** rejected for the same reasons the
   coach left it ("The coach uses a hosted model"). It only runs on Apple Intelligence iPhones,
   and the small model is the limit on quality.

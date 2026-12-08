@@ -80,71 +80,74 @@ class CoachSettingsCard extends ConsumerWidget {
 
     return SteadyCard(
       key: const Key('coachSettingsCard'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Coach', style: SteadyType.cardTitle),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Switch(
-              key: const Key('coachConsentSwitch'),
-              value: isCoachConsentGiven(consent),
-              onChanged: consent.isLoading
-                  ? null
-                  : (on) => on
-                        ? onConsentRequested()
-                        : unawaited(
-                            ref
-                                .read(coachConsentGivenProvider.notifier)
-                                .withdrawCoachConsent(),
-                          ),
-              trailing: const Text('Use the coach', style: SteadyType.body),
-            ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            CoachConsent.settingsLine,
-            key: Key('coachConsentLine'),
-            style: SteadyType.body,
-          ),
-          // A save that didn't work. The coach is off here either way, so
-          // the one retry is the safe one: saving "off" again.
-          if (consent case AsyncError()) ...[
+      // Nothing new to show while deleting: the bar on the card, and the
+      // button disabled at its size (docs/ux_practices.md, "Loading").
+      child: SteadyLoading(
+        loading: history.isLoading,
+        label: 'Deleting coach history',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Coach', style: SteadyType.cardTitle),
             const SizedBox(height: 8),
-            const Text(
-              "Couldn't save that on this iPhone. The coach is off for now; "
-              'save it again so it stays off.',
-              key: Key('coachConsentError'),
-              style: SteadyType.body,
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 44,
-              child: OutlineButton(
-                key: const Key('coachConsentRetry'),
-                onPressed: () => unawaited(
-                  ref
-                      .read(coachConsentGivenProvider.notifier)
-                      .withdrawCoachConsent(),
-                ),
-                child: const Text('Save again'),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Switch(
+                key: const Key('coachConsentSwitch'),
+                value: isCoachConsentGiven(consent),
+                onChanged: consent.isLoading
+                    ? null
+                    : (on) => on
+                          ? onConsentRequested()
+                          : unawaited(
+                              ref
+                                  .read(coachConsentGivenProvider.notifier)
+                                  .withdrawCoachConsent(),
+                            ),
+                trailing: const Text('Use the coach', style: SteadyType.body),
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          const Text(
-            "Coach conversations stay on this iPhone. Steady doesn't sync "
-            "them. If your iPhone backs up to iCloud, they're included in "
-            'that backup, like other app data.',
-            key: Key('coachStorageLine'),
-            style: SteadyType.body,
-          ),
-          const SizedBox(height: 16),
-          if (history.isLoading)
-            const CircularProgressIndicator()
-          else
+            const SizedBox(height: 4),
+            const Text(
+              CoachConsent.settingsLine,
+              key: Key('coachConsentLine'),
+              style: SteadyType.body,
+            ),
+            // A save that didn't work. The coach is off here either way, so
+            // the one retry is the safe one: saving "off" again.
+            if (consent case AsyncError()) ...[
+              const SizedBox(height: 8),
+              const Text(
+                "Couldn't save that on this iPhone. The coach is off for now; "
+                'save it again so it stays off.',
+                key: Key('coachConsentError'),
+                style: SteadyType.body,
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 44,
+                child: OutlineButton(
+                  key: const Key('coachConsentRetry'),
+                  onPressed: () => unawaited(
+                    ref
+                        .read(coachConsentGivenProvider.notifier)
+                        .withdrawCoachConsent(),
+                  ),
+                  child: const Text('Save again'),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Text(
+              "Coach conversations stay on this iPhone. Steady doesn't sync "
+              "them. If your iPhone backs up to iCloud, they're included in "
+              'that backup, like other app data.',
+              key: Key('coachStorageLine'),
+              style: SteadyType.body,
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               height: 44,
               child: OutlineButton(
@@ -153,22 +156,25 @@ class CoachSettingsCard extends ConsumerWidget {
                   LucideIcons.trash2,
                   color: SteadyColors.accentTeal,
                 ),
-                onPressed: () => unawaited(_confirmAndDelete(context, ref)),
+                onPressed: history.isLoading
+                    ? null
+                    : () => unawaited(_confirmAndDelete(context, ref)),
                 child: const Text(
                   'Delete coach history',
                   style: TextStyle(color: SteadyColors.accentTeal),
                 ),
               ),
             ),
-          if (status != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              status,
-              key: const Key('coachDeleteStatus'),
-              style: SteadyType.body,
-            ),
+            if (status != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                status,
+                key: const Key('coachDeleteStatus'),
+                style: SteadyType.body,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

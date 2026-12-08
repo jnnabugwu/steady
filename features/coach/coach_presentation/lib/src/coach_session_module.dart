@@ -202,15 +202,32 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: switch (session.phase) {
-              CoachSessionPhase.starting => const _Centered(
+              // The conversation's skeleton under the bar while the coach
+              // gets ready (docs/ux_practices.md, "Loading").
+              CoachSessionPhase.starting => const Padding(
                 key: Key('coachStarting'),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 16,
-                  children: [
-                    CircularProgressIndicator(),
-                    Text('Getting the coach ready…', style: SteadyType.body),
-                  ],
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SteadyLoading(
+                    loading: true,
+                    label: 'Getting the coach ready',
+                    skeleton: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(top: 12, bottom: 16),
+                          child: Text(
+                            'Getting the coach ready…',
+                            textAlign: TextAlign.center,
+                            style: SteadyType.body,
+                          ),
+                        ),
+                        CoachConversationSkeleton(),
+                      ],
+                    ),
+                  ),
                 ),
               ),
               // Lost mid-conversation: keep what was said on screen, with
@@ -469,7 +486,7 @@ class _TopicRow extends StatelessWidget {
 }
 
 class _Centered extends StatelessWidget {
-  const _Centered({required this.child, super.key});
+  const _Centered({required this.child});
 
   final Widget child;
 
@@ -526,127 +543,137 @@ class _Conversation extends StatelessWidget {
       children: [
         if (weekly && state.topicIndex >= 0) _TopicRow(state: state),
         Expanded(
-          child: ListView(
-            key: const Key('coachTranscript'),
-            controller: scroll,
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-            children: [
-              const CoachMedicalNote(),
-              const SizedBox(height: 16),
-              if (!weekly && messages.isEmpty && !replying)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 14),
-                  child: Text(
-                    'Ask about your last seven days: logging, steps, '
-                    'check-ins, or anything on your mind about tracking.',
-                    key: Key('coachSessionHint'),
-                    textAlign: TextAlign.center,
-                    style: SteadyType.body,
-                  ),
-                ),
-              for (final (i, message) in messages.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: CoachMessageBubble(
-                    key: Key('coachMessage_$i'),
-                    role: message.role,
-                    text: message.text,
-                  ),
-                ),
-              if (replying)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: switch (state.reply) {
-                    final reply? when reply.trim().isNotEmpty =>
-                      CoachMessageBubble(
-                        key: const Key('coachReply'),
-                        role: CoachMessageRole.coach,
-                        text: reply,
-                        // Partial: never read out snapshot by snapshot.
-                        semanticLabel: 'The coach is replying',
-                      ),
-                    _ => const CoachTypingIndicator(),
-                  },
-                ),
-              if (failure != null && phase == CoachSessionPhase.ready) ...[
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Text(
-                    _replyFailureLine(failure),
-                    key: const Key('coachReplyFailure'),
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textTertiary,
-                    ),
-                  ),
-                ),
-                if (state.replyRefused)
+          // Waiting for the coach's first words: the typing indicator
+          // stays, and the bar runs across the top of the conversation.
+          child: SteadyLoading(
+            loading: replying && (state.reply?.trim().isEmpty ?? true),
+            label: "Waiting for the coach's reply",
+            child: ListView(
+              key: const Key('coachTranscript'),
+              controller: scroll,
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+              children: [
+                const CoachMedicalNote(),
+                const SizedBox(height: 16),
+                if (!weekly && messages.isEmpty && !replying)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 14),
-                    child: CoachHelpCard(),
+                    child: Text(
+                      'Ask about your last seven days: logging, steps, '
+                      'check-ins, or anything on your mind about tracking.',
+                      key: Key('coachSessionHint'),
+                      textAlign: TextAlign.center,
+                      style: SteadyType.body,
+                    ),
                   ),
+                for (final (i, message) in messages.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: CoachMessageBubble(
+                      key: Key('coachMessage_$i'),
+                      role: message.role,
+                      text: message.text,
+                    ),
+                  ),
+                if (replying)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: switch (state.reply) {
+                      final reply? when reply.trim().isNotEmpty =>
+                        CoachMessageBubble(
+                          key: const Key('coachReply'),
+                          role: CoachMessageRole.coach,
+                          text: reply,
+                          // Partial: never read out snapshot by snapshot.
+                          semanticLabel: 'The coach is replying',
+                        ),
+                      _ => const CoachTypingIndicator(),
+                    },
+                  ),
+                if (failure != null && phase == CoachSessionPhase.ready) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      _replyFailureLine(failure),
+                      key: const Key('coachReplyFailure'),
+                      style: SteadyType.body.copyWith(
+                        color: SteadyColors.textTertiary,
+                      ),
+                    ),
+                  ),
+                  if (state.replyRefused)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 14),
+                      child: CoachHelpCard(),
+                    ),
+                ],
+                if (phase == CoachSessionPhase.unavailable)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: CoachUnavailableCard(
+                      failure: failure ?? const CoachServerFailure(),
+                      onRetry: onRetryStart,
+                      onTurnOn: onTurnOn,
+                      onSubscribe: onSubscribe,
+                    ),
+                  ),
+                if (phase == CoachSessionPhase.failedToStart)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _NoteCard(
+                      key: const Key('coachLostSession'),
+                      title: "The coach couldn't carry on",
+                      body:
+                          'What you said is still here. Try again to carry '
+                          'on, or end the conversation.',
+                      action: _TryAgainButton(onPressed: onRetryStart),
+                    ),
+                  ),
+                if (state.saveFailed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            "This conversation couldn't be saved on your "
+                            'iPhone.',
+                            key: Key('coachSaveFailed'),
+                            style: SteadyType.body,
+                          ),
+                        ),
+                        SizedBox(
+                          height: 44,
+                          child: OutlineButton(
+                            key: const Key('coachRetrySave'),
+                            onPressed: onRetrySave,
+                            child: const Text('Try again'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                // Nothing new to show until the summary's written: the line
+                // says what's happening, with the bar over it.
+                if (phase == CoachSessionPhase.ending)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: SteadyLoading(
+                      key: Key('coachEnding'),
+                      loading: true,
+                      label: 'Writing a short summary',
+                      barOffset: 6,
+                      child: Text(
+                        'Writing a short summary…',
+                        textAlign: TextAlign.center,
+                        style: SteadyType.body,
+                      ),
+                    ),
+                  ),
+                if (phase == CoachSessionPhase.ended)
+                  _EndedCard(state: state, onDone: onDone),
               ],
-              if (phase == CoachSessionPhase.unavailable)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: CoachUnavailableCard(
-                    failure: failure ?? const CoachServerFailure(),
-                    onRetry: onRetryStart,
-                    onTurnOn: onTurnOn,
-                    onSubscribe: onSubscribe,
-                  ),
-                ),
-              if (phase == CoachSessionPhase.failedToStart)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: _NoteCard(
-                    key: const Key('coachLostSession'),
-                    title: "The coach couldn't carry on",
-                    body:
-                        'What you said is still here. Try again to carry '
-                        'on, or end the conversation.',
-                    action: _TryAgainButton(onPressed: onRetryStart),
-                  ),
-                ),
-              if (state.saveFailed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 14),
-                  child: Row(
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          "This conversation couldn't be saved on your "
-                          'iPhone.',
-                          key: Key('coachSaveFailed'),
-                          style: SteadyType.body,
-                        ),
-                      ),
-                      SizedBox(
-                        height: 44,
-                        child: OutlineButton(
-                          key: const Key('coachRetrySave'),
-                          onPressed: onRetrySave,
-                          child: const Text('Try again'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (phase == CoachSessionPhase.ending)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    key: Key('coachEnding'),
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    spacing: 12,
-                    children: [
-                      CircularProgressIndicator(),
-                      Text('Writing a short summary…', style: SteadyType.body),
-                    ],
-                  ),
-                ),
-              if (phase == CoachSessionPhase.ended)
-                _EndedCard(state: state, onDone: onDone),
-            ],
+            ),
           ),
         ),
         // The last reply was cut off at the proxy's token limit

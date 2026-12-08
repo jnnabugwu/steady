@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
+import 'package:metrics_domain/metrics_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -48,26 +51,33 @@ Widget macScene() => _scene(
   ],
 );
 
-Widget _scene({required List<DailyMetric> rows, HealthKitRepository? health}) =>
-    ProviderScope(
-      overrides: [
-        metricsRepositoryProvider.overrideWithValue(
-          FakeMetricsRepository(onGetRange: (_, _) => Ok(rows)),
-        ),
-        if (health != null)
-          metricsHealthKitRepositoryProvider.overrideWithValue(health),
-      ],
-      child: ShadcnApp(
-        theme: steadyTheme,
-        home: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [TodayMetricTiles(date: _today)],
-          ),
+Widget _scene({
+  List<DailyMetric> rows = const [],
+  HealthKitRepository? health,
+  MetricsRepository? repository,
+}) => ProviderScope(
+  overrides: [
+    metricsRepositoryProvider.overrideWithValue(
+      repository ?? FakeMetricsRepository(onGetRange: (_, _) => Ok(rows)),
+    ),
+    if (health != null)
+      metricsHealthKitRepositoryProvider.overrideWithValue(health),
+  ],
+  child: ShadcnApp(
+    theme: steadyTheme,
+    // On the screen background, as Today shows the tiles.
+    home: ColoredBox(
+      color: SteadyColors.bgScreen,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [TodayMetricTiles(date: _today)],
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   // Goldens: macOS only, and only once their PNGs exist (see goldenSkip).
@@ -91,5 +101,38 @@ void main() {
         });
       });
     }
+
+    // The loading state: a read that hasn't answered, past the 300 ms delay
+    // and a little into the shimmer.
+    group(
+      'today_metrics_loading',
+      skip: goldenSkip('today_metrics_loading'),
+      () {
+        testWidgets('matches goldens/today_metrics_loading.png', (
+          tester,
+        ) async {
+          await loadGoldenFonts();
+          useGoldenSurface(tester);
+          await tester.pumpWidget(
+            _loadingScene(
+              FakeMetricsRepository(
+                onGetRange: (_, _) =>
+                    Completer<Result<List<DailyMetric>>>().future,
+              ),
+            ),
+          );
+          await tester.pump();
+          await tester.pump(SteadyLoading.delay);
+          await tester.pump(const Duration(milliseconds: 600));
+          await expectLater(
+            find.byType(TodayMetricTiles),
+            matchesGoldenFile('goldens/today_metrics_loading.png'),
+          );
+        });
+      },
+    );
   });
 }
+
+Widget _loadingScene(MetricsRepository repository) =>
+    _scene(repository: repository);

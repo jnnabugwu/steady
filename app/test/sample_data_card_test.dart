@@ -10,7 +10,7 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:pdf_import_domain/pdf_import_domain.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart'
-    show CircularProgressIndicator, Scaffold, ShadcnApp;
+    show OutlineButton, Scaffold, ShadcnApp;
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
@@ -123,7 +123,7 @@ void main() {
     expect(find.textContaining('7 days'), findsNothing);
   });
 
-  testWidgets('shows a spinner while removing, and says so if it fails', (
+  testWidgets('shows the bar while removing, and says so if it fails', (
     tester,
   ) async {
     final repository = _GatedPdfImportRepository();
@@ -145,8 +145,11 @@ void main() {
     await tester.tap(removeButton);
     await tester.pump();
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(removeButton, findsNothing);
+    // The button stays at its size, disabled; the bar shows after 300 ms.
+    expect(tester.widget<OutlineButton>(removeButton).onPressed, isNull);
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
 
     repository.remove.complete(const Err(UnknownFailure('store down')));
     await tester.pumpAndSettle();
@@ -154,6 +157,8 @@ void main() {
     expect(card, findsOneWidget);
     expect(find.byKey(const Key('sampleDataError')), findsOneWidget);
     expect(removeButton, findsOneWidget);
+    expect(tester.widget<OutlineButton>(removeButton).onPressed, isNotNull);
+    expect(find.byType(SteadyProgressBar), findsNothing);
   });
 }
 
@@ -168,7 +173,10 @@ class _GatedPdfImportRepository implements PdfImportRepository {
   ResultFuture<int> removeSampleDays() => remove.future;
 
   @override
-  ResultFuture<List<ParsedDay>> parse(Uint8List pdfBytes) async => const Ok([]);
+  ResultFuture<List<ParsedDay>> parse(
+    Uint8List pdfBytes, {
+    PdfParseProgress? onProgress,
+  }) async => const Ok([]);
 
   @override
   ResultFuture<Unit> commitDailyTotals(List<ParsedDay> days) async =>

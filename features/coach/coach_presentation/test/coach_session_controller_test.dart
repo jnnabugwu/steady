@@ -427,6 +427,24 @@ void main() {
       },
     );
 
+    test('records coach_session_ended only once the session is saved, and '
+        'once', () async {
+      final controller = await start();
+      await controller.sendCoachMessage('Hi');
+      repository.onSave = (_) async =>
+          const Err(CoachHistoryStorageFailure('disk'));
+      await controller.endCoachSession();
+      expect(state().saveFailed, isTrue);
+      expect(analytics.events, isEmpty);
+
+      repository.onSave = null;
+      await controller.retryCoachSave();
+      await controller.retryCoachSave();
+      expect(analytics.events, [
+        AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 1),
+      ]);
+    });
+
     test('a failed summary still ends and stores the session', () async {
       final controller = await start();
       await controller.sendCoachMessage('Hi');

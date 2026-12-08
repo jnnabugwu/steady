@@ -132,41 +132,73 @@ class TodayMetricTiles extends ConsumerWidget {
         const <DateTime, HealthDayTotals>{};
     final weight = _weightCard(ref, day, health);
 
-    return switch (stored) {
-      AsyncValue(:final error?) => _Message(
-        key: const Key('todayMetricsError'),
-        text: error is Failure
-            ? "Couldn't load today's metrics: ${error.message}"
-            : "Couldn't load today's metrics.",
-        // A Failure isn't retried automatically, so a transient store
-        // error would otherwise stay up until something else invalidates.
-        onRetry: () => ref.invalidate(todayMetricsProvider(day)),
+    // Three tiles' skeleton on the first read; a re-read (a resume, a new
+    // day, a sync) keeps the tiles under the bar (docs/ux_practices.md,
+    // "Loading").
+    return SteadyLoading(
+      loading: stored.isLoading,
+      label: "Loading today's metrics",
+      // In the gap above the tiles, clear of their rounded corners.
+      barOffset: SteadyLoading.barOffsetInPadding(12),
+      // With the "Connect Apple Health" pill's place under it when the pill
+      // will show, so it doesn't push Today down when the read ends.
+      skeleton: Column(
+        key: const Key('todayMetricsSkeleton'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          const Row(
+            spacing: 8,
+            children: [
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+            ],
+          ),
+          if (onConnectHealth != null)
+            const SteadySkeleton.box(
+              height: _connectHealthHeight,
+              radius: _connectHealthHeight / 2,
+            ),
+        ],
       ),
-      AsyncValue(:final value?) => _withConnectHealth(switch ((
-        _tiles(day, mergeLiveHealth(value, health)),
-        weight,
-      )) {
-        // A weight reading is a metric too: no "No metrics" card above it.
-        (null, null) => _Message(
-          key: const Key('todayMetricsEmpty'),
-          text: emptyHint.text,
+      child: switch (stored) {
+        AsyncValue(:final error?) => _Message(
+          key: const Key('todayMetricsError'),
+          text: error is Failure
+              ? "Couldn't load today's metrics: ${error.message}"
+              : "Couldn't load today's metrics.",
+          // A Failure isn't retried automatically, so a transient store
+          // error would otherwise stay up until something else invalidates.
+          onRetry: () => ref.invalidate(todayMetricsProvider(day)),
         ),
-        (final tiles?, null) => tiles,
-        (null, final weight?) => weight,
-        (final tiles?, final weight?) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 12,
-          children: [tiles, weight],
-        ),
-      }),
-      _ => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: CircularProgressIndicator(key: Key('todayMetricsProgress')),
-        ),
-      ),
-    };
+        AsyncValue(:final value?) => _withConnectHealth(switch ((
+          _tiles(day, mergeLiveHealth(value, health)),
+          weight,
+        )) {
+          // A weight reading is a metric too: no "No metrics" card above it.
+          (null, null) => _Message(
+            key: const Key('todayMetricsEmpty'),
+            text: emptyHint.text,
+          ),
+          (final tiles?, null) => tiles,
+          (null, final weight?) => weight,
+          (final tiles?, final weight?) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [tiles, weight],
+          ),
+        }),
+        _ => null,
+      },
+    );
   }
+
+  /// A [MetricTile]'s height, for the skeleton's tiles.
+  static const double _tileSkeletonHeight = 107;
+
+  /// The "Connect Apple Health" pill's height.
+  static const double _connectHealthHeight = 44;
 
   /// The weight card, or `null` with no reading in [health] or while the
   /// unit is still loading. A unit that fails to load (e.g. before the
@@ -202,7 +234,7 @@ class TodayMetricTiles extends ConsumerWidget {
       children: [
         content,
         SizedBox(
-          height: 44,
+          height: _connectHealthHeight,
           child: Button(
             key: const Key('todayConnectHealth'),
             style: _Message._glassPillStyle,

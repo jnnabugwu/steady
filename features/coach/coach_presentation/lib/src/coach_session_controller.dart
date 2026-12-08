@@ -614,14 +614,18 @@ class CoachSessionController extends _$CoachSessionController {
           summary: summary,
         ),
       );
-      _recordEnded();
       await _save();
     } finally {
       link.close();
     }
   }
 
-  /// Records `coach_session_ended` (usage sharing): the kind, how many
+  /// Whether `coach_session_ended` was recorded, so a retried save doesn't
+  /// record it twice.
+  bool _endedRecorded = false;
+
+  /// Records `coach_session_ended` (usage sharing), once the ended session
+  /// is saved (straight away, or by a later retry): the kind, how many
   /// messages the person sent and, for the weekly session, how many of its
   /// topics were reached. Counts only, never what was said.
   void _recordEnded() {
@@ -705,7 +709,13 @@ class CoachSessionController extends _$CoachSessionController {
     }
     if (!ref.mounted) return;
     state = state.copyWith(saveFailed: result is Err);
-    if (result is Ok) ref.invalidate(coachSessionListProvider);
+    if (result is Ok) {
+      ref.invalidate(coachSessionListProvider);
+      if (state.phase == CoachSessionPhase.ended && !_endedRecorded) {
+        _endedRecorded = true;
+        _recordEnded();
+      }
+    }
   }
 
   void _dispose() {

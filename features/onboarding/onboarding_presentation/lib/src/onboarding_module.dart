@@ -81,31 +81,38 @@ class OnboardingModule extends ConsumerWidget {
             constraints: const BoxConstraints(
               maxWidth: OnboardingPage.maxWidth,
             ),
-            child: switch (flow) {
-              AsyncData(:final value) => _Flow(
-                flow: value,
-                onFinished: onFinished,
-                onLeft: onLeft,
-                onSourceChosen: onSourceChosen,
-                onHealthRequested: onHealthRequested,
-                onConsentRequested: onConsentRequested,
-                onStepShown: onStepShown,
-              ),
-              AsyncError() => _ReadFailed(
-                loading: flow.isLoading,
-                onTryAgain: () => ref.invalidate(onboardingControllerProvider),
-                onNotNow: () async {
-                  await ref
-                      .read(onboardingControllerProvider.notifier)
-                      .leaveOnboarding();
-                  // The record couldn't be read, so the screen isn't known.
-                  if (context.mounted) onLeft(null);
-                },
-              ),
-              AsyncLoading() => const Center(
-                child: CircularProgressIndicator(),
-              ),
-            },
+            // A screen's skeleton while the record is read (a local file:
+            // usually too quick to show anything); see
+            // docs/ux_practices.md, "Loading".
+            child: SteadyLoading(
+              loading: flow.isLoading,
+              label: 'Loading where you left off',
+              skeleton: const _OnboardingSkeleton(),
+              child: switch (flow) {
+                AsyncError() => _ReadFailed(
+                  loading: flow.isLoading,
+                  onTryAgain: () =>
+                      ref.invalidate(onboardingControllerProvider),
+                  onNotNow: () async {
+                    await ref
+                        .read(onboardingControllerProvider.notifier)
+                        .leaveOnboarding();
+                    // The record couldn't be read, so the screen isn't known.
+                    if (context.mounted) onLeft(null);
+                  },
+                ),
+                AsyncValue(:final value?) => _Flow(
+                  flow: value,
+                  onFinished: onFinished,
+                  onLeft: onLeft,
+                  onSourceChosen: onSourceChosen,
+                  onHealthRequested: onHealthRequested,
+                  onConsentRequested: onConsentRequested,
+                  onStepShown: onStepShown,
+                ),
+                _ => null,
+              },
+            ),
           ),
         ),
       ),
@@ -413,6 +420,35 @@ class _ReadFailedState extends State<_ReadFailed> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// An onboarding screen's skeleton: the header's line, a tall block where
+/// the screen's picture sits, the title and body lines, and the button.
+class _OnboardingSkeleton extends StatelessWidget {
+  const _OnboardingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(24, 16, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SteadySkeleton.line(widthFactor: 0.3, height: 10),
+          SizedBox(height: 32),
+          SteadySkeleton.box(height: 180),
+          SizedBox(height: 28),
+          SteadySkeleton.line(widthFactor: 0.8, height: 22),
+          SizedBox(height: 16),
+          SteadySkeleton.line(widthFactor: 0.92),
+          SizedBox(height: 10),
+          SteadySkeleton.line(widthFactor: 0.7),
+          Spacer(),
+          SteadySkeleton.box(height: 52),
+        ],
+      ),
     );
   }
 }
