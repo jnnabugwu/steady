@@ -10,8 +10,9 @@ screens move over when they're next touched, or in a sweep.
 ## Loading: a progress bar and a skeleton
 
 Decided 2026-12-07 ("Loading shows a progress bar and a skeleton"); Jordan confirmed the
-timing, bar-only and easing rules below the same day. **Status: not built.** Today, 19
-places show a spinner (`CircularProgressIndicator`; list below).
+timing, bar-only and easing rules below the same day. **Status: building blocks built
+(#227); the screens still to move over (#228).** Today, 19 places show a spinner
+(`CircularProgressIndicator`; list below).
 
 ### The rule
 
@@ -77,7 +78,18 @@ skeleton (an action with nothing new to show gets the bar alone, below):
 - **`SteadySkeleton`**: Steady's own; shadcn_flutter 0.0.55 has no skeleton widget. A box,
   a line and a circle, plus a `SteadySkeleton.card` that lays them out like a `GlassCard`.
 - **`SteadyLoading`**: puts the two together with the 300 ms / 500 ms timing, so a screen
-  writes `SteadyLoading(skeleton: …)` once instead of re-implementing the timers.
+  writes `SteadyLoading(skeleton: …)` once instead of re-implementing the timers. It takes
+  `loading` and the content as `child` (`null` while there's none yet): loading with no
+  child shows the skeleton, loading with a child keeps it under the bar (a refresh, or an
+  action with nothing new to show), and no `skeleton` means the bar alone. `barOffset`
+  lifts the bar into the padding above the area, for content inside a card.
+- **`SteadyShimmer`**: one sweep shared by every skeleton block under it, so blocks side by
+  side shimmer as one band. `SteadyLoading` puts one around its skeleton; a block with none
+  above it brings its own.
+- **`SteadyStagedProgress`** and **`SteadyStagedProgressBar`**: the marks each real stage
+  ends at (the last is 1). Inside a stage the bar eases from the last mark toward the next,
+  covering at most 90% of the gap, and jumps to the mark only when the stage ends.
+  `SteadyLoading` takes them as `stages` and `stage`.
 - **Tests:** a widget test per screen that its loading state shows both, and a golden for
   each skeleton next to its loaded screen's golden.
 

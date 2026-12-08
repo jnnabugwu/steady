@@ -186,7 +186,9 @@ steady/
 ├── packages/
 │   └── shared/
 │       ├── ui_kit/                  # Design tokens from docs §10, brand-agnostic widgets,
-│       │                            # and the mascot (SteadyTortoise, #176; §5, "App shell")
+│       │                            # the mascot (SteadyTortoise, #176; §5, "App shell") and
+│       │                            # loading: SteadyLoading, SteadyProgressBar, SteadySkeleton
+│       │                            # (docs/ux_practices.md, "Loading")
 │       ├── failures/                # Shared typed Failure classes, Result, Unit
 │       ├── analytics/               # AnalyticsEvent (every usage event,
 │       │                            # §1) + analyticsProvider, lib/testing.dart
