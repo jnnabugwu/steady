@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/fake_health_kit_repository.dart';
 import 'helpers/fake_metrics_repository.dart';
+import 'helpers/golden.dart';
 
 void main() {
   // Thursday 2026-10-22; its seven days run Fri Oct 16 to Thu Oct 22.
@@ -23,6 +26,7 @@ void main() {
     DateTime? date,
     VoidCallback? onConnectHealth,
     TodayMetricsEmptyHint emptyHint = TodayMetricsEmptyHint.calAiImport,
+    bool settle = true,
   }) async {
     await tester.pumpWidget(
       ProviderScope(
@@ -49,7 +53,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
 
   MetricTile tile(WidgetTester tester, String name) =>
@@ -174,6 +182,86 @@ void main() {
       expect(find.byType(MetricTile), findsNothing);
       expect(find.byKey(const Key('todayMetricsEmpty')), findsNothing);
       expect(find.byKey(const Key('todayWeightCard')), findsOneWidget);
+    });
+
+    testWidgets('a slow first read shows three tile skeletons and the bar', (
+      tester,
+    ) async {
+      // Real glyphs (the goldens' stand-in for SF), so the tiles measure
+      // as they do on a phone, not at flutter_test's placeholder sizes.
+      await loadGoldenFonts();
+      final pending = Completer<Result<List<DailyMetric>>>();
+      repository.onGetRange = (_, _) => pending.future;
+      await pump(tester, settle: false);
+      final skeleton = find.byKey(const Key('todayMetricsSkeleton'));
+
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(skeleton, findsOneWidget);
+      expect(
+        find.descendant(of: skeleton, matching: find.byType(SteadySkeleton)),
+        findsNWidgets(3),
+      );
+      expect(find.bySemanticsLabel("Loading today's metrics"), findsOneWidget);
+      final skeletonHeight = tester.getSize(skeleton).height;
+
+      pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1840)]));
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'eaten').value, '1,840');
+      expect(skeleton, findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      // The skeleton's tiles are as tall as the real ones: nothing jumps.
+      expect(
+        tester.getSize(find.byKey(const Key('todayTile_eaten'))).height,
+        skeletonHeight,
+      );
+    });
+
+    testWidgets('with "Connect Apple Health" to come, the skeleton holds '
+        "the pill's place too", (tester) async {
+      await loadGoldenFonts();
+      final pending = Completer<Result<List<DailyMetric>>>();
+      repository.onGetRange = (_, _) => pending.future;
+      await pump(tester, settle: false, onConnectHealth: () {});
+      final skeleton = find.byKey(const Key('todayMetricsSkeleton'));
+      await tester.pump(SteadyLoading.delay);
+      expect(
+        find.descendant(of: skeleton, matching: find.byType(SteadySkeleton)),
+        findsNWidgets(4),
+      );
+      final skeletonHeight = tester.getSize(skeleton).height;
+      final loading = find.byType(SteadyLoading);
+
+      pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1840)]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('todayConnectHealth')), findsOneWidget);
+      // The tiles and the pill take the skeleton's height: nothing below
+      // them moves.
+      expect(tester.getSize(loading).height, skeletonHeight);
+    });
+
+    testWidgets('a re-read keeps the tiles and shows only the bar', (
+      tester,
+    ) async {
+      repository.onGetRange = (_, _) =>
+          Ok([DailyMetric(date: today, caloriesEaten: 1840)]);
+      await pump(tester);
+      final pending = Completer<Result<List<DailyMetric>>>();
+      repository.onGetRange = (_, _) => pending.future;
+      ProviderScope.containerOf(tester.element(find.byType(TodayMetricTiles)))
+          .invalidate(todayMetricsProvider(today));
+      await tester.pump();
+      await tester.pump(SteadyLoading.delay);
+
+      expect(tile(tester, 'eaten').value, '1,840');
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+
+      pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1900)]));
+      await tester.pumpAndSettle();
+      expect(tile(tester, 'eaten').value, '1,900');
+      expect(find.byType(SteadyProgressBar), findsNothing);
     });
 
     testWidgets('a failed read shows the Failure', (tester) async {

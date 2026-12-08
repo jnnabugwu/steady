@@ -244,6 +244,35 @@ void main() {
     expect(find.text('Coach history deleted.'), findsOneWidget);
   });
 
+  testWidgets('while deleting: the bar on the card, the button disabled', (
+    tester,
+  ) async {
+    final gate = Completer<Result<Unit>>();
+    repository.onDeleteAll = () => gate.future;
+    await pump(tester);
+    await tapDelete(tester);
+    await tester.tap(find.byKey(const Key('coachDeleteConfirm')));
+    await tester.pump();
+    await tester.pump(SteadyLoading.delay);
+
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(find.bySemanticsLabel('Deleting coach history'), findsOneWidget);
+    expect(
+      tester
+          .widget<OutlineButton>(
+            find.byKey(const Key('coachDeleteHistoryButton')),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    gate.complete(const Ok(unit));
+    await tester.pumpAndSettle();
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    expect(find.text('Coach history deleted.'), findsOneWidget);
+  });
+
   testWidgets('a failed delete says so, and can be retried', (tester) async {
     repository.onDeleteAll = () async =>
         const Err(CoachHistoryStorageFailure('locked'));

@@ -295,8 +295,8 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
 
 ## Loading shows a progress bar and a skeleton (2026-12-07)
 
-**Status: building blocks built (#227); the screens move over in #228.** Rules and building
-blocks: `docs/ux_practices.md`. Jordan confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
+**Status: built.** The building blocks are in `ui_kit` (#227) and the 19 spinners moved over
+(#228). Rules and building blocks: `docs/ux_practices.md`. Jordan confirmed its finer rules on 2026-12-07: nothing for loads under 300 ms, the bar alone (no
 skeleton) for an action with nothing new to show, and a bar that eases within a stage it
 can't measure (waiting on the model).
 

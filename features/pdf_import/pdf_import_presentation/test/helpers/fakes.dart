@@ -24,9 +24,17 @@ class FakePdfImportRepository implements PdfImportRepository {
   Result<int> sampleDayCount = const Ok(0);
   final List<List<ParsedDay>> commitCalls = [];
 
+  /// The progress callback the last [parse] was given: a test calls it to
+  /// report pages read, as the real parser does.
+  PdfParseProgress? lastOnProgress;
+
   @override
-  ResultFuture<List<ParsedDay>> parse(Uint8List pdfBytes) async {
+  ResultFuture<List<ParsedDay>> parse(
+    Uint8List pdfBytes, {
+    PdfParseProgress? onProgress,
+  }) async {
     parseCalls.add(pdfBytes);
+    lastOnProgress = onProgress;
     return await onParse(pdfBytes);
   }
 

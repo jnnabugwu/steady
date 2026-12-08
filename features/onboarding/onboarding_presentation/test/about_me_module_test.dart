@@ -35,6 +35,7 @@ void main() {
     WidgetTester tester, {
     OnboardingRecord record = answered,
     void Function(RecordingOnboardingRepository)? arrange,
+    bool settle = true,
   }) async {
     tester.view
       ..physicalSize = const Size(390 * 3, 844 * 3)
@@ -59,8 +60,30 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
   }
+
+  testWidgets('a slow read shows the answers as a skeleton, with the bar', (
+    tester,
+  ) async {
+    final hold = Completer<void>();
+    await pumpEditor(tester, arrange: (r) => r.holdReads = hold, settle: false);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsWidgets);
+    expect(find.bySemanticsLabel('Loading your answers'), findsOneWidget);
+
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('aboutMeList')), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+  });
 
   Finder byKey(String key) => find.byKey(Key(key));
   Finder option(Enum value) => byKey('aboutMeOption_${value.name}');

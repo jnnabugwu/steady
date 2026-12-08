@@ -81,7 +81,7 @@ class SampleDataCard extends ConsumerStatefulWidget {
 }
 
 class _SampleDataCardState extends ConsumerState<SampleDataCard> {
-  // Pure UI state (CLAUDE.md §4): the spinner, and whether the last
+  // Pure UI state (CLAUDE.md §4): the progress bar, and whether the last
   // removal failed, so the card stays up to say so and offer a retry.
   bool _removing = false;
   bool _failed = false;
@@ -109,35 +109,39 @@ class _SampleDataCardState extends ConsumerState<SampleDataCard> {
     final destructive = Theme.of(context).colorScheme.destructive;
     return SteadyCard(
       key: const Key('sampleDataCard'),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Sample data', style: SteadyType.cardTitle),
-          const SizedBox(height: 8),
-          Text(_describe(count), style: SteadyType.body),
-          if (_failed) ...[
+      // Nothing new to show while removing: the bar on the card, and the
+      // button disabled at its size (docs/ux_practices.md, "Loading").
+      child: SteadyLoading(
+        loading: _removing,
+        label: 'Removing sample days',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Sample data', style: SteadyType.cardTitle),
             const SizedBox(height: 8),
-            const Text(
-              "Couldn't remove the sample days. Try again.",
-              key: Key('sampleDataError'),
-              style: SteadyType.body,
-            ),
-          ],
-          const SizedBox(height: 16),
-          if (_removing)
-            const CircularProgressIndicator()
-          else
+            Text(_describe(count), style: SteadyType.body),
+            if (_failed) ...[
+              const SizedBox(height: 8),
+              const Text(
+                "Couldn't remove the sample days. Try again.",
+                key: Key('sampleDataError'),
+                style: SteadyType.body,
+              ),
+            ],
+            const SizedBox(height: 16),
             OutlineButton(
               key: const Key('removeSampleDaysButton'),
               leading: Icon(LucideIcons.trash2, color: destructive),
-              onPressed: () => unawaited(_remove()),
+              onPressed: _removing ? null : () => unawaited(_remove()),
               child: Text(
                 'Remove sample days',
                 style: TextStyle(color: destructive),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
