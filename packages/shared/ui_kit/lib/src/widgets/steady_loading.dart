@@ -183,7 +183,12 @@ class _SteadyLoadingState extends State<SteadyLoading> {
         maintainSize: true,
         maintainAnimation: true,
         maintainState: true,
-        child: SteadyShimmer(child: skeleton),
+        // Hidden, the shimmer doesn't tick: no frames for nothing on
+        // screen.
+        child: TickerMode(
+          enabled: _shown,
+          child: SteadyShimmer(child: skeleton),
+        ),
       );
     } else if (child != null) {
       body = child;

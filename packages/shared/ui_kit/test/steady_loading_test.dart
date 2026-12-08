@@ -81,6 +81,9 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(_loading(loading: true));
+      // Hidden, the shimmer asks for no frames.
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.binding.hasScheduledFrame, isFalse);
       final held = tester.getSize(find.byType(SteadyLoading));
       await tester.pump(SteadyLoading.delay);
       expect(_skeletonVisible(tester), isTrue);
