@@ -140,6 +140,21 @@ void main() {
       expect(_bar, findsNothing);
     });
 
+    testWidgets('after the hold, content arriving while still loading '
+        'replaces the skeleton', (tester) async {
+      await tester.pumpWidget(_loading(loading: true));
+      await tester.pump(SteadyLoading.delay);
+      await tester.pump(SteadyLoading.minimumShown);
+      expect(_skeletonVisible(tester), isTrue);
+
+      // The content comes while the load is still running (a refresh
+      // starting straight away, say): it shows, with the bar over it.
+      await tester.pumpWidget(_loading(loading: true, child: _content));
+      expect(find.text('Your week'), findsOneWidget);
+      expect(find.byKey(const Key('skeleton')), findsNothing);
+      expect(_bar, findsOneWidget);
+    });
+
     testWidgets('loading again after the hold restarts the 300 ms delay', (
       tester,
     ) async {
@@ -290,6 +305,19 @@ void main() {
             barOffset: 9,
             child: SizedBox(height: 40),
           ),
+        ),
+      );
+      await tester.pump(SteadyLoading.delay);
+      final area = tester.getTopLeft(find.byType(SteadyLoading));
+      expect(tester.getTopLeft(_bar).dy, area.dy - 9);
+    });
+
+    testWidgets('with nothing to show, still sits barOffset above the area', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          const SteadyLoading(loading: true, label: 'Saving', barOffset: 9),
         ),
       );
       await tester.pump(SteadyLoading.delay);
