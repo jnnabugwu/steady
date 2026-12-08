@@ -78,66 +78,61 @@ class CheckInCard extends ConsumerWidget {
         : 'How did tracking go on ${fullWeekday(day)}?';
 
     return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: Text(
-                      title,
-                      key: const Key('checkInTitle'),
-                      style: SteadyType.cardTitle,
-                    ),
-                  ),
-                  if (checkIn.isLoading)
-                    const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        key: Key('checkInProgress'),
-                        size: 18,
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          // One error state covers both the initial read and a failed
-          // write, so the message doesn't name the operation.
-          if (checkIn case AsyncError(:final error))
-            Text(
-              error is Failure
-                  ? 'Something went wrong: ${error.message}'
-                  : 'Something went wrong',
-              style: SteadyType.body,
-            ),
-          Row(
-            spacing: 8,
-            children: [
-              for (final status in CheckInStatus.values)
-                Expanded(
-                  child: StatusOptionTile(
-                    key: Key('checkInButton_${status.name}'),
-                    status: loggingStatusFor(status),
-                    label: _label(status),
-                    selected: current == status,
-                    // Disabled while the initial read or a write is in
-                    // flight; the controller also ignores writes then.
-                    onPressed: checkIn.isLoading
-                        ? null
-                        : () => unawaited(log(status)),
-                  ),
+      // The tiles are already the shape of what's coming, so a read or a
+      // save shows the bar on the card, with the tiles disabled
+      // (docs/ux_practices.md, "Loading").
+      child: SteadyLoading(
+        loading: checkIn.isLoading,
+        label: checkIn.hasValue
+            ? 'Saving your check-in'
+            : 'Loading your check-in',
+        barOffset: SteadyLoading.barOffsetInPadding(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+                Text(
+                  title,
+                  key: const Key('checkInTitle'),
+                  style: SteadyType.cardTitle,
                 ),
-            ],
-          ),
-        ],
+              ],
+            ),
+            // One error state covers both the initial read and a failed
+            // write, so the message doesn't name the operation.
+            if (checkIn case AsyncError(:final error))
+              Text(
+                error is Failure
+                    ? 'Something went wrong: ${error.message}'
+                    : 'Something went wrong',
+                style: SteadyType.body,
+              ),
+            Row(
+              spacing: 8,
+              children: [
+                for (final status in CheckInStatus.values)
+                  Expanded(
+                    child: StatusOptionTile(
+                      key: Key('checkInButton_${status.name}'),
+                      status: loggingStatusFor(status),
+                      label: _label(status),
+                      selected: current == status,
+                      // Disabled while the initial read or a write is in
+                      // flight; the controller also ignores writes then.
+                      onPressed: checkIn.isLoading
+                          ? null
+                          : () => unawaited(log(status)),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

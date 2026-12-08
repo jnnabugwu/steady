@@ -23,6 +23,9 @@ class RecordingOnboardingRepository implements OnboardingRepository {
   /// When set, every write waits for it before reaching [store].
   Completer<void>? holdWrites;
 
+  /// When set, every read waits for it before reaching [store].
+  Completer<void>? holdReads;
+
   /// What's stored now.
   OnboardingRecord get record => store.record;
 
@@ -31,9 +34,10 @@ class RecordingOnboardingRepository implements OnboardingRepository {
   }
 
   @override
-  ResultFuture<OnboardingRecord> read() {
+  ResultFuture<OnboardingRecord> read() async {
     calls.add('read');
-    return store.read();
+    if (holdReads case final hold?) await hold.future;
+    return await store.read();
   }
 
   @override

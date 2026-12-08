@@ -62,9 +62,14 @@ class FakeCoachModel implements CoachModel {
   List<CoachRequest> get summaryRequests =>
       requests.where((r) => r.kind == CoachRequestKind.summary).toList();
 
+  /// Awaited by [checkAvailability] before it answers, when set: holds a
+  /// session in its "starting" phase.
+  Future<void>? holdAvailability;
+
   @override
   ResultFuture<Unit> checkAvailability() async {
     availabilityChecks++;
+    if (holdAvailability case final hold?) await hold;
     return availability;
   }
 

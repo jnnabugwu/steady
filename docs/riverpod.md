@@ -340,7 +340,11 @@ class CheckInModule extends ConsumerWidget {
               AsyncError(error: final Failure failure) =>
                 Text('Something went wrong: ${failure.message}'),
               AsyncError() => const Text('Something went wrong'),
-              AsyncLoading() => const CircularProgressIndicator(),
+              // A real screen wraps this in ui_kit's SteadyLoading, for the
+              // timing and a skeleton (docs/ux_practices.md, "Loading").
+              AsyncLoading() => const SteadyProgressBar(
+                label: 'Loading your check-in',
+              ),
             },
             for (final status in CheckInStatus.values)
               OutlineButton(

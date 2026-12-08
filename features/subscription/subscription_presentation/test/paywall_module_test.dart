@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:failures/failures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:subscription_domain/subscription_domain.dart';
 import 'package:subscription_domain/testing/in_memory_subscription_repository.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers.dart';
 
@@ -93,9 +96,7 @@ void main() {
   group("the yearly plan's per-month price", () {
     const perMonth = Key('paywallPerMonth_yearly');
 
-    testWidgets('shows under the billed price, from the store', (
-      tester,
-    ) async {
+    testWidgets('shows under the billed price, from the store', (tester) async {
       await pump(tester);
       expect(find.text(r'about $3.33 a month'), findsOneWidget);
       expect(find.byKey(perMonth), findsOneWidget);
@@ -343,6 +344,78 @@ void main() {
       PaywallCopy.termsOfUseUrl.toString(),
       'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/',
     );
+  });
+
+  testWidgets('a slow offer shows the plans as a skeleton, with the bar', (
+    tester,
+  ) async {
+    // Real glyphs, so a plan tile measures as it does on a phone.
+    await loadRealFonts();
+    final gated = GatedSubscriptionRepository(store)
+      ..holdOffer = Completer<void>();
+    await pumpWithStore(
+      tester,
+      gated,
+      PaywallModule(
+        onSubscribed: () => subscribed++,
+        onNotNow: () => notNow++,
+        onLinkRequested: links.add,
+        privacyPolicyUrl: privacy,
+      ),
+      settle: false,
+    );
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(SteadyLoading.delay);
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.bySemanticsLabel('Loading plans'), findsOneWidget);
+    final skeletonTile = find.byType(SteadySkeleton).first;
+    final skeletonHeight = tester.getSize(skeletonTile).height;
+    expect(find.byKey(const Key('paywallPrice_monthly')), findsNothing);
+
+    gated.holdOffer!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    // A plan tile is as tall as its skeleton: nothing jumps.
+    expect(
+      tester.getSize(find.byKey(const Key('paywallPlan_monthly'))).height,
+      skeletonHeight,
+    );
+  });
+
+  testWidgets('Restore shows the bar; the buttons wait at their size', (
+    tester,
+  ) async {
+    final gated = GatedSubscriptionRepository(store);
+    await pumpWithStore(
+      tester,
+      gated,
+      PaywallModule(
+        onSubscribed: () => subscribed++,
+        onNotNow: () => notNow++,
+        onLinkRequested: links.add,
+        privacyPolicyUrl: privacy,
+      ),
+    );
+    final buy = find.byKey(const Key('paywallBuy'));
+    final buySize = tester.getSize(buy);
+    gated.holdRestore = Completer<void>();
+    await tester.ensureVisible(find.byKey(const Key('paywallRestore')));
+    await tester.tap(find.byKey(const Key('paywallRestore')));
+    await tester.pump();
+    await tester.pump(SteadyLoading.delay);
+
+    expect(find.byType(SteadyProgressBar), findsOneWidget);
+    expect(find.byType(SteadySkeleton), findsNothing);
+    expect(find.bySemanticsLabel('Restoring purchases'), findsOneWidget);
+    expect(tester.widget<PrimaryButton>(buy).onPressed, isNull);
+    expect(tester.getSize(buy), buySize);
+    expect(find.text(PaywallCopy.startTrial), findsOneWidget);
+
+    gated.holdRestore!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    expect(find.text(PaywallCopy.nothingToRestore), findsOneWidget);
   });
 
   testWidgets('an offer that fails to load can be tried again', (tester) async {

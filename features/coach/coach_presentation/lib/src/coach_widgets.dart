@@ -408,3 +408,50 @@ String coachSessionDateLabel(DateTime at) {
   final local = at.toLocal();
   return '${shortWeekday(local)}, ${shortMonth(local)} ${local.day}';
 }
+
+/// A conversation's skeleton (docs/ux_practices.md, "Loading"): the
+/// coach's bubbles on the left, the person's on the right, at the widths
+/// messages tend to have. With [summary], a summary card above them, as a
+/// past session's transcript shows it.
+class CoachConversationSkeleton extends StatelessWidget {
+  /// Creates the skeleton, with a summary card above the bubbles when
+  /// [summary].
+  const CoachConversationSkeleton({this.summary = false, super.key});
+
+  /// Whether a summary card sits above the bubbles.
+  final bool summary;
+
+  /// Each bubble: the coach's or the person's, its share of the width and
+  /// its height.
+  static const _bubbles = <({bool coach, double width, double height})>[
+    (coach: true, width: 0.82, height: 72),
+    (coach: false, width: 0.56, height: 40),
+    (coach: true, width: 0.74, height: 56),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (summary) ...[
+          const SteadySkeleton.card(),
+          const SizedBox(height: 18),
+        ],
+        for (final bubble in _bubbles) ...[
+          Align(
+            alignment: bubble.coach
+                ? AlignmentDirectional.centerStart
+                : AlignmentDirectional.centerEnd,
+            child: FractionallySizedBox(
+              widthFactor: bubble.width,
+              child: SteadySkeleton.box(height: bubble.height, radius: 18),
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+      ],
+    );
+  }
+}

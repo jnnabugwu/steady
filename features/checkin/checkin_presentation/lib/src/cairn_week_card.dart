@@ -61,29 +61,32 @@ class CairnWeekCard extends ConsumerWidget {
 
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      // Error first: a failed re-read must not keep showing the old week
-      // as if it were current.
-      child: switch (week) {
-        AsyncValue(:final error?) => SizedBox(
-          height: _cairnHeight,
-          child: Center(
-            child: Text(
-              error is Failure
-                  ? "Couldn't load this week: ${error.message}"
-                  : "Couldn't load this week.",
-              textAlign: TextAlign.center,
-              style: SteadyType.body,
+      // The skeleton while the week is first read; a re-read keeps the
+      // cairn and shows only the bar (docs/ux_practices.md, "Loading").
+      child: SteadyLoading(
+        loading: week.isLoading,
+        label: 'Loading your week',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        skeleton: const _CairnSkeleton(height: _cairnHeight),
+        // Error first: a failed re-read must not keep showing the old week
+        // as if it were current.
+        child: switch (week) {
+          AsyncValue(:final error?) => SizedBox(
+            height: _cairnHeight,
+            child: Center(
+              child: Text(
+                error is Failure
+                    ? "Couldn't load this week: ${error.message}"
+                    : "Couldn't load this week.",
+                textAlign: TextAlign.center,
+                style: SteadyType.body,
+              ),
             ),
           ),
-        ),
-        AsyncValue(:final value?) => _cairn(day, today, value, checkIn),
-        _ => const SizedBox(
-          height: _cairnHeight,
-          child: Center(
-            child: CircularProgressIndicator(key: Key('weekProgress')),
-          ),
-        ),
-      },
+          AsyncValue(:final value?) => _cairn(day, today, value, checkIn),
+          _ => null,
+        },
+      ),
     );
   }
 
@@ -157,6 +160,61 @@ class CairnWeekCard extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The week card's skeleton: the cairn's seven stones, top (narrowest)
+/// first, beside the eyebrow, the headline and the legend's rows.
+class _CairnSkeleton extends StatelessWidget {
+  const _CairnSkeleton({required this.height});
+
+  final double height;
+
+  /// The cairn's stone widths, top to bottom (CairnWeek's shapes).
+  static const _stoneWidths = <double>[58, 68, 76, 88, 84, 90, 100];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: height,
+      child: Row(
+        spacing: 14,
+        children: [
+          SizedBox(
+            width: 150,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: CairnWeek.stoneGap,
+              children: [
+                for (final width in _stoneWidths)
+                  SteadySkeleton.box(
+                    width: width,
+                    height: CairnStone.height,
+                    radius: CairnStone.height / 2,
+                  ),
+              ],
+            ),
+          ),
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SteadySkeleton.line(widthFactor: 0.7, height: 10),
+                SizedBox(height: 8),
+                SteadySkeleton.line(widthFactor: 0.9, height: 18),
+                SizedBox(height: 16),
+                SteadySkeleton.line(widthFactor: 0.6),
+                SizedBox(height: 8),
+                SteadySkeleton.line(widthFactor: 0.5),
+                SizedBox(height: 8),
+                SteadySkeleton.line(widthFactor: 0.55),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

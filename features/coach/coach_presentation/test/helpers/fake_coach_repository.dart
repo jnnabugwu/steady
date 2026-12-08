@@ -25,9 +25,14 @@ class FakeCoachRepository implements CoachRepository {
     return Ok([...sessions]..sort(compareCoachSessionsNewestFirst));
   }
 
+  /// Awaited by [getSession] before it answers, when set.
+  Future<void>? holdGet;
+
   @override
-  ResultFuture<CoachSession?> getSession(String id) async =>
-      Ok(sessions.where((s) => s.id == id).firstOrNull);
+  ResultFuture<CoachSession?> getSession(String id) async {
+    if (holdGet case final hold?) await hold;
+    return Ok(sessions.where((s) => s.id == id).firstOrNull);
+  }
 
   /// Overrides [saveSession]'s result; `null` stores and returns Ok.
   Future<Result<Unit>> Function(CoachSession session)? onSave;

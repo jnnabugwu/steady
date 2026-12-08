@@ -147,37 +147,43 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                       _previewWidth *
                       WeekCard.logicalSize.height /
                       WeekCard.logicalSize.width,
-                  child: switch (week) {
-                    AsyncData(:final value) => FittedBox(
-                      child: RepaintBoundary(
-                        key: _cardKey,
-                        // The rounding is inside the captured boundary, so
-                        // the shared PNG has the preview's corners
-                        // (transparent outside them), not a square card.
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(_cardRadius),
-                          child: SizedBox.fromSize(
-                            size: WeekCard.logicalSize,
-                            child: WeekCard(
-                              data: value,
-                              showNumbers: _showNumbers,
+                  // The preview's skeleton while the week is read; the bar
+                  // runs across the top of the preview.
+                  child: SteadyLoading(
+                    loading: week.isLoading,
+                    label: 'Loading your week',
+                    // The preview's own radius (SteadyRadii.tile).
+                    skeleton: const SteadySkeleton.box(),
+                    child: switch (week) {
+                      AsyncError(error: final Failure failure) => _Placeholder(
+                        child: _Message(
+                          "Couldn't load this week: ${failure.message}",
+                        ),
+                      ),
+                      AsyncError() => const _Placeholder(
+                        child: _Message("Couldn't load this week."),
+                      ),
+                      AsyncValue(:final value?) => FittedBox(
+                        child: RepaintBoundary(
+                          key: _cardKey,
+                          // The rounding is inside the captured boundary, so
+                          // the shared PNG has the preview's corners
+                          // (transparent outside them), not a square card.
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(_cardRadius),
+                            child: SizedBox.fromSize(
+                              size: WeekCard.logicalSize,
+                              child: WeekCard(
+                                data: value,
+                                showNumbers: _showNumbers,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    AsyncError(error: final Failure failure) => _Placeholder(
-                      child: _Message(
-                        "Couldn't load this week: ${failure.message}",
-                      ),
-                    ),
-                    AsyncError() => const _Placeholder(
-                      child: _Message("Couldn't load this week."),
-                    ),
-                    AsyncLoading() => const _Placeholder(
-                      child: CircularProgressIndicator(),
-                    ),
-                  },
+                      _ => null,
+                    },
+                  ),
                 ),
                 Switch(
                   key: const Key('shareWeekNumbersSwitch'),

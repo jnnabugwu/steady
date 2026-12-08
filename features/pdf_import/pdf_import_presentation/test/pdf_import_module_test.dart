@@ -117,20 +117,58 @@ void main() {
     expect(find.text('Imported 2 days'), findsOneWidget);
   });
 
-  testWidgets('shows a spinner while parsing', (tester) async {
+  testWidgets('parsing shows the preview skeleton under a bar that moves '
+      'by pages', (tester) async {
     final parse = Completer<Result<List<ParsedDay>>>();
     repository.onParse = (_) => parse.future;
 
     await pump(tester);
     await tester.tap(chooseButton);
     await tester.pump();
+    // Nothing for the first 300 ms.
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(SteadyLoading.delay);
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    SteadyProgressBar bar() =>
+        tester.widget<SteadyProgressBar>(find.byType(SteadyProgressBar));
+    String caption() => tester
+        .widget<Text>(find.byKey(const Key('pdfImport_readingCaption')))
+        .data!;
+
+    // Before the PDF is open there's no page count: indeterminate.
+    expect(bar().value, isNull);
+    expect(caption(), 'Reading your PDF…');
+    expect(find.byType(SteadySkeleton), findsWidgets);
+    expect(find.bySemanticsLabel('Reading your PDF'), findsOneWidget);
+
+    // The parser reports real pages.
+    repository.lastOnProgress!(0, 4);
+    await tester.pump();
+    expect(bar().value, 0);
+    expect(caption(), 'Reading page 1 of 4…');
+    repository.lastOnProgress!(3, 4);
+    await tester.pump();
+    expect(bar().value, 0.75);
+    expect(caption(), 'Reading page 4 of 4…');
 
     parse.complete(Ok(sampleDays));
     await tester.pumpAndSettle();
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    expect(find.byType(SteadySkeleton), findsNothing);
     expect(find.text('2 days found'), findsOneWidget);
+  });
+
+  testWidgets('a quick parse shows the preview with no flash of loading', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(chooseButton);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('2 days found'), findsOneWidget);
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(SteadyProgressBar), findsNothing);
   });
 
   testWidgets('a cancelled pick stays on the empty state', (tester) async {

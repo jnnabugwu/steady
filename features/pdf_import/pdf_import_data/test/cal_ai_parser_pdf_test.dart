@@ -35,8 +35,14 @@ void main() {
       ],
     ]);
 
-    final days = await CalAIParser().parse(pdf);
+    final progress = <(int, int)>[];
+    final days = await CalAIParser().parse(
+      pdf,
+      onProgress: (read, count) => progress.add((read, count)),
+    );
 
+    // Page by page, from the open PDF to its last page.
+    expect(progress, [(0, 2), (1, 2), (2, 2)]);
     expect(days.map((d) => d.date), [DateTime(2025, 8), DateTime(2025, 8, 2)]);
     expect(days.map((d) => d.caloriesEaten), [940, 300]);
     expect(days.first.foodEntries.map((e) => e.name), [

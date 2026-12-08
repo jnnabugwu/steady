@@ -71,145 +71,211 @@ class PdfImportModule extends ConsumerWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-          child: switch (state) {
-            PdfImportEmpty() => _Message(
-              eyebrow: 'Step 1 · Pick',
-              title: 'Import a Cal AI export',
-              body:
-                  'Choose a PDF exported from Cal AI. Steady reads each '
-                  "day's calories on this device and shows them to you "
-                  'before anything is saved.',
-              action: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _ChooseButton(
-                    label: 'Choose Cal AI PDF',
-                    onPressed: choosePdf,
-                  ),
-                  const SizedBox(height: 8),
-                  _GlassPill(
-                    buttonKey: const Key('pdfImport_sampleButton'),
-                    onPressed: chooseSamplePdf,
-                    label: 'Try a sample export',
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Seven made-up days from January 2025, to see how '
-                    'importing works.',
-                    style: SteadyType.body.copyWith(
-                      fontSize: 13,
-                      color: SteadyColors.textMuted,
+          // Parsing: the preview's skeleton under a bar that moves by pages
+          // read (docs/ux_practices.md, "Loading"). The preview replaces it
+          // in place.
+          child: SteadyLoading(
+            loading: state is PdfImportParsing,
+            label: 'Reading your PDF',
+            value: switch (state) {
+              PdfImportParsing(:final progress) => progress,
+              _ => null,
+            },
+            skeleton: _PreviewSkeleton(
+              caption: switch (state) {
+                PdfImportParsing(:final pagesRead, pageCount: final count?)
+                    when count > 1 =>
+                  'Reading page ${(pagesRead + 1).clamp(1, count)} of '
+                      '$count…',
+                _ => 'Reading your PDF…',
+              },
+            ),
+            child: switch (state) {
+              PdfImportEmpty() => _Message(
+                eyebrow: 'Step 1 · Pick',
+                title: 'Import a Cal AI export',
+                body:
+                    'Choose a PDF exported from Cal AI. Steady reads each '
+                    "day's calories on this device and shows them to you "
+                    'before anything is saved.',
+                action: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ChooseButton(
+                      label: 'Choose Cal AI PDF',
+                      onPressed: choosePdf,
                     ),
-                  ),
-                  if (pickNote case final note?) ...[
+                    const SizedBox(height: 8),
+                    _GlassPill(
+                      buttonKey: const Key('pdfImport_sampleButton'),
+                      onPressed: chooseSamplePdf,
+                      label: 'Try a sample export',
+                    ),
                     const SizedBox(height: 10),
                     Text(
-                      note,
-                      key: const Key('pdfImport_pickNote'),
+                      'Seven made-up days from January 2025, to see how '
+                      'importing works.',
                       style: SteadyType.body.copyWith(
                         fontSize: 13,
                         color: SteadyColors.textMuted,
                       ),
                     ),
-                  ],
-                ],
-              ),
-            ),
-            PdfImportParsing() => const Center(
-              child: GlassCard(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(),
-                    SizedBox(height: 14),
-                    Text('Reading your PDF…', style: SteadyType.body),
-                  ],
-                ),
-              ),
-            ),
-            PdfImportParseFailed(:final failure) => _Message(
-              eyebrow: 'Step 1 · Pick',
-              title: "Couldn't read that PDF",
-              body: failure.message,
-              action: _ChooseButton(
-                label: 'Choose another PDF',
-                onPressed: choosePdf,
-              ),
-            ),
-            PdfImportPreview(:final days) when days.isEmpty => _Message(
-              eyebrow: 'Step 1 · Pick',
-              title: 'No days found',
-              body: 'No days found in this PDF — is it a Cal AI export?',
-              action: _ChooseButton(
-                label: 'Choose another PDF',
-                onPressed: choosePdf,
-              ),
-            ),
-            PdfImportPreview(
-              :final days,
-              :final isCommitting,
-              :final commitFailure,
-            ) =>
-              _Preview(
-                days: days,
-                footer: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (commitFailure != null) ...[
+                    if (pickNote case final note?) ...[
+                      const SizedBox(height: 10),
                       Text(
-                        "Couldn't import: ${commitFailure.message}",
-                        key: const Key('pdfImport_commitError'),
-                        style: SteadyType.body,
+                        note,
+                        key: const Key('pdfImport_pickNote'),
+                        style: SteadyType.body.copyWith(
+                          fontSize: 13,
+                          color: SteadyColors.textMuted,
+                        ),
                       ),
-                      const SizedBox(height: 12),
                     ],
-                    _TealPill(
-                      buttonKey: const Key('pdfImport_importButton'),
-                      onPressed: isCommitting
-                          ? null
-                          : () => unawaited(commit()),
-                      label: isCommitting
-                          ? 'Importing…'
-                          : 'Import ${_dayCount(days.length)}',
-                    ),
-                    const SizedBox(height: 8),
-                    _GlassPill(
-                      buttonKey: const Key('pdfImport_chooseAgainButton'),
-                      onPressed: isCommitting ? null : choosePdf,
-                      label: 'Choose a different PDF',
-                    ),
                   ],
                 ),
               ),
-            PdfImportCommitted(:final days, :final isSample) => _Message(
-              eyebrow: 'All set',
-              title: 'Imported ${_dayCount(days.length)}',
-              body: "Each day's calories are now in Steady.",
-              action: isSample
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+              PdfImportParsing() => null,
+              PdfImportParseFailed(:final failure) => _Message(
+                eyebrow: 'Step 1 · Pick',
+                title: "Couldn't read that PDF",
+                body: failure.message,
+                action: _ChooseButton(
+                  label: 'Choose another PDF',
+                  onPressed: choosePdf,
+                ),
+              ),
+              PdfImportPreview(:final days) when days.isEmpty => _Message(
+                eyebrow: 'Step 1 · Pick',
+                title: 'No days found',
+                body: 'No days found in this PDF — is it a Cal AI export?',
+                action: _ChooseButton(
+                  label: 'Choose another PDF',
+                  onPressed: choosePdf,
+                ),
+              ),
+              PdfImportPreview(
+                :final days,
+                :final isCommitting,
+                :final commitFailure,
+              ) =>
+                _Preview(
+                  days: days,
+                  footer: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (commitFailure != null) ...[
                         Text(
-                          'These are sample days. Remove them anytime in '
-                          'Settings → Sample data.',
-                          key: const Key('pdfImport_sampleHint'),
-                          style: SteadyType.body.copyWith(
-                            color: SteadyColors.textMuted,
-                          ),
+                          "Couldn't import: ${commitFailure.message}",
+                          key: const Key('pdfImport_commitError'),
+                          style: SteadyType.body,
                         ),
-                        const SizedBox(height: 14),
-                        _TealPill(
-                          buttonKey: const Key('pdfImport_doneButton'),
-                          onPressed: onImportCompleted,
-                          label: 'Done',
-                        ),
+                        const SizedBox(height: 12),
                       ],
-                    )
-                  : null,
-            ),
-          },
+                      _TealPill(
+                        buttonKey: const Key('pdfImport_importButton'),
+                        onPressed: isCommitting
+                            ? null
+                            : () => unawaited(commit()),
+                        label: isCommitting
+                            ? 'Importing…'
+                            : 'Import ${_dayCount(days.length)}',
+                      ),
+                      const SizedBox(height: 8),
+                      _GlassPill(
+                        buttonKey: const Key('pdfImport_chooseAgainButton'),
+                        onPressed: isCommitting ? null : choosePdf,
+                        label: 'Choose a different PDF',
+                      ),
+                    ],
+                  ),
+                ),
+              PdfImportCommitted(:final days, :final isSample) => _Message(
+                eyebrow: 'All set',
+                title: 'Imported ${_dayCount(days.length)}',
+                body: "Each day's calories are now in Steady.",
+                action: isSample
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'These are sample days. Remove them anytime in '
+                            'Settings → Sample data.',
+                            key: const Key('pdfImport_sampleHint'),
+                            style: SteadyType.body.copyWith(
+                              color: SteadyColors.textMuted,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          _TealPill(
+                            buttonKey: const Key('pdfImport_doneButton'),
+                            onPressed: onImportCompleted,
+                            label: 'Done',
+                          ),
+                        ],
+                      )
+                    : null,
+              ),
+            },
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// The review step's skeleton while the PDF is read: [caption] ("Reading
+/// page 3 of 8…") where the step's title will be, then a card of day rows.
+class _PreviewSkeleton extends StatelessWidget {
+  const _PreviewSkeleton({required this.caption});
+
+  final String caption;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SteadySkeleton.line(widthFactor: 0.35, height: 10),
+              const SizedBox(height: 8),
+              Text(
+                caption,
+                key: const Key('pdfImport_readingCaption'),
+                style: SteadyType.cardTitle,
+              ),
+              const SizedBox(height: 6),
+              const SteadySkeleton.line(widthFactor: 0.5),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SteadySkeleton.card(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < 5; i++) ...[
+                if (i > 0) const SizedBox(height: 22),
+                const Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: SteadySkeleton.line(width: 120, height: 14),
+                      ),
+                    ),
+                    SteadySkeleton.line(width: 72, height: 14),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

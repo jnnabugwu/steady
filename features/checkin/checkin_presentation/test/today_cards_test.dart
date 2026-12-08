@@ -1,5 +1,7 @@
 // The two cards the app's Today screen composes on their own, outside
 // CheckInModule: CheckInCard and CairnWeekCard.
+import 'dart:async';
+
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
@@ -35,7 +37,11 @@ void main() {
     );
   });
 
-  Future<void> pump(WidgetTester tester, Widget child) async {
+  Future<ProviderContainer> pump(
+    WidgetTester tester,
+    Widget child, {
+    bool settle = true,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -57,7 +63,12 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+    }
+    return ProviderScope.containerOf(tester.element(find.byWidget(child)));
   }
 
   String title(WidgetTester tester) =>
@@ -186,6 +197,55 @@ void main() {
       expect(find.text('2,050'), findsOneWidget);
       expect(find.text('2,310'), findsNothing);
       expect(find.byKey(const Key('cairnLegend_eaten')), findsOneWidget);
+    });
+
+    testWidgets('a slow first read shows the skeleton and the bar', (
+      tester,
+    ) async {
+      final pending = Completer<Result<List<DailyMetric>>>();
+      metrics.onGetRange = (_, _) => pending.future;
+      await pump(tester, CairnWeekCard(date: today), settle: false);
+      final card = find.byType(CairnWeekCard);
+      final height = tester.getSize(card).height;
+
+      // Nothing for the first 300 ms; then the skeleton and the bar.
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsWidgets);
+      expect(find.bySemanticsLabel('Loading your week'), findsOneWidget);
+      expect(find.byKey(const Key('checkInCairn')), findsNothing);
+
+      pending.complete(
+        Ok([DailyMetric(date: today, loggingStatus: LoggingStatus.logged)]),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('checkInCairn')), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      // The skeleton held the cairn's height: nothing jumped.
+      expect(tester.getSize(card).height, height);
+    });
+
+    testWidgets('a re-read keeps the cairn and shows only the bar', (
+      tester,
+    ) async {
+      final container = await pump(tester, CairnWeekCard(date: today));
+      expect(find.byKey(const Key('checkInCairn')), findsOneWidget);
+
+      final pending = Completer<Result<List<DailyMetric>>>();
+      metrics.onGetRange = (_, _) => pending.future;
+      container.invalidate(weekCardControllerProvider(weekCardStart(today)));
+      await tester.pump();
+      await tester.pump(SteadyLoading.delay);
+
+      expect(find.byKey(const Key('checkInCairn')), findsOneWidget);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.byType(SteadySkeleton), findsNothing);
+
+      pending.complete(const Ok([]));
+      await tester.pumpAndSettle();
+      expect(find.byType(SteadyProgressBar), findsNothing);
     });
 
     testWidgets('a failed week read shows the Failure', (tester) async {

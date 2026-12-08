@@ -82,7 +82,7 @@ void main() {
         ),
       ),
     );
-    // The screen's own cairn spins while the week loads, so a pending
+    // The screen's own cairn shows the bar while the week loads, so a pending
     // week never settles.
     if (settle) {
       await tester.pumpAndSettle();
@@ -329,11 +329,20 @@ void main() {
       metrics.onGetRange = (_, _) => pending.future;
 
       await openDialog(tester, settle: false);
+      // The preview's skeleton and the bar, once the load passes 300 ms.
+      await tester.pump(SteadyLoading.delay);
 
       expect(
         find.descendant(
           of: find.byType(ShareWeekDialog),
-          matching: find.byType(CircularProgressIndicator),
+          matching: find.byType(SteadyProgressBar),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byType(ShareWeekDialog),
+          matching: find.byType(SteadySkeleton),
         ),
         findsOneWidget,
       );

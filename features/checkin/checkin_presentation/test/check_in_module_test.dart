@@ -61,21 +61,38 @@ void main() {
   Future<void> pumpInScope(WidgetTester tester, DateTime date) => tester
       .pumpWidget(ProviderScope(overrides: overrides(), child: module(date)));
 
+  final checkInBar = find.descendant(
+    of: find.byType(CheckInCard),
+    matching: find.byType(SteadyProgressBar),
+  );
+
   group('CheckInModule', () {
-    testWidgets('shows a spinner while loading, then the stored status', (
+    testWidgets('shows the bar while loading, then the stored status', (
       tester,
     ) async {
       final completer = Completer<Result<CheckInStatus?>>();
       repository.onGetStatus = (_) => completer.future;
 
       await pumpInScope(tester, midnight);
-      expect(find.byKey(const Key('checkInProgress')), findsOneWidget);
       expect(tile(tester, CheckInStatus.logged).onPressed, isNull);
+      // Nothing for the first 300 ms, then the bar on the card. The tiles
+      // are already the content's shape: no skeleton on this card.
+      expect(checkInBar, findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(checkInBar, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(CheckInCard),
+          matching: find.byType(SteadySkeleton),
+        ),
+        findsNothing,
+      );
+      expect(find.bySemanticsLabel('Loading your check-in'), findsOneWidget);
 
       completer.complete(const Ok(CheckInStatus.logged));
       await tester.pumpAndSettle();
 
-      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(checkInBar, findsNothing);
       expect(selected(tester), CheckInStatus.logged);
       expect(title(tester), 'Added to this week’s stack');
     });
@@ -137,8 +154,11 @@ void main() {
       await tester.tap(find.byKey(const Key('checkInButton_skipped')));
       await tester.pump();
 
-      // While the write is in flight, the saved status stays selected.
-      expect(find.byKey(const Key('checkInProgress')), findsOneWidget);
+      // While the write is in flight, the saved status stays selected, and
+      // the bar runs on the card.
+      await tester.pump(SteadyLoading.delay);
+      expect(checkInBar, findsOneWidget);
+      expect(find.bySemanticsLabel('Saving your check-in'), findsOneWidget);
       expect(selected(tester), CheckInStatus.logged);
       expect(title(tester), 'Added to this week’s stack');
 

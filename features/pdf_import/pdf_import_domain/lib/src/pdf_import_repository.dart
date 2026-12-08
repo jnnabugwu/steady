@@ -3,10 +3,20 @@ import 'dart:typed_data';
 import 'package:failures/failures.dart';
 import 'package:pdf_import_domain/src/parsed_day.dart';
 
+/// How far a parse has got: [pagesRead] of the PDF's [pageCount] pages.
+typedef PdfParseProgress = void Function(int pagesRead, int pageCount);
+
 /// Parses Cal AI PDF exports and commits the resulting daily totals.
 abstract class PdfImportRepository {
   /// Parses [pdfBytes] into a list of `ParsedDay`s.
-  ResultFuture<List<ParsedDay>> parse(Uint8List pdfBytes);
+  ///
+  /// [onProgress], when given, hears `(0, pageCount)` once the PDF is open
+  /// and `(n, pageCount)` as each page is read, so a progress bar can move
+  /// by real pages (docs/ux_practices.md, "Loading").
+  ResultFuture<List<ParsedDay>> parse(
+    Uint8List pdfBytes, {
+    PdfParseProgress? onProgress,
+  });
 
   /// Writes each day's `caloriesEaten` total into the shared
   /// `daily_metrics` store, preserving any other fields already on that
