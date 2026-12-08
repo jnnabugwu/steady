@@ -3,7 +3,8 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:account_presentation/account_presentation.dart';
-import 'package:analytics/analytics.dart' show AnalyticsEvent;
+import 'package:analytics/analytics.dart'
+    show AnalyticsEvent, analyticsProvider;
 import 'package:announcements_presentation/announcements_presentation.dart'
     show announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
@@ -18,6 +19,7 @@ import 'package:coach_presentation/coach_presentation.dart'
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
 import 'package:path_provider/path_provider.dart';
@@ -36,6 +38,7 @@ import 'package:steady/onboarding.dart';
 import 'package:steady/pdfium.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
+import 'package:steady/screen_tracking.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
@@ -270,6 +273,12 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// replaces it with `go`. Nothing re-checks afterwards, so the person is
 /// never sent back into it during the session. Where onboarding isn't
 /// bound (macOS, most tests), nothing is read.
+///
+/// It also tracks screens for usage sharing (`screen_tracking.dart`): the
+/// router's top route on every navigation, and the app going to the
+/// background and coming back, so time on each screen and the screen the
+/// app was left from are known. Through `analyticsProvider`, so nothing is
+/// sent unless usage sharing is on.
 class SteadyApp extends ConsumerStatefulWidget {
   /// Creates the root widget. Must sit under a `ProviderScope`.
   const SteadyApp({super.key});
@@ -283,6 +292,10 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   Timer? _midnight;
   OnboardingLaunchCheck? _onboardingCheck;
   StreamSubscription<void>? _reminderAnswers;
+  late final ScreenTracker _screens = ScreenTracker(
+    ref.read(analyticsProvider),
+  );
+  late final GoRouter _router = ref.read(routerProvider);
 
   @override
   void initState() {
@@ -290,7 +303,9 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     // keepAlive, so one read keeps it listening for the app's lifetime.
     ref.read(dailyMetricsRemoteRefreshProvider);
     _lifecycle = AppLifecycleListener(
+      onPause: _screens.background,
       onResume: () {
+        _screens.foreground();
         unawaited(
           ref.read(accountStatusControllerProvider.notifier).recheckAccount(),
         );
@@ -323,6 +338,18 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _scheduleMidnight();
     _startCheckInReminders();
     _showOnboardingIfDue();
+    _router.routerDelegate.addListener(_trackScreen);
+    // The first route is set by the first frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _trackScreen());
+  }
+
+  /// Tells [_screens] which screen is on top: the top route's path
+  /// template (`GoRouterState.fullPath`), pushed routes included.
+  void _trackScreen() {
+    if (!mounted || _router.routerDelegate.currentConfiguration.isEmpty) {
+      return;
+    }
+    _screens.show(analyticsScreenFor(_router.state.fullPath));
   }
 
   /// Syncs the check-in reminder now, and again whenever an answer arrives
@@ -399,6 +426,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
 
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_trackScreen);
     _midnight?.cancel();
     _onboardingCheck?.cancel();
     unawaited(_reminderAnswers?.cancel());

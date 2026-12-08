@@ -33,6 +33,7 @@ class OnboardingModule extends ConsumerWidget {
     required this.onSourceChosen,
     required this.onHealthRequested,
     required this.onConsentRequested,
+    this.onStepShown,
     super.key,
   });
 
@@ -63,6 +64,11 @@ class OnboardingModule extends ConsumerWidget {
   /// moves on; a throw counts as `false` (and is reported). Any note typed
   /// is saved with it.
   final Future<bool> Function() onConsentRequested;
+
+  /// A screen came up: the one the flow opens on (the first, or where the
+  /// person left off), then each one moved to, forward or back. The app
+  /// sends `onboarding_step_viewed`. Optional: nothing happens without it.
+  final void Function(OnboardingStep step)? onStepShown;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -102,6 +108,7 @@ class OnboardingModule extends ConsumerWidget {
                   onSourceChosen: onSourceChosen,
                   onHealthRequested: onHealthRequested,
                   onConsentRequested: onConsentRequested,
+                  onStepShown: onStepShown,
                 ),
                 _ => null,
               },
@@ -123,6 +130,7 @@ class _Flow extends ConsumerStatefulWidget {
     required this.onSourceChosen,
     required this.onHealthRequested,
     required this.onConsentRequested,
+    required this.onStepShown,
   });
 
   final OnboardingFlowState flow;
@@ -131,6 +139,7 @@ class _Flow extends ConsumerStatefulWidget {
   final void Function(String code) onSourceChosen;
   final Future<void> Function() onHealthRequested;
   final Future<bool> Function() onConsentRequested;
+  final void Function(OnboardingStep step)? onStepShown;
 
   @override
   ConsumerState<_Flow> createState() => _FlowState();
@@ -148,6 +157,18 @@ class _FlowState extends ConsumerState<_Flow> {
       ref.read(onboardingControllerProvider.notifier);
 
   OnboardingFlowState get _flow => widget.flow;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.onStepShown?.call(_flow.step);
+  }
+
+  @override
+  void didUpdateWidget(_Flow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.flow.step != _flow.step) widget.onStepShown?.call(_flow.step);
+  }
 
   Future<void> _whileBusy(Future<void> Function() action) async {
     if (_busy) return;

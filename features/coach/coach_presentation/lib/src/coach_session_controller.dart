@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/src/coach_consent_controller.dart';
 import 'package:coach_presentation/src/coach_history_providers.dart';
@@ -619,6 +620,30 @@ class CoachSessionController extends _$CoachSessionController {
     }
   }
 
+  /// Whether `coach_session_ended` was recorded, so a retried save doesn't
+  /// record it twice.
+  bool _endedRecorded = false;
+
+  /// Records `coach_session_ended` (usage sharing), once the ended session
+  /// is saved (straight away, or by a later retry): the kind, how many
+  /// messages the person sent and, for the weekly session, how many of its
+  /// topics were reached. Counts only, never what was said.
+  void _recordEnded() {
+    final weekly = kind == CoachSessionKind.weekly;
+    ref
+        .read(analyticsProvider)
+        .record(
+          AnalyticsEvent.coachSessionEnded(
+            kind: weekly ? 'weekly' : 'chat',
+            messages: state.session.messages
+                .where((m) => m.role == CoachMessageRole.user)
+                .length,
+            topicsReached: weekly ? state.topicIndex + 1 : null,
+            topics: weekly ? state.topics.length : null,
+          ),
+        );
+  }
+
   /// Domain event: CoachStartRetried.
   ///
   /// Tries again after the coach couldn't start or stopped being available
@@ -684,7 +709,13 @@ class CoachSessionController extends _$CoachSessionController {
     }
     if (!ref.mounted) return;
     state = state.copyWith(saveFailed: result is Err);
-    if (result is Ok) ref.invalidate(coachSessionListProvider);
+    if (result is Ok) {
+      ref.invalidate(coachSessionListProvider);
+      if (state.phase == CoachSessionPhase.ended && !_endedRecorded) {
+        _endedRecorded = true;
+        _recordEnded();
+      }
+    }
   }
 
   void _dispose() {

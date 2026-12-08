@@ -85,7 +85,9 @@
 - **PostHog (`posthog_flutter`) — App Store and TestFlight installs.** Anonymous usage events, from
   a fixed list in `packages/shared/analytics` (`AnalyticsEvent`): names plus labels,
   yes/nos or counts, never a Health value, craving or coach text. Features record through
-  `analyticsProvider` (a no-op unless the app binds it). `app/lib/usage_sharing.dart` sets
+  `analyticsProvider` (a no-op unless the app binds it). Screens (`$screen`, by route
+  template, `app/lib/screen_tracking.dart`) and named button taps (`AnalyticsButton`,
+  recorded where `app_router.dart` wires each callback) are events too, from 1.1.2. `app/lib/usage_sharing.dart` sets
   PostHog up only when the build has a key (`--dart-define=POSTHOG_KEY`) and the install's
   source is known (App Store, TestFlight or debug), checked at runtime (`steady/install`).
   On by default, with a switch in Settings → Usage sharing. No session replay. A new event
@@ -107,6 +109,7 @@ steady/
 │   │   │                            # answer (or About me's) for Today's cards (§5)
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
+│   │   ├── screen_tracking.dart    # screen views + time on screen for usage events (§1)
 │   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
 │   │   │                            # features' Today cards (§5)
 │   │   └── main.dart               # ProviderScope + ShadcnApp.router

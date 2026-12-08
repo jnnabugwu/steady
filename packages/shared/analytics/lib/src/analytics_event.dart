@@ -64,6 +64,147 @@ const onboardingStepCodes = <String>{
   'cairn',
 };
 
+/// The screens [AnalyticsEvent.screenViewed] and [AnalyticsEvent.screenLeft]
+/// name: one per route in `app/lib/app_router.dart`, by the route's path
+/// template, never its location (a check-in's location holds a date).
+/// `app/test/screen_tracking_test.dart` checks every route has one.
+enum AnalyticsScreen {
+  /// `/`, the Today tab.
+  today,
+
+  /// `/checkin/:date`, one day's check-in.
+  checkIn,
+
+  /// `/craving`, the craving flow.
+  craving,
+
+  /// `/week`, the Week tab.
+  week,
+
+  /// `/import`, the Cal AI PDF import.
+  import,
+
+  /// `/coach`, the Coach tab.
+  coach,
+
+  /// `/coach/chat`, a live chat with the coach.
+  coachChat,
+
+  /// `/weekly-check-in`, the weekly session.
+  coachWeekly,
+
+  /// `/coach/sessions/:sessionId`, a past session, read-only.
+  coachTranscript,
+
+  /// `/coach-consent`, the coach's consent screen.
+  coachConsent,
+
+  /// `/subscribe`, the paywall.
+  paywall,
+
+  /// `/settings`, the Settings tab.
+  settings,
+
+  /// `/settings/about-me`, About me.
+  aboutMe,
+
+  /// `/onboarding`, the first-launch flow (its ten screens are
+  /// [AnalyticsEvent.onboardingStepViewed]).
+  onboarding,
+
+  /// A route this list doesn't know yet.
+  other,
+}
+
+/// The buttons [AnalyticsEvent.buttonTapped] names. A fixed id per button,
+/// never its text. Each is recorded where the app wires the button
+/// (`app/lib/app_router.dart`, `app/lib/app_shell.dart`), so features stay
+/// unaware of analytics. PostHog adds the screen it was tapped on.
+enum AnalyticsButton {
+  /// The tab bar's Today tab.
+  tabToday,
+
+  /// The tab bar's Week tab.
+  tabWeek,
+
+  /// The tab bar's Coach tab.
+  tabCoach,
+
+  /// The tab bar's Settings tab.
+  tabSettings,
+
+  /// Today's header gear, to Settings.
+  todaySettings,
+
+  /// Week's header gear, to Settings.
+  weekSettings,
+
+  /// The iCloud banner's "Open Settings".
+  openICloudSettings,
+
+  /// Today's "Having a craving?".
+  startCraving,
+
+  /// Today's "Connect Apple Health" pill.
+  connectHealth,
+
+  /// The coach nudge's "Talk now".
+  talkNow,
+
+  /// The announcement box's button.
+  openAnnouncement,
+
+  /// Week's import button, for a Cal AI PDF.
+  importPdf,
+
+  /// The Coach tab's "Start a chat".
+  startChat,
+
+  /// The Coach tab's weekly check-in card.
+  startWeeklyCheckIn,
+
+  /// "Turn on the coach", on the Coach tab or Settings → Coach.
+  turnOnCoach,
+
+  /// "See plans", wherever it is ([AnalyticsEvent.paywallClosed] says
+  /// where the paywall was opened from).
+  seePlans,
+
+  /// A past session on the Coach tab.
+  openPastSession,
+
+  /// Settings' "About me" row.
+  aboutMe,
+}
+
+/// Where the person was on their way into the coach, for
+/// [AnalyticsEvent.paywallClosed] and [AnalyticsEvent.coachConsentClosed].
+enum CoachEntry {
+  /// The Today nudge's "Talk now".
+  talkNow,
+
+  /// The Coach tab: "Turn on the coach", or the subscription card's "See
+  /// plans".
+  coachTab,
+
+  /// Onboarding's screen 8.
+  onboarding,
+
+  /// Settings → Coach's switch.
+  settingsCoach,
+
+  /// Settings → Subscription's "See plans".
+  settingsSubscription,
+
+  /// A live session (opened without consent, or refused as not
+  /// subscribed).
+  session,
+}
+
+/// The most [AnalyticsEvent.screenLeft] reports, in seconds: a day. A screen
+/// left open longer than that says nothing more.
+const maxScreenSeconds = 86400;
+
 /// One usage event Steady may send (App Store and TestFlight installs; see
 /// `app/lib/usage_sharing.dart`).
 ///
@@ -75,7 +216,86 @@ const onboardingStepCodes = <String>{
 /// the phone stays readable in one place.
 @immutable
 final class AnalyticsEvent {
-  const AnalyticsEvent._(this.name, [this.properties = const {}]);
+  const AnalyticsEvent._(
+    this.name, [
+    this.properties = const {},
+    this.screenName,
+  ]);
+
+  /// The person opened [screen], or came back to it from the background.
+  /// Sent as PostHog's own screen event (`$screen`, with `$screen_name`),
+  /// not under [name], so PostHog's paths work and every later event
+  /// carries the screen it happened on.
+  factory AnalyticsEvent.screenViewed(AnalyticsScreen screen) =>
+      AnalyticsEvent._('screen_viewed', {'screen': screen.name}, screen.name);
+
+  /// The person left [screen] after [seconds] (whole seconds, at most
+  /// [maxScreenSeconds]): for another screen, or, when [backgrounded], by
+  /// leaving the app, so the last screen before closing it shows up.
+  factory AnalyticsEvent.screenLeft({
+    required AnalyticsScreen screen,
+    required int seconds,
+    required bool backgrounded,
+  }) => AnalyticsEvent._('screen_left', {
+    'screen': screen.name,
+    'seconds': seconds.clamp(0, maxScreenSeconds),
+    'backgrounded': backgrounded,
+  });
+
+  /// [button] was tapped.
+  factory AnalyticsEvent.buttonTapped(AnalyticsButton button) =>
+      AnalyticsEvent._('button_tapped', {'button': button.name});
+
+  /// Onboarding showed [step], an `OnboardingStep` code from
+  /// [onboardingStepCodes] (never `unknown`), including the screen it
+  /// opens on when resumed.
+  factory AnalyticsEvent.onboardingStepViewed({required String step}) {
+    assert(
+      step != onboardingStepUnknown && onboardingStepCodes.contains(step),
+      'Unknown onboarding step: $step',
+    );
+    return AnalyticsEvent._('onboarding_step_viewed', {'step': step});
+  }
+
+  /// The paywall closed: [subscribed] once the subscription is active,
+  /// otherwise "Not now", the close button or a swipe back. [from] is the
+  /// way in.
+  factory AnalyticsEvent.paywallClosed({
+    required CoachEntry from,
+    required bool subscribed,
+  }) => AnalyticsEvent._('paywall_closed', {
+    'from': from.name,
+    'subscribed': subscribed,
+  });
+
+  /// The coach's consent screen closed: [given] after "Allow and
+  /// continue", otherwise "Not now", the close button or a swipe back.
+  factory AnalyticsEvent.coachConsentClosed({
+    required CoachEntry from,
+    required bool given,
+  }) => AnalyticsEvent._('coach_consent_closed', {
+    'from': from.name,
+    'given': given,
+  });
+
+  /// A coach session the person spoke in ended and was saved. [kind] is
+  /// `chat` or `weekly`; [messages] counts the person's messages. A weekly
+  /// session also says how many of its [topics] were reached
+  /// ([topicsReached]). Never what was said.
+  factory AnalyticsEvent.coachSessionEnded({
+    required String kind,
+    required int messages,
+    int? topicsReached,
+    int? topics,
+  }) {
+    assert(const {'chat', 'weekly'}.contains(kind), 'Unknown kind: $kind');
+    return AnalyticsEvent._('coach_session_ended', {
+      'kind': kind,
+      'messages': messages,
+      'topics_reached': ?topicsReached,
+      'topics': ?topics,
+    });
+  }
 
   /// Once per launch, after Steady has read Apple Health: whether the last
   /// seven days had any [steps], and any [caloriesEaten] (logged by another
@@ -147,11 +367,19 @@ final class AnalyticsEvent {
   /// chosen is left out.
   static const cravingFlowFinished = AnalyticsEvent._('craving_flow_finished');
 
+  /// Onboarding's last screen, "Go to Today". Leaving early is
+  /// [AnalyticsEvent.onboardingExited].
+  static const onboardingFinished = AnalyticsEvent._('onboarding_finished');
+
   /// The event's name in PostHog.
   final String name;
 
   /// Labels, yes/nos and counts only (see the class comment).
   final Map<String, Object> properties;
+
+  /// For [AnalyticsEvent.screenViewed] only: the screen, sent as PostHog's
+  /// screen event instead of [name]. `null` for every other event.
+  final String? screenName;
 
   @override
   bool operator ==(Object other) =>

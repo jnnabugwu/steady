@@ -93,6 +93,15 @@ Not released yet.
 - **Pending, PR #224:** a Settings gear replaces Today's import button. Importing a Cal AI
   PDF stays on the Week tab.
 
+## 1.1.2 — Planned
+
+- **Usage events say where people stop:** which screen, for how long, which screen the app
+  was closed on, button taps by name, each onboarding screen reached, and whether the paywall,
+  the coach's consent and coach sessions were finished. Still anonymous, still never a Health
+  value, a craving or coach text, and still no session replay. The App Privacy label doesn't
+  change; `docs/PRIVACY.md` lists the new events. Decision record: "Screens and button taps
+  in the usage events, never session replay" (2026-12-08).
+
 ---
 
 ## 1.2.0 — Planned: Steady becomes a food log

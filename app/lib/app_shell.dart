@@ -5,6 +5,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:analytics/analytics.dart';
 import 'package:coach_presentation/coach_presentation.dart'
     show coachSupportAvailableProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,15 @@ const appShellTabs = <GlassTabItem>[
   GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
   GlassTabItem(icon: LucideIcons.messageCircle, label: 'Coach'),
   GlassTabItem(icon: LucideIcons.settings, label: 'Settings'),
+];
+
+/// The button each tab records when tapped (usage sharing), in branch
+/// order like [appShellTabs].
+const appShellTabButtons = <AnalyticsButton>[
+  AnalyticsButton.tabToday,
+  AnalyticsButton.tabWeek,
+  AnalyticsButton.tabCoach,
+  AnalyticsButton.tabSettings,
 ];
 
 /// The Coach tab's branch index in [appShellTabs].
@@ -106,10 +116,19 @@ class AppShell extends ConsumerWidget {
             ),
             // Re-tapping the current tab pops its stack back to the tab's
             // root (e.g. from a check-in back to Today).
-            onSelected: (tab) => navigationShell.goBranch(
-              branches[tab],
-              initialLocation: branches[tab] == navigationShell.currentIndex,
-            ),
+            onSelected: (tab) {
+              ref
+                  .read(analyticsProvider)
+                  .record(
+                    AnalyticsEvent.buttonTapped(
+                      appShellTabButtons[branches[tab]],
+                    ),
+                  );
+              navigationShell.goBranch(
+                branches[tab],
+                initialLocation: branches[tab] == navigationShell.currentIndex,
+              );
+            },
           ),
         ),
       ],

@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 30 November 2026.
+Effective 8 December 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -15,9 +15,10 @@ check-in. This policy describes what the app does with your data.
   that makes the Claude model the coach uses, only to write the coach's replies. See
   "Coach" below.
 - The second is anonymous usage events, on unless you turn them off: that something
-  happened, such as "a check-in was saved", with a few yes/no answers or labels, so the
-  developer can see what's used. Never an amount or Health value, what a craving was about,
-  or anything you write (see "Anonymous usage events").
+  happened, such as "a check-in was saved" or "the Week screen was opened", with a few
+  yes/no answers, labels or counts (such as seconds spent on a screen), so the developer can
+  see what's used. Never a Health value or a calorie amount, what a craving was about, or
+  anything you write (see "Anonymous usage events").
 - The coach is a subscription. If you subscribe, the purchase goes through Apple and
   RevenueCat, a purchase service, under a random ID with no sign-in, and Steady's coach server
   checks Apple's signed record of it. Neither RevenueCat nor Steady's server gets your name,
@@ -234,7 +235,15 @@ any time.
   screen of that first-run introduction you left on, if you tap "Not now" (or that it isn't
   known, if your earlier answers couldn't be read); and, once per launch,
   whether Apple Health returned any steps and any calories eaten in the last seven days (yes
-  or no, not the amounts). Each event also carries the app version, the iPhone model, the iOS
+  or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
+  how many seconds you stay on each, and whether you left it by leaving Steady or putting it
+  in the background (the screen's name, such as "Today" or "Week", never what's on it); which buttons you tap, by a fixed
+  name such as "Talk now" or the Week tab; which screens of the first-run introduction you
+  reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
+  screen, and whether you allowed the coach on its permission screen, with where you opened
+  them from (such as Today or Settings); and, when a coach conversation ends, how many
+  messages you sent and, for the weekly check-in, how many of its topics you reached (not
+  what anyone wrote). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, your
   check-in dates, anything about a craving beyond reaching the end, anything you or the coach

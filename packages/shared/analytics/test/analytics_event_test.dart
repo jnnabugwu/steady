@@ -17,6 +17,30 @@ void main() {
           AnalyticsEvent.onboardingSource(source: source),
         for (final step in onboardingStepCodes)
           AnalyticsEvent.onboardingExited(step: step),
+        for (final step in onboardingStepCodes.difference({'unknown'}))
+          AnalyticsEvent.onboardingStepViewed(step: step),
+        AnalyticsEvent.onboardingFinished,
+        for (final screen in AnalyticsScreen.values) ...[
+          AnalyticsEvent.screenViewed(screen),
+          AnalyticsEvent.screenLeft(
+            screen: screen,
+            seconds: 12,
+            backgrounded: true,
+          ),
+        ],
+        for (final button in AnalyticsButton.values)
+          AnalyticsEvent.buttonTapped(button),
+        for (final from in CoachEntry.values) ...[
+          AnalyticsEvent.paywallClosed(from: from, subscribed: false),
+          AnalyticsEvent.coachConsentClosed(from: from, given: true),
+        ],
+        AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 3),
+        AnalyticsEvent.coachSessionEnded(
+          kind: 'weekly',
+          messages: 5,
+          topicsReached: 3,
+          topics: 4,
+        ),
       ];
       for (final event in events) {
         for (final value in event.properties.values) {
@@ -66,6 +90,88 @@ void main() {
       );
     });
 
+    test('screens, buttons and the coach loop name fixed codes only', () {
+      final viewed = AnalyticsEvent.screenViewed(AnalyticsScreen.checkIn);
+      expect(viewed.name, 'screen_viewed');
+      expect(viewed.screenName, 'checkIn');
+      expect(viewed.properties, {'screen': 'checkIn'});
+      expect(
+        AnalyticsEvent.buttonTapped(AnalyticsButton.talkNow).screenName,
+        isNull,
+      );
+      expect(
+        AnalyticsEvent.screenLeft(
+          screen: AnalyticsScreen.today,
+          seconds: 42,
+          backgrounded: false,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'screen_left')
+            .having((e) => e.properties, 'properties', {
+              'screen': 'today',
+              'seconds': 42,
+              'backgrounded': false,
+            }),
+      );
+      expect(
+        AnalyticsEvent.buttonTapped(AnalyticsButton.startCraving),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'button_tapped')
+            .having((e) => e.properties, 'properties', {
+              'button': 'startCraving',
+            }),
+      );
+      expect(
+        AnalyticsEvent.paywallClosed(
+          from: CoachEntry.talkNow,
+          subscribed: true,
+        ).properties,
+        {'from': 'talkNow', 'subscribed': true},
+      );
+      expect(
+        AnalyticsEvent.coachConsentClosed(
+          from: CoachEntry.onboarding,
+          given: false,
+        ).properties,
+        {'from': 'onboarding', 'given': false},
+      );
+      expect(AnalyticsEvent.onboardingStepViewed(step: 'health').properties, {
+        'step': 'health',
+      });
+      expect(AnalyticsEvent.onboardingFinished.name, 'onboarding_finished');
+    });
+
+    test('a screen left open over a day reports a day', () {
+      expect(
+        AnalyticsEvent.screenLeft(
+          screen: AnalyticsScreen.week,
+          seconds: 999999,
+          backgrounded: true,
+        ).properties['seconds'],
+        maxScreenSeconds,
+      );
+    });
+
+    test('a chat session leaves out the weekly topics', () {
+      expect(
+        AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 2).properties,
+        {'kind': 'chat', 'messages': 2},
+      );
+      expect(
+        AnalyticsEvent.coachSessionEnded(
+          kind: 'weekly',
+          messages: 6,
+          topicsReached: 4,
+          topics: 4,
+        ).properties,
+        {'kind': 'weekly', 'messages': 6, 'topics_reached': 4, 'topics': 4},
+      );
+      expect(
+        () => AnalyticsEvent.coachSessionEnded(kind: 'therapy', messages: 1),
+        throwsA(isA<AssertionError>()),
+      );
+    });
+
     test('the onboarding codes are fixed', () {
       expect(onboardingSourceCodes, {
         'friend',
@@ -88,6 +194,10 @@ void main() {
       );
       expect(
         () => AnalyticsEvent.onboardingExited(step: 'screen 4'),
+        throwsA(isA<AssertionError>()),
+      );
+      expect(
+        () => AnalyticsEvent.onboardingStepViewed(step: 'unknown'),
         throwsA(isA<AssertionError>()),
       );
     });

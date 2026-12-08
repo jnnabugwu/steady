@@ -214,23 +214,45 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return TodayScreen(
-      onSettingsRequested: () => const SettingsRoute().go(context),
-      onOpenAccountSettings: () => unawaited(_openAccountSettings(container)),
-      onCravingRequested: () => unawaited(_craving(context, container)),
-      onConnectHealthRequested: () => unawaited(
-        container
-            .read(healthAccessControllerProvider.notifier)
-            .requestHealthAccess(),
-      ),
+      onSettingsRequested: () {
+        _tapped(context, AnalyticsButton.todaySettings);
+        const SettingsRoute().go(context);
+      },
+      onOpenAccountSettings: () {
+        _tapped(context, AnalyticsButton.openICloudSettings);
+        unawaited(_openAccountSettings(container));
+      },
+      onCravingRequested: () {
+        _tapped(context, AnalyticsButton.startCraving);
+        unawaited(_craving(context, container));
+      },
+      onConnectHealthRequested: () {
+        _tapped(context, AnalyticsButton.connectHealth);
+        unawaited(
+          container
+              .read(healthAccessControllerProvider.notifier)
+              .requestHealthAccess(),
+        );
+      },
       // Renders nothing on the Mac, and nothing on the iPhone unless the
       // weekly check-in is ready (check-in data only, #81).
-      coachNudge: CoachNudgeCard(onTalkNow: () => unawaited(_talkNow(context))),
+      coachNudge: CoachNudgeCard(
+        onTalkNow: () {
+          _tapped(context, AnalyticsButton.talkNow);
+          unawaited(_talkNow(context));
+        },
+      ),
       // Renders nothing unless there's something new for this person
       // (iPhone only, `announcements.dart`).
       announcement: AnnouncementBox(
-        onOpen: (announcement) => switch (openAnnouncement(announcement)) {
-          AnnouncementDestination.settings => const SettingsRoute().go(context),
-          null => null,
+        onOpen: (announcement) {
+          _tapped(context, AnalyticsButton.openAnnouncement);
+          switch (openAnnouncement(announcement)) {
+            case AnnouncementDestination.settings:
+              const SettingsRoute().go(context);
+            case null:
+              break;
+          }
         },
       ),
     );
@@ -240,7 +262,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   /// (#183), then the consent screen unless consent is given (#153), then
   /// the weekly session. "Not now" on either leaves Today as it was.
   static Future<void> _talkNow(BuildContext context) async {
-    if (!await _unlockCoach(context)) return;
+    if (!await _unlockCoach(context, from: CoachEntry.talkNow)) return;
     if (!context.mounted) return;
     await const CoachWeeklyRoute().push<void>(context);
   }
@@ -294,8 +316,14 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return MetricsHistoryModule(
-      onImportRequested: () => unawaited(_import(context, container)),
-      onOpenSettings: () => const SettingsRoute().go(context),
+      onImportRequested: () {
+        _tapped(context, AnalyticsButton.importPdf);
+        unawaited(_import(context, container));
+      },
+      onOpenSettings: () {
+        _tapped(context, AnalyticsButton.weekSettings);
+        const SettingsRoute().go(context);
+      },
     );
   }
 
@@ -341,7 +369,10 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         listen: false,
       ).read(onboardingSupportAvailableProvider))
         AboutMeSettingsCard(
-          onOpen: () => unawaited(const AboutMeRoute().push<void>(context)),
+          onOpen: () {
+            _tapped(context, AnalyticsButton.aboutMe);
+            unawaited(const AboutMeRoute().push<void>(context));
+          },
         ),
       // The evening check-in notification (#211). Renders nothing on macOS.
       const CheckInReminderSettingsCard(),
@@ -350,7 +381,12 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
       const CravingSettingsCard(),
       // The subscription's state, Manage and Restore (#183). iPhone only.
       SubscriptionSettingsCard(
-        onPlansRequested: () => unawaited(_openPaywall(context)),
+        onPlansRequested: () {
+          _tapped(context, AnalyticsButton.seePlans);
+          unawaited(
+            _openPaywall(context, from: CoachEntry.settingsSubscription),
+          );
+        },
         onLinkRequested: (uri) => unawaited(
           ProviderScope.containerOf(
             context,
@@ -361,7 +397,10 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
       // Its switch, turned on, asks through the paywall (while not
       // subscribed) and the consent screen.
       CoachSettingsCard(
-        onConsentRequested: () => unawaited(_unlockCoach(context)),
+        onConsentRequested: () {
+          _tapped(context, AnalyticsButton.turnOnCoach);
+          unawaited(_unlockCoach(context, from: CoachEntry.settingsCoach));
+        },
       ),
       const SampleDataCard(),
       const PrivacyCard(),
@@ -459,22 +498,27 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
       const HomeRoute().go(context);
     }
 
+    final analytics = container.read(analyticsProvider);
     return OnboardingModule(
-      onFinished: toToday,
-      onLeft: (at) {
-        container
-            .read(analyticsProvider)
-            .record(AnalyticsEvent.onboardingExited(step: at?.name));
+      onFinished: () {
+        analytics.record(AnalyticsEvent.onboardingFinished);
         toToday();
       },
-      onSourceChosen: (code) => container
-          .read(analyticsProvider)
-          .record(AnalyticsEvent.onboardingSource(source: code)),
+      onStepShown: (step) => analytics.record(
+        AnalyticsEvent.onboardingStepViewed(step: step.name),
+      ),
+      onLeft: (at) {
+        analytics.record(AnalyticsEvent.onboardingExited(step: at?.name));
+        toToday();
+      },
+      onSourceChosen: (code) =>
+          analytics.record(AnalyticsEvent.onboardingSource(source: code)),
       onHealthRequested: () => container
           .read(healthAccessControllerProvider.notifier)
           .requestHealthAccess(),
       // Screen 8: the paywall first while not subscribed, then consent.
-      onConsentRequested: () => _unlockCoach(context),
+      onConsentRequested: () =>
+          _unlockCoach(context, from: CoachEntry.onboarding),
     );
   }
 }
@@ -510,20 +554,32 @@ class CoachRoute extends GoRouteData with $CoachRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => Consumer(
     builder: (context, ref, _) => CoachHomeModule(
-      onChatRequested: () =>
-          unawaited(const CoachChatRoute().push<void>(context)),
-      onWeeklyRequested: () =>
-          unawaited(const CoachWeeklyRoute().push<void>(context)),
+      onChatRequested: () {
+        _tapped(context, AnalyticsButton.startChat);
+        unawaited(const CoachChatRoute().push<void>(context));
+      },
+      onWeeklyRequested: () {
+        _tapped(context, AnalyticsButton.startWeeklyCheckIn);
+        unawaited(const CoachWeeklyRoute().push<void>(context));
+      },
       // "Turn on the coach": the tab follows the answer by itself.
-      onConsentRequested: () => unawaited(_unlockCoach(context)),
-      onSessionSelected: (id) =>
-          unawaited(CoachTranscriptRoute(sessionId: id).push<void>(context)),
+      onConsentRequested: () {
+        _tapped(context, AnalyticsButton.turnOnCoach);
+        unawaited(_unlockCoach(context, from: CoachEntry.coachTab));
+      },
+      onSessionSelected: (id) {
+        _tapped(context, AnalyticsButton.openPastSession);
+        unawaited(CoachTranscriptRoute(sessionId: id).push<void>(context));
+      },
       // Not subscribed (never, or lapsed): the subscription's card in place
       // of the chat and the weekly check-in, in place of "Turn on the
       // coach" too. Past sessions stay readable below it.
       lockedCard: ref.watch(coachNeedsSubscriptionProvider)
           ? CoachSubscriptionCard(
-              onPlansRequested: () => unawaited(_openPaywall(context)),
+              onPlansRequested: () {
+                _tapped(context, AnalyticsButton.seePlans);
+                unawaited(_openPaywall(context, from: CoachEntry.coachTab));
+              },
             )
           : null,
     ),
@@ -550,7 +606,8 @@ class CoachChatRoute extends GoRouteData with $CoachChatRoute {
         context.canPop() ? context.pop() : const CoachRoute().go(context),
     // Opened without consent (a link, say): the session starts by itself
     // once it's allowed.
-    onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onConsentRequested: () =>
+        unawaited(_unlockCoach(context, from: CoachEntry.session)),
     onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
@@ -576,7 +633,8 @@ class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
     kind: CoachSessionKind.weekly,
     onClosed: () =>
         context.canPop() ? context.pop() : const CoachRoute().go(context),
-    onConsentRequested: () => unawaited(_unlockCoach(context)),
+    onConsentRequested: () =>
+        unawaited(_unlockCoach(context, from: CoachEntry.session)),
     onSubscriptionRequested: _subscribeFromSession(context),
   );
 }
@@ -587,21 +645,26 @@ class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
 /// Completes with `true` once both are settled, `false` if the person said
 /// "Not now" to either. An unknown subscription answer (no store key, an
 /// outage) doesn't stop anyone here: the proxy checks the subscription
-/// itself (#182).
-Future<bool> _unlockCoach(BuildContext context) async {
+/// itself (#182). [from] is the way in, for usage sharing.
+Future<bool> _unlockCoach(
+  BuildContext context, {
+  required CoachEntry from,
+}) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final needsSubscription = await readCoachNeedsSubscription(
     supported: container.read(subscriptionSupportAvailableProvider),
     status: container.read(subscriptionStatusControllerProvider.future),
   );
   if (!context.mounted) return false;
-  if (needsSubscription && !await _openPaywall(context)) return false;
+  if (needsSubscription && !await _openPaywall(context, from: from)) {
+    return false;
+  }
   final given = await readCoachConsent(
     container.read(coachConsentGivenProvider.future),
   );
   if (given) return true;
   if (!context.mounted) return false;
-  return await _askCoachConsent(context);
+  return await _askCoachConsent(context, from: from);
 }
 
 /// "See plans" in a session the proxy refused as not subscribed (#182):
@@ -617,15 +680,25 @@ Future<bool> Function()? _subscribeFromSession(BuildContext context) {
         .read(subscriptionStatusControllerProvider.notifier)
         .refreshSubscription();
     if (!context.mounted) return false;
-    return await _openPaywall(context);
+    _tapped(context, AnalyticsButton.seePlans);
+    return await _openPaywall(context, from: CoachEntry.session);
   };
 }
 
 /// Shows the paywall ([PaywallRoute]); completes with `true` once the
 /// subscription is active, `false` for "Not now", the close button or a
-/// swipe back.
-Future<bool> _openPaywall(BuildContext context) async =>
-    await const PaywallRoute().push<bool>(context) ?? false;
+/// swipe back. Records `paywall_closed` with [from], the way in.
+Future<bool> _openPaywall(
+  BuildContext context, {
+  required CoachEntry from,
+}) async {
+  final analytics = _analytics(context);
+  final subscribed = await const PaywallRoute().push<bool>(context) ?? false;
+  analytics.record(
+    AnalyticsEvent.paywallClosed(from: from, subscribed: subscribed),
+  );
+  return subscribed;
+}
 
 /// `/subscribe`: Steady's paywall ([PaywallModule], #183), iPhone only.
 /// Every way into the coach opens it while not subscribed ([_unlockCoach]):
@@ -670,9 +743,27 @@ class PaywallRoute extends GoRouteData with $PaywallRoute {
 
 /// Shows the consent screen ([CoachConsentRoute]); completes with `true`
 /// once the person tapped "Allow and continue", `false` for "Not now",
-/// the close button or a swipe back.
-Future<bool> _askCoachConsent(BuildContext context) async =>
-    await const CoachConsentRoute().push<bool>(context) ?? false;
+/// the close button or a swipe back. Records `coach_consent_closed` with
+/// [from], the way in.
+Future<bool> _askCoachConsent(
+  BuildContext context, {
+  required CoachEntry from,
+}) async {
+  final analytics = _analytics(context);
+  final given = await const CoachConsentRoute().push<bool>(context) ?? false;
+  analytics.record(AnalyticsEvent.coachConsentClosed(from: from, given: given));
+  return given;
+}
+
+/// The app's [Analytics] (usage sharing: it sends nothing unless that's
+/// on).
+Analytics _analytics(BuildContext context) =>
+    ProviderScope.containerOf(context, listen: false).read(analyticsProvider);
+
+/// Records that [button] was tapped. Called where the app wires each
+/// button's callback, so features stay unaware of analytics (CLAUDE.md §5).
+void _tapped(BuildContext context, AnalyticsButton button) =>
+    _analytics(context).record(AnalyticsEvent.buttonTapped(button));
 
 /// `/coach-consent`: the coach's consent screen ([CoachConsentModule],
 /// #153), iPhone only. Shown before the first request from every way into
