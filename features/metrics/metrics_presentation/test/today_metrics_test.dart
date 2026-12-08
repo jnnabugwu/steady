@@ -218,6 +218,29 @@ void main() {
       );
     });
 
+    testWidgets('with "Connect Apple Health" to come, the skeleton holds '
+        "the pill's place too", (tester) async {
+      await loadGoldenFonts();
+      final pending = Completer<Result<List<DailyMetric>>>();
+      repository.onGetRange = (_, _) => pending.future;
+      await pump(tester, settle: false, onConnectHealth: () {});
+      final skeleton = find.byKey(const Key('todayMetricsSkeleton'));
+      await tester.pump(SteadyLoading.delay);
+      expect(
+        find.descendant(of: skeleton, matching: find.byType(SteadySkeleton)),
+        findsNWidgets(4),
+      );
+      final skeletonHeight = tester.getSize(skeleton).height;
+      final loading = find.byType(SteadyLoading);
+
+      pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1840)]));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('todayConnectHealth')), findsOneWidget);
+      // The tiles and the pill take the skeleton's height: nothing below
+      // them moves.
+      expect(tester.getSize(loading).height, skeletonHeight);
+    });
+
     testWidgets('a re-read keeps the tiles and shows only the bar', (
       tester,
     ) async {

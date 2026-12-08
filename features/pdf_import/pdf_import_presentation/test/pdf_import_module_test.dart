@@ -161,8 +161,27 @@ void main() {
   testWidgets('a quick parse shows the preview with no flash of loading', (
     tester,
   ) async {
+    final parse = Completer<Result<List<ParsedDay>>>();
+    repository.onParse = (_) => parse.future;
+
     await pump(tester);
     await tester.tap(chooseButton);
+    await tester.pump();
+    // Parsing, but under 300 ms: no bar and no skeleton on screen.
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(SteadyProgressBar), findsNothing);
+    // Any skeleton is only holding its space, invisibly.
+    final hidden = find.byWidgetPredicate((w) => w is Visibility && !w.visible);
+    for (final skeleton in find.byType(SteadySkeleton).evaluate()) {
+      expect(
+        find.ancestor(of: find.byWidget(skeleton.widget), matching: hidden),
+        findsWidgets,
+      );
+    }
+
+    // The parse finishes at 250 ms: the preview, and still no bar.
+    parse.complete(Ok(sampleDays));
     await tester.pump();
     await tester.pump();
     expect(find.text('2 days found'), findsOneWidget);

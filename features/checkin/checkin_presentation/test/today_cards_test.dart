@@ -135,6 +135,49 @@ void main() {
       expect(completed, 0);
     });
 
+    testWidgets('a slow first read shows the card skeleton and the bar', (
+      tester,
+    ) async {
+      final pending = Completer<Result<CheckInStatus?>>();
+      repository.onGetStatus = (_) => pending.future;
+      await pump(tester, CheckInCard(date: today), settle: false);
+      final card = find.byType(CheckInCard);
+      final height = tester.getSize(card).height;
+
+      expect(find.byType(SteadyProgressBar), findsNothing);
+      await tester.pump(SteadyLoading.delay);
+      expect(find.byType(SteadyProgressBar), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading your check-in'), findsOneWidget);
+      expect(find.byKey(const Key('checkInCardSkeleton')), findsOneWidget);
+      expect(find.byKey(const Key('checkInButton_logged')), findsNothing);
+
+      pending.complete(const Ok(CheckInStatus.partial));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('checkInCardSkeleton')), findsNothing);
+      expect(tile(tester, CheckInStatus.partial).selected, isTrue);
+      // The skeleton held the card's height: nothing jumped.
+      expect(tester.getSize(card).height, height);
+    });
+
+    testWidgets('a save after a failed first read reads as saving', (
+      tester,
+    ) async {
+      repository.onGetStatus = (_) => const Err(UnknownFailure('read failed'));
+      final pending = Completer<Result<Unit>>();
+      repository.onLogCheckIn = (_, _) => pending.future;
+      await pump(tester, CheckInCard(date: today));
+      expect(find.text('Something went wrong: read failed'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('checkInButton_logged')));
+      await tester.pump();
+      await tester.pump(SteadyLoading.delay);
+      expect(find.bySemanticsLabel('Saving your check-in'), findsOneWidget);
+      expect(find.byKey(const Key('checkInCardSkeleton')), findsNothing);
+
+      pending.complete(const Ok(unit));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('another day names the day', (tester) async {
       await pump(tester, CheckInCard(date: DateTime(2026, 10, 20)));
 
@@ -225,6 +268,31 @@ void main() {
       expect(find.byType(SteadyProgressBar), findsNothing);
       // The skeleton held the cairn's height: nothing jumped.
       expect(tester.getSize(card).height, height);
+    });
+
+    testWidgets('with live calories this week, the skeleton leaves room '
+        "for the cairn's calories column", (tester) async {
+      final pending = Completer<Result<List<DailyMetric>>>();
+      metrics.onGetRange = (_, _) => pending.future;
+      await pump(
+        tester,
+        CairnWeekCard(date: today, liveCaloriesEaten: {today: 1800}),
+        settle: false,
+      );
+      await tester.pump(SteadyLoading.delay);
+      final skeletonEdge = tester
+          .getTopLeft(find.byType(SteadySkeleton).last)
+          .dx;
+
+      pending.complete(
+        Ok([DailyMetric(date: today, loggingStatus: LoggingStatus.logged)]),
+      );
+      await tester.pumpAndSettle();
+      // The headline starts where the skeleton's text lines did.
+      expect(
+        tester.getTopLeft(find.byKey(const Key('weekHeadline'))).dx,
+        skeletonEdge,
+      );
     });
 
     testWidgets('a re-read keeps the cairn and shows only the bar', (

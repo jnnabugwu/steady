@@ -77,62 +77,70 @@ class CheckInCard extends ConsumerWidget {
         ? 'How did tracking go today?'
         : 'How did tracking go on ${fullWeekday(day)}?';
 
+    // The first read: nothing known yet, not even a failure. Anything
+    // loading after that (with a saved status, or after a failed read) is
+    // a save.
+    final firstRead =
+        checkIn.isLoading && !checkIn.hasValue && !checkIn.hasError;
+
     return GlassCard(
-      // The tiles are already the shape of what's coming, so a read or a
-      // save shows the bar on the card, with the tiles disabled
+      // The first read shows a skeleton of the card, since the title and
+      // the selected tile are still coming. A save has nothing new to show,
+      // so it gets the bar on the card, with the tiles disabled
       // (docs/ux_practices.md, "Loading").
       child: SteadyLoading(
         loading: checkIn.isLoading,
-        label: checkIn.hasValue
-            ? 'Saving your check-in'
-            : 'Loading your check-in',
+        label: firstRead ? 'Loading your check-in' : 'Saving your check-in',
         barOffset: SteadyLoading.barOffsetInPadding(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
-          children: [
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
-                Text(
-                  title,
-                  key: const Key('checkInTitle'),
-                  style: SteadyType.cardTitle,
-                ),
-              ],
-            ),
-            // One error state covers both the initial read and a failed
-            // write, so the message doesn't name the operation.
-            if (checkIn case AsyncError(:final error))
-              Text(
-                error is Failure
-                    ? 'Something went wrong: ${error.message}'
-                    : 'Something went wrong',
-                style: SteadyType.body,
-              ),
-            Row(
-              spacing: 8,
-              children: [
-                for (final status in CheckInStatus.values)
-                  Expanded(
-                    child: StatusOptionTile(
-                      key: Key('checkInButton_${status.name}'),
-                      status: loggingStatusFor(status),
-                      label: _label(status),
-                      selected: current == status,
-                      // Disabled while the initial read or a write is in
-                      // flight; the controller also ignores writes then.
-                      onPressed: checkIn.isLoading
-                          ? null
-                          : () => unawaited(log(status)),
-                    ),
+        skeleton: _CheckInCardSkeleton(eyebrow: eyebrow, title: title),
+        child: firstRead
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+                      Text(
+                        title,
+                        key: const Key('checkInTitle'),
+                        style: SteadyType.cardTitle,
+                      ),
+                    ],
                   ),
-              ],
-            ),
-          ],
-        ),
+                  // One error state covers both the initial read and a failed
+                  // write, so the message doesn't name the operation.
+                  if (checkIn case AsyncError(:final error))
+                    Text(
+                      error is Failure
+                          ? 'Something went wrong: ${error.message}'
+                          : 'Something went wrong',
+                      style: SteadyType.body,
+                    ),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      for (final status in CheckInStatus.values)
+                        Expanded(
+                          child: StatusOptionTile(
+                            key: Key('checkInButton_${status.name}'),
+                            status: loggingStatusFor(status),
+                            label: _label(status),
+                            selected: current == status,
+                            // Disabled while the initial read or a write is in
+                            // flight; the controller also ignores writes then.
+                            onPressed: checkIn.isLoading
+                                ? null
+                                : () => unawaited(log(status)),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -142,4 +150,61 @@ class CheckInCard extends ConsumerWidget {
     CheckInStatus.partial => 'Partial',
     CheckInStatus.skipped => 'Skipped',
   };
+}
+
+/// The card while its first read runs: the eyebrow, the title as a line
+/// and a block per tile, at the card's own sizes so nothing moves when the
+/// check-in arrives.
+class _CheckInCardSkeleton extends StatelessWidget {
+  const _CheckInCardSkeleton({required this.eyebrow, required this.title});
+
+  final String eyebrow;
+
+  /// The title before a status is known; laid out invisibly, so the line
+  /// stands where the real title will be, at its height.
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      key: const Key('checkInCardSkeleton'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+            Stack(
+              children: [
+                Opacity(
+                  opacity: 0,
+                  child: Text(title, style: SteadyType.cardTitle),
+                ),
+                const Positioned.fill(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: SteadySkeleton.line(widthFactor: 0.7),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        Row(
+          spacing: 8,
+          children: [
+            for (final _ in CheckInStatus.values)
+              const Expanded(
+                child: SteadySkeleton.box(
+                  height: StatusOptionTile.height,
+                  radius: SteadyRadii.option,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }

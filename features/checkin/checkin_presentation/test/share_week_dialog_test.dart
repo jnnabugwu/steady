@@ -354,5 +354,43 @@ void main() {
       expect(find.byType(WeekCard), findsOneWidget);
       expect(shareButton(tester).onPressed, isNotNull);
     });
+
+    testWidgets('Share waits for the card while the skeleton holds', (
+      tester,
+    ) async {
+      final pending = Completer<Result<List<DailyMetric>>>();
+      metrics.onGetRange = (_, _) => pending.future;
+      await openDialog(tester, settle: false);
+      // Close it and open it again, timing the new dialog's skeleton from
+      // the frame it's built in.
+      await tester.tap(find.byKey(const Key('shareWeekCancelButton')));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.byKey(const Key('shareWeekButton')));
+      await tester.pump();
+      await tester.pump(SteadyLoading.delay);
+      expect(
+        find.descendant(
+          of: find.byType(ShareWeekDialog),
+          matching: find.byType(SteadySkeleton),
+        ),
+        findsOneWidget,
+      );
+
+      // The week arrives 100 ms after the skeleton showed: the skeleton
+      // holds for its 500 ms, and Share waits for the card itself, which
+      // is what gets rendered.
+      await tester.pump(const Duration(milliseconds: 100));
+      pending.complete(const Ok([]));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(WeekCard), findsNothing);
+      expect(shareButton(tester).onPressed, isNull);
+
+      await tester.pump(SteadyLoading.minimumShown);
+      await tester.pump();
+      expect(find.byType(WeekCard), findsOneWidget);
+      expect(shareButton(tester).onPressed, isNotNull);
+    });
   });
 }

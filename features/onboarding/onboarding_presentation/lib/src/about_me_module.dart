@@ -414,7 +414,8 @@ class AboutMeSettingsCard extends StatelessWidget {
   );
 }
 
-/// About me's skeleton: the intro's lines, then a card per answer.
+/// About me's skeleton: the intro's lines, then a card per section
+/// (tracking, your week, the hard parts, the coach's voice, the note).
 class _AboutMeSkeleton extends StatelessWidget {
   const _AboutMeSkeleton();
 
@@ -433,6 +434,10 @@ class _AboutMeSkeleton extends StatelessWidget {
           SteadySkeleton.card(),
           SizedBox(height: 12),
           SteadySkeleton.card(),
+          SizedBox(height: 12),
+          SteadySkeleton.card(),
+          SizedBox(height: 12),
+          SteadySkeleton.card(lines: 1),
           SizedBox(height: 12),
           SteadySkeleton.card(lines: 1),
         ],

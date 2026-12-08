@@ -659,7 +659,7 @@ screen through `steadyTheme` and `ui_kit` widgets; a Material widget reads neith
 `CheckInModule` is built this way: shadcn `Scaffold` + `AppBar` around checkin's
 `CheckInCard` (a `GlassCard` with a `StatusOptionTile` per status) and `CairnWeekCard`
 (a `GlassCard` with the week's `CairnWeek` and `CairnLegend`), and `ui_kit`'s `SteadyLoading`
-while loading (the progress bar on each card, and the cairn's skeleton on a first read). It
+while loading (the progress bar on each card, and each card's skeleton on a first read). It
 needs a `ShadcnApp` ancestor and no Material ones;
 its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
 `docs/technical_decisions.md`, "Feature screens are shadcn-only".

@@ -45,6 +45,18 @@ class CairnWeekCard extends ConsumerWidget {
   /// never written. Empty by default (the Mac, the check-in screen).
   final Map<DateTime, int> liveCaloriesEaten;
 
+  /// The cairn's letters and stones: CairnWeek's default width.
+  static const double _cairnWidth = 150;
+
+  /// Whether a live value gives a day of the week starting [weekStart]
+  /// calories eaten.
+  bool _liveCaloriesThisWeek(DateTime weekStart) {
+    final end = weekStart.add(const Duration(days: DateTime.daysPerWeek));
+    return liveCaloriesEaten.keys.any(
+      (d) => !d.isBefore(weekStart) && d.isBefore(end),
+    );
+  }
+
   /// The cairn's height: 7 stones and 6 gaps, so the loading and error
   /// states don't make the card jump when the week arrives.
   static const double _cairnHeight =
@@ -56,7 +68,8 @@ class CairnWeekCard extends ConsumerWidget {
     final day = DateTime(date.year, date.month, date.day);
     final checkIn = ref.watch(checkInControllerProvider(day));
     // One range read keyed on the normalized week start.
-    final week = ref.watch(weekCardControllerProvider(weekCardStart(day)));
+    final weekStart = weekCardStart(day);
+    final week = ref.watch(weekCardControllerProvider(weekStart));
     final today = ref.watch(checkInTodayProvider);
 
     return GlassCard(
@@ -67,7 +80,17 @@ class CairnWeekCard extends ConsumerWidget {
         loading: week.isLoading,
         label: 'Loading your week',
         barOffset: SteadyLoading.barOffsetInPadding(16),
-        skeleton: const _CairnSkeleton(height: _cairnHeight),
+        skeleton: _CairnSkeleton(
+          height: _cairnHeight,
+          // The calories column shows when any day has calories eaten. Only
+          // the live ones are known before the read, so a week whose
+          // calories come from a PDF import alone still widens the cairn
+          // when it arrives (the text beside it moves right; the height
+          // holds).
+          cairnWidth: _liveCaloriesThisWeek(weekStart)
+              ? _cairnWidth + CairnWeek.caloriesWidth
+              : _cairnWidth,
+        ),
         // Error first: a failed re-read must not keep showing the old week
         // as if it were current.
         child: switch (week) {
@@ -167,9 +190,12 @@ class CairnWeekCard extends ConsumerWidget {
 /// The week card's skeleton: the cairn's seven stones, top (narrowest)
 /// first, beside the eyebrow, the headline and the legend's rows.
 class _CairnSkeleton extends StatelessWidget {
-  const _CairnSkeleton({required this.height});
+  const _CairnSkeleton({required this.height, required this.cairnWidth});
 
   final double height;
+
+  /// The width the cairn will take, with its calories column if known.
+  final double cairnWidth;
 
   /// The cairn's stone widths, top to bottom (CairnWeek's shapes).
   static const _stoneWidths = <double>[58, 68, 76, 88, 84, 90, 100];
@@ -182,7 +208,7 @@ class _CairnSkeleton extends StatelessWidget {
         spacing: 14,
         children: [
           SizedBox(
-            width: 150,
+            width: cairnWidth,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               spacing: CairnWeek.stoneGap,

@@ -105,6 +105,11 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
   // Pure local UI state (CLAUDE.md §4): never becomes a domain event.
   bool _showNumbers = false;
   bool _sharing = false;
+
+  /// Whether the card is on screen to be rendered. The week can be loaded
+  /// while it isn't yet: SteadyLoading keeps a shown skeleton for at least
+  /// 500 ms, so Share waits for the card itself.
+  bool _cardOnScreen = false;
   Failure? _shareFailure;
 
   @override
@@ -163,19 +168,28 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                       AsyncError() => const _Placeholder(
                         child: _Message("Couldn't load this week."),
                       ),
-                      AsyncValue(:final value?) => FittedBox(
-                        child: RepaintBoundary(
-                          key: _cardKey,
-                          // The rounding is inside the captured boundary, so
-                          // the shared PNG has the preview's corners
-                          // (transparent outside them), not a square card.
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(_cardRadius),
-                            child: SizedBox.fromSize(
-                              size: WeekCard.logicalSize,
-                              child: WeekCard(
-                                data: value,
-                                showNumbers: _showNumbers,
+                      AsyncValue(:final value?) => _OnScreen(
+                        onChanged: () {
+                          if (!mounted) return;
+                          setState(
+                            () =>
+                                _cardOnScreen = _cardKey.currentContext != null,
+                          );
+                        },
+                        child: FittedBox(
+                          child: RepaintBoundary(
+                            key: _cardKey,
+                            // The rounding is inside the captured boundary, so
+                            // the shared PNG has the preview's corners
+                            // (transparent outside them), not a square card.
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(_cardRadius),
+                              child: SizedBox.fromSize(
+                                size: WeekCard.logicalSize,
+                                child: WeekCard(
+                                  data: value,
+                                  showNumbers: _showNumbers,
+                                ),
                               ),
                             ),
                           ),
@@ -220,7 +234,7 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                         key: _shareButtonKey,
                         child: PrimaryButton(
                           key: const Key('shareWeekConfirmButton'),
-                          onPressed: loaded && !_sharing
+                          onPressed: loaded && _cardOnScreen && !_sharing
                               ? () => unawaited(_share())
                               : null,
                           alignment: Alignment.center,
@@ -306,4 +320,35 @@ class _Message extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     child: Text(text, textAlign: TextAlign.center, style: SteadyType.body),
   );
+}
+
+/// Calls [onChanged] after the frame in which [child] comes on screen, and
+/// after the one in which it leaves, when the parent may rebuild. The parent
+/// checks for itself whether the child is there.
+class _OnScreen extends StatefulWidget {
+  const _OnScreen({required this.onChanged, required this.child});
+
+  final VoidCallback onChanged;
+  final Widget child;
+
+  @override
+  State<_OnScreen> createState() => _OnScreenState();
+}
+
+class _OnScreenState extends State<_OnScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onChanged());
+  }
+
+  @override
+  void dispose() {
+    final onChanged = widget.onChanged;
+    WidgetsBinding.instance.addPostFrameCallback((_) => onChanged());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

@@ -140,13 +140,26 @@ class TodayMetricTiles extends ConsumerWidget {
       label: "Loading today's metrics",
       // In the gap above the tiles, clear of their rounded corners.
       barOffset: SteadyLoading.barOffsetInPadding(12),
-      skeleton: const Row(
-        key: Key('todayMetricsSkeleton'),
-        spacing: 8,
+      // With the "Connect Apple Health" pill's place under it when the pill
+      // will show, so it doesn't push Today down when the read ends.
+      skeleton: Column(
+        key: const Key('todayMetricsSkeleton'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
         children: [
-          Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
-          Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
-          Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+          const Row(
+            spacing: 8,
+            children: [
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+              Expanded(child: SteadySkeleton.box(height: _tileSkeletonHeight)),
+            ],
+          ),
+          if (onConnectHealth != null)
+            const SteadySkeleton.box(
+              height: _connectHealthHeight,
+              radius: _connectHealthHeight / 2,
+            ),
         ],
       ),
       child: switch (stored) {
@@ -184,6 +197,9 @@ class TodayMetricTiles extends ConsumerWidget {
   /// A [MetricTile]'s height, for the skeleton's tiles.
   static const double _tileSkeletonHeight = 107;
 
+  /// The "Connect Apple Health" pill's height.
+  static const double _connectHealthHeight = 44;
+
   /// The weight card, or `null` with no reading in [health] or while the
   /// unit is still loading. A unit that fails to load (e.g. before the
   /// permission sheet) falls back to kilograms rather than hiding weight.
@@ -218,7 +234,7 @@ class TodayMetricTiles extends ConsumerWidget {
       children: [
         content,
         SizedBox(
-          height: 44,
+          height: _connectHealthHeight,
           child: Button(
             key: const Key('todayConnectHealth'),
             style: _Message._glassPillStyle,

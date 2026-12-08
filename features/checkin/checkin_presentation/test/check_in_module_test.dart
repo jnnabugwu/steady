@@ -67,26 +67,19 @@ void main() {
   );
 
   group('CheckInModule', () {
-    testWidgets('shows the bar while loading, then the stored status', (
-      tester,
-    ) async {
+    testWidgets('shows the skeleton and bar while loading, then the stored '
+        'status', (tester) async {
       final completer = Completer<Result<CheckInStatus?>>();
       repository.onGetStatus = (_) => completer.future;
 
       await pumpInScope(tester, midnight);
-      expect(tile(tester, CheckInStatus.logged).onPressed, isNull);
-      // Nothing for the first 300 ms, then the bar on the card. The tiles
-      // are already the content's shape: no skeleton on this card.
+      // No tiles to tap before the status is known.
+      expect(find.byKey(const Key('checkInButton_logged')), findsNothing);
+      // Nothing for the first 300 ms, then the card's skeleton and the bar.
       expect(checkInBar, findsNothing);
       await tester.pump(SteadyLoading.delay);
       expect(checkInBar, findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byType(CheckInCard),
-          matching: find.byType(SteadySkeleton),
-        ),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('checkInCardSkeleton')), findsOneWidget);
       expect(find.bySemanticsLabel('Loading your check-in'), findsOneWidget);
 
       completer.complete(const Ok(CheckInStatus.logged));

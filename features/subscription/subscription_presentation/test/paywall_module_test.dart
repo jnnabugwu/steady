@@ -376,10 +376,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SteadySkeleton), findsNothing);
     expect(find.byType(SteadyProgressBar), findsNothing);
-    // A plan tile is as tall as its skeleton: nothing jumps.
+    // A plan tile is as tall as its skeleton: nothing jumps. Within a
+    // pixel, since a line of text measures 1 px shorter on CI's Linux than
+    // on macOS (77 against 78).
     expect(
       tester.getSize(find.byKey(const Key('paywallPlan_monthly'))).height,
-      skeletonHeight,
+      closeTo(skeletonHeight, 1),
     );
   });
 
