@@ -32,9 +32,9 @@ import 'package:ui_kit/src/widgets/steady_staged_progress.dart';
 ///
 /// The bar is determinate when [value] (0 to 1) or [stages] and [stage]
 /// are given, indeterminate otherwise. It sits [barOffset] above this
-/// area's top edge: inside a card, wrap the content and set it to about
-/// half the card's top padding, so the bar runs in that padding instead
-/// of over the first line.
+/// area's top edge: inside a card, wrap the content and pass
+/// [barOffsetInPadding] of the card's top padding, so the bar runs in
+/// that padding instead of over the first line.
 class SteadyLoading extends StatefulWidget {
   /// Creates a loading area read as [label] while [loading].
   const SteadyLoading({
@@ -78,6 +78,11 @@ class SteadyLoading extends StatefulWidget {
 
   /// How far above this area's top edge the bar sits.
   final double barOffset;
+
+  /// The [barOffset] that centres the bar in [topPadding] of space above
+  /// the area: a card's top padding, for content inside a card.
+  static double barOffsetInPadding(double topPadding) =>
+      (topPadding + SteadyProgressBar.height) / 2;
 
   /// How long a load runs before anything shows.
   static const delay = Duration(milliseconds: 300);
@@ -163,34 +168,41 @@ class _SteadyLoadingState extends State<SteadyLoading> {
     final child = widget.child;
     final skeleton = widget.skeleton;
 
-    if (!_shown) {
-      if (child != null || !widget.loading) {
-        return child ?? const SizedBox.shrink();
-      }
-      // Waiting out the delay with nothing to show: hold the skeleton's
-      // space, invisibly.
-      return skeleton == null
-          ? const SizedBox.shrink()
-          : Visibility(
-              visible: false,
-              maintainSize: true,
-              maintainAnimation: true,
-              maintainState: true,
-              child: SteadyShimmer(child: skeleton),
-            );
+    // The skeleton stands in for a child that hasn't come yet, and for one
+    // that came during a shown phase that began without it (the 500 ms
+    // hold). Through the first 300 ms it holds its space, invisibly.
+    final skeletonUp =
+        skeleton != null &&
+        (_shown
+            ? _skeletonPhase || child == null
+            : widget.loading && child == null);
+    final Widget body;
+    if (skeletonUp) {
+      body = Visibility(
+        visible: _shown,
+        maintainSize: true,
+        maintainAnimation: true,
+        maintainState: true,
+        child: SteadyShimmer(child: skeleton),
+      );
+    } else if (child != null) {
+      body = child;
+    } else {
+      // Nothing to show: the bar alone, once it shows.
+      return _shown ? _bar() : const SizedBox.shrink();
     }
 
-    final content = _skeletonPhase || child == null
-        ? (skeleton == null ? null : SteadyShimmer(child: skeleton))
-        : child;
-    if (content == null) return _bar();
+    // Always a Stack with the body first, so the child keeps its element
+    // (and its state, such as a scroll position) when the bar comes and
+    // goes.
     return Stack(
-      // The content lays out as it would without the bar.
+      // The body lays out as it would without the bar.
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
       children: [
-        content,
-        Positioned(top: -widget.barOffset, left: 0, right: 0, child: _bar()),
+        body,
+        if (_shown)
+          Positioned(top: -widget.barOffset, left: 0, right: 0, child: _bar()),
       ],
     );
   }

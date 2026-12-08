@@ -82,7 +82,8 @@ skeleton (an action with nothing new to show gets the bar alone, below):
   `loading` and the content as `child` (`null` while there's none yet): loading with no
   child shows the skeleton, loading with a child keeps it under the bar (a refresh, or an
   action with nothing new to show), and no `skeleton` means the bar alone. `barOffset`
-  lifts the bar into the padding above the area, for content inside a card.
+  lifts the bar into the padding above the area, for content inside a card
+  (`SteadyLoading.barOffsetInPadding(topPadding)` centres it there).
 - **`SteadyShimmer`**: one sweep shared by every skeleton block under it, so blocks side by
   side shimmer as one band. `SteadyLoading` puts one around its skeleton; a block with none
   above it brings its own.

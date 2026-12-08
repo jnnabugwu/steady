@@ -174,6 +174,43 @@ void main() {
       expect(find.text('Your week'), findsOneWidget);
     });
 
+    testWidgets('the content keeps its state while the bar comes and goes', (
+      tester,
+    ) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget list({required bool loading}) => _host(
+        SizedBox(
+          height: 200,
+          child: SteadyLoading(
+            loading: loading,
+            label: 'Waiting for the coach',
+            child: ListView(
+              controller: scroll,
+              children: [
+                for (var i = 0; i < 40; i++)
+                  SizedBox(height: 40, child: Text('Line $i')),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(list(loading: false));
+      scroll.jumpTo(600);
+      await tester.pump();
+
+      await tester.pumpWidget(list(loading: true));
+      await tester.pump(SteadyLoading.delay);
+      expect(_bar, findsOneWidget);
+      expect(scroll.offset, 600);
+
+      await tester.pumpWidget(list(loading: false));
+      await tester.pump(SteadyLoading.minimumShown);
+      expect(_bar, findsNothing);
+      expect(scroll.offset, 600);
+      expect(find.text('Line 15'), findsOneWidget);
+    });
+
     testWidgets('an action with nothing new to show gets the bar alone', (
       tester,
     ) async {
@@ -256,6 +293,11 @@ void main() {
       final area = tester.getTopLeft(find.byType(SteadyLoading));
       expect(tester.getTopLeft(_bar).dy, area.dy - 9);
     });
+
+    test('barOffsetInPadding centres the bar in the padding', () {
+      // 18px of padding: 7.5 above the bar, 3 of bar, 7.5 below.
+      expect(SteadyLoading.barOffsetInPadding(18), 10.5);
+    });
   });
 
   group('SteadyLoading accessibility', () {
@@ -279,9 +321,7 @@ void main() {
     testWidgets('Reduce Motion: a static skeleton, and the bar stays', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        _loading(loading: true, disableAnimations: true),
-      );
+      await tester.pumpWidget(_loading(loading: true, disableAnimations: true));
       await tester.pump(SteadyLoading.delay);
       expect(_bar, findsOneWidget);
       expect(_skeletonVisible(tester), isTrue);
