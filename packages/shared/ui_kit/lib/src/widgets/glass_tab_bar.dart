@@ -42,6 +42,13 @@ class GlassTabItem {
 ///
 /// Screen readers get each tab as a button with its label and selected
 /// state, inside a container labelled [semanticLabel].
+///
+/// **The + beside the bar** ([onAdd], #229): a round teal button the bar's
+/// height, [addGap] to its right; the bar narrows to make room. `null` for
+/// none (the Mac), and the bar takes the full width.
+///
+/// [selectedIndex] is `null` when the current place has no tab (Settings,
+/// reached from the header gears): then no tab is highlighted.
 class GlassTabBar extends StatelessWidget {
   /// Creates a tab bar for [items] with [selectedIndex] selected.
   const GlassTabBar({
@@ -50,8 +57,13 @@ class GlassTabBar extends StatelessWidget {
     required this.onSelected,
     this.margin = const EdgeInsets.fromLTRB(18, 0, 18, 18),
     this.semanticLabel = 'Main',
+    this.onAdd,
+    this.addSemanticLabel = 'Add',
     super.key,
   });
+
+  /// The space between the bar and the + beside it.
+  static const double addGap = 10;
 
   /// The bar's height on the artboard.
   static const double height = 64;
@@ -70,8 +82,9 @@ class GlassTabBar extends StatelessWidget {
   /// The destinations, in order.
   final List<GlassTabItem> items;
 
-  /// The index of the current destination in [items].
-  final int selectedIndex;
+  /// The index of the current destination in [items], or `null` when it
+  /// isn't one of them.
+  final int? selectedIndex;
 
   /// Called with a tab's index when it's tapped.
   final ValueChanged<int> onSelected;
@@ -83,13 +96,20 @@ class GlassTabBar extends StatelessWidget {
   /// The navigation region's screen-reader label.
   final String semanticLabel;
 
+  /// Called when the + beside the bar is tapped, or `null` for no +.
+  final VoidCallback? onAdd;
+
+  /// What screen readers call the +.
+  final String addSemanticLabel;
+
   @override
   Widget build(BuildContext context) {
     // Checked here, not in the constructor: a const constructor can't read
     // a list's length.
     assert(
-      selectedIndex >= 0 && selectedIndex < items.length,
-      'selectedIndex must index into items.',
+      selectedIndex == null ||
+          (selectedIndex! >= 0 && selectedIndex! < items.length),
+      'selectedIndex must index into items, or be null.',
     );
     final borderRadius = BorderRadius.circular(SteadyRadii.tabBar);
     final tabs = <Widget>[];
@@ -105,40 +125,96 @@ class GlassTabBar extends StatelessWidget {
         ),
       );
     }
+    final bar = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: semanticLabel,
+      child: CustomPaint(
+        painter: const OuterShadowPainter(
+          radius: SteadyRadii.tabBar,
+          shadow: shadow,
+        ),
+        foregroundPainter: const GlassHighlightPainter(
+          radius: SteadyRadii.tabBar,
+          // rgba(255,255,255,0.08) on the artboard: glassBorder's value.
+          color: SteadyColors.glassBorder,
+        ),
+        child: ClipRRect(
+          borderRadius: borderRadius,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: SteadyColors.tabBarFill,
+                borderRadius: borderRadius,
+                border: Border.all(color: SteadyColors.glassControlBorder),
+              ),
+              child: SizedBox(
+                height: height,
+                child: Padding(
+                  // 6px inside the 1px border.
+                  padding: const EdgeInsets.all(7),
+                  child: Row(children: tabs),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final add = onAdd;
     return Padding(
       padding: margin,
-      child: Semantics(
-        container: true,
-        explicitChildNodes: true,
-        label: semanticLabel,
+      child: add == null
+          ? bar
+          : Row(
+              children: [
+                Expanded(child: bar),
+                const SizedBox(width: addGap),
+                _GlassAddButton(onPressed: add, label: addSemanticLabel),
+              ],
+            ),
+    );
+  }
+}
+
+/// The round teal + beside the bar: [GlassTabBar.height] across, with the
+/// bar's drop shadow.
+class _GlassAddButton extends StatelessWidget {
+  const _GlassAddButton({required this.onPressed, required this.label});
+
+  final VoidCallback onPressed;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    const size = GlassTabBar.height;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox.square(
+        dimension: size,
         child: CustomPaint(
           painter: const OuterShadowPainter(
-            radius: SteadyRadii.tabBar,
-            shadow: shadow,
+            radius: size / 2,
+            shadow: GlassTabBar.shadow,
           ),
-          foregroundPainter: const GlassHighlightPainter(
-            radius: SteadyRadii.tabBar,
-            // rgba(255,255,255,0.08) on the artboard: glassBorder's value.
-            color: SteadyColors.glassBorder,
-          ),
-          child: ClipRRect(
-            borderRadius: borderRadius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: SteadyColors.tabBarFill,
-                  borderRadius: borderRadius,
-                  border: Border.all(color: SteadyColors.glassControlBorder),
-                ),
-                child: SizedBox(
-                  height: height,
-                  child: Padding(
-                    // 6px inside the 1px border.
-                    padding: const EdgeInsets.all(7),
-                    child: Row(children: tabs),
-                  ),
-                ),
+          child: Clickable(
+            key: const Key('glassTabBarAdd'),
+            onPressed: onPressed,
+            mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+            decoration: const WidgetStatePropertyAll(
+              BoxDecoration(
+                color: SteadyColors.accentTeal,
+                shape: BoxShape.circle,
+              ),
+            ),
+            child: const Center(
+              child: Icon(
+                LucideIcons.plus,
+                size: 28,
+                color: SteadyColors.bgBase,
               ),
             ),
           ),
