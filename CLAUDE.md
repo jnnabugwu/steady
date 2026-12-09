@@ -181,9 +181,11 @@ steady/
 │   │   │                            # (health_sync's food writes), pending_estimates.json
 │   │   │                            # and food_estimate_consent.json (device-only, §7);
 │   │   │                            # lib/testing/ contracts
-│   │   └── food_log_presentation/   # Providers; the consent (#203: FoodEstimateConsentModule,
-│   │                                # its Notifier, FoodEstimatesSettingsCard) and the
-│   │                                # limit-reached copy. The log's screens are #202
+│   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
+│   │                                # FoodLogFlow Notifier), Today's FoodTodayCard,
+│   │                                # FoodEntryModule; the consent (#203:
+│   │                                # FoodEstimateConsentModule, its Notifier,
+│   │                                # FoodEstimatesSettingsCard) and the limit copy
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -600,8 +602,9 @@ wrapping itself in a bottom `SafeArea`.
 
 **Today (`/`).** `TodayScreen` (`app/lib/today_screen.dart`) only composes cards each
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
-checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, and the cravings
-feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
+checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
+`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles) and the
+cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting and a gear that switches to the Settings tab (`settingsButton_header`). The Cal
 AI PDF import is on Week's header, not Today's.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
@@ -733,6 +736,32 @@ stop. Adding by hand never goes through it.
   in local time, and what still works.
 - Usage events: `food_estimate_consent_closed` (`from`, `given`), and `paywall_closed` with
   `from: foodEstimate` or `settingsFoodEstimates` (`CoachEntry` covers both paid features).
+
+**Logging food (`/food/log`, `/food/entries/<id>`, #202).** Both are nested under `HomeRoute`
+and redirect home where `foodLogSupportAvailableProvider` is `false`.
+
+- `FoodLogRoute` (`/food/log?start=byHand` opens at Add by hand) is on the root navigator
+  over the shell, like `CravingRoute`. It shows `FoodLogModule`: describe a meal (typed, or
+  said through the iPhone's own speech-to-text, `foodSpeechRecognizerProvider` bound to the
+  app's `speechRecognizerProvider`), Estimate (through `unlockFoodEstimate`), review every
+  item, Save to Apple Health; or add it by hand, free. The flow is `FoodLogFlow`
+  (`estimateMeal`, `saveMeal`, `addFoodByHand`).
+- **Every estimate goes out under a `PendingEstimate`'s id** (`pending_estimates.json`,
+  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or the same
+  words after Cancel, is one request to the proxy. The person waits on the estimate here;
+  running it in the background with Today rows is #231.
+- Each save asks Health's write permission the first time (`requestFoodWriteAccess`, wired
+  as `onHealthWriteRequested`), then `_refreshFoodReaders` re-reads Today's food and the
+  live Health totals, so the tile and the card change at once.
+- An item of 0 calories (water, black coffee) shows on the review as "No calories, so it
+  isn't saved." and is left out of the save: Health takes at least 1 per entry, and Steady
+  never rounds a number up.
+- `FoodEntryRoute` (inside the Today tab) shows `FoodEntryModule`: Edit rewrites the entry
+  in Health, Delete removes it (asked once more).
+- Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
+  (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
+- `food_logged` (`method`: voice, typed or manual; `items`; `edited`) is recorded by
+  `FoodLogFlow`; the card's buttons are `logFood` and `openFoodEntry`.
 
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
 ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided

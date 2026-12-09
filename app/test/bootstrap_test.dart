@@ -93,6 +93,22 @@ void main() {
     );
   });
 
+  test("describing a meal uses the app's one recognizer (#202)", () {
+    final ios = ProviderContainer.test(
+      overrides: appProviderOverridesFor(isIOS: true),
+    );
+    expect(
+      ios.read(foodSpeechRecognizerProvider),
+      same(ios.read(speechRecognizerProvider)),
+    );
+    expect(
+      ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      ).read(foodSpeechRecognizerProvider),
+      isNull,
+    );
+  });
+
   test('checkin and daily_metrics share the same underlying store', () async {
     final date = DateTime(2026, 8, 24);
     await container

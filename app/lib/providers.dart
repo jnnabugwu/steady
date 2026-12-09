@@ -509,6 +509,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),
+    // Describing a meal by voice (#202) uses the app's one recognizer.
+    foodSpeechRecognizerProvider.overrideWith(
+      (ref) => ref.watch(speechRecognizerProvider),
+    ),
     // The coach's context (#80) reads the other features through their own
     // repositories: the same instances, so the same stores (the shared
     // daily-metrics store, the device-only craving file, live Health).

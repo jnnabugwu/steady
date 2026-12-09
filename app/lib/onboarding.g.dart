@@ -13,7 +13,8 @@ part of 'onboarding.dart';
 /// couldn't be read.
 ///
 /// **The one source** for everything on Today that follows the answer
-/// ([todayMetricsEmptyHintProvider] and `todayHealthPromptProvider`):
+/// ([todayMetricsEmptyHintProvider], [todayFoodCardCompactProvider] and
+/// `todayHealthPromptProvider`):
 /// whoever writes the record invalidates this, and they all follow. The
 /// onboarding route does on the way out, and Settings → About me after
 /// every edit (`AboutMeRoute`), so Today changes straight away, without a
@@ -29,7 +30,8 @@ final onboardingFoodTrackingProvider = OnboardingFoodTrackingProvider._();
 /// couldn't be read.
 ///
 /// **The one source** for everything on Today that follows the answer
-/// ([todayMetricsEmptyHintProvider] and `todayHealthPromptProvider`):
+/// ([todayMetricsEmptyHintProvider], [todayFoodCardCompactProvider] and
+/// `todayHealthPromptProvider`):
 /// whoever writes the record invalidates this, and they all follow. The
 /// onboarding route does on the way out, and Settings → About me after
 /// every edit (`AboutMeRoute`), so Today changes straight away, without a
@@ -50,7 +52,8 @@ final class OnboardingFoodTrackingProvider
   /// couldn't be read.
   ///
   /// **The one source** for everything on Today that follows the answer
-  /// ([todayMetricsEmptyHintProvider] and `todayHealthPromptProvider`):
+  /// ([todayMetricsEmptyHintProvider], [todayFoodCardCompactProvider] and
+  /// `todayHealthPromptProvider`):
   /// whoever writes the record invalidates this, and they all follow. The
   /// onboarding route does on the way out, and Settings → About me after
   /// every edit (`AboutMeRoute`), so Today changes straight away, without a
@@ -85,6 +88,62 @@ final class OnboardingFoodTrackingProvider
 
 String _$onboardingFoodTrackingHash() =>
     r'59e97e87a80fab78acdc0e95ef1d1fcee7d9eb24';
+
+/// Whether Today's food card is the compact (Cal AI) form (#202): for
+/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
+/// The full card for "I'm just starting", another Health app and no answer
+/// (also while loading, or unreadable).
+
+@ProviderFor(todayFoodCardCompact)
+final todayFoodCardCompactProvider = TodayFoodCardCompactProvider._();
+
+/// Whether Today's food card is the compact (Cal AI) form (#202): for
+/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
+/// The full card for "I'm just starting", another Health app and no answer
+/// (also while loading, or unreadable).
+
+final class TodayFoodCardCompactProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether Today's food card is the compact (Cal AI) form (#202): for
+  /// `calAi`, which adds "Already in Cal AI? No need to log it here too."
+  /// The full card for "I'm just starting", another Health app and no answer
+  /// (also while loading, or unreadable).
+  TodayFoodCardCompactProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'todayFoodCardCompactProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$todayFoodCardCompactHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return todayFoodCardCompact(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$todayFoodCardCompactHash() =>
+    r'085c137ee58fcd549182ac067b2db40cacb656b7';
 
 /// What Today's empty-metrics card says, from screen 2's answer: the Cal AI
 /// import for `calAi` and no answer (also while loading, or unreadable), a

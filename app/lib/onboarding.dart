@@ -110,7 +110,8 @@ void _log(String message, Object? error) =>
 /// couldn't be read.
 ///
 /// **The one source** for everything on Today that follows the answer
-/// ([todayMetricsEmptyHintProvider] and `todayHealthPromptProvider`):
+/// ([todayMetricsEmptyHintProvider], [todayFoodCardCompactProvider] and
+/// `todayHealthPromptProvider`):
 /// whoever writes the record invalidates this, and they all follow. The
 /// onboarding route does on the way out, and Settings → About me after
 /// every edit (`AboutMeRoute`), so Today changes straight away, without a
@@ -126,6 +127,14 @@ Future<FoodTracking?> onboardingFoodTracking(Ref ref) async {
     Err() => null,
   };
 }
+
+/// Whether Today's food card is the compact (Cal AI) form (#202): for
+/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
+/// The full card for "I'm just starting", another Health app and no answer
+/// (also while loading, or unreadable).
+@riverpod
+bool todayFoodCardCompact(Ref ref) =>
+    ref.watch(onboardingFoodTrackingProvider).value == FoodTracking.calAi;
 
 /// What Today's empty-metrics card says, from screen 2's answer: the Cal AI
 /// import for `calAi` and no answer (also while loading, or unreadable), a

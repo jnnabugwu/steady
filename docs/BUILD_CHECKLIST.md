@@ -430,6 +430,19 @@ Design: `docs/design/onboarding.md`.
 - [ ] Not yet run on a physical iPhone (the Health sheet from screen 4, VoiceOver, a
       first launch after updating from 1.0).
 
+## Feature: food log (iPhone only, #205)
+
+- [x] Log food (#202): `FoodLogModule` at `/food/log` (describe by typing or on-device
+  speech, Estimate through `unlockFoodEstimate`, review and change every item with its
+  macros, the meal's time, Save to Apple Health; Add by hand, free), `FoodTodayCard` on
+  Today (full, and compact for Cal AI) and `FoodEntryModule` at `/food/entries/<id>` (edit,
+  delete). Every estimate goes out under its `PendingEstimate`'s id. `food_logged` usage
+  event. The paywall and Settings → Subscription name the coach and food estimates.
+- [ ] Estimates in the background with Today rows, the ready banner and the notification
+  (#231); Log food waits on the estimate until then.
+- [ ] Snap a photo (#230), saved and recent foods (#237), barcode (#238), labels (#239), the
+  Live Activity (#234), macros on Today's card (#232).
+
 ## Feature: subscription (iPhone only, the coach's paywall, #179)
 
 Decision: `docs/technical_decisions.md`, "The coach is paid; everything on the phone is free".
