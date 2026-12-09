@@ -28,18 +28,22 @@ void main() {
     links = [];
   });
 
-  Future<void> pump(WidgetTester tester, {double textScale = 1}) =>
-      pumpWithStore(
-        tester,
-        store,
-        PaywallModule(
-          onSubscribed: () => subscribed++,
-          onNotNow: () => notNow++,
-          onLinkRequested: links.add,
-          privacyPolicyUrl: privacy,
-        ),
-        textScale: textScale,
-      );
+  Future<void> pump(
+    WidgetTester tester, {
+    double textScale = 1,
+    bool foodEstimates = false,
+  }) => pumpWithStore(
+    tester,
+    store,
+    PaywallModule(
+      onSubscribed: () => subscribed++,
+      onNotNow: () => notNow++,
+      onLinkRequested: links.add,
+      privacyPolicyUrl: privacy,
+      foodEstimates: foodEstimates,
+    ),
+    textScale: textScale,
+  );
 
   /// The size [text] is drawn at, Dynamic Type included.
   double drawnSize(WidgetTester tester, Finder text) {
@@ -187,8 +191,36 @@ void main() {
     }
   });
 
+  group('food estimates (#203)', () {
+    testWidgets('where food logging exists, the list gains the food line, '
+        'word for word', (tester) async {
+      await pump(tester, foodEstimates: true);
+      expect(
+        find.text(
+          'Snap or describe a meal and Steady estimates it: up to 5 photos '
+          'and 15 descriptions a day.',
+        ),
+        findsOneWidget,
+      );
+      // Under the coach's line, above what stays free.
+      final includes = tester.getTopLeft(find.text(PaywallCopy.includes));
+      final food = tester.getTopLeft(find.text(PaywallCopy.foodEstimates));
+      final free = tester.getTopLeft(find.text(PaywallCopy.staysFree));
+      expect(food.dy, greaterThan(includes.dy));
+      expect(free.dy, greaterThan(food.dy));
+    });
+
+    testWidgets('where it does not (the default), no food line', (
+      tester,
+    ) async {
+      await pump(tester);
+      expect(find.byKey(const Key('paywallFoodEstimates')), findsNothing);
+      expect(allText(tester), isNot(contains('estimates it')));
+    });
+  });
+
   testWidgets("it's Steady: never Plus, Steady+ or upgrade", (tester) async {
-    await pump(tester);
+    await pump(tester, foodEstimates: true);
     final raw = allText(tester);
     final text = raw.toLowerCase();
     // "plus your weekly coach check-in" is the decided copy; "Plus" as a

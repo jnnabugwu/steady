@@ -33,6 +33,7 @@ void main() {
         for (final from in CoachEntry.values) ...[
           AnalyticsEvent.paywallClosed(from: from, subscribed: false),
           AnalyticsEvent.coachConsentClosed(from: from, given: true),
+          AnalyticsEvent.foodEstimateConsentClosed(from: from, given: false),
         ],
         AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 3),
         for (final outcome in storyShareOutcomes)
@@ -149,6 +150,18 @@ void main() {
           given: false,
         ).properties,
         {'from': 'onboarding', 'given': false},
+      );
+      expect(
+        AnalyticsEvent.foodEstimateConsentClosed(
+          from: CoachEntry.foodEstimate,
+          given: true,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'food_estimate_consent_closed')
+            .having((e) => e.properties, 'properties', {
+              'from': 'foodEstimate',
+              'given': true,
+            }),
       );
       expect(AnalyticsEvent.onboardingStepViewed(step: 'health').properties, {
         'step': 'health',

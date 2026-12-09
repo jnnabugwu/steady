@@ -25,11 +25,16 @@ import 'package:ui_kit/ui_kit.dart';
 /// free through an offer code ([EarlyCoachOfferCard], #188), above the
 /// normal plans.
 ///
-/// Shown before the coach's consent screen, so nobody agrees to send data
-/// for a feature they haven't chosen. Knows nothing about routing or the
-/// coach (CLAUDE.md §5): [onSubscribed] after a purchase or restore that
-/// left the subscription active, [onNotNow] for "Not now" or the close
-/// button, [onLinkRequested] to open a link. Sends no analytics events.
+/// What's included: the coach ([PaywallCopy.includes]) and, where food
+/// logging exists ([foodEstimates], the iPhone from 1.2.0), food estimates
+/// ([PaywallCopy.foodEstimates]).
+///
+/// Shown before the consent screen (the coach's, or food estimates'), so
+/// nobody agrees to send data for a feature they haven't chosen. Knows
+/// nothing about routing or the coach (CLAUDE.md §5): [onSubscribed] after
+/// a purchase or restore that left the subscription active, [onNotNow] for
+/// "Not now" or the close button, [onLinkRequested] to open a link. Sends
+/// no analytics events.
 class PaywallModule extends ConsumerStatefulWidget {
   /// Creates the paywall.
   const PaywallModule({
@@ -37,6 +42,7 @@ class PaywallModule extends ConsumerStatefulWidget {
     required this.onNotNow,
     required this.onLinkRequested,
     required this.privacyPolicyUrl,
+    this.foodEstimates = false,
     super.key,
   });
 
@@ -51,6 +57,12 @@ class PaywallModule extends ConsumerStatefulWidget {
 
   /// Steady's privacy policy.
   final Uri privacyPolicyUrl;
+
+  /// Whether to list food estimates among what the subscription includes:
+  /// only where food logging exists (the app passes
+  /// `foodLogSupportAvailableProvider`), so the paywall never offers what
+  /// this device can't do.
+  final bool foodEstimates;
 
   /// Keeps the text phone-width on a wide window.
   static const double maxWidth = 480;
@@ -210,6 +222,16 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                       color: SteadyColors.textPrimary,
                     ),
                   ),
+                  if (widget.foodEstimates) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      PaywallCopy.foodEstimates,
+                      key: const Key('paywallFoodEstimates'),
+                      style: SteadyType.body.copyWith(
+                        color: SteadyColors.textPrimary,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   const Text(PaywallCopy.staysFree, style: SteadyType.body),
                   // People who used the coach on 1.0: two weeks free (#188),
