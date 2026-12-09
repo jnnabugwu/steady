@@ -484,11 +484,17 @@ private final class HealthKitHandler {
           DispatchQueue.main.async { result(Self.writeError(error, code: "saveFailed")) }
           return
         }
-        guard !existing.isEmpty else {
+        // Only types Steady may still write can be deleted (as in
+        // `deleteFoodEntries`); an old sample of a macro turned off since
+        // stays, and the Health app can delete it.
+        let old = existing.filter {
+          self.store.authorizationStatus(for: $0.sampleType) == .sharingAuthorized
+        }
+        guard !old.isEmpty else {
           DispatchQueue.main.async { result(nil) }
           return
         }
-        self.store.delete(existing) { _, error in
+        self.store.delete(old) { _, error in
           DispatchQueue.main.async {
             guard let error = error else {
               result(nil)
