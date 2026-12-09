@@ -8,7 +8,12 @@ import 'package:share_plus/share_plus.dart';
 
 /// What happened in the share sheet.
 enum ShareStatus {
-  /// The person picked an app or action, and it finished.
+  /// The person picked an app or action, and it finished. On iOS this is a
+  /// completed share: share_plus answers with the activity type only when
+  /// `UIActivityViewController`'s completion handler reports `completed`
+  /// (and with an empty string otherwise, as when the person cancels inside
+  /// Instagram's own composer). On Android it would only mean an app was
+  /// picked; Steady ships on the iPhone only, so revisit if that changes.
   shared,
 
   /// The person closed the sheet without picking anything.
