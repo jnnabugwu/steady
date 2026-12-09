@@ -12,6 +12,7 @@ List<RouteBase> get $appRoutes => [
   $coachWeeklyRoute,
   $paywallRoute,
   $coachConsentRoute,
+  $foodEstimateConsentRoute,
   $importRoute,
 ];
 
@@ -405,6 +406,33 @@ mixin $CoachConsentRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/coach-consent');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $foodEstimateConsentRoute => GoRouteData.$route(
+  path: '/food-consent',
+  hasOverriddenOnExit: false,
+  factory: $FoodEstimateConsentRoute._fromState,
+);
+
+mixin $FoodEstimateConsentRoute on GoRouteData {
+  static FoodEstimateConsentRoute _fromState(GoRouterState state) =>
+      const FoodEstimateConsentRoute();
+
+  @override
+  String get location => GoRouteData.$location('/food-consent');
 
   @override
   void go(BuildContext context) => context.go(location);

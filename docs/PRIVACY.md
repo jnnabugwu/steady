@@ -13,7 +13,8 @@ check-in. This policy describes what the app does with your data.
 - There are two exceptions. The first is the coach, and only if you turn it on. Then what a conversation needs
   goes through one small Steady server, which keeps none of it, to Anthropic, the company
   that makes the Claude model the coach uses, only to write the coach's replies. See
-  "Coach" below.
+  "Coach" below. From version 1.2.0, food estimates work the same way, and only if you allow
+  them: see "Food estimates".
 - The second is anonymous usage events, on unless you turn them off: that something
   happened, such as "a check-in was saved" or "the Week screen was opened", with a few
   yes/no answers, labels or counts (such as seconds spent on a screen), so the developer can
@@ -148,6 +149,38 @@ used for advertising.
 - The coach isn't medical advice and can't diagnose or treat anything. It won't set calorie
   targets, weight goals or diets. For questions about your health, talk to a doctor.
 
+## Food estimates
+
+From version 1.2.0, on iPhone, Steady can estimate a meal from a photo you take or from what
+you type or say about it. Estimates are **off until you allow them**: the first time you ask
+for one, Steady shows what it sends and asks first, and nothing is sent unless you tap "Allow
+and continue". This is its own permission, separate from the coach's. Estimates need a
+subscription (see "Subscription"). Adding food by hand never sends anything.
+
+**What's sent, and only for an estimate:** the photo, or the words you typed or said about the
+meal, plus your iPhone's language and region, so the estimate uses your units. Nothing else:
+no Apple Health data, no check-ins, no craving check-ins, and nothing from "Getting started".
+
+- **Your voice stays on your iPhone.** Speech is turned into text on the iPhone; the audio is
+  never stored or sent.
+- **A photo stays on your iPhone only until its estimate comes back**, then it's deleted.
+  Steady never saves it to your photo library, and it's shrunk and stripped of its location
+  and camera details before it's sent.
+- **Where it goes:** through Steady's server, which keeps no copy (it doesn't store or log the
+  photo, the words or the estimate), to Anthropic, only to estimate the meal. The same App
+  Attest signature and subscription record as the coach's requests go with it (see "Coach"
+  and "Subscription"), and the server counts estimates per subscription for the daily limits:
+  5 photo estimates and 15 described meals a day.
+- **Anthropic's retention** is the same as for the coach: under its API terms it deletes it
+  within 30 days and doesn't use it to train its models. It may keep it longer only if its
+  automated safety systems flag it (up to two years) or the law requires it. The sources are
+  under "Coach".
+- **Nothing is saved to Apple Health until you check it.** You see every item and number, can
+  change any of them, and only what you save goes to Apple Health (see "Apple Health").
+- Whether you allowed food estimates is kept only on that iPhone (and in its device backup),
+  like the coach's. You can turn them off any time in Settings → Food estimates, which stops
+  them sending anything at once.
+
 ## Subscription
 
 On iPhone, the coach (coach chat and the weekly coach check-in) is an auto-renewable
@@ -251,8 +284,8 @@ any time.
   in the background (the screen's name, such as "Today" or "Week", never what's on it); which buttons you tap, by a fixed
   name such as "Talk now" or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
-  screen, and whether you allowed the coach on its permission screen, with where you opened
-  them from (such as Today or Settings); and, when a coach conversation ends, how many
+  screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its
+  permission screen, with where you opened them from (such as Today or Settings); and, when a coach conversation ends, how many
   messages you sent and, for the weekly check-in, how many of its topics you reached (not
   what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
@@ -302,6 +335,8 @@ and you can turn any of them off before you share.
   Coach. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
+- **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.
+  Off, they send nothing; adding food by hand still works.
 - **Subscription:** manage or cancel it in Settings → Subscription → "Manage subscription",
   or in your Apple Account's subscriptions. Cancelling doesn't delete your coach
   conversations.

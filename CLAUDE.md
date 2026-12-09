@@ -174,12 +174,16 @@ steady/
 │   │   │                            # Health; estimates come from the proxy (§11)
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
 │   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
-│   │   │                            # PendingEstimate + its repository; lib/testing.dart fakes
+│   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
+│   │   │                            # (copy, version) + its repository; lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
-│   │   │                            # (device-only, §7); lib/testing/ contracts
-│   │   └── food_log_presentation/   # Providers only so far; screens are #202, consent #203
+│   │   │                            # and food_estimate_consent.json (device-only, §7);
+│   │   │                            # lib/testing/ contracts
+│   │   └── food_log_presentation/   # Providers; the consent (#203: FoodEstimateConsentModule,
+│   │                                # its Notifier, FoodEstimatesSettingsCard) and the
+│   │                                # limit-reached copy. The log's screens are #202
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -257,8 +261,9 @@ the sources
 to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
 `pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
-(both bound on iOS only), and `food_log_presentation` (the food log, the estimator and the
-pending estimates, all bound on iOS only; its consent answer is `false` until #203) today. Generated files (`*.g.dart`,
+(both bound on iOS only), and `food_log_presentation` (the food log, the estimator, the
+pending estimates and the consent store behind `foodEstimateConsentGivenProvider`, all bound
+on iOS only) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -434,7 +439,8 @@ copy:
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
 | `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider` and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
-| `foodEstimateConsentGivenProvider` (`food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks. A plain `false` until #203 builds the consent store, so no estimate is sent yet. |
+| `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
+| `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -688,6 +694,33 @@ switch, and onboarding's screen 8. The feature never sees the route: each Module
 `onConsentRequested` callback, and the screens follow `coachConsentGivenProvider` by
 themselves.
 
+**Food estimates (`/food-consent`, #203).** An estimate (a photo or a description) is paid
+and sends the meal to Anthropic, so it has the coach's two steps, with **its own consent**
+(docs/technical_decisions.md, "Voice food logging writes to Apple Health, and is paid", items
+5, 6 and 9; "Steady is the food log", item 6). **Every way into an estimate goes through
+`unlockFoodEstimate`** (`app_router.dart`, public so #202 and #229's entry points call it
+with `CoachEntry.foodEstimate`): it shares `_unlockPaid` with `_unlockCoach` (the paywall
+while the store says not subscribed, an unknown answer never locks), then asks the food
+consent (`_askFoodEstimateConsent`) unless `foodEstimateConsentGivenProvider` says yes.
+`true` means go on to the estimate; `false` (either "Not now", or food logging unbound) means
+stop. Adding by hand never goes through it.
+
+- `FoodEstimateConsentRoute` (top-level, on the root navigator, redirects home where
+  `foodLogSupportAvailableProvider` is `false`) shows `food_log_presentation`'s
+  `FoodEstimateConsentModule` and pops with `true` for "Allow and continue", `false` for "Not
+  now". Its copy is `FoodEstimateConsent` (`food_log_domain`); one consent covers photos and
+  descriptions. Anthropic's retention terms are in full, as in PRIVACY.md, with a "Privacy
+  policy" link.
+- Settings → Food estimates (`FoodEstimatesSettingsCard`, shown only where food logging is
+  bound): on goes through `unlockFoodEstimate`, off withdraws at once.
+- The paywall lists food estimates (`PaywallCopy.foodEstimates`) only where food logging is
+  bound (`PaywallModule.foodEstimates`).
+- The limit-reached copy is `foodEstimateLimitReachedCopy(failure, otherLimitReached:)`
+  (`food_log_presentation`), from a `FoodEstimateRateLimitedFailure`: which limit, the reset
+  in local time, and what still works.
+- Usage events: `food_estimate_consent_closed` (`from`, `given`), and `paywall_closed` with
+  `from: foodEstimate` or `settingsFoodEstimates` (`CoachEntry` covers both paid features).
+
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
 ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided
 (2026-10-22): feature screens use `shadcn_flutter` / `ui_kit` widgets only, never
@@ -917,6 +950,16 @@ used 1.0's free coach. Never synced; in the person's own device backup.
 person agreed to) next to `coach_sessions.json`: never SwiftData/CloudKit, never synced, in
 the person's own device backup like the sessions. Missing or corrupt reads as not given.
 
+**The food estimate consent answer is device-only too** (#203).
+`FileFoodEstimateConsentRepository` (`food_log_data`) keeps `food_estimate_consent.json`
+(`{"version": n}`, the version of `FoodEstimateConsent` the person agreed to) next to
+`coach_consent.json`: a separate answer from the coach's, never SwiftData/CloudKit, never
+synced, in the person's own device backup. Missing or corrupt reads as not given. Bound on iOS
+only; `foodEstimateConsentGivenProvider` is `true` only for the current version, so bumping
+`FoodEstimateConsent.currentVersion` asks everyone again. Withdrawing reads as "no" from its
+first line, before the file is deleted, and the estimator checks it before every estimate and
+again right before its request.
+
 **Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
 `onboarding.json` (whether onboarding is done, the screen to resume from, and the About me
 answers) next to `coach_consent.json`. Like the consent file, it's never SwiftData/CloudKit
@@ -1112,8 +1155,11 @@ and the profiles are regenerated (#148), so it signs.
   `foodLogSupportAvailableProvider` to `true`; `foodLogRepositoryProvider` to
   `HealthFoodLogRepository` over `healthKitRepositoryProvider` (the app's one Health source,
   never a second instance); `foodEstimatorProvider` to `HostedFoodEstimator` over
-  `steadyProxyClientProvider`, reading `foodEstimateConsentGivenProvider` before every
-  estimate; and `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
+  `steadyProxyClientProvider`, reading `isFoodEstimateConsentGiven` of
+  `foodEstimateConsentGivenProvider` before every estimate and right before its request;
+  `foodEstimateConsentRepositoryProvider` to `FileFoodEstimateConsentRepository` on
+  `food_estimate_consent.json` (`foodEstimateConsentFile`); and
+  `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
   `pending_estimates.json` (`pendingEstimatesFile`). Unbound elsewhere, so the Mac gets
   nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
   mocked Health channel. `food_log_data`'s contracts run against its implementations and the

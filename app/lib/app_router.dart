@@ -36,6 +36,12 @@
 /// Apple Account isn't subscribed, then the consent screen, so nobody
 /// agrees to send data for a feature they haven't chosen.
 ///
+/// [FoodEstimateConsentRoute] (`/food-consent`, iPhone only) is the
+/// food-estimate consent screen (#203), top-level on the root navigator.
+/// **Every way into a food estimate goes through [unlockFoodEstimate]**:
+/// the same paywall step as the coach ([_unlockPaid]), then this consent,
+/// its own answer, not the coach's.
+///
 /// [OnboardingRoute] (`/onboarding`, iPhone only) is the first-launch
 /// flow, top-level on the root navigator in place of the shell. The app
 /// root goes there once per launch when it's due (`onboarding.dart`); no
@@ -62,6 +68,13 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_log_presentation/food_log_presentation.dart'
+    show
+        FoodEstimateConsentModule,
+        FoodEstimatesSettingsCard,
+        foodEstimateConsentGivenProvider,
+        foodLogSupportAvailableProvider,
+        readFoodEstimateConsent;
 import 'package:go_router/go_router.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
@@ -412,6 +425,17 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
           unawaited(_unlockCoach(context, from: CoachEntry.settingsCoach));
         },
       ),
+      // Food estimates (#203): the same way in as an estimate, through the
+      // paywall (while not subscribed) and its own consent screen. Renders
+      // nothing where food logging isn't bound.
+      FoodEstimatesSettingsCard(
+        onConsentRequested: () {
+          _tapped(context, AnalyticsButton.turnOnFoodEstimates);
+          unawaited(
+            unlockFoodEstimate(context, from: CoachEntry.settingsFoodEstimates),
+          );
+        },
+      ),
       const SampleDataCard(),
       const PrivacyCard(),
       // Renders nothing without a PostHog key or a known install source.
@@ -651,14 +675,64 @@ class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
 
 /// Every way into the coach (#183): the paywall ([PaywallRoute]) first
 /// while the store says this Apple Account has no active subscription, then
-/// the consent screen ([_askCoachConsent]) unless consent is given.
-/// Completes with `true` once both are settled, `false` if the person said
-/// "Not now" to either. An unknown subscription answer (no store key, an
-/// outage) doesn't stop anyone here: the proxy checks the subscription
-/// itself (#182). [from] is the way in, for usage sharing.
-Future<bool> _unlockCoach(
+/// the consent screen ([_askCoachConsent]) unless consent is given
+/// ([_unlockPaid]). Completes with `true` once both are settled, `false` if
+/// the person said "Not now" to either. [from] is the way in, for usage
+/// sharing.
+Future<bool> _unlockCoach(BuildContext context, {required CoachEntry from}) =>
+    _unlockPaid(
+      context,
+      from: from,
+      consentGiven: (container) =>
+          readCoachConsent(container.read(coachConsentGivenProvider.future)),
+      askConsent: (context) => _askCoachConsent(context, from: from),
+    );
+
+/// Every way into a food estimate (#203; Snap a photo and Describe it come
+/// with #202 and #229, and Settings → Food estimates' switch uses it now):
+/// the paywall ([PaywallRoute]) first while the store says this Apple
+/// Account has no active subscription, then the food-estimate consent
+/// screen ([_askFoodEstimateConsent]) unless that consent is given
+/// ([_unlockPaid]). Completes with `true` once both are settled, so the
+/// caller can go on to the estimate, and `false` if the person said "Not
+/// now" to either, or where food logging isn't bound (the Mac), where it
+/// shows nothing. [from] is the way in ([CoachEntry.foodEstimate] for an
+/// estimate), for usage sharing.
+///
+/// Adding by hand never comes through here: it's free and sends nothing.
+Future<bool> unlockFoodEstimate(
   BuildContext context, {
   required CoachEntry from,
+}) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (!container.read(foodLogSupportAvailableProvider)) return false;
+  return await _unlockPaid(
+    context,
+    from: from,
+    consentGiven: (container) => readFoodEstimateConsent(
+      container.read(foodEstimateConsentGivenProvider.future),
+    ),
+    askConsent: (context) => _askFoodEstimateConsent(context, from: from),
+  );
+}
+
+/// The way into anything paid that sends data to Anthropic: the coach
+/// ([_unlockCoach]) and food estimates ([unlockFoodEstimate]). One rule for
+/// the paywall, with each feature's own consent after it:
+///
+/// 1. **The paywall** ([PaywallRoute]) while the store says this Apple
+///    Account has no active subscription. An unknown answer (no store key,
+///    an outage) doesn't stop anyone here: the proxy checks the
+///    subscription itself (#182). "Not now" there ends it (`false`), and
+///    the consent screen never shows.
+/// 2. **The consent** ([consentGiven] says whether it's already given;
+///    otherwise [askConsent] shows its screen), so nobody agrees to send
+///    data for a feature they haven't chosen.
+Future<bool> _unlockPaid(
+  BuildContext context, {
+  required CoachEntry from,
+  required Future<bool> Function(ProviderContainer container) consentGiven,
+  required Future<bool> Function(BuildContext context) askConsent,
 }) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final needsSubscription = await readCoachNeedsSubscription(
@@ -669,12 +743,9 @@ Future<bool> _unlockCoach(
   if (needsSubscription && !await _openPaywall(context, from: from)) {
     return false;
   }
-  final given = await readCoachConsent(
-    container.read(coachConsentGivenProvider.future),
-  );
-  if (given) return true;
+  if (await consentGiven(container)) return true;
   if (!context.mounted) return false;
-  return await _askCoachConsent(context, from: from);
+  return await askConsent(context);
 }
 
 /// "See plans" in a session the proxy refused as not subscribed (#182):
@@ -738,6 +809,11 @@ class PaywallRoute extends GoRouteData with $PaywallRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => PaywallModule(
     privacyPolicyUrl: privacyPolicyUrl,
+    // The food line only where food logging exists (#203).
+    foodEstimates: ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(foodLogSupportAvailableProvider),
     onSubscribed: () =>
         context.canPop() ? context.pop(true) : const CoachRoute().go(context),
     onNotNow: () =>
@@ -762,6 +838,23 @@ Future<bool> _askCoachConsent(
   final analytics = _analytics(context);
   final given = await const CoachConsentRoute().push<bool>(context) ?? false;
   analytics.record(AnalyticsEvent.coachConsentClosed(from: from, given: given));
+  return given;
+}
+
+/// Shows the food-estimate consent screen ([FoodEstimateConsentRoute]);
+/// completes with `true` once the person tapped "Allow and continue",
+/// `false` for "Not now", the close button or a swipe back. Records
+/// `food_estimate_consent_closed` with [from], the way in.
+Future<bool> _askFoodEstimateConsent(
+  BuildContext context, {
+  required CoachEntry from,
+}) async {
+  final analytics = _analytics(context);
+  final given =
+      await const FoodEstimateConsentRoute().push<bool>(context) ?? false;
+  analytics.record(
+    AnalyticsEvent.foodEstimateConsentClosed(from: from, given: given),
+  );
   return given;
 }
 
@@ -802,6 +895,50 @@ class CoachConsentRoute extends GoRouteData with $CoachConsentRoute {
         context.canPop() ? context.pop(true) : const CoachRoute().go(context),
     onNotNow: () =>
         context.canPop() ? context.pop(false) : const HomeRoute().go(context),
+  );
+}
+
+/// `/food-consent`: the food-estimate consent screen
+/// ([FoodEstimateConsentModule], #203), iPhone only. Shown before the first
+/// estimate from every way in ([unlockFoodEstimate]): an estimate (#202,
+/// #229) and Settings → Food estimates' switch. One consent covers photos
+/// and descriptions.
+///
+/// Top-level, on the root navigator over the shell, like the coach's. Pops
+/// with `true` after "Allow and continue" and `false` for "Not now";
+/// whoever pushed it decides what comes next. With nothing to pop to (a cold
+/// start straight to the link), either answer goes home. Redirects home
+/// where food logging isn't bound (the Mac).
+@TypedGoRoute<FoodEstimateConsentRoute>(path: '/food-consent')
+class FoodEstimateConsentRoute extends GoRouteData
+    with $FoodEstimateConsentRoute {
+  /// Creates the food-estimate consent screen's route.
+  const FoodEstimateConsentRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(foodLogSupportAvailableProvider)
+      ? null
+      : const HomeRoute().location;
+
+  @override
+  Widget build(
+    BuildContext context,
+    GoRouterState state,
+  ) => FoodEstimateConsentModule(
+    onConsentGiven: () =>
+        context.canPop() ? context.pop(true) : const HomeRoute().go(context),
+    onNotNow: () =>
+        context.canPop() ? context.pop(false) : const HomeRoute().go(context),
+    onPrivacyPolicyRequested: () => unawaited(
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(appLinkOpenerProvider)(privacyPolicyUrl),
+    ),
   );
 }
 
