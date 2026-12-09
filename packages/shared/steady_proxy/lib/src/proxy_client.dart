@@ -253,11 +253,16 @@ class SteadyProxyClient {
   /// `Err(ProxyCancelledFailure)`. Never throws. [timeout] bounds the wait
   /// for the answer (headers, then body), [requestTimeout] by default: an
   /// endpoint that waits on a model wants longer.
+  ///
+  /// [guard] runs as for [send]: once the request's turn comes and again
+  /// right before the `POST`. Whatever it throws stops the request and comes
+  /// back as `Err(ProxyUnexpectedFailure)` with it as the `cause`.
   ResultFuture<Map<String, Object?>> postJson(
     String path,
     Map<String, Object?> json, {
     ProxyCall? call,
     Duration? timeout,
+    void Function()? guard,
   }) async {
     final proxyCall = call ?? ProxyCall();
     final wait = timeout ?? requestTimeout;
@@ -268,6 +273,7 @@ class SteadyProxyClient {
           call: proxyCall,
           headers: const {'accept': 'application/json'},
           responseTimeout: wait,
+          guard: guard,
           body: (signedTransaction) => utf8.encode(
             jsonEncode({
               ...json,

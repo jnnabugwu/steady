@@ -359,6 +359,33 @@ void main() {
     expect(proxy.calls, hasLength(2));
   });
 
+  test(
+    'postJson: the guard runs first and again before the POST; what '
+    'it throws stops the request (the cause of an unexpected failure)',
+    () async {
+      keys.keyId = 'key-1';
+      var allowed = 2;
+      Future<Result<Map<String, Object?>>> postOnce() => client().postJson(
+        _path,
+        {},
+        guard: () {
+          if (allowed-- <= 0) throw StateError('stop');
+        },
+      );
+      expect(await postOnce(), isA<Ok<Map<String, Object?>>>());
+      allowed = 1; // the first check passes, the one before the POST doesn't
+      expect(
+        failureOf(await postOnce()),
+        isA<ProxyUnexpectedFailure>().having(
+          (f) => f.cause,
+          'cause',
+          isA<StateError>(),
+        ),
+      );
+      expect(proxy.calls, hasLength(1));
+    },
+  );
+
   test('send: the guard runs first and again before the POST, and what it '
       'throws comes through untouched', () async {
     keys.keyId = 'key-1';
