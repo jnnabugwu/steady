@@ -46,8 +46,9 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 /// - [onOpenSettings] when Steady may not write to Health.
 /// - [onSaved] once food is in Apple Health; [onClosed] from ✕.
 ///
-/// [needsSubscription] shows the Subscription badge on Estimate and says
-/// it's part of the subscription. Speaking and adding by hand are free.
+/// [needsSubscription] shows the Subscription badge under Estimate,
+/// beside a line saying it's part of the subscription. Speaking and adding
+/// by hand are free.
 ///
 /// Built from `shadcn_flutter` and `ui_kit` only. Every number is "about"
 /// until changed; a low-confidence item says "rough guess" in muted text;
@@ -303,23 +304,27 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             onPressed: hasWords && !_listening && !_unlocking
                 ? () => unawaited(_estimate())
                 : null,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: 10,
-              children: [
-                const Text(FoodLogCopy.estimate),
-                if (widget.needsSubscription) const PaidBadge(),
-              ],
-            ),
+            child: const Center(child: Text(FoodLogCopy.estimate)),
           ),
         ),
         if (widget.needsSubscription) ...[
-          const SizedBox(height: 8),
-          const Text(
-            FoodLogCopy.estimateIsPaid,
-            key: Key('foodLogEstimateIsPaid'),
-            textAlign: TextAlign.center,
-            style: _caption,
+          const SizedBox(height: 10),
+          // Beside the line, not on the teal button, where its teal text
+          // wouldn't read.
+          const Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              PaidBadge(),
+              Text(
+                FoodLogCopy.estimateIsPaid,
+                key: Key('foodLogEstimateIsPaid'),
+                textAlign: TextAlign.center,
+                style: _caption,
+              ),
+            ],
           ),
         ],
         const SizedBox(height: 4),
