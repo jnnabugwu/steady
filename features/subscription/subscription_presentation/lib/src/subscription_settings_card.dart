@@ -19,6 +19,7 @@ class SubscriptionSettingsCard extends ConsumerStatefulWidget {
   const SubscriptionSettingsCard({
     required this.onPlansRequested,
     required this.onLinkRequested,
+    this.foodEstimates = false,
     super.key,
   });
 
@@ -27,6 +28,10 @@ class SubscriptionSettingsCard extends ConsumerStatefulWidget {
 
   /// Opens a link (the store's manage page).
   final void Function(Uri uri) onLinkRequested;
+
+  /// Whether food logging exists here (the iPhone, 1.2.0): then "not
+  /// subscribed" says the subscription is the coach and food estimates.
+  final bool foodEstimates;
 
   @override
   ConsumerState<SubscriptionSettingsCard> createState() =>
@@ -88,7 +93,7 @@ class _SubscriptionSettingsCardState
             const SizedBox(height: 8),
             switch (status) {
               _ when value != null => Text(
-                PaywallCopy.status(value),
+                PaywallCopy.status(value, foodEstimates: widget.foodEstimates),
                 key: const Key('subscriptionStatusLine'),
                 style: SteadyType.body,
               ),
