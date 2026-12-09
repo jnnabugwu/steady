@@ -121,6 +121,10 @@ dependencies:
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
 
+  speech_data:
+    path: ../features/speech/speech_data
+  speech_domain:
+    path: ../features/speech/speech_domain
   subscription_data:
     path: ../features/subscription/subscription_data
   subscription_domain:
