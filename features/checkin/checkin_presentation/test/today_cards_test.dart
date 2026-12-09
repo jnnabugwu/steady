@@ -242,6 +242,41 @@ void main() {
       expect(find.byKey(const Key('cairnLegend_eaten')), findsOneWidget);
     });
 
+    testWidgets('food logged in Steady adds to the live or stored value '
+        '(#199)', (tester) async {
+      metrics.onGetRange = (_, _) => Ok([
+        DailyMetric(
+          date: DateTime(2026, 10, 16),
+          loggingStatus: LoggingStatus.logged,
+          caloriesEaten: 1800,
+        ),
+        DailyMetric(
+          date: DateTime(2026, 10, 17),
+          loggingStatus: LoggingStatus.partial,
+          caloriesEaten: 2310,
+        ),
+      ]);
+      await pump(
+        tester,
+        CairnWeekCard(
+          date: today,
+          liveCaloriesEaten: {DateTime(2026, 10, 17): 2050},
+          addedCaloriesEaten: {
+            // A PDF import (1,800) plus a snack in Steady: not just 200.
+            DateTime(2026, 10, 16): 200,
+            // Cal AI in Health (2,050, over the import) plus a snack.
+            DateTime(2026, 10, 17): 150,
+            // Only food logged in Steady.
+            DateTime(2026, 10, 18): 1430,
+          },
+        ),
+      );
+
+      expect(cairn(tester).days.map((d) => d.caloriesEaten), [
+        2000, 2200, 1430, null, null, null, null, //
+      ]);
+    });
+
     testWidgets('a slow first read shows the skeleton and the bar', (
       tester,
     ) async {

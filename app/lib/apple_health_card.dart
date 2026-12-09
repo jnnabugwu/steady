@@ -222,9 +222,10 @@ class AppleHealthCard extends ConsumerWidget {
           'on Dietary Energy.',
     HealthAuthorizationStatus.requested => switch (days) {
       null => null,
-      final days when days.values.any((d) => d.caloriesEaten != null) =>
+      final days when days.values.any((d) => d.caloriesEatenOther != null) =>
         'From Apple Health, logged by Cal AI or another app. On a day '
-            'Health has a total, Steady shows it instead of an imported one.',
+            'another app logged calories there, Steady shows them instead '
+            'of an imported total.',
       _ =>
         'From your Cal AI PDF imports. To get them without a PDF: '
             '$calAiConnectStep $calAiAllowStep',

@@ -103,7 +103,7 @@ void main() {
       ]);
     });
 
-    test("Health's calories eaten win over the stored row's", () {
+    test("other apps' calories eaten in Health win over the stored row's", () {
       final imported = DateTime(2026, 10, 20);
       final cleared = DateTime(2026, 10, 21);
       final notImported = DateTime(2026, 10, 19);
@@ -119,11 +119,14 @@ void main() {
         ],
         {
           // Health has a total: it replaces the import's.
-          day: HealthDayTotals(date: day, caloriesEaten: 1650),
+          day: HealthDayTotals(date: day, caloriesEatenOther: 1650),
           // Health has steps but no calories eaten: the import's stays.
           cleared: HealthDayTotals(date: cleared, steps: 40),
           // Logged in Cal AI and never imported: a row of its own.
-          notImported: HealthDayTotals(date: notImported, caloriesEaten: 1900),
+          notImported: HealthDayTotals(
+            date: notImported,
+            caloriesEatenOther: 1900,
+          ),
         },
       );
       expect(merged, [
@@ -136,6 +139,52 @@ void main() {
         DailyMetric(date: imported, caloriesEaten: 2000),
         DailyMetric(date: notImported, caloriesEaten: 1900),
       ]);
+    });
+
+    group('the calories-eaten rule with food logged in Steady (#199)', () {
+      final snackDay = DateTime(2026, 11, 26);
+
+      test('Cal AI writes to Health (1,800) + a snack in Steady (200): '
+          '2,000', () {
+        final merged = mergeLiveHealth(
+          [DailyMetric(date: snackDay, loggingStatus: LoggingStatus.logged)],
+          {
+            snackDay: HealthDayTotals(
+              date: snackDay,
+              caloriesEatenOther: 1800,
+              caloriesEatenSteady: 200,
+            ),
+          },
+        );
+        expect(merged.single.caloriesEaten, 2000);
+      });
+
+      test('a Cal AI PDF import only (1,800) + a snack in Steady (200): '
+          '2,000, not 200', () {
+        final merged = mergeLiveHealth(
+          [DailyMetric(date: snackDay, caloriesEaten: 1800)],
+          {snackDay: HealthDayTotals(date: snackDay, caloriesEatenSteady: 200)},
+        );
+        expect(merged.single.caloriesEaten, 2000);
+      });
+
+      test("just starting: three meals in Steady are the day's total", () {
+        final merged = mergeLiveHealth(const [], {
+          snackDay: HealthDayTotals(
+            date: snackDay,
+            caloriesEatenSteady: 450 + 620 + 780,
+          ),
+        });
+        expect(merged, [DailyMetric(date: snackDay, caloriesEaten: 1850)]);
+      });
+
+      test('an import never adds to what Cal AI also wrote to Health', () {
+        final merged = mergeLiveHealth(
+          [DailyMetric(date: snackDay, caloriesEaten: 1750)],
+          {snackDay: HealthDayTotals(date: snackDay, caloriesEatenOther: 1800)},
+        );
+        expect(merged.single.caloriesEaten, 1800);
+      });
     });
 
     test('a day with only a weight reading adds no row', () {

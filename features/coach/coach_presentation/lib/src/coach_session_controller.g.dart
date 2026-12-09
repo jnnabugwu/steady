@@ -210,7 +210,7 @@ final class CoachSessionControllerProvider
 }
 
 String _$coachSessionControllerHash() =>
-    r'98ef0a596dcfb643e09b4ff3d4471726ce3a9f10';
+    r'd6419f263997d75de585111138f4b7c5f763a589';
 
 /// A live coach session on the iPhone: a chat or the weekly session, from
 /// opening the screen to its stored summary.

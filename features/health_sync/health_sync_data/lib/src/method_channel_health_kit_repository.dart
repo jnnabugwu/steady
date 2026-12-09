@@ -12,18 +12,24 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 /// app doesn't bind this repository on macOS at all.
 ///
 /// Every platform error becomes a typed [Failure] here, so the UI never
-/// sees a raw [PlatformException] (CLAUDE.md §9): a refused write is a
-/// [HealthWriteDeniedFailure], any other [PlatformException] and
+/// sees a raw [PlatformException] (CLAUDE.md §9): a write that isn't
+/// allowed is a [HealthWriteDeniedFailure], a save or delete Health refused
+/// a [HealthWriteFailure], any other [PlatformException] and
 /// [MissingPluginException] become a [PlatformChannelFailure], a reply in
 /// the wrong shape (a [FormatException], or a [TypeError] from a cast) and
 /// any other exception an [UnknownFailure].
 class MethodChannelHealthKitRepository implements HealthKitRepository {
-  /// Creates the repository. [channel] is for tests; the default is the
-  /// real `steady/healthkit` channel.
-  MethodChannelHealthKitRepository({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel(HealthKitChannel.name);
+  /// Creates the repository. [channel] and [clock] are for tests; the
+  /// defaults are the real `steady/healthkit` channel and the device clock
+  /// (what "now" is when a food entry's time is checked).
+  MethodChannelHealthKitRepository({
+    MethodChannel? channel,
+    DateTime Function()? clock,
+  }) : _channel = channel ?? const MethodChannel(HealthKitChannel.name),
+       _clock = clock ?? DateTime.now;
 
   final MethodChannel _channel;
+  final DateTime Function() _clock;
 
   @override
   ResultFuture<bool> isAvailable() =>
@@ -131,15 +137,85 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
     });
   }
 
+  @override
+  ResultFuture<HealthWriteStatus> foodWriteStatus() => _call(
+    'Could not read whether Steady may write food to Apple Health',
+    () async => healthWriteStatusFromWire(
+      await _channel.invokeMethod<Object?>(
+        HealthKitChannel.foodWriteStatusMethod,
+      ),
+    ),
+  );
+
+  @override
+  ResultFuture<Unit> requestFoodWriteAccess() =>
+      _call('Could not ask to write food to Apple Health', () async {
+        await _channel.invokeMethod<void>(
+          HealthKitChannel.requestFoodWriteAccessMethod,
+        );
+        return unit;
+      });
+
+  @override
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries) async {
+    // Checked here, before the channel, so nothing is sent (let alone
+    // written) for a value 5.1.3(ii) says not to write. The native side
+    // checks again.
+    if (validateHealthFoodEntries(entries, now: _clock()) case final invalid?) {
+      return Err(invalid);
+    }
+    return await _call('Could not save the food to Apple Health', () async {
+      await _channel.invokeMethod<void>(
+        HealthKitChannel.saveFoodEntriesMethod,
+        healthFoodEntriesToWire(entries),
+      );
+      return unit;
+    });
+  }
+
+  @override
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds) async {
+    if (entryIds.isEmpty) return const Ok(unit);
+    return await _call('Could not delete the food from Apple Health', () async {
+      await _channel.invokeMethod<void>(
+        HealthKitChannel.deleteFoodEntriesMethod,
+        {'entryIds': entryIds.toList()},
+      );
+      return unit;
+    });
+  }
+
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) async {
+    if (!isSupportedHealthDate(day)) {
+      return const Err(
+        ValidationFailure('day must be in the years 0000 to 9999'),
+      );
+    }
+    return await _call(
+      'Could not read the food Steady saved to Apple Health',
+      () async => healthFoodEntriesFromWire(
+        await _channel.invokeMethod<Object?>(
+          HealthKitChannel.steadyFoodEntriesMethod,
+          {'date': formatHealthDate(day)},
+        ),
+      ),
+    );
+  }
+
   /// Runs [body], mapping every exception to a [Failure] described by
   /// [what].
   Future<Result<T>> _call<T>(String what, Future<T> Function() body) async {
     try {
       return Ok(await body());
     } on PlatformException catch (e) {
-      // Only `saveWeight` answers with this code.
-      if (e.code == HealthKitChannel.writeDeniedCode) {
-        return Err(HealthWriteDeniedFailure(e.message ?? what));
+      // Only the writes (weight and food) answer with these codes.
+      switch (e.code) {
+        case HealthKitChannel.writeDeniedCode:
+          return Err(HealthWriteDeniedFailure(e.message ?? what));
+        case HealthKitChannel.saveFailedCode ||
+            HealthKitChannel.deleteFailedCode:
+          return Err(HealthWriteFailure(e.message ?? what, cause: e));
       }
       return Err(
         PlatformChannelFailure(e.message ?? what, code: e.code, cause: e),

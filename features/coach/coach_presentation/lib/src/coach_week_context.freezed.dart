@@ -20,8 +20,9 @@ mixin _$CoachDayData {
 /// couldn't be read: see [checkInUnreadable]).
  CheckInStatus? get status;/// Whether this day's check-in couldn't be read, so `null` [status]
 /// isn't a day without one.
- bool get checkInUnreadable;/// Calories eaten: Apple Health's total when it has one (logged by Cal
-/// AI, #138), else a Cal AI import's, or `null` if neither.
+ bool get checkInUnreadable;/// Calories eaten, by the same rule as Today (#199): other apps' Apple
+/// Health total when it has one (logged by Cal AI, #138), else a Cal AI
+/// import's, plus the food logged in Steady; `null` if none of them.
  int? get caloriesEaten;/// Steps from Apple Health, or `null` if unknown.
  int? get steps;/// Active energy from Apple Health, kcal, or `null` if unknown.
  int? get activeEnergy;/// Basal (resting) energy from Apple Health, kcal, or `null`.
@@ -239,8 +240,9 @@ class _CoachDayData implements CoachDayData {
 /// Whether this day's check-in couldn't be read, so `null` [status]
 /// isn't a day without one.
 @override@JsonKey() final  bool checkInUnreadable;
-/// Calories eaten: Apple Health's total when it has one (logged by Cal
-/// AI, #138), else a Cal AI import's, or `null` if neither.
+/// Calories eaten, by the same rule as Today (#199): other apps' Apple
+/// Health total when it has one (logged by Cal AI, #138), else a Cal AI
+/// import's, plus the food logged in Steady; `null` if none of them.
 @override final  int? caloriesEaten;
 /// Steps from Apple Health, or `null` if unknown.
 @override final  int? steps;

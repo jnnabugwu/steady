@@ -128,6 +128,25 @@ class FakeHealth implements HealthKitRepository {
     required double kilograms,
     required DateTime at,
   }) => throw UnimplementedError();
+
+  @override
+  ResultFuture<HealthWriteStatus> foodWriteStatus() =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> requestFoodWriteAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) =>
+      throw UnimplementedError();
 }
 
 /// Craving check-ins.

@@ -186,6 +186,80 @@ void main() {
     );
   });
 
+  group('requestFoodWriteAccess (#199)', () {
+    late InMemoryHealthKitRepository health;
+    late ProviderContainer container;
+
+    setUp(() {
+      health = InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+      );
+      container = ProviderContainer.test(
+        overrides: [
+          ...appProviderOverridesFor(isIOS: false),
+          healthKitRepositoryProvider.overrideWithValue(health),
+        ],
+      );
+    });
+
+    Future<Result<HealthWriteStatus>> request() => container
+        .read(healthAccessControllerProvider.notifier)
+        .requestFoodWriteAccess();
+
+    Future<HealthWriteStatus> ask() async => switch (await request()) {
+      Ok(:final value) => value,
+      Err(:final failure) => fail('Expected Ok, got $failure'),
+    };
+
+    // Relies on the fake's reading of HealthKit's write status: one answer
+    // for all four food types. The real channel combines four
+    // `authorizationStatus(for:)` answers (see HealthKitChannel.swift).
+
+    test('asks once, on the first call, and returns the answer', () async {
+      expect(await ask(), HealthWriteStatus.allowed);
+      expect(await ask(), HealthWriteStatus.allowed);
+      expect(health.requestFoodWriteAccessCalls, 1);
+    });
+
+    test('a "no" is denied, and never asked again', () async {
+      health.allowFoodWriteWhenAsked = false;
+      expect(await ask(), HealthWriteStatus.denied);
+      expect(await ask(), HealthWriteStatus.denied);
+      expect(health.requestFoodWriteAccessCalls, 1);
+    });
+
+    test('overlapping calls join the running one', () async {
+      await Future.wait([ask(), ask()]);
+      expect(health.requestFoodWriteAccessCalls, 1);
+    });
+
+    test('asking writes nothing, and never asks to read the rest', () async {
+      await ask();
+      expect(health.saveFoodEntriesCalls, isEmpty);
+      expect(health.foodEntries, isEmpty);
+      expect(health.savedWeights, isEmpty);
+      expect(health.requestAuthorizationCalls, 0);
+    });
+
+    test('a failure comes back as an Err, not a throw', () async {
+      health.failure = const PlatformChannelFailure('locked', code: 'x');
+      expect(await request(), isA<Err<HealthWriteStatus>>());
+    });
+
+    test('without Health bound (macOS) it is unavailable', () async {
+      final mac = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      );
+      final result = await mac
+          .read(healthAccessControllerProvider.notifier)
+          .requestFoodWriteAccess();
+      expect(
+        (result as Ok<HealthWriteStatus>).value,
+        HealthWriteStatus.unavailable,
+      );
+    });
+  });
+
   test(
     'without Health bound (macOS), refreshHealthData does nothing',
     () async {
@@ -248,8 +322,11 @@ void main() {
 
       // Launch: not asked. (What HealthKit returns before its sheet isn't
       // modelled by the fake, so the history's values aren't checked here.)
+      // Nor is writing food asked, or anything written (#199).
       expect(health.requestAuthorizationCalls, 0);
       expect(health.status, HealthAuthorizationStatus.notDetermined);
+      expect(health.requestFoodWriteAccessCalls, 0);
+      expect(health.requestWeightWriteAccessCalls, 0);
 
       // Resume, twice: still not asked.
       for (var i = 0; i < 2; i++) {
@@ -276,6 +353,11 @@ void main() {
         'Connected',
       );
       expect(store.writes, isEmpty);
+      // Connecting Health asks to read only: never to write food, and
+      // nothing is written to Health.
+      expect(health.requestFoodWriteAccessCalls, 0);
+      expect(health.saveFoodEntriesCalls, isEmpty);
+      expect(health.savedWeights, isEmpty);
     });
 
     testWidgets('launch, resume and Settings "Refresh" show live Health in '
@@ -346,7 +428,7 @@ void main() {
       health.status = HealthAuthorizationStatus.requested;
       health.days[yesterday] = HealthDayTotals(
         date: yesterday,
-        caloriesEaten: 1700,
+        caloriesEatenOther: 1700,
       );
       tester.platformDispatcher.defaultRouteNameTestValue = '/week';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
@@ -490,7 +572,7 @@ void main() {
         healthKitRepositoryProvider.overrideWithValue(
           InMemoryHealthKitRepository(
             status: HealthAuthorizationStatus.requested,
-            days: [HealthDayTotals(date: yesterday, caloriesEaten: 1800)],
+            days: [HealthDayTotals(date: yesterday, caloriesEatenOther: 1800)],
           ),
         ),
       ]);

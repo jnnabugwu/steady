@@ -74,7 +74,10 @@ void main() {
       health: InMemoryHealthKitRepository(
         status: HealthAuthorizationStatus.requested,
         days: [
-          HealthDayTotals(date: DateTime(2026, 10, 21), caloriesEaten: 1650),
+          HealthDayTotals(
+            date: DateTime(2026, 10, 21),
+            caloriesEatenOther: 1650,
+          ),
         ],
       ),
     );

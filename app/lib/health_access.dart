@@ -1,6 +1,6 @@
-/// Apple Health access, iOS only (#75): asking for read permission, and
-/// re-reading Health live at launch, on every return to the foreground and
-/// from Settings' "Refresh".
+/// Apple Health access, iOS only (#75): asking for read permission, asking
+/// to write food on the first save (#199), and re-reading Health live at
+/// launch, on every return to the foreground and from Settings' "Refresh".
 ///
 /// **Nothing here stores Health data.** Steps, burned calories and weight
 /// are read live by `healthDayTotalsProvider` (`metrics_presentation`) while
@@ -25,6 +25,16 @@
 /// Steady's own: HealthKit already remembers whether its sheet was shown
 /// (`authorizationStatus`, from `getRequestStatusForAuthorization`), and
 /// iOS never shows it twice for the same types anyway.
+///
+/// **Writing food is asked on the first save, never at launch** (#199):
+/// [HealthAccessController.requestFoodWriteAccess] asks to write (and read)
+/// dietary energy, protein, carbohydrates and fat, all four together, the
+/// first time food is saved, from the screen that saves it (the food log's
+/// review screen, #202; the food log wires it as a callback, like
+/// `requestHealthAccess`). Launch, resume and the read requests never ask
+/// it, and asking writes nothing: only `HealthKitRepository.saveFoodEntries`
+/// does. Writing weight is asked the same way from the Log weight screen
+/// (`LogWeightController` in `metrics_presentation`).
 ///
 /// **Usage sharing** (`usage_sharing.dart`): once per
 /// launch, after the first refresh or request that finds Health asked, the
@@ -66,6 +76,7 @@ Duration? _retryUnlessFailure(int retryCount, Object error) =>
 class HealthAccessController extends _$HealthAccessController {
   Future<void>? _refreshing;
   Future<void>? _requesting;
+  Future<Result<HealthWriteStatus>>? _requestingFoodWrite;
   var _reportedThisLaunch = false;
 
   @override
@@ -109,6 +120,36 @@ class HealthAccessController extends _$HealthAccessController {
     if (_refreshing case final running?) await running;
     await _refresh(ask: true);
   }().whenComplete(() => _requesting = null);
+
+  /// Domain event: FoodWriteAccessRequested.
+  ///
+  /// Whether Steady may write food to Health, asking first if any of the
+  /// four food types hasn't been asked about: called on the first save of
+  /// food, never at launch (see the library comment). Returns the status
+  /// after asking: `allowed`, `denied` (the screen then says where to turn
+  /// it on, since iOS won't ask again), or `unavailable` where Health isn't
+  /// bound (macOS). Writes nothing.
+  ///
+  /// After the sheet, the live Health read is read again, since it may now
+  /// include the macros. A call while one is running joins it.
+  Future<Result<HealthWriteStatus>> requestFoodWriteAccess() =>
+      _requestingFoodWrite ??= _askFoodWrite().whenComplete(
+        () => _requestingFoodWrite = null,
+      );
+
+  Future<Result<HealthWriteStatus>> _askFoodWrite() async {
+    final health = ref.read(healthKitRepositoryProvider);
+    if (health == null) return const Ok(HealthWriteStatus.unavailable);
+    final status = await health.foodWriteStatus();
+    if (status case Ok(value: HealthWriteStatus.notDetermined)) {
+      if (await health.requestFoodWriteAccess() case Err(:final failure)) {
+        return Err(failure);
+      }
+      if (ref.mounted) ref.invalidate(healthDayTotalsProvider);
+      return await health.foodWriteStatus();
+    }
+    return status;
+  }
 
   Future<void> _refresh({required bool ask}) async {
     final health = ref.read(healthKitRepositoryProvider);
@@ -162,7 +203,9 @@ class HealthAccessController extends _$HealthAccessController {
       analytics.record(
         AnalyticsEvent.healthConnected(
           steps: days.any((day) => day.steps != null),
-          caloriesEaten: days.any((day) => day.caloriesEaten != null),
+          // Other apps' only: Steady can read its own food without read
+          // access, so that's no sign Health was shared.
+          caloriesEaten: days.any((day) => day.caloriesEatenOther != null),
         ),
       );
     }

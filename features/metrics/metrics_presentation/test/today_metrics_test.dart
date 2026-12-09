@@ -136,8 +136,11 @@ void main() {
       ]);
       final health = FakeHealthKitRepository(
         days: [
-          HealthDayTotals(date: DateTime(2026, 10, 19), caloriesEaten: 1500),
-          HealthDayTotals(date: today, caloriesEaten: 1620),
+          HealthDayTotals(
+            date: DateTime(2026, 10, 19),
+            caloriesEatenOther: 1500,
+          ),
+          HealthDayTotals(date: today, caloriesEatenOther: 1620),
         ],
       );
       await pump(tester, health: health);
@@ -249,8 +252,9 @@ void main() {
       await pump(tester);
       final pending = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => pending.future;
-      ProviderScope.containerOf(tester.element(find.byType(TodayMetricTiles)))
-          .invalidate(todayMetricsProvider(today));
+      ProviderScope.containerOf(
+        tester.element(find.byType(TodayMetricTiles)),
+      ).invalidate(todayMetricsProvider(today));
       await tester.pump();
       await tester.pump(SteadyLoading.delay);
 

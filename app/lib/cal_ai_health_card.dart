@@ -220,9 +220,10 @@ bool _calAiCardWanted(
   final days = ref
       .watch(healthDayTotalsProvider(window.start, window.end))
       .value;
-  // Still reading, a failed read (Settings says so), or Cal AI is already
-  // writing to Health: nothing to teach.
-  return days != null && !days.values.any((d) => d.caloriesEaten != null);
+  // Still reading, a failed read (Settings says so), or Cal AI (or another
+  // app) is already writing to Health: nothing to teach. Food logged in
+  // Steady doesn't count: it says nothing about Cal AI.
+  return days != null && !days.values.any((d) => d.caloriesEatenOther != null);
 }
 
 /// Today's Cal AI how-to card for [date]'s Health window, shown only when

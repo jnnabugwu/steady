@@ -58,7 +58,7 @@ void main() {
             steps: 11125,
             caloriesBurnedActive: 900,
             caloriesBurnedBasal: 2335,
-            caloriesEaten: 1342,
+            caloriesEatenOther: 1342,
             weightKg: 99,
           ),
         ],

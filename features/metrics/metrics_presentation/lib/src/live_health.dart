@@ -9,11 +9,15 @@
 /// ([mergeLiveHealth]), and dropped with the screen. The Mac has no Health
 /// data at all (HealthKit is iOS only here).
 ///
-/// **Calories eaten: Health wins (#138).** Apps like Cal AI log meals to
-/// Health, so on the iPhone a day's dietary energy from Health replaces the
-/// calories eaten a Cal AI PDF import stored for it, in memory only. The
-/// stored value stays as it is: the Mac, the data export and the share card
-/// keep using it, and a day Health has nothing for still shows it.
+/// **Calories eaten: other apps' Health total, or the import, plus what was
+/// logged in Steady (#199).** Apps like Cal AI log meals to Health, so on
+/// the iPhone a day's dietary energy from other apps replaces the calories
+/// eaten a Cal AI PDF import stored for it (#138), and the food logged in
+/// Steady (which Steady writes to Health itself) is added to whichever of
+/// the two the day has, so a logged snack can't hide a day's import
+/// ([HealthDayTotals.caloriesEatenWith]). In memory only: the stored value
+/// stays as it is, and the Mac, the data export and the share card keep
+/// using it.
 ///
 /// `DailyMetric` keeps its `steps` and `caloriesBurned*` fields (CloudKit's
 /// production schema is additive-only), but nothing writes them any more,
@@ -111,14 +115,15 @@ Future<WeightUnit> healthWeightUnit(Ref ref) async {
 }
 
 /// The history's days: each stored row's own fields (logging status, and
-/// calories eaten unless Health has them) with that day's live Health
-/// values, plus a day for every [health] date that has steps, energy or
-/// calories eaten but no stored row (a day logged in Cal AI and never
-/// imported). Weight isn't a `DailyMetric` field, so a day with only a
-/// weight reading adds no row. Newest first.
+/// its imported calories eaten) with that day's live Health values, plus a
+/// day for every [health] date that has steps, energy or calories eaten but
+/// no stored row (a day logged in Cal AI or in Steady and never imported).
+/// Weight isn't a `DailyMetric` field, so a day with only a weight reading
+/// adds no row. Newest first.
 ///
-/// Calories eaten: [health]'s value when it has one, else the stored row's
-/// (see "Health wins" in the library comment).
+/// Calories eaten: [HealthDayTotals.caloriesEatenWith] the stored row's
+/// import: other apps' Health total, else the import, plus Steady's own
+/// entries (see the library comment).
 ///
 /// In memory only: the result is for display and must never be passed to
 /// `DailyMetricRepository` (see the library comment). A stored row's own
@@ -134,7 +139,9 @@ List<DailyMetric> mergeLiveHealth(
   final merged = [
     for (final MapEntry(key: date, value: row) in byDate.entries)
       row.copyWith(
-        caloriesEaten: health[date]?.caloriesEaten ?? row.caloriesEaten,
+        caloriesEaten:
+            health[date]?.caloriesEatenWith(imported: row.caloriesEaten) ??
+            row.caloriesEaten,
         steps: health[date]?.steps,
         caloriesBurnedActive: health[date]?.caloriesBurnedActive,
         caloriesBurnedBasal: health[date]?.caloriesBurnedBasal,
@@ -143,7 +150,7 @@ List<DailyMetric> mergeLiveHealth(
       if (!byDate.containsKey(date) && day.hasMetricValue)
         DailyMetric(
           date: date,
-          caloriesEaten: day.caloriesEaten,
+          caloriesEaten: day.caloriesEatenWith(),
           steps: day.steps,
           caloriesBurnedActive: day.caloriesBurnedActive,
           caloriesBurnedBasal: day.caloriesBurnedBasal,

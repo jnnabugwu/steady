@@ -24,13 +24,18 @@ abstract final class HealthKitChannel {
   /// Arguments `{start: 'yyyy-MM-dd', end: 'yyyy-MM-dd'}`, inclusive local
   /// calendar days. Returns a list with one map per day:
   /// `{date: 'yyyy-MM-dd', steps: int?, activeKcal: int?, basalKcal: int?,
-  /// weightKg: double?, eatenKcal: int?}`. `weightKg` is the day's latest
-  /// reading, not a sum; `eatenKcal` is summed dietary energy.
+  /// weightKg: double?, eatenKcalSteady: int?, eatenKcalOther: int?,
+  /// proteinGSteady: double?, proteinGOther: double?, carbsGSteady: double?,
+  /// carbsGOther: double?, fatGSteady: double?, fatGOther: double?}`.
+  /// `weightKg` is the day's latest reading, not a sum. The `*Steady` values
+  /// are summed over the samples Steady wrote (its own source); the
+  /// `*Other` values over every other source, merged the way the Health app
+  /// merges them.
   ///
   /// `null` means Steady got no samples of that type that day, which is
   /// *not* the same as "nothing was recorded": HealthKit never tells an app
   /// whether read access was granted, so a type the user didn't allow also
-  /// reads as `null` on every day. For weight and dietary energy it also
+  /// reads as `null` on every day. For weight and what was eaten it also
   /// covers a permission sheet that hasn't been shown yet (people who
   /// connected Health before those types were read). So a `null` must
   /// never be shown as a fact about the day, like "no reading today",
@@ -57,9 +62,46 @@ abstract final class HealthKitChannel {
   /// `null`; [writeDeniedCode] when writing weight isn't allowed.
   static const saveWeightMethod = 'saveWeight';
 
-  /// The `FlutterError` code for `saveWeight` when writing body mass isn't
-  /// allowed.
+  /// No arguments. Returns `unavailable`, `notDetermined`, `allowed` or
+  /// `denied`: whether Steady may write food (see
+  /// `HealthKitRepository.foodWriteStatus` for how the four types combine).
+  static const foodWriteStatusMethod = 'foodWriteStatus';
+
+  /// No arguments. Shows the permission sheet asking to write, and to read,
+  /// dietary energy, protein, carbohydrates and fat, if needed. Returns
+  /// `null`.
+  static const requestFoodWriteAccessMethod = 'requestFoodWriteAccess';
+
+  /// Arguments `{entries: [entry]}`, each entry
+  /// `{entryId: String, mealId: String, kcal: int, at: int, name: String?,
+  /// amount: String?, proteinG: double?, carbsG: double?, fatG: double?,
+  /// estimated: bool}`, `at` in milliseconds since the epoch. Saves each
+  /// entry's samples (replacing any with the same `entryId`). Returns
+  /// `null`; [writeDeniedCode] when writing dietary energy isn't allowed,
+  /// [saveFailedCode] or [deleteFailedCode] when Health refused.
+  static const saveFoodEntriesMethod = 'saveFoodEntries';
+
+  /// Arguments `{entryIds: [String]}`. Deletes Steady's samples (all four
+  /// types) with those entry ids. Returns `null`; [writeDeniedCode] when
+  /// writing dietary energy isn't allowed, [deleteFailedCode] when Health
+  /// refused.
+  static const deleteFoodEntriesMethod = 'deleteFoodEntries';
+
+  /// Arguments `{date: 'yyyy-MM-dd'}`, a local calendar day. Returns a list
+  /// of entries in [saveFoodEntriesMethod]'s shape, oldest first: the
+  /// entries Steady wrote that day, read back by source.
+  static const steadyFoodEntriesMethod = 'steadyFoodEntries';
+
+  /// The `FlutterError` code for a write when writing that type (body mass,
+  /// or dietary energy) isn't allowed.
   static const writeDeniedCode = 'writeDenied';
+
+  /// The `FlutterError` code when Health refused a save.
+  static const saveFailedCode = 'saveFailed';
+
+  /// The `FlutterError` code when Health refused a delete (also an edit
+  /// whose new samples were saved but whose old ones weren't removed).
+  static const deleteFailedCode = 'deleteFailed';
 
   /// The `FlutterError` code the native side uses when Health isn't
   /// available on the device.
@@ -90,6 +132,74 @@ HealthWriteStatus healthWriteStatusFromWire(Object? raw) => switch (raw) {
   'denied' => HealthWriteStatus.denied,
   _ => HealthWriteStatus.notDetermined,
 };
+
+/// The `{entries: [...]}` argument of `saveFoodEntries` for [entries].
+Map<String, Object?> healthFoodEntriesToWire(List<HealthFoodEntry> entries) => {
+  'entries': [
+    for (final e in entries)
+      {
+        'entryId': e.entryId,
+        'mealId': e.mealId,
+        'kcal': e.kcal,
+        'at': e.at.millisecondsSinceEpoch,
+        'name': e.name,
+        'amount': e.amount,
+        'proteinG': e.proteinGrams,
+        'carbsG': e.carbsGrams,
+        'fatG': e.fatGrams,
+        'estimated': e.estimated,
+      },
+  ],
+};
+
+/// Decodes the `steadyFoodEntries` reply. Throws [FormatException] if it
+/// isn't a list of entries in the documented shape.
+List<HealthFoodEntry> healthFoodEntriesFromWire(Object? raw) {
+  if (raw is! List<Object?>) {
+    throw FormatException('Expected a list of food entries', raw);
+  }
+  return [
+    for (final row in raw)
+      if (row is Map<Object?, Object?>)
+        HealthFoodEntry(
+          entryId: _string(row, 'entryId'),
+          mealId: _string(row, 'mealId'),
+          kcal:
+              _count(row, 'kcal') ??
+              (throw FormatException('Expected "kcal"', row)),
+          at: _instant(row, 'at'),
+          name: _optionalString(row, 'name'),
+          amount: _optionalString(row, 'amount'),
+          proteinGrams: _grams(row, 'proteinG'),
+          carbsGrams: _grams(row, 'carbsG'),
+          fatGrams: _grams(row, 'fatG'),
+          estimated: row['estimated'] == true,
+        )
+      else
+        throw FormatException('Expected each entry to be a map', row),
+  ];
+}
+
+String _string(Map<Object?, Object?> row, String key) {
+  final value = row[key];
+  if (value is String && value.isNotEmpty) return value;
+  throw FormatException('Expected "$key" to be a non-empty string', value);
+}
+
+String? _optionalString(Map<Object?, Object?> row, String key) {
+  final value = row[key];
+  if (value == null) return null;
+  if (value is String) return value;
+  throw FormatException('Expected "$key" to be a string', value);
+}
+
+DateTime _instant(Map<Object?, Object?> row, String key) {
+  final value = row[key];
+  if (value is num && value.isFinite) {
+    return DateTime.fromMillisecondsSinceEpoch(value.round());
+  }
+  throw FormatException('Expected "$key" in epoch milliseconds', value);
+}
 
 /// The heaviest weight [HealthKitRepository.saveWeight] accepts, in
 /// kilograms (exclusive).
@@ -157,7 +267,7 @@ DateTime parseHealthDate(Object? raw) {
 /// `UnknownFailure` rather than writing half-understood data.
 ///
 /// Hand-written rather than a freezed DTO, like the `steady/daily_metrics`
-/// row format in `daily_metrics_data`: six flat fields don't need codegen.
+/// row format in `daily_metrics_data`: flat fields don't need codegen.
 List<HealthDayTotals> healthDayTotalsFromWire(Object? raw) {
   if (raw is! List<Object?>) {
     throw FormatException('Expected a list of days', raw);
@@ -171,7 +281,14 @@ List<HealthDayTotals> healthDayTotalsFromWire(Object? raw) {
           caloriesBurnedActive: _count(row, 'activeKcal'),
           caloriesBurnedBasal: _count(row, 'basalKcal'),
           weightKg: _weight(row, 'weightKg'),
-          caloriesEaten: _count(row, 'eatenKcal'),
+          caloriesEatenSteady: _count(row, 'eatenKcalSteady'),
+          caloriesEatenOther: _count(row, 'eatenKcalOther'),
+          proteinGramsSteady: _grams(row, 'proteinGSteady'),
+          proteinGramsOther: _grams(row, 'proteinGOther'),
+          carbsGramsSteady: _grams(row, 'carbsGSteady'),
+          carbsGramsOther: _grams(row, 'carbsGOther'),
+          fatGramsSteady: _grams(row, 'fatGSteady'),
+          fatGramsOther: _grams(row, 'fatGOther'),
         )
       else
         throw FormatException('Expected each day to be a map', row),
@@ -194,4 +311,12 @@ double? _weight(Map<Object?, Object?> row, String key) {
   if (value == null) return null;
   if (value is num && value.isFinite && value > 0) return value.toDouble();
   throw FormatException('Expected "$key" to be a positive number', value);
+}
+
+/// A non-negative amount in grams, or `null`.
+double? _grams(Map<Object?, Object?> row, String key) {
+  final value = row[key];
+  if (value == null) return null;
+  if (value is num && value.isFinite && value >= 0) return value.toDouble();
+  throw FormatException('Expected "$key" to be a non-negative number', value);
 }

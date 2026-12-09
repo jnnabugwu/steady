@@ -110,7 +110,7 @@ void main() {
         days: [
           HealthDayTotals(
             date: today.subtract(const Duration(days: 20)),
-            caloriesEaten: 1900,
+            caloriesEatenOther: 1900,
           ),
         ],
       ),
@@ -193,7 +193,7 @@ void main() {
                   HealthDayTotals(
                     date: today,
                     steps: 4000,
-                    caloriesEaten: dietaryEnergy ? 1800 : null,
+                    caloriesEatenOther: dietaryEnergy ? 1800 : null,
                   ),
                 ],
               );

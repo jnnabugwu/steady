@@ -211,4 +211,100 @@ void main() {
       },
     );
   });
+
+  group('writing food', () {
+    final now = DateTime(2026, 11, 26, 12);
+    final day = DateTime(2026, 11, 26);
+    HealthFoodEntry entry(String id, int kcal, {double? protein}) =>
+        HealthFoodEntry(
+          entryId: id,
+          mealId: 'meal',
+          kcal: kcal,
+          at: DateTime(2026, 11, 26, 8),
+          proteinGrams: protein,
+        );
+
+    InMemoryHealthKitRepository repo({
+      HealthWriteStatus food = HealthWriteStatus.allowed,
+    }) => InMemoryHealthKitRepository(
+      status: HealthAuthorizationStatus.requested,
+      foodWritePermission: food,
+      clock: () => now,
+      days: [HealthDayTotals(date: day, caloriesEatenOther: 1800)],
+    );
+
+    Future<HealthDayTotals> today(InMemoryHealthKitRepository r) async =>
+        (await r.dailyTotals(
+          day,
+          day,
+        ) as Ok<List<HealthDayTotals>>).value.single;
+
+    test("saved food is Steady's own, next to other apps'", () async {
+      final r = repo();
+      await r.saveFoodEntries([entry('a', 200, protein: 5), entry('b', 150)]);
+      final totals = await today(r);
+      expect(totals.caloriesEatenOther, 1800);
+      expect(totals.caloriesEatenSteady, 350);
+      expect(totals.proteinGramsSteady, 5);
+      expect(totals.carbsGramsSteady, isNull);
+      expect(totals.caloriesEatenWith(), 2150);
+    });
+
+    test('saving an existing id replaces it; deleting removes it', () async {
+      final r = repo();
+      await r.saveFoodEntries([entry('a', 200), entry('b', 150)]);
+      await r.saveFoodEntries([entry('a', 250)]);
+      expect((await today(r)).caloriesEatenSteady, 400);
+      expect(
+        (await r.steadyFoodEntries(day) as Ok<List<HealthFoodEntry>>).value.map(
+          (e) => (e.entryId, e.kcal),
+        ),
+        [('a', 250), ('b', 150)],
+      );
+      await r.deleteFoodEntries({'a', 'b', 'gone'});
+      expect((await today(r)).caloriesEatenSteady, isNull);
+    });
+
+    test('without permission, saving fails and saves nothing', () async {
+      for (final status in [
+        HealthWriteStatus.notDetermined,
+        HealthWriteStatus.denied,
+      ]) {
+        final r = repo(food: status);
+        expect(
+          (await r.saveFoodEntries([entry('a', 200)]) as Err<Unit>).failure,
+          isA<HealthWriteDeniedFailure>(),
+        );
+        expect(r.foodEntries, isEmpty);
+      }
+    });
+
+    test('an invalid entry saves nothing', () async {
+      final r = repo();
+      expect(
+        (await r.saveFoodEntries([
+          entry('a', 200),
+          entry('b', 0),
+        ]) as Err<Unit>).failure,
+        isA<ValidationFailure>(),
+      );
+      expect(r.foodEntries, isEmpty);
+    });
+
+    test('asking moves notDetermined to the answer, and writes nothing', () {
+      final r = repo(food: HealthWriteStatus.notDetermined);
+      final refused = InMemoryHealthKitRepository(
+        allowFoodWriteWhenAsked: false,
+      );
+      return Future.wait([
+        r.requestFoodWriteAccess(),
+        refused.requestFoodWriteAccess(),
+      ]).then((_) {
+        expect(r.foodWritePermission, HealthWriteStatus.allowed);
+        expect(refused.foodWritePermission, HealthWriteStatus.denied);
+        expect(r.foodEntries, isEmpty);
+        expect(r.saveFoodEntriesCalls, isEmpty);
+      });
+    });
+  });
 }

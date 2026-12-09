@@ -11,10 +11,13 @@ import HealthKit
 ///
 /// Steady asks to read step count, active energy, basal energy, body mass
 /// (weight, #128) and dietary energy (calories eaten, logged by apps like
-/// Cal AI, #138). The one thing it writes is body mass: a weight the person
-/// enters on Steady's Log weight screen. Writing is asked for separately
-/// (`requestWeightWriteAccess`), only when someone first saves a weight;
-/// `requestAuthorization` still asks to read only.
+/// Cal AI, #138). It writes two things (#199): body mass, a weight the
+/// person enters on Steady's Log weight screen, and food the person saves in
+/// Steady (dietary energy, plus protein, carbohydrates and fat when the entry
+/// has them). Writing is asked for separately, on the first save of each
+/// (`requestWeightWriteAccess`, `requestFoodWriteAccess`), never at launch;
+/// `requestAuthorization` still asks to read only. Nothing is written
+/// except by `saveWeight` and `saveFoodEntries`.
 ///
 /// Methods:
 /// - `isAvailable` returns `HKHealthStore.isHealthDataAvailable()`.
@@ -25,19 +28,24 @@ import HealthKit
 /// - `requestAuthorization` shows the read-permission sheet if needed and
 ///   returns `nil` once it's dismissed (or at once, if it was shown before).
 /// - `dailyTotals({start, end})`, both `yyyy-MM-dd`, inclusive, returns one
-///   `{date, steps, activeKcal, basalKcal, weightKg, eatenKcal}` map per
-///   **local calendar day**. Sums come from an `HKStatisticsCollectionQuery`
+///   `{date, steps, activeKcal, basalKcal, weightKg, eatenKcalSteady,
+///   eatenKcalOther, proteinGSteady, proteinGOther, carbsGSteady,
+///   carbsGOther, fatGSteady, fatGOther}` map per **local calendar day**. Sums come from an `HKStatisticsCollectionQuery`
 ///   (`.cumulativeSum`, anchored at local midnight, one-day interval), so
 ///   Health's own de-duplication across iPhone and Watch applies, the same
 ///   numbers the Health app shows. A type with no samples that day is `nil`,
 ///   never 0. kcal and steps are rounded to whole numbers. `weightKg` is the
 ///   day's most recent body mass reading (`.discreteMostRecent`), not a sum,
-///   unrounded. `eatenKcal` is summed dietary energy: the Health app's own
-///   daily total, merged across sources the same way.
-///   A weight or dietary-energy query before that type's permission sheet
-///   was shown is `nil` rather than an error, so people who connected
-///   Health before Steady read those types keep their steps until they're
-///   asked about them.
+///   unrounded. What was eaten (dietary energy in kcal, rounded; protein,
+///   carbohydrates and fat in grams, unrounded) is split by source:
+///   `*Steady` sums the samples Steady wrote (`HKSource.default()`),
+///   `*Other` every other source (found with an `HKSourceQuery`), merged
+///   the way the Health app merges them. Steady's own samples are readable
+///   once it may write them, even without read access.
+///   A weight or food query before that type's permission sheet was shown
+///   is `nil` rather than an error, so people who connected Health before
+///   Steady read those types keep their steps until they're asked about
+///   them.
 /// - `preferredWeightUnit` returns `kg`, `lb` or `st`: the unit the Health
 ///   app shows weight in. Anything else is `kg`.
 /// - `weightWriteStatus` returns `unavailable`, `notDetermined`, `allowed`
@@ -50,7 +58,29 @@ import HealthKit
 /// - `saveWeight({kg, at})`, `at` in epoch milliseconds, saves one body mass
 ///   sample at that instant, with `HKMetadataKeyWasUserEntered`, and
 ///   returns `nil`. Code `writeDenied` when writing body mass isn't
-///   allowed.
+///   allowed, `saveFailed` when Health refused.
+/// - `foodWriteStatus` returns `unavailable`, `notDetermined` (any of the
+///   four food types not asked about yet), `allowed` (dietary energy may be
+///   written; each macro is written only where it's allowed too) or
+///   `denied` (dietary energy may not).
+/// - `requestFoodWriteAccess` shows the sheet asking to write, and read,
+///   dietary energy, protein, carbohydrates and fat together, if needed.
+///   Returns `nil`.
+/// - `saveFoodEntries({entries})` saves each entry
+///   (`{entryId, mealId, kcal, at, name?, amount?, proteinG?, carbsG?,
+///   fatG?, estimated}`, `at` in epoch milliseconds) as a dietary energy
+///   sample plus one sample per macro it has, all at `at`, with
+///   `HKMetadataKeyFoodType` (the name), `SteadyEntryId`, `SteadyMealId`,
+///   `SteadyAmount`, `HKMetadataKeyWasUserEntered` and, for an estimate,
+///   `SteadyEstimated`. Checked again here: kcal 1–5,000, grams 0–1,000, a
+///   time from the start of yesterday to now. An entry id already in Health
+///   is replaced: the new samples are saved, then the old ones deleted.
+///   Code `writeDenied`, `saveFailed` or `deleteFailed`.
+/// - `deleteFoodEntries({entryIds})` deletes Steady's samples (all four
+///   types) carrying those entry ids. Code `writeDenied` or `deleteFailed`.
+/// - `steadyFoodEntries({date})`, `yyyy-MM-dd`, returns the entries Steady
+///   wrote that local day, in `saveFoodEntries`' shape, oldest first. An
+///   entry whose dietary energy sample is gone is left out.
 ///
 /// Errors are `FlutterError`s: code `unavailable` when Health isn't
 /// available on this device, `authorizationNotDetermined` when `dailyTotals`
@@ -79,6 +109,9 @@ private final class HealthKitHandler {
   private static let basalEnergy = HKQuantityType(.basalEnergyBurned)
   private static let bodyMass = HKQuantityType(.bodyMass)
   private static let dietaryEnergy = HKQuantityType(.dietaryEnergyConsumed)
+  private static let protein = HKQuantityType(.dietaryProtein)
+  private static let carbs = HKQuantityType(.dietaryCarbohydrates)
+  private static let fat = HKQuantityType(.dietaryFatTotal)
 
   private static let readTypes: Set<HKObjectType> = [
     stepCount, activeEnergy, basalEnergy, bodyMass, dietaryEnergy,
@@ -102,6 +135,16 @@ private final class HealthKitHandler {
       requestWeightWriteAccess(result)
     case "saveWeight":
       saveWeight(call.arguments, result)
+    case "foodWriteStatus":
+      foodWriteStatus(result)
+    case "requestFoodWriteAccess":
+      requestFoodWriteAccess(result)
+    case "saveFoodEntries":
+      saveFoodEntries(call.arguments, result)
+    case "deleteFoodEntries":
+      deleteFoodEntries(call.arguments, result)
+    case "steadyFoodEntries":
+      steadyFoodEntries(call.arguments, result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -270,6 +313,367 @@ private final class HealthKitHandler {
     }
   }
 
+  // MARK: - Writing food (#199)
+
+  /// Dietary energy first: every entry has one, and its macros only when
+  /// given.
+  private static let foodTypes: [HKQuantityType] = [dietaryEnergy, protein, carbs, fat]
+
+  /// Steady's own metadata keys on every food sample it writes.
+  private enum FoodKey {
+    static let entryId = "SteadyEntryId"
+    static let mealId = "SteadyMealId"
+    static let amount = "SteadyAmount"
+    static let estimated = "SteadyEstimated"
+  }
+
+  private static var foodWriteDeniedError: FlutterError {
+    FlutterError(
+      code: "writeDenied", message: "Steady is not allowed to write food to Apple Health",
+      details: nil)
+  }
+
+  private func foodWriteStatus(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result("unavailable")
+      return
+    }
+    let statuses = Self.foodTypes.map { store.authorizationStatus(for: $0) }
+    if statuses.contains(.notDetermined) {
+      result("notDetermined")
+    } else {
+      result(statuses[0] == .sharingAuthorized ? "allowed" : "denied")
+    }
+  }
+
+  private func requestFoodWriteAccess(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    // Reading the same four too, so saved food (and, for macros, other
+    // apps') shows in Steady; the read sheet for everything else stays with
+    // `requestAuthorization`.
+    let share = Set(Self.foodTypes.map { $0 as HKSampleType })
+    let read = Set(Self.foodTypes.map { $0 as HKObjectType })
+    store.requestAuthorization(toShare: share, read: read) { _, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          result(
+            FlutterError(
+              code: "authorizationFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        result(nil)
+      }
+    }
+  }
+
+  private struct FoodEntry {
+    let entryId: String
+    let mealId: String
+    let kcal: Double
+    let at: Date
+    let name: String?
+    let amount: String?
+    let grams: [(HKQuantityType, Double)]
+    let estimated: Bool
+  }
+
+  /// Parses and checks `saveFoodEntries`' entries, or `nil` if any is
+  /// malformed or out of range (the Dart side checks the same first).
+  private static func foodEntries(from arguments: Any?) -> [FoodEntry]? {
+    guard let args = arguments as? [String: Any], let rows = args["entries"] as? [Any],
+      !rows.isEmpty
+    else { return nil }
+    var calendar = Calendar.current
+    calendar.timeZone = TimeZone.current
+    let now = Date()
+    guard
+      let earliest = calendar.date(
+        byAdding: .day, value: -1, to: calendar.startOfDay(for: now))
+    else { return nil }
+    var ids = Set<String>()
+    var entries: [FoodEntry] = []
+    for row in rows {
+      guard let map = row as? [String: Any],
+        let entryId = map["entryId"] as? String, !entryId.isEmpty, ids.insert(entryId).inserted,
+        let mealId = map["mealId"] as? String, !mealId.isEmpty,
+        let kcal = (map["kcal"] as? NSNumber)?.doubleValue, kcal >= 1, kcal <= 5000,
+        let atMillis = (map["at"] as? NSNumber)?.doubleValue, atMillis.isFinite
+      else { return nil }
+      let at = Date(timeIntervalSince1970: atMillis / 1000)
+      guard at >= earliest, at <= now else { return nil }
+      var grams: [(HKQuantityType, Double)] = []
+      for (key, type) in [("proteinG", protein), ("carbsG", carbs), ("fatG", fat)] {
+        guard let raw = map[key], !(raw is NSNull) else { continue }
+        guard let value = (raw as? NSNumber)?.doubleValue, value.isFinite, value >= 0,
+          value <= 1000
+        else { return nil }
+        grams.append((type, value))
+      }
+      entries.append(
+        FoodEntry(
+          entryId: entryId, mealId: mealId, kcal: kcal, at: at,
+          name: map["name"] as? String, amount: map["amount"] as? String, grams: grams,
+          estimated: (map["estimated"] as? Bool) ?? false))
+    }
+    return entries
+  }
+
+  private func saveFoodEntries(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    guard let entries = Self.foodEntries(from: arguments) else {
+      result(
+        FlutterError(
+          code: "invalidArguments",
+          message:
+            "Expected entries with 1–5,000 kcal, 0–1,000 g, a time from yesterday to now "
+            + "and unique ids",
+          details: nil))
+      return
+    }
+    guard store.authorizationStatus(for: Self.dietaryEnergy) == .sharingAuthorized else {
+      result(Self.foodWriteDeniedError)
+      return
+    }
+    var samples: [HKQuantitySample] = []
+    for entry in entries {
+      var metadata: [String: Any] = [
+        HKMetadataKeyWasUserEntered: true,
+        FoodKey.entryId: entry.entryId,
+        FoodKey.mealId: entry.mealId,
+      ]
+      if let name = entry.name, !name.isEmpty { metadata[HKMetadataKeyFoodType] = name }
+      if let amount = entry.amount, !amount.isEmpty { metadata[FoodKey.amount] = amount }
+      if entry.estimated { metadata[FoodKey.estimated] = true }
+      samples.append(
+        HKQuantitySample(
+          type: Self.dietaryEnergy,
+          quantity: HKQuantity(unit: .kilocalorie(), doubleValue: entry.kcal),
+          start: entry.at, end: entry.at, metadata: metadata))
+      // A macro the person turned off on the sheet is left out, as they
+      // chose; dietary energy is the entry.
+      for (type, value) in entry.grams
+      where store.authorizationStatus(for: type) == .sharingAuthorized {
+        samples.append(
+          HKQuantitySample(
+            type: type, quantity: HKQuantity(unit: .gram(), doubleValue: value),
+            start: entry.at, end: entry.at, metadata: metadata))
+      }
+    }
+
+    // An entry id already in Health is an edit: save the new samples first,
+    // then delete the old ones, so a failure never loses the entry.
+    steadyFoodSamples(predicate: Self.entryIdPredicate(entries.map { $0.entryId })) {
+      [weak self] existing, error in
+      guard let self = self else { return }
+      if let error = error {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(
+              code: "saveFailed", message: error.localizedDescription, details: nil))
+        }
+        return
+      }
+      self.store.save(samples) { _, error in
+        if let error = error {
+          DispatchQueue.main.async { result(Self.writeError(error, code: "saveFailed")) }
+          return
+        }
+        guard !existing.isEmpty else {
+          DispatchQueue.main.async { result(nil) }
+          return
+        }
+        self.store.delete(existing) { _, error in
+          DispatchQueue.main.async {
+            guard let error = error else {
+              result(nil)
+              return
+            }
+            result(
+              FlutterError(
+                code: "deleteFailed",
+                message:
+                  "The food was saved, but its earlier version couldn't be removed from Apple "
+                  + "Health: \(error.localizedDescription)",
+                details: nil))
+          }
+        }
+      }
+    }
+  }
+
+  private func deleteFoodEntries(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    guard let args = arguments as? [String: Any], let ids = args["entryIds"] as? [String]
+    else {
+      result(
+        FlutterError(code: "invalidArguments", message: "Expected {entryIds}", details: nil))
+      return
+    }
+    guard !ids.isEmpty else {
+      result(nil)
+      return
+    }
+    guard store.authorizationStatus(for: Self.dietaryEnergy) == .sharingAuthorized else {
+      result(Self.foodWriteDeniedError)
+      return
+    }
+    steadyFoodSamples(predicate: Self.entryIdPredicate(ids)) { [weak self] samples, error in
+      guard let self = self else { return }
+      if let error = error {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(
+              code: "deleteFailed", message: error.localizedDescription, details: nil))
+        }
+        return
+      }
+      // Only types Steady may still write can be deleted; a macro turned
+      // off since stays (the Health app can delete it).
+      let deletable = samples.filter {
+        self.store.authorizationStatus(for: $0.sampleType) == .sharingAuthorized
+      }
+      guard !deletable.isEmpty else {
+        DispatchQueue.main.async { result(nil) }
+        return
+      }
+      self.store.delete(deletable) { _, error in
+        DispatchQueue.main.async {
+          if let error = error {
+            result(Self.writeError(error, code: "deleteFailed"))
+          } else {
+            result(nil)
+          }
+        }
+      }
+    }
+  }
+
+  private func steadyFoodEntries(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    let formatter = Self.dayFormatter()
+    var calendar = Calendar.current
+    calendar.timeZone = TimeZone.current
+    guard let args = arguments as? [String: Any], let dateString = args["date"] as? String,
+      let date = formatter.date(from: dateString),
+      let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: date))
+    else {
+      result(
+        FlutterError(
+          code: "invalidArguments", message: "Expected {date} as yyyy-MM-dd", details: nil))
+      return
+    }
+    let day = HKQuery.predicateForSamples(
+      withStart: calendar.startOfDay(for: date), end: end, options: .strictStartDate)
+    let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+      day, HKQuery.predicateForObjects(withMetadataKey: FoodKey.entryId),
+    ])
+    steadyFoodSamples(predicate: predicate) { samples, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          result(
+            FlutterError(
+              code: "queryFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        result(Self.foodEntryRows(samples))
+      }
+    }
+  }
+
+  /// One wire map per entry in [samples], keyed by its dietary energy
+  /// sample; macros join it by entry id. Oldest first.
+  private static func foodEntryRows(_ samples: [HKQuantitySample]) -> [[String: Any]] {
+    var macros: [String: [String: Double]] = [:]
+    var energy: [(String, HKQuantitySample)] = []
+    for sample in samples {
+      guard let id = sample.metadata?[FoodKey.entryId] as? String else { continue }
+      switch sample.quantityType {
+      case dietaryEnergy: energy.append((id, sample))
+      case protein: macros[id, default: [:]]["proteinG"] = sample.quantity.doubleValue(for: .gram())
+      case carbs: macros[id, default: [:]]["carbsG"] = sample.quantity.doubleValue(for: .gram())
+      case fat: macros[id, default: [:]]["fatG"] = sample.quantity.doubleValue(for: .gram())
+      default: break
+      }
+    }
+    energy.sort { a, b in
+      a.1.startDate == b.1.startDate ? a.0 < b.0 : a.1.startDate < b.1.startDate
+    }
+    return energy.map { id, sample in
+      let metadata = sample.metadata ?? [:]
+      return [
+        "entryId": id,
+        "mealId": metadata[FoodKey.mealId] as? String ?? id,
+        "kcal": Int(sample.quantity.doubleValue(for: .kilocalorie()).rounded()),
+        "at": Int((sample.startDate.timeIntervalSince1970 * 1000).rounded()),
+        "name": metadata[HKMetadataKeyFoodType] as? String ?? NSNull(),
+        "amount": metadata[FoodKey.amount] as? String ?? NSNull(),
+        "proteinG": macros[id]?["proteinG"] ?? NSNull(),
+        "carbsG": macros[id]?["carbsG"] ?? NSNull(),
+        "fatG": macros[id]?["fatG"] ?? NSNull(),
+        "estimated": (metadata[FoodKey.estimated] as? NSNumber)?.boolValue ?? false,
+      ]
+    }
+  }
+
+  private static func entryIdPredicate(_ ids: [String]) -> NSPredicate {
+    HKQuery.predicateForObjects(withMetadataKey: FoodKey.entryId, allowedValues: ids)
+  }
+
+  /// `writeDenied` for an authorization error, else [code].
+  private static func writeError(_ error: Error, code: String) -> FlutterError {
+    if (error as? HKError)?.code == .errorAuthorizationDenied { return foodWriteDeniedError }
+    return FlutterError(code: code, message: error.localizedDescription, details: nil)
+  }
+
+  /// The food samples (all four types) Steady wrote that match [predicate],
+  /// read by source. A type not asked about yet has none, not an error.
+  /// Calls [completion] on a background queue.
+  private func steadyFoodSamples(
+    predicate: NSPredicate,
+    completion: @escaping ([HKQuantitySample], Error?) -> Void
+  ) {
+    let own = NSCompoundPredicate(andPredicateWithSubpredicates: [
+      predicate, HKQuery.predicateForObjects(from: HKSource.default()),
+    ])
+    let group = DispatchGroup()
+    let lock = NSLock()
+    var found: [HKQuantitySample] = []
+    var firstError: Error?
+    for type in Self.foodTypes {
+      group.enter()
+      let query = HKSampleQuery(
+        sampleType: type, predicate: own, limit: HKObjectQueryNoLimit, sortDescriptors: nil
+      ) { _, samples, error in
+        lock.lock()
+        if let error = error {
+          if !Self.isEmptyResult(error, notDeterminedIsEmpty: true), firstError == nil {
+            firstError = error
+          }
+        } else {
+          found.append(contentsOf: (samples ?? []).compactMap { $0 as? HKQuantitySample })
+        }
+        lock.unlock()
+        group.leave()
+      }
+      store.execute(query)
+    }
+    group.notify(queue: .global(qos: .userInitiated)) {
+      completion(found, firstError)
+    }
+  }
+
   // MARK: - dailyTotals
 
   private static func dayFormatter() -> DateFormatter {
@@ -313,29 +717,43 @@ private final class HealthKitHandler {
 
     let group = DispatchGroup()
     let lock = NSLock()
-    var sums: [HKQuantityType: [String: Double]] = [:]
+    // Wire key (`steps`, `eatenKcalSteady`, ...) → yyyy-MM-dd → value.
+    var sums: [String: [String: Double]] = [:]
     var firstError: Error?
+    func record(_ key: String, _ byDay: [String: Double], _ error: Error?) {
+      lock.lock()
+      if let error = error, firstError == nil { firstError = error }
+      sums[key] = byDay
+      lock.unlock()
+    }
 
-    // Weight and dietary energy are the types whose "not asked yet" is
-    // `nil`, not an error (see the channel comment).
-    let queries: [(HKQuantityType, HKUnit, HKStatisticsOptions, Bool)] = [
-      (Self.stepCount, .count(), .cumulativeSum, false),
-      (Self.activeEnergy, .kilocalorie(), .cumulativeSum, false),
-      (Self.basalEnergy, .kilocalorie(), .cumulativeSum, false),
-      (Self.bodyMass, .gramUnit(with: .kilo), .discreteMostRecent, true),
-      (Self.dietaryEnergy, .kilocalorie(), .cumulativeSum, true),
+    // Weight is a type whose "not asked yet" is `nil`, not an error (see the
+    // channel comment); so is every food type, below.
+    let queries: [(String, HKQuantityType, HKUnit, HKStatisticsOptions, Bool)] = [
+      ("steps", Self.stepCount, .count(), .cumulativeSum, false),
+      ("activeKcal", Self.activeEnergy, .kilocalorie(), .cumulativeSum, false),
+      ("basalKcal", Self.basalEnergy, .kilocalorie(), .cumulativeSum, false),
+      ("weightKg", Self.bodyMass, .gramUnit(with: .kilo), .discreteMostRecent, true),
     ]
-    for (type, unit, options, notDeterminedIsEmpty) in queries {
+    for (key, type, unit, options, notDeterminedIsEmpty) in queries {
       group.enter()
       queryDaily(
         type: type, unit: unit, options: options,
-        notDeterminedIsEmpty: notDeterminedIsEmpty,
+        notDeterminedIsEmpty: notDeterminedIsEmpty, sourcePredicate: nil,
         start: start, endExclusive: endExclusive, formatter: formatter
       ) { byDay, error in
-        lock.lock()
-        if let error = error, firstError == nil { firstError = error }
-        sums[type] = byDay
-        lock.unlock()
+        record(key, byDay, error)
+        group.leave()
+      }
+    }
+    for (key, type, unit) in Self.foodQueries {
+      group.enter()
+      queryDailyBySource(
+        type: type, unit: unit, start: start, endExclusive: endExclusive,
+        formatter: formatter
+      ) { steady, other, error in
+        record(key + "Steady", steady, error)
+        record(key + "Other", other, nil)
         group.leave()
       }
     }
@@ -359,16 +777,109 @@ private final class HealthKitHandler {
         let key = formatter.string(from: day)
         rows.append([
           "date": key,
-          "steps": Self.rounded(sums[Self.stepCount]?[key]),
-          "activeKcal": Self.rounded(sums[Self.activeEnergy]?[key]),
-          "basalKcal": Self.rounded(sums[Self.basalEnergy]?[key]),
-          "weightKg": sums[Self.bodyMass]?[key] ?? NSNull(),
-          "eatenKcal": Self.rounded(sums[Self.dietaryEnergy]?[key]),
+          "steps": Self.rounded(sums["steps"]?[key]),
+          "activeKcal": Self.rounded(sums["activeKcal"]?[key]),
+          "basalKcal": Self.rounded(sums["basalKcal"]?[key]),
+          "weightKg": sums["weightKg"]?[key] ?? NSNull(),
+          "eatenKcalSteady": Self.rounded(sums["eatenKcalSteady"]?[key]),
+          "eatenKcalOther": Self.rounded(sums["eatenKcalOther"]?[key]),
+          "proteinGSteady": sums["proteinGSteady"]?[key] ?? NSNull(),
+          "proteinGOther": sums["proteinGOther"]?[key] ?? NSNull(),
+          "carbsGSteady": sums["carbsGSteady"]?[key] ?? NSNull(),
+          "carbsGOther": sums["carbsGOther"]?[key] ?? NSNull(),
+          "fatGSteady": sums["fatGSteady"]?[key] ?? NSNull(),
+          "fatGOther": sums["fatGOther"]?[key] ?? NSNull(),
         ])
         guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
         day = next
       }
       result(rows)
+    }
+  }
+
+  /// What was eaten, by wire key prefix: each is read split by source.
+  private static let foodQueries: [(String, HKQuantityType, HKUnit)] = [
+    ("eatenKcal", dietaryEnergy, .kilocalorie()),
+    ("proteinG", protein, .gram()),
+    ("carbsG", carbs, .gram()),
+    ("fatG", fat, .gram()),
+  ]
+
+  /// Whether [error] means "nothing to read" rather than a failure: no data,
+  /// or (for a type read only once asked about) a sheet not shown yet.
+  private static func isEmptyResult(_ error: Error, notDeterminedIsEmpty: Bool) -> Bool {
+    guard let hkError = error as? HKError else { return false }
+    return hkError.code == .errorNoData
+      || (notDeterminedIsEmpty && hkError.code == .errorAuthorizationNotDetermined)
+  }
+
+  /// Per-day sums of [type] in [unit], keyed by `yyyy-MM-dd`, twice: over
+  /// the samples Steady wrote, and over every other source. The other
+  /// sources come from an `HKSourceQuery` for the range, so their sum is a
+  /// statistics query like any other (Health's own merging across those
+  /// sources applies). A type not asked about yet is empty, not an error.
+  private func queryDailyBySource(
+    type: HKQuantityType, unit: HKUnit, start: Date, endExclusive: Date,
+    formatter: DateFormatter,
+    completion: @escaping (_ steady: [String: Double], _ other: [String: Double], Error?) -> Void
+  ) {
+    let own = HKSource.default()
+    let inner = DispatchGroup()
+    let lock = NSLock()
+    var steady: [String: Double] = [:]
+    var other: [String: Double] = [:]
+    var firstError: Error?
+    func record(_ error: Error?) {
+      guard let error = error else { return }
+      lock.lock()
+      if firstError == nil { firstError = error }
+      lock.unlock()
+    }
+
+    inner.enter()
+    queryDaily(
+      type: type, unit: unit, options: .cumulativeSum, notDeterminedIsEmpty: true,
+      sourcePredicate: HKQuery.predicateForObjects(from: own),
+      start: start, endExclusive: endExclusive, formatter: formatter
+    ) { byDay, error in
+      lock.lock()
+      steady = byDay
+      lock.unlock()
+      record(error)
+      inner.leave()
+    }
+
+    inner.enter()
+    let range = HKQuery.predicateForSamples(
+      withStart: start, end: endExclusive, options: .strictStartDate)
+    let sources = HKSourceQuery(sampleType: type, samplePredicate: range) {
+      [weak self] _, sources, error in
+      if let error = error {
+        if !Self.isEmptyResult(error, notDeterminedIsEmpty: true) { record(error) }
+        inner.leave()
+        return
+      }
+      let others = (sources ?? []).filter { $0.bundleIdentifier != own.bundleIdentifier }
+      guard let self = self, !others.isEmpty else {
+        inner.leave()
+        return
+      }
+      self.queryDaily(
+        type: type, unit: unit, options: .cumulativeSum, notDeterminedIsEmpty: true,
+        sourcePredicate: HKQuery.predicateForObjects(from: others),
+        start: start, endExclusive: endExclusive, formatter: formatter
+      ) { byDay, error in
+        lock.lock()
+        other = byDay
+        lock.unlock()
+        record(error)
+        inner.leave()
+      }
+    }
+    store.execute(sources)
+
+    inner.notify(queue: .global(qos: .userInitiated)) {
+      completion(steady, other, firstError)
     }
   }
 
@@ -383,12 +894,16 @@ private final class HealthKitHandler {
   /// Days without samples are absent from the dictionary.
   private func queryDaily(
     type: HKQuantityType, unit: HKUnit, options: HKStatisticsOptions,
-    notDeterminedIsEmpty: Bool, start: Date, endExclusive: Date,
-    formatter: DateFormatter,
+    notDeterminedIsEmpty: Bool, sourcePredicate: NSPredicate?, start: Date,
+    endExclusive: Date, formatter: DateFormatter,
     completion: @escaping ([String: Double], Error?) -> Void
   ) {
-    let predicate = HKQuery.predicateForSamples(
+    let range = HKQuery.predicateForSamples(
       withStart: start, end: endExclusive, options: .strictStartDate)
+    let predicate =
+      sourcePredicate.map {
+        NSCompoundPredicate(andPredicateWithSubpredicates: [range, $0])
+      } ?? range
     let query = HKStatisticsCollectionQuery(
       quantityType: type,
       quantitySamplePredicate: predicate,
@@ -399,10 +914,7 @@ private final class HealthKitHandler {
       if let error = error {
         // No data (including read access the user didn't allow) is not an
         // error to Steady: those days are just `nil`.
-        if let hkError = error as? HKError,
-          hkError.code == .errorNoData
-            || (notDeterminedIsEmpty && hkError.code == .errorAuthorizationNotDetermined)
-        {
+        if Self.isEmptyResult(error, notDeterminedIsEmpty: notDeterminedIsEmpty) {
           completion([:], nil)
         } else {
           completion([:], error)
