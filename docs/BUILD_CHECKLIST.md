@@ -279,7 +279,9 @@ Foundation Models path is removed. CLAUDE.md §7, §11, §12. Tracking issue: "H
       Built (#150): `AppAttestChannel.swift`, `MethodChannelAppAttest`,
       `FileAppAttestKeyStore` (`app_attest_key.json` in application support, bound on iOS
       only in `app/lib/providers.dart`) and the per-configuration entitlement. The key
-      lifecycle and the debug-only bypass are `HostedCoachModel`'s (#151). The App ID has
+      lifecycle and the debug-only bypass were `HostedCoachModel`'s (#151); since #198 they,
+      the App Attest client and the subscription proof are `SteadyProxyClient`'s, in
+      `packages/shared/steady_proxy`, shared with every proxy caller. The App ID has
       the App Attest capability and the profiles are regenerated (#148). Attesting and
       asserting verified on a physical iPhone, in an internal TestFlight build.
 - [x] `HostedCoachModel` in `coach_data` (#151), replacing `MethodChannelCoachModel`,

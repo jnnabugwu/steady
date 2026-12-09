@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:coach_data/src/app_attest/app_attest.dart';
 import 'package:failures/failures.dart';
+import 'package:steady_proxy/src/app_attest/app_attest.dart';
 
 /// An [AppAttestKeyStore] kept in one small JSON file on this iPhone,
 /// `{"keyId": "<base64 key id>"}`.
@@ -10,9 +10,10 @@ import 'package:failures/failures.dart';
 /// The key id isn't secret (the private key never leaves the Secure
 /// Enclave), so a plain file is enough; it only has to survive a relaunch.
 /// The app keeps it in the application support directory, next to
-/// `coach_sessions.json`, the same way `FileCoachRepository` is given its
-/// file. Like any local file it's in the person's own device backup; a key
-/// id restored onto another iPhone names a key that iPhone doesn't have,
+/// `coach_sessions.json`, the same way the coach's file repositories are
+/// given theirs: one key per install, shared by every proxy caller. Like
+/// any local file it's in the person's own device backup; a key id
+/// restored onto another iPhone names a key that iPhone doesn't have,
 /// which App Attest reports as `invalidKey`, and the caller clears this
 /// store and attests a new key.
 ///
@@ -26,8 +27,9 @@ import 'package:failures/failures.dart';
 ///   with a well-formed key id (corrupt, or a key id that isn't standard
 ///   base64 of 32 bytes, see [isAppAttestKeyId]), [read] returns
 ///   `Ok(null)`: losing a key id costs one new attestation, which is
-///   exactly what the caller does for `null`, while an `Err` would stop the
-///   coach until something cleared the file. The next [write] replaces it.
+///   exactly what the caller does for `null`, while an `Err` would stop
+///   every proxy caller until something cleared the file. The next [write]
+///   replaces it.
 ///   [write] only accepts a well-formed key id (`ValidationFailure`
 ///   otherwise), so it never stores one [read] would discard.
 /// - **File-system errors** (the file can't be found, read, written or

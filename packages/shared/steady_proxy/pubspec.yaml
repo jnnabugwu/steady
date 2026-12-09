@@ -1,0 +1,22 @@
+name: steady_proxy
+description: "Steady's proxy transport: App Attest, the signed transaction, and signed requests to jnnabugwu/steady-backend."
+version: 0.0.1
+homepage:
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  crypto: ^3.0.7
+  failures:
+    path: ../failures
+  flutter:
+    sdk: flutter
+  http: ^1.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.0.0

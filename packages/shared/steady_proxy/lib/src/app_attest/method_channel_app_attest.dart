@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:coach_data/src/app_attest/app_attest.dart';
-import 'package:coach_data/src/app_attest/app_attest_wire.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/services.dart';
+import 'package:steady_proxy/src/app_attest/app_attest.dart';
+import 'package:steady_proxy/src/app_attest/app_attest_wire.dart';
 
 /// [AppAttest] backed by the `steady/app_attest` platform channel
 /// ([AppAttestChannel]): `DCAppAttestService`, on the iPhone only.
@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 /// (CLAUDE.md §8): `app/ios/Runner/AppAttestChannel.swift`. macOS has no
 /// handler and the app doesn't bind this there at all (§11).
 ///
-/// **Hashing is the caller's job** (`HostedCoachModel`, #151), per the
+/// **Hashing is the caller's job** (`SteadyProxyClient`), per the
 /// proxy's contract (steady-backend `README.md`, "Encodings"):
 /// - for [attestKey], `clientDataHash` is SHA-256 of the challenge's UTF-8
 ///   text (the base64url string as sent, not decoded);
@@ -73,7 +73,7 @@ class MethodChannelAppAttest implements AppAttest {
     String keyId,
     Uint8List clientDataHash,
   ) => _callWithKey(
-    'Could not sign the coach request',
+    'Could not sign the proxy request',
     AppAttestChannel.generateAssertionMethod,
     keyId,
     clientDataHash,

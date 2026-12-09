@@ -58,11 +58,14 @@
 /// (`coachModelProvider`, `HostedCoachModel`: Claude behind Steady's proxy,
 /// `jnnabugwu/steady-backend`, over HTTPS with App Attest) is bound only
 /// when [appProviderOverridesFor] is built with `isIOS: true`. On macOS it
-/// stays unbound, and there's no coach code in `app/macos/` at all. The
-/// proxy's URL comes from `--dart-define=COACH_PROXY_URL`
-/// (`CoachProxyConfig.fromEnvironment`); without it the coach says it's
-/// off. **Nothing is sent without consent** (#153): the model reads
-/// `coachConsentGivenProvider` before every request, and that answer comes
+/// stays unbound, and there's no coach code in `app/macos/` at all. Its
+/// transport is [steadyProxyClientProvider] (`steady_proxy`, App Attest and
+/// the subscription), shared with every proxy caller and bound in the same
+/// iOS-only block. The proxy's URL comes from
+/// `--dart-define=COACH_PROXY_URL` (`SteadyProxyConfig.fromEnvironment`);
+/// without it the coach says it's off. **Nothing is sent without
+/// consent** (#153): the model reads `coachConsentGivenProvider` before
+/// every request, and that answer comes
 /// from `coachConsentRepositoryProvider`, bound in the same iOS-only block
 /// to `coach_consent.json` ([coachConsentFile]), device-only like the
 /// sessions. Anywhere it isn't bound, consent reads as not given.
@@ -130,6 +133,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/usage_sharing.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -181,33 +185,49 @@ DailyMetricRepository dailyMetricRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 HealthKitRepository? healthKitRepository(Ref ref) => null;
 
-/// App Attest for the hosted coach (#150), read only by the iOS-bound
-/// `coachModelProvider`. Declared here, like [healthKitRepositoryProvider]:
-/// the app layer is where `coach_data`'s implementations are chosen.
-/// [appProviderOverridesFor] binds it on iOS only, to the `steady/app_attest`
-/// channel (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere
-/// else throws, as the coach's own providers do on the Mac.
+/// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
+/// here, like [healthKitRepositoryProvider]: the app layer is where
+/// `steady_proxy`'s implementations are chosen, and every proxy caller (the
+/// coach, food logging) shares it. [appProviderOverridesFor] binds it on iOS
+/// only, to the `steady/app_attest` channel
+/// (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere else
+/// throws, as the coach's own providers do on the Mac.
 ///
 /// `keepAlive`: cheap and stateless (D6).
 @Riverpod(keepAlive: true)
-AppAttest coachAppAttest(Ref ref) =>
-    throw UnimplementedError('coachAppAttestProvider is bound on iOS only');
+AppAttest appAttest(Ref ref) =>
+    throw UnimplementedError('appAttestProvider is bound on iOS only');
 
-/// The device-only file where the coach's attested App Attest key id is kept
+/// The device-only file where the attested App Attest key id is kept
 /// between launches: `app_attest_key.json` in the application support
 /// directory, next to `coach_sessions.json`. Looked up on first use.
 Future<File> appAttestKeyFile() async => File(
   '${(await getApplicationSupportDirectory()).path}/app_attest_key.json',
 );
 
-/// Where the coach's attested key id is kept (#150). [appProviderOverridesFor]
-/// binds it on iOS only, to [appAttestKeyFile]; reading it anywhere else
-/// throws.
+/// Where the attested key id is kept (#150), one per install for every
+/// proxy caller. [appProviderOverridesFor] binds it on iOS only, to
+/// [appAttestKeyFile]; reading it anywhere else throws.
 ///
 /// `keepAlive`: cheap; the file is the state.
 @Riverpod(keepAlive: true)
-AppAttestKeyStore coachAppAttestKeyStore(Ref ref) => throw UnimplementedError(
-  'coachAppAttestKeyStoreProvider is bound on iOS only',
+AppAttestKeyStore appAttestKeyStore(Ref ref) => throw UnimplementedError(
+  'appAttestKeyStoreProvider is bound on iOS only',
+);
+
+/// The one [SteadyProxyClient]: signed requests to Steady's proxy
+/// (`jnnabugwu/steady-backend`) for every caller (the coach's
+/// `HostedCoachModel`, and food logging). One per install, because callers
+/// share the App Attest key and the proxy checks its counter: the client
+/// lets one request at a time be in flight, whoever made it.
+/// [appProviderOverridesFor] binds it on iOS only; reading it anywhere else
+/// throws.
+///
+/// `keepAlive`: it holds the HTTP client and the request in flight; it's
+/// closed when the container is.
+@Riverpod(keepAlive: true)
+SteadyProxyClient steadyProxyClient(Ref ref) => throw UnimplementedError(
+  'steadyProxyClientProvider is bound on iOS only',
 );
 
 /// Whether this device has onboarding: `false` by default, so the parked
@@ -364,31 +384,37 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       const String.fromEnvironment('EARLY_COACH_OFFER_CODE'),
     ),
     // App Attest (#150): the channel, and the device-only key file.
-    coachAppAttestProvider.overrideWith((ref) => MethodChannelAppAttest()),
-    coachAppAttestKeyStoreProvider.overrideWith(
+    appAttestProvider.overrideWith((ref) => MethodChannelAppAttest()),
+    appAttestKeyStoreProvider.overrideWith(
       (ref) => FileAppAttestKeyStore.locatedBy(appAttestKeyFile),
     ),
-    coachModelProvider.overrideWith((ref) {
-      final model = HostedCoachModel(
-        config: CoachProxyConfig.fromEnvironment(),
-        appAttest: ref.watch(coachAppAttestProvider),
-        keyStore: ref.watch(coachAppAttestKeyStoreProvider),
-        // Read before every request, so a later "no" stops the next one:
-        // only a settled yes counts (a withdrawal being written is a no).
-        consentGiven: () =>
-            isCoachConsentGiven(ref.read(coachConsentGivenProvider)),
-        // StoreKit's signed transaction, read for every reply, so the proxy
-        // checks the subscription itself (#182).
-        subscriptionProof: MethodChannelCoachSubscriptionProof(
+    // The proxy's transport, one for every caller (#198).
+    steadyProxyClientProvider.overrideWith((ref) {
+      final client = SteadyProxyClient(
+        config: SteadyProxyConfig.fromEnvironment(),
+        appAttest: ref.watch(appAttestProvider),
+        keyStore: ref.watch(appAttestKeyStoreProvider),
+        // StoreKit's signed transaction, read for every request, so the
+        // proxy checks the subscription itself (#182).
+        subscriptionProof: MethodChannelProxySubscriptionProof(
           products: const [
             SteadySubscriptionIds.monthlyProduct,
             SteadySubscriptionIds.yearlyProduct,
           ],
         ),
       );
-      ref.onDispose(model.close);
-      return model;
+      ref.onDispose(client.close);
+      return client;
     }),
+    coachModelProvider.overrideWith(
+      (ref) => HostedCoachModel(
+        proxy: ref.watch(steadyProxyClientProvider),
+        // Read before every request, so a later "no" stops the next one:
+        // only a settled yes counts (a withdrawal being written is a no).
+        consentGiven: () =>
+            isCoachConsentGiven(ref.read(coachConsentGivenProvider)),
+      ),
+    ),
     // The coach's context (#80) reads the other features through their own
     // repositories: the same instances, so the same stores (the shared
     // daily-metrics store, the device-only craving file, live Health).
