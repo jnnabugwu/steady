@@ -27,6 +27,19 @@ part 'log_weight.g.dart';
 /// placeholder: Save stays off until the ruler moves.
 const double logWeightDefaultKg = 135 / poundsPerKilogram;
 
+/// Regions where body weight is usually in pounds: the United States,
+/// Liberia and Myanmar.
+const Set<String> poundsRegions = {'US', 'LR', 'MM'};
+
+/// The unit to show before Health can say which it uses (it answers only
+/// after its permission sheet has been shown, and someone with no weight in
+/// Health often hasn't seen it): pounds in [poundsRegions], else kilograms.
+/// [countryCode] is the phone's region, e.g. `US`; `null` is kilograms.
+WeightUnit weightUnitForRegion(String? countryCode) =>
+    poundsRegions.contains(countryCode?.toUpperCase())
+    ? WeightUnit.pounds
+    : WeightUnit.kilograms;
+
 /// The ruler for [unit]: kilograms or pounds, in tenths. Stones show on the
 /// ruler in pounds, since a ruler of stones and pounds can't step evenly.
 ({double min, double max, String label, double perKg}) logWeightScale(
@@ -121,7 +134,8 @@ class LogWeightController extends _$LogWeightController {
 }
 
 /// The Log weight screen: the ruler, starting at the latest reading in
-/// Health, in the unit the Health app uses, and "Save to Apple Health". No
+/// Health, in the unit the Health app uses (before Health can say, the
+/// phone's region's: [weightUnitForRegion]), and "Save to Apple Health". No
 /// unit switch.
 ///
 /// With no reading in the last 30 days, the ruler starts at
@@ -170,9 +184,15 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
     final unit = ref.watch(healthWeightUnitProvider);
     final saving = ref.watch(logWeightControllerProvider);
     // A unit Health can't give yet (before its permission sheet) falls
-    // back to kilograms; no Health days just starts from the default.
+    // back to the phone's region; no Health days just starts from the
+    // default.
     final ready = !days.isLoading && !unit.isLoading;
-    final scale = logWeightScale(unit.value ?? WeightUnit.kilograms);
+    final scale = logWeightScale(
+      unit.value ??
+          weightUnitForRegion(
+            View.of(context).platformDispatcher.locale.countryCode,
+          ),
+    );
     final latestKg = latestWeightKg(days.value?.values ?? const []);
     final startKg = latestKg ?? logWeightDefaultKg;
     // With no reading to start from, the ruler's start is a placeholder, not

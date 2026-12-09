@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
+import 'package:metrics_presentation/src/log_weight.dart'
+    show weightUnitForRegion;
 import 'package:metrics_presentation/src/today_weight.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -126,6 +128,56 @@ void main() {
         FakeHealthKitRepository(weightUnit: WeightUnit.pounds),
       );
       expect(shown(tester), '135.0 lb');
+    });
+
+    testWidgets('before Health can say its unit, a US phone gets pounds and '
+        'starts at 135.0 lb', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      await pumpScreen(
+        tester,
+        FakeHealthKitRepository()
+          ..weightUnitFailure = const PlatformChannelFailure(
+            'Weight access has not been requested yet',
+            code: 'authorizationNotDetermined',
+          ),
+      );
+      expect(shown(tester), '135.0 lb');
+    });
+
+    testWidgets('before Health can say its unit, a UK phone gets kilograms', (
+      tester,
+    ) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en', 'GB');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      await pumpScreen(
+        tester,
+        FakeHealthKitRepository()
+          ..weightUnitFailure = const PlatformChannelFailure('Not yet'),
+      );
+      expect(shown(tester), '61.2 kg');
+    });
+
+    testWidgets("Health's own unit wins over the region", (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('en', 'US');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+      await pumpScreen(
+        tester,
+        FakeHealthKitRepository(
+          days: [HealthDayTotals(date: day, weightKg: 80)],
+        ),
+      );
+      expect(shown(tester), '80.0 kg');
+    });
+
+    test('weightUnitForRegion', () {
+      expect(weightUnitForRegion('US'), WeightUnit.pounds);
+      expect(weightUnitForRegion('us'), WeightUnit.pounds);
+      expect(weightUnitForRegion('LR'), WeightUnit.pounds);
+      expect(weightUnitForRegion('MM'), WeightUnit.pounds);
+      expect(weightUnitForRegion('GB'), WeightUnit.kilograms);
+      expect(weightUnitForRegion('DE'), WeightUnit.kilograms);
+      expect(weightUnitForRegion(null), WeightUnit.kilograms);
     });
 
     testWidgets('stones show on the ruler in pounds', (tester) async {

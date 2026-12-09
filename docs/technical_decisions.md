@@ -21,7 +21,10 @@ Apple Health".
   Steady two sources for one number. Health is the record; Steady writes and reads it there.
 - **The unit is the Health app's, with no switch** (Jordan, 2026-12-08). Kilograms or pounds
   in tenths; stones show on the ruler in pounds, since a ruler of stones and pounds can't step
-  evenly. The ruler starts at the latest reading in the 30 days Steady reads.
+  evenly. Health says its unit only after its permission sheet has been shown, and
+  someone with no weight in Health often hasn't seen it, so until then the unit follows the
+  phone's region: pounds in the US, Liberia and Myanmar, kilograms elsewhere
+  (`weightUnitForRegion`). The ruler starts at the latest reading in the 30 days Steady reads.
 - **Never a weight the person didn't pick.** With no reading to start from, the ruler sits at
   135 lb (61.2 kg) as a placeholder, says "Slide the ruler to your weight", and Save stays off until it's
   moved, so a quick tap can't write a made-up weight to Health (and from there to the trend,
