@@ -6,7 +6,12 @@ import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_domain/testing.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
+import 'package:onboarding_domain/onboarding_domain.dart';
+import 'package:onboarding_domain/testing/in_memory_onboarding_repository.dart';
+import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' show Switch;
 import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
@@ -47,6 +52,8 @@ void main() {
     DateTime Function()? clock,
     int checkInsLastWeek = 0,
     InMemorySubscriptionRepository? subscription,
+    bool food = false,
+    bool onboarding = false,
   }) async {
     final readClock = clock ?? (now == null ? null : () => now);
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -86,6 +93,23 @@ void main() {
             subscriptionRepositoryProvider.overrideWithValue(subscription),
           ],
         ],
+        // Food logging, which brings the + and the three-tab bar (#229).
+        if (food) ...[
+          foodLogSupportAvailableProvider.overrideWithValue(true),
+          foodLogRepositoryProvider.overrideWithValue(
+            InMemoryFoodLogRepository(),
+          ),
+          foodEstimatorProvider.overrideWithValue(FakeFoodEstimator()),
+          pendingEstimateRepositoryProvider.overrideWithValue(
+            InMemoryPendingEstimateRepository(),
+          ),
+        ],
+        if (onboarding) ...[
+          onboardingSupportAvailableProvider.overrideWithValue(true),
+          onboardingRepositoryProvider.overrideWithValue(
+            InMemoryOnboardingRepository(OnboardingRecord.whenUnreadable),
+          ),
+        ],
         if (readClock != null) ...[
           coachClockProvider.overrideWithValue(readClock),
           checkInClockProvider.overrideWithValue(readClock),
@@ -122,6 +146,8 @@ void main() {
     ) async {
       await pumpApp(tester, isIOS: false);
       expect(tabLabels(tester), ['Today', 'Week', 'Settings']);
+      // No food logging on the Mac: no +, and Settings keeps its tab.
+      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
       for (final tab in ['Week', 'Settings', 'Today']) {
         await tapTab(tester, tab);
         expect(find.byType(CoachHomeModule), findsNothing);
@@ -161,10 +187,110 @@ void main() {
     }
   });
 
+  group('iPhone with the + (#229)', () {
+    Future<void> tapKey(WidgetTester tester, String key) async {
+      final target = find.byKey(Key(key));
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    int? selected(WidgetTester tester) =>
+        tester.widget<GlassTabBar>(tabBar).selectedIndex;
+
+    testWidgets('three tabs, Today, Week and Coach, and the + beside them', (
+      tester,
+    ) async {
+      await pumpApp(tester, isIOS: true, food: true);
+      expect(tabLabels(tester), ['Today', 'Week', 'Coach']);
+      expect(find.byKey(const Key('glassTabBarAdd')), findsOneWidget);
+      await tapTab(tester, 'Coach');
+      expect(find.byType(CoachHomeModule), findsOneWidget);
+      expect(selected(tester), 2);
+    });
+
+    testWidgets('Settings from the Today gear and the Week gear, with no '
+        'tab lit', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapKey(tester, 'settingsButton_header');
+      expect(location(container), '/settings');
+      expect(find.byKey(const Key('coachSettingsCard')), findsOneWidget);
+      expect(selected(tester), isNull);
+
+      await tapTab(tester, 'Week');
+      await tapKey(tester, 'openSettingsButton');
+      expect(location(container), '/settings');
+      expect(selected(tester), isNull);
+      await tapTab(tester, 'Today');
+      expect(location(container), '/');
+      expect(selected(tester), 0);
+    });
+
+    testWidgets('a cold start at /settings/about-me still opens About me '
+        'over Settings, with the bar up', (tester) async {
+      final container = await pumpApp(
+        tester,
+        isIOS: true,
+        food: true,
+        onboarding: true,
+        coldStart: '/settings/about-me',
+      );
+      expect(location(container), '/settings/about-me');
+      expect(find.byType(AboutMeModule), findsOneWidget);
+      expect(tabBar, findsOneWidget);
+      expect(selected(tester), isNull);
+      await tester.tap(find.byKey(const Key('aboutMeBack')));
+      await tester.pumpAndSettle();
+      expect(location(container), '/settings');
+    });
+
+    testWidgets('the + sheet: Describe it and Add by hand open Log food; '
+        'the craving and import rows are there', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapKey(tester, 'glassTabBarAdd');
+      expect(find.byType(AddSheet), findsOneWidget);
+      // No Snap a photo row until it's built (#230).
+      expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
+      expect(find.byKey(const Key('addSheetImport')), findsOneWidget);
+      await tapKey(tester, 'addSheetDescribe');
+      expect(find.byType(AddSheet), findsNothing);
+      expect(location(container), '/food/log');
+      expect(find.byKey(const Key('foodLogDescribe')), findsOneWidget);
+
+      await tapKey(tester, 'foodLogClose');
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetByHand');
+      expect(find.byKey(const Key('foodLogByHand')), findsOneWidget);
+
+      await tapKey(tester, 'foodLogClose');
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetImport');
+      expect(location(container), '/import');
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetClose');
+      expect(find.byType(AddSheet), findsNothing);
+    });
+
+    testWidgets("Today's own craving section stays for this release", (
+      tester,
+    ) async {
+      await pumpApp(tester, isIOS: true, food: true);
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(find.byKey(const Key('foodTodayCard')), findsOneWidget);
+      expect(find.byKey(const Key('foodTodayLogFood')), findsNothing);
+    });
+  });
+
   group('iOS', () {
-    testWidgets('the bar has Today, Week, Coach and Settings', (tester) async {
+    testWidgets('without food logging bound, the bar keeps Today, Week, '
+        'Coach and Settings, and no +', (tester) async {
       await pumpApp(tester, isIOS: true);
       expect(tabLabels(tester), ['Today', 'Week', 'Coach', 'Settings']);
+      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
 
       await tapTab(tester, 'Coach');
       expect(find.byType(CoachHomeModule), findsOneWidget);

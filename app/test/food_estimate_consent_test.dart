@@ -96,10 +96,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Settings, from Today's gear: with food logging bound the bar has no
+  /// Settings tab (#229).
   Future<void> openSettings(WidgetTester tester) async {
-    await tester.tap(
-      find.descendant(of: tabBar, matching: find.text('Settings')),
-    );
+    await tester.tap(find.byKey(const Key('settingsButton_header')));
     await tester.pumpAndSettle();
   }
 

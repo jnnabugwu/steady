@@ -17,6 +17,14 @@
 /// navigation stack. On the Mac the bar has no Coach tab and `/coach`
 /// redirects home (CLAUDE.md §11).
 ///
+/// **On the iPhone the bar has three tabs and a + beside it** (#229):
+/// Settings keeps its branch but has no tab. It's reached from the gear in
+/// Today's and Week's headers, and stays a branch so `/settings` keeps its
+/// own stack, About me nested under it with the bar up, and cold starts to
+/// either, exactly as before; a top-level route would lose the bar and
+/// re-plumb every Settings path for no gain. The + opens the + sheet
+/// ([_openAddSheet]).
+///
 /// [CheckInRoute] (`/checkin/<date>`) is nested under [HomeRoute] in the
 /// Today branch: a cold start from a deep link lands on Today with the
 /// day's check-in on top and the tab bar still showing, and tapping Today
@@ -72,6 +80,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_domain/food_log_domain.dart' show FoodWriteAccess;
 import 'package:food_log_presentation/food_log_presentation.dart'
     show
+        AddSheet,
+        AddSheetChoice,
         FoodEntryModule,
         FoodEstimateConsentModule,
         FoodEstimatesSettingsCard,
@@ -81,7 +91,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodEntriesForDayProvider,
         foodEstimateConsentGivenProvider,
         foodLogSupportAvailableProvider,
-        readFoodEstimateConsent;
+        readFoodEstimateConsent,
+        showAddSheet;
 import 'package:go_router/go_router.dart';
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
@@ -187,7 +198,60 @@ class AppShellRoute extends StatefulShellRouteData {
     BuildContext context,
     GoRouterState state,
     StatefulNavigationShell navigationShell,
-  ) => AppShell(navigationShell: navigationShell);
+  ) => AppShell(
+    navigationShell: navigationShell,
+    // The + beside the bar, where food logging is bound (the iPhone, #229).
+    onAddRequested:
+        ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(foodLogSupportAvailableProvider)
+        ? () {
+            _tapped(context, AnalyticsButton.addSheet);
+            unawaited(_openAddSheet(context));
+          }
+        : null,
+  );
+}
+
+/// The + sheet ([AddSheet], #229), over the shell: Describe it and Add by
+/// hand (Log food), then "Having a craving?" (iPhone only) and "Import a
+/// Cal AI PDF". Snap a photo has no row until it's built (#230). Each
+/// choice closes the sheet, then opens its screen from the shell.
+Future<void> _openAddSheet(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final choice = await showAddSheet(
+    context,
+    builder: (context, choose) => Consumer(
+      builder: (context, ref, _) => AddSheet(
+        needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
+        onDescribeRequested: () => choose(AddSheetChoice.describe),
+        onAddByHandRequested: () => choose(AddSheetChoice.byHand),
+        onCravingRequested: ref.watch(cravingSupportAvailableProvider)
+            ? () => choose(AddSheetChoice.craving)
+            : null,
+        onImportRequested: () => choose(AddSheetChoice.importPdf),
+        onClosed: () => choose(null),
+      ),
+    ),
+  );
+  if (!context.mounted) return;
+  switch (choice) {
+    case AddSheetChoice.describe:
+      _tapped(context, AnalyticsButton.addDescribe);
+      await const FoodLogRoute().push<void>(context);
+    case AddSheetChoice.byHand:
+      _tapped(context, AnalyticsButton.addByHand);
+      await const FoodLogRoute(start: FoodLogStart.byHand).push<void>(context);
+    case AddSheetChoice.craving:
+      _tapped(context, AnalyticsButton.addCraving);
+      await HomeRoute._craving(context, container);
+    case AddSheetChoice.importPdf:
+      _tapped(context, AnalyticsButton.addImport);
+      await WeekRoute._import(context, container);
+    case AddSheetChoice.photo || null:
+      break;
+  }
 }
 
 /// The Today tab's branch: [HomeRoute] and what's pushed on it.
@@ -211,8 +275,9 @@ class CoachBranch extends StatefulShellBranchData {
   const CoachBranch();
 }
 
-/// The Settings tab's branch: [SettingsRoute] and what's pushed on it
-/// ([AboutMeRoute]).
+/// The Settings branch: [SettingsRoute] and what's pushed on it
+/// ([AboutMeRoute]). A tab on the Mac; on the iPhone a branch with no tab,
+/// reached from the header gears (#229).
 class SettingsBranch extends StatefulShellBranchData {
   /// Creates the Settings branch.
   const SettingsBranch();
@@ -220,7 +285,7 @@ class SettingsBranch extends StatefulShellBranchData {
 
 /// `/`, the Today tab: the [TodayScreen] (issue #70). The app layer only
 /// composes it from the features' cards (CLAUDE.md §2–3) and wires their
-/// callbacks here: the header's gear switches to the Settings tab
+/// callbacks here: the header's gear goes to Settings
 /// ([SettingsRoute]), the iCloud banner's "Open Settings" goes through the
 /// account repository's platform channel, and "Having a craving?" (iPhone
 /// only) opens [CravingRoute].
@@ -231,8 +296,9 @@ class SettingsBranch extends StatefulShellBranchData {
 ///
 /// "Log weight" on Today's weight card (iPhone only) opens [LogWeightRoute].
 ///
-/// Today's food card (iPhone only, #202) opens Log food ([FoodLogRoute])
-/// and each entry ([FoodEntryRoute]).
+/// Today's food card (iPhone only, #202) opens each entry
+/// ([FoodEntryRoute]); Log food ([FoodLogRoute]) opens from the + beside
+/// the tab bar ([_openAddSheet], #229).
 ///
 /// "Connect Apple Health" under the metric tiles (offered only before
 /// Health's permission sheet has been shown) asks for Health
@@ -269,10 +335,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         builder: (context, ref, _) => FoodTodayCard(
           day: day,
           compact: ref.watch(todayFoodCardCompactProvider),
-          onLogFood: () {
-            _tapped(context, AnalyticsButton.logFood);
-            unawaited(const FoodLogRoute().push<void>(context));
-          },
+          // No button of its own: logging opens from the + (#229).
           onEntrySelected: (id) {
             _tapped(context, AnalyticsButton.openFoodEntry);
             unawaited(FoodEntryRoute(entryId: id).push<void>(context));
@@ -360,7 +423,7 @@ void _invalidateImportReaders(ProviderContainer container) => container
 /// `/week`, the Week tab: the metrics history ([MetricsHistoryModule]), every
 /// imported day with the latest week's tiles. A placeholder for the week
 /// view proper. Its header has the import button and the gear, which
-/// switches to the Settings tab.
+/// goes to Settings.
 class WeekRoute extends GoRouteData with $WeekRoute {
   /// Creates the Week route.
   const WeekRoute();
@@ -393,7 +456,8 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   }
 }
 
-/// `/settings`, the Settings tab: the settings screen (`DataExportModule`),
+/// `/settings`, Settings (a tab on the Mac; on the iPhone, reached from the
+/// header gears, #229): the settings screen (`DataExportModule`),
 /// with "About me" first ([AboutMeSettingsCard], iPhone only, opening
 /// [AboutMeRoute]), the Apple Health section ([AppleHealthCard]), "Cravings"
 /// ([CravingSettingsCard], iPhone only), "Coach" ([CoachSettingsCard],
@@ -1132,6 +1196,8 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
       builder: (context, ref, _) => FoodLogModule(
         start: start,
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
+        // Logging the same meal in Cal AI too would count it twice.
+        calAiNote: ref.watch(todayFoodCardCompactProvider),
         onUnlockRequested: () =>
             unlockFoodEstimate(context, from: CoachEntry.foodEstimate),
         onSubscribeRequested: () async {

@@ -6,7 +6,7 @@
 /// §2–3, §5). Top to bottom:
 ///
 /// 1. The header: today's date in teal, a time-of-day greeting and a
-///    gear [GlassIconButton] that opens the Settings tab. The Cal AI PDF
+///    gear [GlassIconButton] that opens Settings. The Cal AI PDF
 ///    import is on the Week tab's header.
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
