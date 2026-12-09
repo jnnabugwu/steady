@@ -112,6 +112,14 @@ void main() {
     expect(find.byKey(const Key('foodTodayCard')), findsNothing);
   });
 
+  testWidgets('compact with no button still says when the read fails', (
+    tester,
+  ) async {
+    fakes.log.failure = const FoodLogHealthFailure('locked');
+    await pump(tester, compact: true, withButton: false);
+    expect(find.byKey(const Key('foodTodayError')), findsOneWidget);
+  });
+
   testWidgets('a Health read that fails says so', (tester) async {
     fakes.log.failure = const FoodLogHealthFailure('locked');
     await pump(tester);

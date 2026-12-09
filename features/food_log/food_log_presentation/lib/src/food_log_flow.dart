@@ -256,7 +256,7 @@ class FoodLogFlow extends _$FoodLogFlow {
       meal = _meal = _mealWords = null;
     }
     if (meal?.estimate case final estimate?) {
-      state = _reviewOf(estimate);
+      state = _answerOf(estimate);
       return;
     }
     if (meal == null) {
@@ -294,9 +294,7 @@ class FoodLogFlow extends _$FoodLogFlow {
           if (!ref.mounted || generation != _generation) return;
           _meal = ready.fold((_) => meal!.copyWith(estimate: value), (m) => m);
         }
-        state = value.notFood || value.items.isEmpty
-            ? const FoodLogDescribing(problem: FoodLogEstimateProblem.notFood())
-            : _reviewOf(value);
+        state = _answerOf(value);
       case Err(:final failure):
         state = FoodLogDescribing(
           problem: FoodLogEstimateProblem.failed(
@@ -349,8 +347,10 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// Review: item [index] is now [draft].
   void editReviewItem(int index, FoodItemDraft draft) => _changeItems((items) {
     if (index < 0 || index >= items.length) return;
+    // Changed by the person: the numbers are theirs now, not the
+    // estimate's, so it's saved (and read back) as typed.
     items[index] = ReviewItem(
-      draft: draft,
+      draft: draft.copyWith(estimated: false),
       confidence: items[index].confidence,
       edited: true,
     );
@@ -363,7 +363,9 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Review: [draft] is added to the meal.
   void addReviewItem(FoodItemDraft draft) => _changeItems(
-    (items) => items.add(ReviewItem(draft: draft, edited: true)),
+    (items) => items.add(
+      ReviewItem(draft: draft.copyWith(estimated: false), edited: true),
+    ),
   );
 
   /// Review: the meal was eaten at [eatenAt].
@@ -412,7 +414,9 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Domain event: FoodAddedByHand. Saves [item], typed by the person,
   /// eaten at [eatenAt], to Apple Health after [askWrite]. Free: nothing is
-  /// estimated or sent anywhere. Returns whether it was saved.
+  /// estimated, and nothing goes to the estimate service or Anthropic (only
+  /// the anonymous `food_logged` usage event, if sharing is on). Returns
+  /// whether it was saved.
   Future<bool> addFoodByHand(
     FoodItemDraft item, {
     required DateTime eatenAt,
@@ -442,6 +446,13 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// How many rows the estimate gave, to tell whether any were removed or
   /// added.
   int? _reviewedCount;
+
+  /// The review of [estimate], or the not-food card when it has nothing to
+  /// log.
+  FoodLogState _answerOf(FoodEstimate estimate) =>
+      estimate.notFood || estimate.items.isEmpty
+      ? const FoodLogDescribing(problem: FoodLogEstimateProblem.notFood())
+      : _reviewOf(estimate);
 
   FoodLogReviewing _reviewOf(FoodEstimate estimate) {
     _reviewedCount = estimate.items.length;

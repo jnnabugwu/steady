@@ -130,6 +130,16 @@ void main() {
       },
     );
 
+    test('the same words after not-food show the card again, not an empty '
+        'review', () async {
+      estimator.results.add(const Ok(FoodEstimate.nothingToLog));
+      await flow().estimateMeal('hello', locale: 'en-US');
+      flow().dismissProblem();
+      await flow().estimateMeal('hello', locale: 'en-US');
+      expect(estimator.sent, hasLength(1));
+      expect((state() as FoodLogDescribing).problem, isNotNull);
+    });
+
     test('nothing is sent when the meal cannot be recorded', () async {
       pending.failure = const PendingEstimateStorageFailure('disk');
       await flow().estimateMeal('eggs', locale: 'en-US');
@@ -183,6 +193,26 @@ void main() {
       expect(asked, 0);
       expect(log.entries, isEmpty);
     });
+
+    test(
+      'an edited or added item is saved as typed, not as an estimate',
+      () async {
+        await review([item('Eggs', 180), item('Toast', 120)]);
+        flow()
+          ..editReviewItem(
+            0,
+            const FoodItemDraft(name: 'Eggs', kcal: 150, estimated: true),
+          )
+          ..addReviewItem(
+            const FoodItemDraft(name: 'Jam', kcal: 40, estimated: true),
+          );
+        await flow().saveMeal(askWrite: allow);
+        final byName = {
+          for (final e in log.entries.values) e.name: e.estimated,
+        };
+        expect(byName, {'Eggs': false, 'Toast': true, 'Jam': false});
+      },
+    );
 
     test('typing a number on a 0 kcal item saves it', () async {
       await review([item('Coffee', 0)]);
@@ -271,7 +301,7 @@ void main() {
 
   group('addFoodByHand', () {
     test(
-      'saves the typed item, not as an estimate, and sends nothing',
+      'saves the typed item, not as an estimate, and sends no estimate',
       () async {
         flow().startAddingByHand();
         final saved = await flow().addFoodByHand(

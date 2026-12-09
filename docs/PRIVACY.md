@@ -293,7 +293,8 @@ any time.
   other app); and which of its switches were on (yes or no, never the numbers on it). From
   version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
   (spoken, typed or added by hand), how many items were saved, and whether you changed any
-  item before saving (never what you ate, an amount or a number). Each event also carries the app version, the iPhone model, the iOS
+  item before saving (never what you ate, an amount, calories or any other nutrition
+  number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, what you
   ate, your

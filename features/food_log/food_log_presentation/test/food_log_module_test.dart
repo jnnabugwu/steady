@@ -493,7 +493,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.enterText(find.byKey(const Key('foodItemKcal')), '0');
       await tester.pump();
-      expect(find.byKey(const Key('foodItemKcalRange')), findsOneWidget);
+      expect(
+        find.text('Calories are a whole number from 1 to 5,000.'),
+        findsOneWidget,
+      );
       expect(isEnabled(tester, 'foodLogSave'), isFalse);
     });
 

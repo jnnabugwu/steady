@@ -54,7 +54,11 @@ class FoodTodayCard extends ConsumerWidget {
     }
     final entries = ref.watch(foodEntriesForDayProvider(foodDay(day)));
     final meals = foodMealsOf(entries.value ?? const []);
-    if (compact && onLogFood == null && meals.isEmpty && !entries.isLoading) {
+    if (compact &&
+        onLogFood == null &&
+        meals.isEmpty &&
+        !entries.isLoading &&
+        !entries.hasError) {
       return const SizedBox.shrink();
     }
 
@@ -65,7 +69,7 @@ class FoodTodayCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          if (!compact || meals.isNotEmpty)
+          if (!compact || meals.isNotEmpty || entries.hasError)
             Semantics(
               header: true,
               child: const Text(

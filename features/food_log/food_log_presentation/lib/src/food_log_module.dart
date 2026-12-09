@@ -151,7 +151,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     final unlocked = await widget.onUnlockRequested();
     if (!mounted) return;
     setState(() => _unlocking = false);
-    if (!unlocked) return;
+    // Only from the words: the person may have moved on meanwhile.
+    if (!unlocked || ref.read(foodLogFlowProvider) is! FoodLogDescribing) {
+      return;
+    }
     _wordsFocus.unfocus();
     await _flow.estimateMeal(_words.text, locale: _locale, spoken: _spoken);
   }
@@ -176,6 +179,8 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       if (next is FoodLogReviewing && previous is! FoodLogReviewing) {
         _editing = null;
       }
+      // Leaving the words disposes the mic, which cancels any listening.
+      if (next is! FoodLogDescribing) _listening = false;
     });
     final state = ref.watch(foodLogFlowProvider);
 
@@ -273,7 +278,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           maxLengthEnforcement: MaxLengthEnforcement.enforced,
           enabled: !_listening,
           textCapitalization: TextCapitalization.sentences,
-          onChanged: (_) => setState(() {}),
+          onChanged: (text) => setState(() {
+            // Cleared: what comes next is typed, unless spoken again.
+            if (text.trim().isEmpty) _spoken = false;
+          }),
         ),
         if (recognizer != null) ...[
           const SizedBox(height: 18),
@@ -333,7 +341,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             constraints: const BoxConstraints(minHeight: 44),
             child: GhostButton(
               key: const Key('foodLogByHandInstead'),
-              onPressed: _listening ? null : _flow.startAddingByHand,
+              onPressed: _listening || _unlocking
+                  ? null
+                  : _flow.startAddingByHand,
               child: const Text(FoodLogCopy.addByHandInstead),
             ),
           ),
@@ -346,7 +356,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     final failure = problem.failure;
     final byHand = OutlineButton(
       key: const Key('foodLogProblemByHand'),
-      onPressed: _flow.startAddingByHand,
+      onPressed: _unlocking ? null : _flow.startAddingByHand,
       child: const Text(FoodLogCopy.addByHand),
     );
     final retry = PrimaryButton(

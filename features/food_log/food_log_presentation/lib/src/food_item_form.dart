@@ -219,9 +219,9 @@ class _FoodItemFormState extends State<FoodItemForm> {
           formatters: [FilteringTextInputFormatter.digitsOnly],
         ),
         if (_kcalBad)
-          const Text(
-            FoodLogCopy.caloriesRange,
-            key: Key('foodItemKcalRange'),
+          Text(
+            FoodLogCopy.caloriesRange(widget.minKcal),
+            key: const Key('foodItemKcalRange'),
             style: SteadyType.body,
           ),
         if (!widget.nameRequired)

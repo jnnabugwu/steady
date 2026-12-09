@@ -108,6 +108,9 @@ class FoodEntryController extends _$FoodEntryController {
           state = const AsyncData(null);
           return true;
         case Err(:final failure):
+          // An edit that failed half way (new values saved, old ones not
+          // removed) has still changed Health: read it again either way.
+          ref.invalidate(foodEntriesForDayProvider);
           state = AsyncError(failure, StackTrace.current);
           return false;
       }

@@ -141,8 +141,9 @@ abstract final class FoodLogCopy {
   /// Removes an item from the meal.
   static const remove = 'Remove';
 
-  /// Calories that aren't a whole number from 0 to 5,000.
-  static const caloriesRange = 'Calories are a whole number up to 5,000.';
+  /// Calories that aren't a whole number from [minKcal] to 5,000.
+  static String caloriesRange(int minKcal) =>
+      'Calories are a whole number from $minKcal to 5,000.';
 
   /// Grams that aren't a number from 0 to 1,000.
   static const gramsRange = 'Protein, carbs and fat are up to 1,000 g each.';

@@ -200,8 +200,8 @@ enum AnalyticsButton {
   /// A food entry on Today's food card.
   openFoodEntry,
 
-  /// Log food's "See plans" or "Turn on", after an estimate was refused
-  /// (not subscribed, or estimates turned off).
+  /// Log food's "See plans", after the proxy refused an estimate as not
+  /// subscribed.
   unlockFoodEstimate,
 }
 
@@ -416,7 +416,8 @@ final class AnalyticsEvent {
   /// Food was saved to Apple Health from Log food: how it was logged
   /// ([method]), how many [items] were saved, and whether any item was
   /// [edited] (changed, added or removed) on the review screen before
-  /// saving. Never a food's name, an amount or a number.
+  /// saving. Never a food's name, an amount, calories or macros: the only
+  /// number is the item count.
   factory AnalyticsEvent.foodLogged({
     required FoodLogMethod method,
     required int items,
