@@ -110,6 +110,7 @@ steady/
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
 │   │   ├── screen_tracking.dart    # screen views + time on screen for usage events (§1)
+│   │   ├── story_share.dart        # the Story share card (1080×1920) from Today's week card
 │   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
 │   │   │                            # features' Today cards (§5)
 │   │   └── main.dart               # ProviderScope + ShadcnApp.router

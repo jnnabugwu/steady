@@ -101,6 +101,11 @@ Not released yet.
   value, a craving or coach text, and still no session replay. The App Privacy label doesn't
   change; `docs/PRIVACY.md` lists the new events. Decision record: "Screens and button taps
   in the usage events, never session replay" (2026-12-08).
+- **Share your week as an Instagram Story:** Share on Today's week card makes a 1080×1920
+  picture of the week (the check-in stones, and if switched on: calories eaten, burned and
+  steps, and the week's weight change as a percentage, never the weight). It goes to the
+  share sheet, where Instagram Stories is. The switches start on; any can be turned off
+  before sharing.
 
 ---
 

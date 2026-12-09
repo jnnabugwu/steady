@@ -325,6 +325,47 @@ void main() {
       expect(find.byKey(const Key('checkInCairn')), findsNothing);
     });
 
+    testWidgets('no Share button without onShare', (tester) async {
+      await pump(tester, CairnWeekCard(date: today));
+      expect(find.byKey(const Key('cairnWeekShareButton')), findsNothing);
+    });
+
+    testWidgets('with onShare, Share shows once the week loads and reports '
+        'the tap', (tester) async {
+      var shares = 0;
+      await pump(tester, CairnWeekCard(date: today, onShare: () => shares++));
+
+      await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
+      expect(shares, 1);
+    });
+
+    testWidgets('a failed week read offers no Share', (tester) async {
+      metrics.onGetRange = (_, _) =>
+          const Err(PlatformChannelFailure('store down'));
+      await pump(tester, CairnWeekCard(date: today, onShare: () {}));
+      expect(find.byKey(const Key('cairnWeekShareButton')), findsNothing);
+    });
+
+    testWidgets('CairnWeekSummary leaves calories out when asked', (
+      tester,
+    ) async {
+      final data = WeekCardData.fromMetrics(weekCardStart(today), [
+        DailyMetric(
+          date: DateTime(2026, 10, 16),
+          loggingStatus: LoggingStatus.logged,
+          caloriesEaten: 1888,
+        ),
+      ]);
+      await pump(
+        tester,
+        CairnWeekSummary(data: data, today: today, showCalories: false),
+      );
+      expect(cairn(tester).days.every((d) => d.caloriesEaten == null), isTrue);
+
+      await pump(tester, CairnWeekSummary(data: data, today: today));
+      expect(cairn(tester).days.first.caloriesEaten, 1888);
+    });
+
     testWidgets('a log on a CheckInCard lands on its stack, and the week '
         're-reads', (tester) async {
       await pump(

@@ -13,7 +13,8 @@
 /// 3. Tonight's check-in: checkin's [CheckInCard] for today.
 /// 4. This week: checkin's [CairnWeekCard] for today's week, with Apple
 ///    Health's calories eaten passed in on the iPhone (they win over an
-///    import's there, as on the metric tiles: #138).
+///    import's there, as on the metric tiles: #138). Its Share opens the
+///    Story share card ([TodayScreen.onShareWeekRequested]).
 /// 5. Metrics: metrics' [TodayMetricTiles] for today (the Mac shows only
 ///    what it has: no Apple Health there), then the app's own
 ///    [CalAiHealthCard], which on an iPhone explains how to get calories
@@ -68,6 +69,7 @@ class TodayScreen extends ConsumerWidget {
     required this.onOpenAccountSettings,
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
+    this.onShareWeekRequested,
     this.coachNudge,
     this.announcement,
     super.key,
@@ -86,6 +88,11 @@ class TodayScreen extends ConsumerWidget {
   /// Offered only while Health's permission sheet hasn't been shown and the
   /// Cal AI card isn't showing (`todayHealthPromptProvider`).
   final void Function() onConnectHealthRequested;
+
+  /// Called with today when the week card's Share is tapped, or `null` for
+  /// no Share button. The router opens the Story share card
+  /// (`story_share.dart`).
+  final void Function(DateTime day)? onShareWeekRequested;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -177,6 +184,10 @@ class TodayScreen extends ConsumerWidget {
                             CairnWeekCard(
                               date: today,
                               liveCaloriesEaten: healthCaloriesEaten,
+                              onShare: switch (onShareWeekRequested) {
+                                final share? => () => share(today),
+                                null => null,
+                              },
                             ),
                             TodayMetricTiles(
                               date: today,

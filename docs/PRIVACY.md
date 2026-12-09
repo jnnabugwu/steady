@@ -206,9 +206,10 @@ it's what your Mac shows. Steady:
   them in its iCloud storage or in its own data on the iPhone (and so they aren't in Steady's
   part of an iCloud Backup or in the data export);
 - never writes anything to Apple Health;
-- never shares them with anyone, with one exception: if you turn on the coach, a coach
+- never shares them with anyone, with two exceptions: if you turn on the coach, a coach
   conversation sends the week's daily totals (not weight) to Anthropic, only to write the
-  coach's replies (see "Coach");
+  coach's replies (see "Coach"); and a Story picture you make and share yourself (see
+  below) shows the ones you switch on;
 - never uses them for advertising. An export you make yourself (Settings → Export) includes
   a short summary of each coach session, and a summary may mention a number the coach
   discussed.
@@ -243,7 +244,8 @@ any time.
   screen, and whether you allowed the coach on its permission screen, with where you opened
   them from (such as Today or Settings); and, when a coach conversation ends, how many
   messages you sent and, for the weekly check-in, how many of its topics you reached (not
-  what anyone wrote). Each event also carries the app version, the iPhone model, the iOS
+  what anyone wrote); and, from version 1.1.2, that a Story picture went to the share sheet,
+  with which of its switches were on (yes or no, never the numbers on it). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, your
   check-in dates, anything about a craving beyond reaching the end, anything you or the coach
@@ -274,6 +276,11 @@ to the developer. Both are handled by Apple, not by Steady.
 
 When you choose to share something, such as a week card image or an export file, it goes
 where you send it through the system share sheet. Steady doesn't send it anywhere itself.
+The Story picture (Today → this week's card → Share) always shows your check-ins. Each time,
+you choose whether it also shows calories eaten, calories burned and steps, and how much your
+weight changed as a percentage, over the past week or since the date it names (never your
+weight itself). They start on,
+and you can turn any of them off before you share.
 
 ## Your data, your control
 

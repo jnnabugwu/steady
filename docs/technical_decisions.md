@@ -7,6 +7,42 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## A Story share card, with the week's weight change (2026-12-08)
+
+**Decision:** Today's week card gets a Share button that makes a 1080×1920 (Instagram Story)
+picture, through the same system share sheet as the check-in screen's week card. It amends
+"Sharing is share cards, not live data" below; everything there still stands.
+
+- **What's on it:** the week's check-in stones always. Calories eaten, burned and steps
+  (Apple Health), and the weight change are switches, **on by default** (Jordan, 2026-12-08:
+  the Story card is made to post), each one off with a tap before sharing. This differs on
+  purpose from the check-in screen's week card, whose numbers stay opt-in. `story_shared`
+  records what was on the picture: a switch that's on with nothing to show counts as off.
+- **Weight is a percentage, never a weight**, from the **real weigh-ins**: the latest reading
+  against the latest one on or before 7 days ago (`weeklyWeightChange`,
+  `metrics_presentation`). Not the smoothed trend: it moves a tenth of the way a day, so over
+  a week it shows about half of a real change, and a post wouldn't match the scale. A day's
+  water swing shows; accepted. Jordan's calls (the Story card canvas): shown in a week it went
+  up too ("+0.4% this week", option c); under 0.2% either way reads "Holding steady"; no
+  reading on or before a week ago turns the switch off with "Needs a weigh-in from about a
+  week ago".
+- **The label is honest about the span.** "this week" only when the weigh-in compared against
+  is 7 to 10 days old; an older one (Health is read 30 days back) names its date instead,
+  "−2.1% since Nov 20", so a three-week change is never posted as one week's.
+- **The button** is a full-width teal "Share your week" under the cairn (option C on the
+  share-button canvas): sharing is the card's main action.
+- **Built in the app layer** (`app/lib/story_share.dart`), since it composes three features'
+  cards: checkin's `CairnWeekSummary`, metrics' `todayMetricTileRow` and `WeeklyWeightCard`.
+  Laid out at an iPhone's width (390) so the cards match Today, rendered at 1080/390.
+- **Usage events:** `button_tapped` (`shareStory`) and `story_shared` with which switches were
+  on (yes/nos). App Privacy label unchanged (Product Interaction).
+
+**Considered:** a direct "Share to Instagram Story" button (Meta's `instagram-stories` URL
+scheme). Still not: it needs a Meta App ID and Meta's pasteboard keys, and the share sheet
+already reaches Instagram Stories.
+
+---
+
 ## Screens and button taps in the usage events, never session replay (2026-12-08)
 
 **Decision:** From 1.1.2, usage events also say which screen the person is on, for how long,
