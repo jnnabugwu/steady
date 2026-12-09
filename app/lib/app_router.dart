@@ -78,6 +78,7 @@ import 'package:steady/onboarding.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
+import 'package:steady/story_share.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
@@ -225,6 +226,10 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       onCravingRequested: () {
         _tapped(context, AnalyticsButton.startCraving);
         unawaited(_craving(context, container));
+      },
+      onShareWeekRequested: (day) {
+        _tapped(context, AnalyticsButton.shareStory);
+        unawaited(showStoryShareDialog(context, day: day));
       },
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);

@@ -35,6 +35,7 @@ void main() {
           AnalyticsEvent.coachConsentClosed(from: from, given: true),
         ],
         AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 3),
+        AnalyticsEvent.storyShared(eaten: true, health: false, weight: true),
         AnalyticsEvent.coachSessionEnded(
           kind: 'weekly',
           messages: 5,
@@ -139,6 +140,16 @@ void main() {
         'step': 'health',
       });
       expect(AnalyticsEvent.onboardingFinished.name, 'onboarding_finished');
+      expect(
+        AnalyticsEvent.storyShared(eaten: true, health: false, weight: true),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'story_shared')
+            .having((e) => e.properties, 'properties', {
+              'eaten': true,
+              'health': false,
+              'weight': true,
+            }),
+      );
     });
 
     test('a screen left open over a day reports a day', () {

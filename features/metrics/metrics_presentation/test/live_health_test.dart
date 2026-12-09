@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
-import 'package:metrics_presentation/src/live_health.dart' show mergeLiveHealth;
 
 import 'helpers/fake_health_kit_repository.dart';
 

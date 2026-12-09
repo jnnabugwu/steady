@@ -4,6 +4,7 @@ export 'src/live_health.dart'
         healthHistoryDays,
         healthHistoryWindow,
         healthWeightUnitProvider,
+        mergeLiveHealth,
         metricsHealthKitRepositoryProvider;
 export 'src/metrics_history_controller.dart';
 export 'src/metrics_history_module.dart' show MetricsHistoryModule;
@@ -12,5 +13,7 @@ export 'src/today_metrics.dart'
     show
         TodayMetricTiles,
         TodayMetricsEmptyHint,
+        todayMetricTileRow,
         todayMetricsDates,
         todayMetricsProvider;
+export 'src/weekly_weight_change.dart';

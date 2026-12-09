@@ -12,6 +12,8 @@ import 'package:steady/providers.dart';
 import 'package:steady/screen_tracking.dart';
 import 'package:steady/usage_sharing.dart';
 
+import 'helpers/fake_post_hog.dart';
+
 /// Every route path template in [routes], absolute (`/checkin/:date`).
 List<String> routeTemplates(List<RouteBase> routes, [String parent = '']) => [
   for (final route in routes)
@@ -130,15 +132,11 @@ void main() {
   /// through a real [PostHogAnalytics] (App Store install, sharing on) to a
   /// fake PostHog client.
   group('the app', () {
-    late _FakePostHogClient client;
+    late FakePostHogClient client;
 
     Future<ProviderContainer> pumpApp(WidgetTester tester) async {
-      client = _FakePostHogClient();
-      final postHog = PostHogAnalytics(
-        client: client,
-        installSource: const _AppStore(),
-        store: _SharingOn(),
-      );
+      client = FakePostHogClient();
+      final postHog = sharingPostHog(client);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -153,10 +151,7 @@ void main() {
       return ProviderScope.containerOf(tester.element(find.byType(SteadyApp)));
     }
 
-    List<Map<String, Object>> sent(String name) => [
-      for (final (n, properties) in client.captured)
-        if (n == name) properties,
-    ];
+    List<Map<String, Object>> sent(String name) => client.sent(name);
 
     testWidgets('reports tabs, nested routes and pushed routes by name, as '
         "PostHog's screen events", (tester) async {
@@ -222,40 +217,4 @@ void main() {
       expect(client.screens, ['today', 'today']);
     });
   });
-}
-
-final class _AppStore implements InstallSourceReader {
-  const _AppStore();
-
-  @override
-  Future<InstallSource> read() async => InstallSource.appStore;
-}
-
-final class _SharingOn implements UsageSharingStore {
-  @override
-  Future<bool> isOff() async => false;
-
-  @override
-  Future<void> setOff({required bool off}) async {}
-}
-
-final class _FakePostHogClient implements PostHogClient {
-  final captured = <(String, Map<String, Object>)>[];
-  final screens = <String>[];
-
-  @override
-  Future<void> setup({required bool optOut}) async {}
-
-  @override
-  Future<void> capture(String name, Map<String, Object> properties) async =>
-      captured.add((name, properties));
-
-  @override
-  Future<void> screen(String name) async => screens.add(name);
-
-  @override
-  Future<void> optIn() async {}
-
-  @override
-  Future<void> optOut() async {}
 }

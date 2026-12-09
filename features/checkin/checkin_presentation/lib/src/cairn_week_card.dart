@@ -28,11 +28,17 @@ import 'package:ui_kit/ui_kit.dart';
 ///
 /// A [GlassCard] with no outer padding, so a host screen lays it out: the
 /// check-in screen and the app's Today screen both do.
+///
+/// With [onShare], a Share button sits under the cairn once the week has
+/// loaded; the app opens its Story share card from it (CLAUDE.md §5: the
+/// feature only reports the tap). The cairn itself is [CairnWeekSummary],
+/// which the Story card shows too.
 class CairnWeekCard extends ConsumerWidget {
   /// Creates the week card for the week [date] falls in.
   const CairnWeekCard({
     required this.date,
     this.liveCaloriesEaten = const {},
+    this.onShare,
     super.key,
   });
 
@@ -44,6 +50,9 @@ class CairnWeekCard extends ConsumerWidget {
   /// over the stored values: Apple Health's on the iPhone. Shown only,
   /// never written. Empty by default (the Mac, the check-in screen).
   final Map<DateTime, int> liveCaloriesEaten;
+
+  /// "Share" tapped, or `null` for no Share button.
+  final VoidCallback? onShare;
 
   /// The cairn's letters and stones: CairnWeek's default width.
   static const double _cairnWidth = 150;
@@ -72,44 +81,65 @@ class CairnWeekCard extends ConsumerWidget {
     final week = ref.watch(weekCardControllerProvider(weekStart));
     final today = ref.watch(checkInTodayProvider);
 
+    final cairn = SteadyLoading(
+      loading: week.isLoading,
+      label: 'Loading your week',
+      barOffset: SteadyLoading.barOffsetInPadding(16),
+      skeleton: _CairnSkeleton(
+        height: _cairnHeight,
+        // The calories column shows when any day has calories eaten. Only
+        // the live ones are known before the read, so a week whose
+        // calories come from a PDF import alone still widens the cairn
+        // when it arrives (the text beside it moves right; the height
+        // holds).
+        cairnWidth: _liveCaloriesThisWeek(weekStart)
+            ? _cairnWidth + CairnWeek.caloriesWidth
+            : _cairnWidth,
+      ),
+      // Error first: a failed re-read must not keep showing the old week
+      // as if it were current.
+      child: switch (week) {
+        AsyncValue(:final error?) => SizedBox(
+          height: _cairnHeight,
+          child: Center(
+            child: Text(
+              error is Failure
+                  ? "Couldn't load this week: ${error.message}"
+                  : "Couldn't load this week.",
+              textAlign: TextAlign.center,
+              style: SteadyType.body,
+            ),
+          ),
+        ),
+        AsyncValue(:final value?) => _cairn(day, today, value, checkIn),
+        _ => null,
+      },
+    );
+    final share = onShare;
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       // The skeleton while the week is first read; a re-read keeps the
       // cairn and shows only the bar (docs/ux_practices.md, "Loading").
-      child: SteadyLoading(
-        loading: week.isLoading,
-        label: 'Loading your week',
-        barOffset: SteadyLoading.barOffsetInPadding(16),
-        skeleton: _CairnSkeleton(
-          height: _cairnHeight,
-          // The calories column shows when any day has calories eaten. Only
-          // the live ones are known before the read, so a week whose
-          // calories come from a PDF import alone still widens the cairn
-          // when it arrives (the text beside it moves right; the height
-          // holds).
-          cairnWidth: _liveCaloriesThisWeek(weekStart)
-              ? _cairnWidth + CairnWeek.caloriesWidth
-              : _cairnWidth,
-        ),
-        // Error first: a failed re-read must not keep showing the old week
-        // as if it were current.
-        child: switch (week) {
-          AsyncValue(:final error?) => SizedBox(
-            height: _cairnHeight,
-            child: Center(
-              child: Text(
-                error is Failure
-                    ? "Couldn't load this week: ${error.message}"
-                    : "Couldn't load this week.",
-                textAlign: TextAlign.center,
-                style: SteadyType.body,
-              ),
+      child: share == null || week is! AsyncData<WeekCardData>
+          ? cairn
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                cairn,
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: SizedBox(
+                    height: 44,
+                    child: GhostButton(
+                      key: const Key('cairnWeekShareButton'),
+                      onPressed: share,
+                      leading: const Icon(LucideIcons.share, size: 16),
+                      child: const Text('Share'),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-          AsyncValue(:final value?) => _cairn(day, today, value, checkIn),
-          _ => null,
-        },
-      ),
     );
   }
 
@@ -123,9 +153,59 @@ class CairnWeekCard extends ConsumerWidget {
     // status counts while a write is in flight or after one failed, the
     // same value the check-in card shows.
     final saved = checkIn.value;
-    final dayStatus = checkIn.hasValue
-        ? (value: saved == null ? null : loggingStatusFor(saved))
-        : null;
+    return CairnWeekSummary(
+      data: data,
+      today: today,
+      day: day,
+      dayStatus: checkIn.hasValue
+          ? (value: saved == null ? null : loggingStatusFor(saved))
+          : null,
+      liveCaloriesEaten: liveCaloriesEaten,
+    );
+  }
+}
+
+/// The week's [CairnWeek] beside its eyebrow ("This week · Fri–Thu"), its
+/// headline ("5 of 5 days logged") and its [CairnLegend]: what
+/// [CairnWeekCard] shows inside its glass card, and what the app's Story
+/// share card shows. Reads no providers; the caller passes the week.
+class CairnWeekSummary extends StatelessWidget {
+  /// Creates the summary of the week in [data].
+  const CairnWeekSummary({
+    required this.data,
+    required this.today,
+    this.day,
+    this.dayStatus,
+    this.liveCaloriesEaten = const {},
+    this.showCalories = true,
+    super.key,
+  });
+
+  /// The week: its days' statuses and stored calories eaten.
+  final WeekCardData data;
+
+  /// Today, at local midnight: the cairn's top stone, unless [day] is later.
+  final DateTime today;
+
+  /// The day the card is for, at local midnight, or `null` for [today]. A
+  /// later day of the week (a deep link) becomes the cairn's top.
+  final DateTime? day;
+
+  /// [day]'s status from a fresher source than [data] (its check-in
+  /// controller), or `null` to use [data]'s.
+  final ({LoggingStatus? value})? dayStatus;
+
+  /// Calories eaten from a live source, keyed by local midnight, that win
+  /// over the stored values (Apple Health's on the iPhone).
+  final Map<DateTime, int> liveCaloriesEaten;
+
+  /// Whether each day's calories eaten show beside its stone.
+  final bool showCalories;
+
+  @override
+  Widget build(BuildContext context) {
+    final day = this.day ?? today;
+    final status = dayStatus;
     // Days after today have no stone yet. A deep link to a later day of
     // the week makes that day the cairn's top, so its stone still shows.
     final focus = day.isAfter(today) ? day : today;
@@ -134,11 +214,11 @@ class CairnWeekCard extends ConsumerWidget {
         CairnDay(
           label: weekdayLetter(d.date),
           fullName: fullWeekday(d.date),
-          status: d.date == day && dayStatus != null
-              ? dayStatus.value
-              : d.status,
+          status: d.date == day && status != null ? status.value : d.status,
           isToday: d.date == focus,
-          caloriesEaten: liveCaloriesEaten[d.date] ?? d.caloriesEaten,
+          caloriesEaten: showCalories
+              ? liveCaloriesEaten[d.date] ?? d.caloriesEaten
+              : null,
         ),
     ];
     final first = data.days.first.date;

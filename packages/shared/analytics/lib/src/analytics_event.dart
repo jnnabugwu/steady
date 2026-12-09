@@ -175,6 +175,9 @@ enum AnalyticsButton {
 
   /// Settings' "About me" row.
   aboutMe,
+
+  /// The Share button on Today's week card (the Story share card).
+  shareStory,
 }
 
 /// Where the person was on their way into the coach, for
@@ -245,6 +248,19 @@ final class AnalyticsEvent {
   /// [button] was tapped.
   factory AnalyticsEvent.buttonTapped(AnalyticsButton button) =>
       AnalyticsEvent._('button_tapped', {'button': button.name});
+
+  /// The Story share card went to the share sheet, with which of its
+  /// switches were on: calories [eaten], [health] (burned and steps) and
+  /// [weight] (the week's % change). Yes/nos only, never the numbers.
+  factory AnalyticsEvent.storyShared({
+    required bool eaten,
+    required bool health,
+    required bool weight,
+  }) => AnalyticsEvent._('story_shared', {
+    'eaten': eaten,
+    'health': health,
+    'weight': weight,
+  });
 
   /// Onboarding showed [step], an `OnboardingStep` code from
   /// [onboardingStepCodes] (never `unknown`), including the screen it

@@ -173,7 +173,7 @@ class TodayMetricTiles extends ConsumerWidget {
           onRetry: () => ref.invalidate(todayMetricsProvider(day)),
         ),
         AsyncValue(:final value?) => _withConnectHealth(switch ((
-          _tiles(day, mergeLiveHealth(value, health)),
+          todayMetricTileRow(day, mergeLiveHealth(value, health)),
           weight,
         )) {
           // A weight reading is a metric too: no "No metrics" card above it.
@@ -250,47 +250,60 @@ class TodayMetricTiles extends ConsumerWidget {
       ],
     );
   }
+}
 
-  /// The tile row, or `null` when no metric has a value this week.
-  Widget? _tiles(DateTime day, List<DailyMetric> merged) {
-    final byDay = {
-      for (final d in merged)
-        DateTime(d.date.year, d.date.month, d.date.day): d,
-    };
-    final week = [for (final d in todayMetricsDates(day)) byDay[d]];
-    final tiles = [
-      for (final metric in _TodayMetric.values)
+/// Today's tile row for [day], from the seven days of [metrics] ending on
+/// it (stored rows already merged with Apple Health, `mergeLiveHealth`), or
+/// `null` when no included metric has a value that week.
+///
+/// [eaten] and [health] (burned and steps) choose which tiles may show:
+/// the Story share card leaves out what the person switched off. With
+/// [keepSlots], the row keeps three equal slots whatever shows, as on Today,
+/// so a tile keeps its width; without it, the tiles share the row.
+Widget? todayMetricTileRow(
+  DateTime day,
+  List<DailyMetric> metrics, {
+  bool eaten = true,
+  bool health = true,
+  bool keepSlots = true,
+}) {
+  final byDay = {
+    for (final d in metrics) DateTime(d.date.year, d.date.month, d.date.day): d,
+  };
+  final week = [for (final d in todayMetricsDates(day)) byDay[d]];
+  final tiles = [
+    for (final metric in _TodayMetric.values)
+      if (metric == _TodayMetric.eaten ? eaten : health)
         if (week.any((d) => d != null && metric.read(d) != null))
           _tile(metric, week),
-    ];
-    if (tiles.isEmpty) return null;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
-      children: [
-        // Three slots whatever shows, so a tile keeps its width.
-        for (var i = 0; i < 3; i++)
-          Expanded(child: i < tiles.length ? tiles[i] : const SizedBox()),
-      ],
-    );
-  }
+  ];
+  if (tiles.isEmpty) return null;
+  final slots = keepSlots ? 3 : tiles.length;
+  return Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 8,
+    children: [
+      for (var i = 0; i < slots; i++)
+        Expanded(child: i < tiles.length ? tiles[i] : const SizedBox()),
+    ],
+  );
+}
 
-  Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
-    final values = [
-      for (final d in week)
-        if (d == null) null else metric.read(d),
-    ];
-    final today = values.last;
-    return MetricTile(
-      key: Key('todayTile_${metric.name}'),
-      label: metric.label,
-      value: today == null ? '—' : formatThousands(today),
-      unit: today == null ? null : metric.unit,
-      accent: metric.accent,
-      dailyValues: values,
-      semanticLabel: today == null ? '${metric.label}, nothing today' : null,
-    );
-  }
+Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
+  final values = [
+    for (final d in week)
+      if (d == null) null else metric.read(d),
+  ];
+  final today = values.last;
+  return MetricTile(
+    key: Key('todayTile_${metric.name}'),
+    label: metric.label,
+    value: today == null ? '—' : formatThousands(today),
+    unit: today == null ? null : metric.unit,
+    accent: metric.accent,
+    dailyValues: values,
+    semanticLabel: today == null ? '${metric.label}, nothing today' : null,
+  );
 }
 
 /// The Today tiles' metrics, in the artboard's order.

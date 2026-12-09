@@ -1,0 +1,227 @@
+import 'dart:typed_data';
+
+import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:health_sync_data/health_sync_data.dart';
+import 'package:health_sync_domain/health_sync_domain.dart';
+import 'package:metrics_presentation/metrics_presentation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/main.dart';
+import 'package:steady/providers.dart';
+import 'package:steady/story_share.dart';
+import 'package:steady/usage_sharing.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import 'helpers/fake_post_hog.dart';
+
+/// The PNG's width and height, from its IHDR chunk.
+(int, int) _pngSize(Uint8List png) {
+  final header = ByteData.sublistView(png);
+  return (header.getUint32(16), header.getUint32(20));
+}
+
+/// One call to the share seam.
+typedef _Shared = ({Uint8List png, String fileName, Rect? origin});
+
+void main() {
+  // Tuesday 8 December 2026, 21:00; the week is Fri 4 – Thu 10 December.
+  final now = DateTime(2026, 12, 8, 21);
+  final today = DateTime(2026, 12, 8);
+
+  late List<_Shared> shared;
+  late FakePostHogClient postHog;
+
+  setUp(() {
+    shared = [];
+    postHog = FakePostHogClient();
+  });
+
+  /// Health with this week's numbers, and weigh-ins of 100 kg on
+  /// 1 December (a week ago, unless not [weighedWeekAgo]) and 99 kg today.
+  InMemoryHealthKitRepository health({bool weighedWeekAgo = true}) =>
+      InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+        days: [
+          if (weighedWeekAgo)
+            HealthDayTotals(date: DateTime(2026, 12), weightKg: 100),
+          HealthDayTotals(
+            date: today,
+            steps: 11125,
+            caloriesBurnedActive: 900,
+            caloriesBurnedBasal: 2335,
+            caloriesEaten: 1342,
+            weightKg: 99,
+          ),
+        ],
+      );
+
+  /// The real app at `/`, with the real override list: the week checked in
+  /// Friday to today, [healthKit] as Apple Health, the share sheet faked
+  /// and usage events going through the real PostHog sink.
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    HealthKitRepository? healthKit,
+  }) async {
+    final sink = sharingPostHog(postHog);
+    final container = ProviderContainer(
+      overrides: [
+        ...appProviderOverrides,
+        checkInClockProvider.overrideWithValue(() => now),
+        if (healthKit != null)
+          healthKitRepositoryProvider.overrideWithValue(healthKit),
+        postHogAnalyticsProvider.overrideWithValue(sink),
+        weekCardSharerProvider.overrideWithValue(({
+          required png,
+          required fileName,
+          origin,
+        }) async {
+          shared.add((png: png, fileName: fileName, origin: origin));
+          return const Ok(unit);
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final store = container.read(dailyMetricRepositoryProvider);
+    for (final (day, status) in [
+      (4, LoggingStatus.logged),
+      (5, LoggingStatus.partial),
+      (6, LoggingStatus.logged),
+      (7, LoggingStatus.logged),
+      (8, LoggingStatus.logged),
+    ]) {
+      await store.upsert(
+        DateTime(2026, 12, day),
+        loggingStatus: status,
+        caloriesEaten: 1800 + day,
+      );
+    }
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SteadyApp()),
+    );
+    await tester.runAsync(() => sink.status);
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Finder inStory(Finder finder) =>
+      find.descendant(of: find.byKey(const Key('storyCard')), matching: finder);
+
+  Future<void> openStory(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('cairnWeekShareButton')));
+    await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> toggle(WidgetTester tester, String key) async {
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+  }
+
+  /// Taps Share and waits for the share seam: the PNG render is real engine
+  /// work, outside the test's fake-async zone.
+  Future<void> share(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await tester.tap(find.byKey(const Key('storyShareButton')));
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (shared.isEmpty && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+
+  Switch switchOf(WidgetTester tester, String key) =>
+      tester.widget(find.byKey(Key(key)));
+
+  testWidgets("Today's week card opens the Story share card, and the tap is "
+      'recorded', (tester) async {
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+
+    expect(find.byType(StoryShareDialog), findsOneWidget);
+    expect(postHog.sent('button_tapped'), [
+      {'button': 'shareStory'},
+    ]);
+  });
+
+  testWidgets('every number starts off: just the check-ins', (tester) async {
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+
+    for (final key in [
+      'storyEatenSwitch',
+      'storyHealthSwitch',
+      'storyWeightSwitch',
+    ]) {
+      expect(switchOf(tester, key).value, isFalse, reason: key);
+    }
+    expect(inStory(find.text('5 of 5 days logged')), findsOneWidget);
+    expect(inStory(find.byType(MetricTile)), findsNothing);
+    expect(inStory(find.byType(WeeklyWeightCard)), findsNothing);
+    final cairn = tester.widget<CairnWeek>(
+      inStory(find.byKey(const Key('checkInCairn'))),
+    );
+    expect(cairn.days.every((d) => d.caloriesEaten == null), isTrue);
+  });
+
+  testWidgets('everything on: tiles and the weight change from the real '
+      'weigh-ins, shared as a 1080x1920 PNG, then recorded', (tester) async {
+    // Not the test default of 3.0, so a render at the device's ratio would
+    // come out the wrong size.
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+
+    await toggle(tester, 'storyEatenSwitch');
+    await toggle(tester, 'storyHealthSwitch');
+    await toggle(tester, 'storyWeightSwitch');
+
+    expect(inStory(find.byType(MetricTile)), findsNWidgets(3));
+    // 100 kg a week ago, 99 kg today.
+    expect(inStory(find.text('−1.0%')), findsOneWidget);
+    expect(inStory(find.textContaining('kg')), findsNothing);
+
+    await share(tester);
+
+    final call = shared.single;
+    expect(call.fileName, 'steady-story-2026-12-08.png');
+    expect(call.png.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+    expect(_pngSize(call.png), (1080, 1920));
+    expect(call.origin, isNotNull);
+    expect(find.byType(StoryShareDialog), findsNothing);
+    expect(postHog.sent('story_shared').single, {
+      'eaten': true,
+      'health': true,
+      'weight': true,
+    });
+  });
+
+  testWidgets('no weigh-in from a week ago: the weight switch is off and '
+      'says why', (tester) async {
+    await pumpApp(tester, healthKit: health(weighedWeekAgo: false));
+    await openStory(tester);
+
+    expect(switchOf(tester, 'storyWeightSwitch').onChanged, isNull);
+    expect(find.text('Needs a weigh-in from about a week ago'), findsOneWidget);
+  });
+
+  testWidgets('without Apple Health (the Mac): only calories eaten to '
+      'choose', (tester) async {
+    await pumpApp(tester);
+    await openStory(tester);
+
+    expect(find.byKey(const Key('storyEatenSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('storyHealthSwitch')), findsNothing);
+    expect(find.byKey(const Key('storyWeightSwitch')), findsNothing);
+  });
+
+  test('the file name carries the day', () {
+    expect(
+      storyCardFileName(DateTime(2026, 1, 5)),
+      'steady-story-2026-01-05.png',
+    );
+  });
+}
