@@ -1,14 +1,30 @@
-/// Food logging's presentation layer (iPhone only): its providers, each
-/// typed against `food_log_domain` and bound by the app on iOS only; the
-/// food-estimate consent (#203: `FoodEstimateConsentModule`, the
-/// `foodEstimateConsentGivenProvider` Notifier and Settings'
-/// `FoodEstimatesSettingsCard`); and the limit-reached copy
-/// (`foodEstimateLimitReachedCopy`). The log's own screens come with #202
-/// (review, Today's food, add by hand).
+/// Food logging's presentation layer (iPhone only):
+///
+/// - **Log food** (`FoodLogModule`, #202): describe a meal (typed, or said
+///   on the iPhone), estimate it, check every item and save it to Apple
+///   Health; or add it by hand, free. Its flow is `foodLogFlowProvider`
+///   (`FoodLogFlow`: `estimateMeal`, `saveMeal`, `addFoodByHand`).
+/// - **Today's food card** (`FoodTodayCard`) and one entry's screen
+///   (`FoodEntryModule`: `editFoodEntry`, `deleteFoodEntry`).
+/// - The feature's providers, each typed against `food_log_domain` and
+///   bound by the app on iOS only.
+/// - The food-estimate consent (#203: `FoodEstimateConsentModule`, the
+///   `foodEstimateConsentGivenProvider` Notifier and Settings'
+///   `FoodEstimatesSettingsCard`) and the limit-reached copy
+///   (`foodEstimateLimitReachedCopy`).
 library;
 
+export 'src/food_entries.dart';
+export 'src/food_entry_module.dart';
 export 'src/food_estimate_consent_controller.dart';
 export 'src/food_estimate_consent_module.dart';
 export 'src/food_estimate_limit_copy.dart';
 export 'src/food_estimates_settings_card.dart';
+export 'src/food_format.dart';
+export 'src/food_item_form.dart';
+export 'src/food_log_copy.dart';
+export 'src/food_log_flow.dart';
+export 'src/food_log_module.dart';
+export 'src/food_today_card.dart';
+export 'src/meal_time.dart';
 export 'src/providers.dart';

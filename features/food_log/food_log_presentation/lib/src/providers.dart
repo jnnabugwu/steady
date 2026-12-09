@@ -1,5 +1,6 @@
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:speech_domain/speech_domain.dart';
 
 part 'providers.g.dart';
 
@@ -76,3 +77,23 @@ PendingEstimateRepository pendingEstimateRepository(Ref ref) =>
 /// (D6).
 @Riverpod(keepAlive: true)
 FoodEstimateConsentRepository? foodEstimateConsentRepository(Ref ref) => null;
+
+/// On-device speech-to-text for describing a meal (#201), or `null` where
+/// there's none (the Mac, and tests that don't override it): then the mic
+/// isn't shown and typing works the same.
+///
+/// Typed against `speech_domain` only. `app/lib/providers.dart` binds it to
+/// the app's one `speechRecognizerProvider`, never a second instance: that
+/// one holds the only session that may be listening.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+SpeechRecognizer? foodSpeechRecognizer(Ref ref) => null;
+
+/// "Now", for the food screens: the time a meal defaults to, what counts as
+/// today and yesterday, and the latest time one may be saved at. Tests
+/// override it with a fixed clock.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+DateTime Function() foodLogClock(Ref ref) => DateTime.now;

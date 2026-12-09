@@ -402,3 +402,144 @@ final class FoodEstimateConsentRepositoryProvider
 
 String _$foodEstimateConsentRepositoryHash() =>
     r'fc513b62a9d007a606d9309045fdecfb7ff2a830';
+
+/// On-device speech-to-text for describing a meal (#201), or `null` where
+/// there's none (the Mac, and tests that don't override it): then the mic
+/// isn't shown and typing works the same.
+///
+/// Typed against `speech_domain` only. `app/lib/providers.dart` binds it to
+/// the app's one `speechRecognizerProvider`, never a second instance: that
+/// one holds the only session that may be listening.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodSpeechRecognizer)
+final foodSpeechRecognizerProvider = FoodSpeechRecognizerProvider._();
+
+/// On-device speech-to-text for describing a meal (#201), or `null` where
+/// there's none (the Mac, and tests that don't override it): then the mic
+/// isn't shown and typing works the same.
+///
+/// Typed against `speech_domain` only. `app/lib/providers.dart` binds it to
+/// the app's one `speechRecognizerProvider`, never a second instance: that
+/// one holds the only session that may be listening.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodSpeechRecognizerProvider
+    extends
+        $FunctionalProvider<
+          SpeechRecognizer?,
+          SpeechRecognizer?,
+          SpeechRecognizer?
+        >
+    with $Provider<SpeechRecognizer?> {
+  /// On-device speech-to-text for describing a meal (#201), or `null` where
+  /// there's none (the Mac, and tests that don't override it): then the mic
+  /// isn't shown and typing works the same.
+  ///
+  /// Typed against `speech_domain` only. `app/lib/providers.dart` binds it to
+  /// the app's one `speechRecognizerProvider`, never a second instance: that
+  /// one holds the only session that may be listening.
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodSpeechRecognizerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodSpeechRecognizerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodSpeechRecognizerHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechRecognizer?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SpeechRecognizer? create(Ref ref) {
+    return foodSpeechRecognizer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechRecognizer? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechRecognizer?>(value),
+    );
+  }
+}
+
+String _$foodSpeechRecognizerHash() =>
+    r'353c92315c8e2af3e5a52b6ddea9ff2c342e6cbf';
+
+/// "Now", for the food screens: the time a meal defaults to, what counts as
+/// today and yesterday, and the latest time one may be saved at. Tests
+/// override it with a fixed clock.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodLogClock)
+final foodLogClockProvider = FoodLogClockProvider._();
+
+/// "Now", for the food screens: the time a meal defaults to, what counts as
+/// today and yesterday, and the latest time one may be saved at. Tests
+/// override it with a fixed clock.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodLogClockProvider
+    extends
+        $FunctionalProvider<
+          DateTime Function(),
+          DateTime Function(),
+          DateTime Function()
+        >
+    with $Provider<DateTime Function()> {
+  /// "Now", for the food screens: the time a meal defaults to, what counts as
+  /// today and yesterday, and the latest time one may be saved at. Tests
+  /// override it with a fixed clock.
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodLogClockProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodLogClockProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodLogClockHash();
+
+  @$internal
+  @override
+  $ProviderElement<DateTime Function()> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DateTime Function() create(Ref ref) {
+    return foodLogClock(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime Function()>(value),
+    );
+  }
+}
+
+String _$foodLogClockHash() => r'59bb760f1e4d97b161c3d951f3a86635bbaaeda6';
