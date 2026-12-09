@@ -33,9 +33,15 @@
   The Mac has no Health data: `HKHealthStore.isHealthDataAvailable()` returns false on
   macOS. Health values are read live and never stored in the synced store (App Store
   guideline 5.1.3; `docs/technical_decisions.md`, "Health data stays on the iPhone").
-  The permission sheet is never shown at launch: only `requestHealthAccess`
-  (`app/lib/health_access.dart`) shows it, from a screen that says why (onboarding's
-  screen 4, Settings → Apple Health, Today's "Connect Apple Health", the Cal AI card).
+  **One write:** a weight logged on the Log weight screen (`LogWeightModule`, metrics, from
+  Today: the weight card, or its own card with no recent reading; `/weight`) is saved to
+  Health as body mass, and nothing else is ever written there;
+  `docs/technical_decisions.md`, "Logging weight writes it to Apple Health".
+  The permission sheet is never shown at launch. Two calls show it, each from a screen that
+  says why: `requestHealthAccess` (`app/lib/health_access.dart`) asks to read, from
+  onboarding's screen 4, Settings → Apple Health, Today's "Connect Apple Health" and the
+  Cal AI card; `requestWeightWriteAccess` asks to write weight (and to read weight, so the
+  saved reading shows), from the Log weight screen's first save.
   Launch and resume call `refreshHealthData`, which re-reads Health only once the sheet
   has been shown (`requested`).
 - **The coach's model: hosted Claude (decided 2026-10-30).** The coach's sessions run on the

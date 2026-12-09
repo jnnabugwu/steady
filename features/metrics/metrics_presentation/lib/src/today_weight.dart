@@ -23,6 +23,7 @@ class TodayWeightCard extends StatelessWidget {
     required this.trendKg,
     required this.todayKg,
     required this.unit,
+    this.onLogWeight,
     super.key,
   });
 
@@ -35,6 +36,10 @@ class TodayWeightCard extends StatelessWidget {
   /// The unit the Health app shows weight in.
   final WeightUnit unit;
 
+  /// "Log weight" tapped, or `null` for no such button. The app passes it
+  /// on the iPhone, where a weight can be saved to Health.
+  final VoidCallback? onLogWeight;
+
   @override
   Widget build(BuildContext context) {
     final trend = formatWeight(trendKg, unit);
@@ -45,47 +50,65 @@ class TodayWeightCard extends StatelessWidget {
     final todayLine = today == null
         ? 'No reading today'
         : "Today's reading: ${today.value} ${today.unit}";
-    return Semantics(
-      container: true,
-      label: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
-      child: ExcludeSemantics(
-        child: GlassCard(
-          key: const Key('todayWeightCard'),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Weight trend', style: _labelStyle),
-              const SizedBox(height: 6),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                spacing: 4,
+    final onLog = onLogWeight;
+    return GlassCard(
+      key: const Key('todayWeightCard'),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Semantics(
+            container: true,
+            label: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
+            child: ExcludeSemantics(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    trend.value,
-                    key: const Key('todayWeightTrend'),
-                    style: SteadyType.metricValue,
+                  const Text('Weight trend', style: _labelStyle),
+                  const SizedBox(height: 6),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    spacing: 4,
+                    children: [
+                      Text(
+                        trend.value,
+                        key: const Key('todayWeightTrend'),
+                        style: SteadyType.metricValue,
+                      ),
+                      Text(trend.unit, style: _unitStyle),
+                    ],
                   ),
-                  Text(trend.unit, style: _unitStyle),
+                  const SizedBox(height: 8),
+                  Text(
+                    todayLine,
+                    key: const Key('todayWeightReading'),
+                    style: SteadyType.body,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Smoothed over your last $healthHistoryDays days of '
+                    'weigh-ins, so one day’s swing barely moves it.',
+                    style: _captionStyle,
+                  ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                todayLine,
-                key: const Key('todayWeightReading'),
-                style: SteadyType.body,
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Smoothed over your last $healthHistoryDays days of '
-                'weigh-ins, so one day’s swing barely moves it.',
-                style: _captionStyle,
-              ),
-            ],
+            ),
           ),
-        ),
+          if (onLog != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 40,
+              child: OutlineButton(
+                key: const Key('todayLogWeight'),
+                onPressed: onLog,
+                child: const Center(child: Text('Log weight')),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -109,4 +132,50 @@ class TodayWeightCard extends StatelessWidget {
     fontSize: 12,
     color: SteadyColors.textMuted,
   );
+}
+
+/// "Log weight" on Today when there's no [TodayWeightCard] to carry it (no
+/// weight reading in the last 30 days, or none ever), so a weight can be
+/// logged any day. iPhone only, like the weight card.
+class TodayLogWeightCard extends StatelessWidget {
+  /// Creates the card.
+  const TodayLogWeightCard({required this.onLogWeight, super.key});
+
+  /// "Log weight" tapped.
+  final VoidCallback onLogWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      key: const Key('todayLogWeightCard'),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: Row(
+        spacing: 12,
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Text('Weight', style: TodayWeightCard._labelStyle),
+                Text(
+                  'Log a weigh-in. It’s saved to Apple Health.',
+                  style: TodayWeightCard._captionStyle,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: OutlineButton(
+              key: const Key('todayLogWeight'),
+              onPressed: onLogWeight,
+              child: const Text('Log weight'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

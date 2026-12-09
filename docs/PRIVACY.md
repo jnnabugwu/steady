@@ -205,7 +205,9 @@ it's what your Mac shows. Steady:
 - reads them fresh from Apple Health each time and doesn't save them, so Steady never puts
   them in its iCloud storage or in its own data on the iPhone (and so they aren't in Steady's
   part of an iCloud Backup or in the data export);
-- never writes anything to Apple Health;
+- writes only one thing to Apple Health: a weight you log in Steady (Log weight, on Today's
+  weight card). It goes into Apple Health, not into Steady's iCloud storage or its own data,
+  and Steady asks for permission to write weight the first time you save one;
 - never shares them with anyone, with two exceptions: if you turn on the coach, a coach
   conversation sends the week's daily totals (not weight) to Anthropic, only to write the
   coach's replies (see "Coach"); and a Story picture you make and share yourself (see

@@ -6,6 +6,7 @@ export 'src/live_health.dart'
         healthWeightUnitProvider,
         mergeLiveHealth,
         metricsHealthKitRepositoryProvider;
+export 'src/log_weight.dart' show LogWeightModule, logWeightControllerProvider;
 export 'src/metrics_history_controller.dart';
 export 'src/metrics_history_module.dart' show MetricsHistoryModule;
 export 'src/providers.dart';

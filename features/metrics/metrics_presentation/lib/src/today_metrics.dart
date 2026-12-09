@@ -98,6 +98,10 @@ enum TodayMetricsEmptyHint {
 /// itself out at full width with no outer padding; the app's Today screen
 /// places it.
 ///
+/// With [onLogWeight], "Log weight" is always there: on the weight card,
+/// or, with no reading to show, on a small card of its own
+/// ([TodayLogWeightCard]).
+///
 /// With [onConnectHealth], a "Connect Apple Health" pill sits under them.
 /// This feature doesn't know whether Health has been asked for: the app
 /// passes the callback only while it hasn't (CLAUDE.md §5's callback
@@ -107,6 +111,7 @@ class TodayMetricTiles extends ConsumerWidget {
   const TodayMetricTiles({
     required this.date,
     this.onConnectHealth,
+    this.onLogWeight,
     this.emptyHint = TodayMetricsEmptyHint.calAiImport,
     super.key,
   });
@@ -116,6 +121,10 @@ class TodayMetricTiles extends ConsumerWidget {
 
   /// "Connect Apple Health" tapped, or `null` for no such action.
   final VoidCallback? onConnectHealth;
+
+  /// The weight card's "Log weight" tapped, or `null` for no such button
+  /// (the Mac, where nothing can be saved to Health).
+  final VoidCallback? onLogWeight;
 
   /// What the empty-week card says.
   final TodayMetricsEmptyHint emptyHint;
@@ -172,23 +181,25 @@ class TodayMetricTiles extends ConsumerWidget {
           // error would otherwise stay up until something else invalidates.
           onRetry: () => ref.invalidate(todayMetricsProvider(day)),
         ),
-        AsyncValue(:final value?) => _withConnectHealth(switch ((
-          todayMetricTileRow(day, mergeLiveHealth(value, health)),
-          weight,
-        )) {
-          // A weight reading is a metric too: no "No metrics" card above it.
-          (null, null) => _Message(
-            key: const Key('todayMetricsEmpty'),
-            text: emptyHint.text,
-          ),
-          (final tiles?, null) => tiles,
-          (null, final weight?) => weight,
-          (final tiles?, final weight?) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: [tiles, weight],
-          ),
-        }),
+        AsyncValue(:final value?) => _withConnectHealth(
+          _withLogWeight(switch ((
+            todayMetricTileRow(day, mergeLiveHealth(value, health)),
+            weight,
+          )) {
+            // A weight reading is a metric too: no "No metrics" card above it.
+            (null, null) => _Message(
+              key: const Key('todayMetricsEmpty'),
+              text: emptyHint.text,
+            ),
+            (final tiles?, null) => tiles,
+            (null, final weight?) => weight,
+            (final tiles?, final weight?) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [tiles, weight],
+            ),
+          }, hasWeightCard: weight != null),
+        ),
         _ => null,
       },
     );
@@ -220,6 +231,23 @@ class TodayMetricTiles extends ConsumerWidget {
       trendKg: trendKg,
       todayKg: health[day]?.weightKg,
       unit: resolved,
+      onLogWeight: onLogWeight,
+    );
+  }
+
+  /// [content], with a "Log weight" card under it when [onLogWeight] is set
+  /// and there's no weight card to carry the button: no reading in the
+  /// last 30 days, or none ever. So a weight can be logged every day.
+  Widget _withLogWeight(Widget content, {required bool hasWeightCard}) {
+    final onLog = onLogWeight;
+    if (hasWeightCard || onLog == null) return content;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        content,
+        TodayLogWeightCard(onLogWeight: onLog),
+      ],
     );
   }
 

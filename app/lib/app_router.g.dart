@@ -36,6 +36,12 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               parentNavigatorKey: CravingRoute.$parentNavigatorKey,
               factory: $CravingRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'weight',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: LogWeightRoute.$parentNavigatorKey,
+              factory: $LogWeightRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -145,6 +151,27 @@ mixin $CravingRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/craving');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $LogWeightRoute on GoRouteData {
+  static LogWeightRoute _fromState(GoRouterState state) =>
+      const LogWeightRoute();
+
+  @override
+  String get location => GoRouteData.$location('/weight');
 
   @override
   void go(BuildContext context) => context.go(location);

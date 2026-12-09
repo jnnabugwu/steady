@@ -1,10 +1,13 @@
 import 'package:failures/failures.dart';
 import 'package:health_sync_domain/src/health_authorization_status.dart';
 import 'package:health_sync_domain/src/health_day_totals.dart';
+import 'package:health_sync_domain/src/health_write_failure.dart';
+import 'package:health_sync_domain/src/health_write_status.dart';
 import 'package:health_sync_domain/src/weight_unit.dart';
 
-/// Reads daily totals from Apple Health. Read-only: Steady never writes to
-/// Health.
+/// Reads daily totals from Apple Health, and writes one thing to it: a
+/// weight the person enters in Steady ([saveWeight]). Nothing else is ever
+/// written to Health.
 ///
 /// iOS only: nothing on macOS implements this, and the Mac has no Health
 /// data. What it returns is shown live and kept in memory only; it is never
@@ -41,4 +44,29 @@ abstract class HealthKitRepository {
   /// The unit the Health app shows weight in, so Steady shows the same.
   /// Fails until the permission sheet has been shown.
   ResultFuture<WeightUnit> preferredWeightUnit();
+
+  /// Whether Steady may write weight to Health. Asking to write is separate
+  /// from asking to read: [requestAuthorization] never asks to write.
+  ResultFuture<HealthWriteStatus> weightWriteStatus();
+
+  /// Shows the permission sheet asking to write weight, and to read weight
+  /// so the saved reading shows, if writing weight hasn't been asked about
+  /// yet; otherwise returns at once. Never asks to read the other types:
+  /// that's [requestAuthorization].
+  ///
+  /// `Ok` means the request completed; read [weightWriteStatus] for what the
+  /// person chose.
+  ResultFuture<Unit> requestWeightWriteAccess();
+
+  /// Saves a weight of [kilograms], measured at [at], to Health as a body
+  /// mass sample marked as entered by hand. It's written to Health only,
+  /// never to Steady's iCloud-synced store (App Store 5.1.3(ii)).
+  ///
+  /// An `Err` with a [HealthWriteDeniedFailure] when writing weight isn't
+  /// allowed, `Err(ValidationFailure)` for a weight that isn't above 0 and
+  /// below 1,000 kg.
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  });
 }
