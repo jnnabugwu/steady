@@ -34,8 +34,12 @@ picture, through the same system share sheet as the check-in screen's week card.
 - **Built in the app layer** (`app/lib/story_share.dart`), since it composes three features'
   cards: checkin's `CairnWeekSummary`, metrics' `todayMetricTileRow` and `WeeklyWeightCard`.
   Laid out at an iPhone's width (390) so the cards match Today, rendered at 1080/390.
-- **Usage events:** `button_tapped` (`shareStory`) and `story_shared` with which switches were
-  on (yes/nos). App Privacy label unchanged (Product Interaction).
+- **Usage events:** `button_tapped` (`shareStory`), and `story_shared` once the share sheet
+  closes: `outcome` (`shared`, `cancelled`, or `unknown` where the platform doesn't say), and
+  when shared, `app` as a fixed kind (`instagram`, `messages`, `photos`, `other`; mapped from
+  the sheet's activity type by `storyShareApp`, never sent raw), plus which switches were on
+  (yes/nos). So "shared to Instagram" is countable, not only "opened the sheet". A cancelled
+  sheet keeps the dialog open. App Privacy label unchanged (Product Interaction).
 
 **Considered:** a direct "Share to Instagram Story" button (Meta's `instagram-stories` URL
 scheme). Still not: it needs a Meta App ID and Meta's pasteboard keys, and the share sheet

@@ -42,6 +42,21 @@ Future<void> showStoryShareDialog(
   builder: (_) => StoryShareDialog(day: DateTime(day.year, day.month, day.day)),
 ).future;
 
+/// The kind of app a Story went to, for usage events: one of
+/// `storyShareApps` (`instagram`, `messages`, `photos`, `other`), from the
+/// share sheet's name for it (on iOS the activity type, such as
+/// `com.apple.UIKit.activity.Message` or Instagram's share extension,
+/// `com.burbn.instagram.shareextension`). The raw name is never sent.
+String storyShareApp(String? activity) {
+  final name = activity?.toLowerCase() ?? '';
+  if (name.contains('instagram')) return 'instagram';
+  if (name.contains('activity.message') || name.contains('mobilesms')) {
+    return 'messages';
+  }
+  if (name.contains('savetocameraroll')) return 'photos';
+  return 'other';
+}
+
 /// The shared PNG's file name, e.g. `steady-story-2026-12-08.png`.
 String storyCardFileName(DateTime day) {
   String two(int n) => n.toString().padLeft(2, '0');
@@ -463,19 +478,33 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
         fileName: storyCardFileName(widget.day),
         origin: origin,
       ),
-      Err(:final failure) => Err<Unit>(failure),
+      Err(:final failure) => Err<ShareOutcome>(failure),
     };
     if (!mounted) return;
     switch (result) {
-      case Ok():
+      case Ok(value: final outcome):
         analytics.record(
           AnalyticsEvent.storyShared(
+            outcome: switch (outcome.status) {
+              ShareStatus.shared => 'shared',
+              ShareStatus.dismissed => 'cancelled',
+              ShareStatus.unknown => 'unknown',
+            },
+            app: outcome.status == ShareStatus.shared
+                ? storyShareApp(outcome.app)
+                : null,
             eaten: shown.eaten,
             health: shown.health,
             weight: shown.weight,
           ),
         );
-        await closeOverlay<void>(context);
+        if (outcome.status == ShareStatus.dismissed) {
+          // Closed the share sheet without picking anything: the dialog
+          // stays, to change a switch or try again.
+          setState(() => _sharing = false);
+        } else {
+          await closeOverlay<void>(context);
+        }
       case Err(:final failure):
         setState(() {
           _sharing = false;

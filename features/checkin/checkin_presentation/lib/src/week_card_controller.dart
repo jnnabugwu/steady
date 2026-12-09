@@ -54,10 +54,16 @@ class WeekCardController extends _$WeekCardController {
     if (state is! AsyncData<WeekCardData>) {
       return const Err(ValidationFailure('This week has not loaded yet.'));
     }
-    return await ref.read(weekCardSharerProvider)(
+    // This card doesn't record what came of the share, only that it
+    // didn't fail.
+    final result = await ref.read(weekCardSharerProvider)(
       png: png,
       fileName: weekCardFileName(weekStart),
       origin: origin,
     );
+    return switch (result) {
+      Ok() => const Ok(unit),
+      Err(:final failure) => Err(failure),
+    };
   }
 }

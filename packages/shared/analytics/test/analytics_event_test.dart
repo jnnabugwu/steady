@@ -35,7 +35,21 @@ void main() {
           AnalyticsEvent.coachConsentClosed(from: from, given: true),
         ],
         AnalyticsEvent.coachSessionEnded(kind: 'chat', messages: 3),
-        AnalyticsEvent.storyShared(eaten: true, health: false, weight: true),
+        for (final outcome in storyShareOutcomes)
+          AnalyticsEvent.storyShared(
+            outcome: outcome,
+            eaten: true,
+            health: false,
+            weight: true,
+          ),
+        for (final app in storyShareApps)
+          AnalyticsEvent.storyShared(
+            outcome: 'shared',
+            app: app,
+            eaten: true,
+            health: true,
+            weight: true,
+          ),
         AnalyticsEvent.coachSessionEnded(
           kind: 'weekly',
           messages: 5,
@@ -141,14 +155,47 @@ void main() {
       });
       expect(AnalyticsEvent.onboardingFinished.name, 'onboarding_finished');
       expect(
-        AnalyticsEvent.storyShared(eaten: true, health: false, weight: true),
+        AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          app: 'instagram',
+          eaten: true,
+          health: false,
+          weight: true,
+        ),
         isA<AnalyticsEvent>()
             .having((e) => e.name, 'name', 'story_shared')
             .having((e) => e.properties, 'properties', {
+              'outcome': 'shared',
+              'app': 'instagram',
               'eaten': true,
               'health': false,
               'weight': true,
             }),
+      );
+      expect(
+        AnalyticsEvent.storyShared(
+          outcome: 'cancelled',
+          eaten: false,
+          health: false,
+          weight: false,
+        ).properties,
+        {
+          'outcome': 'cancelled',
+          'eaten': false,
+          'health': false,
+          'weight': false,
+        },
+      );
+      // Only a fixed label, never the app's own identifier.
+      expect(
+        () => AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          app: 'com.burbn.instagram.shareextension',
+          eaten: true,
+          health: true,
+          weight: true,
+        ),
+        throwsA(isA<AssertionError>()),
       );
     });
 
