@@ -736,7 +736,14 @@ is a second install for everyone in the group.
 
 - **Steady writes dietary energy to Apple Health.** Weight came first ("Logging weight
   writes it to Apple Health", 2026-12-08), so the write path, `NSHealthUpdateUsageDescription`
-  and PRIVACY.md already allow for writing; they need dietary energy added.
+  and PRIVACY.md already allow for writing; they need dietary energy added. **Built in #199**
+  (with the macros, item 12 of the 1.2.0 record): `HealthKitRepository.saveFoodEntries`,
+  `deleteFoodEntries`, `steadyFoodEntries`, `foodWriteStatus` and `requestFoodWriteAccess`,
+  daily totals split by source (`caloriesEatenSteady` / `caloriesEatenOther` and the same for
+  each macro), and the rule in item 3 as `HealthDayTotals.caloriesEatenWith`. An edit is a
+  save with the same entry id: the new samples are saved, then the old ones deleted, so a
+  failure can leave a duplicate but never loses the entry. A macro the person turns off on
+  the sheet is skipped; dietary energy is the entry.
   - The write permission for `dietaryEnergyConsumed` is asked on the first save, from the
     review screen (through `app/lib/health_access.dart`, never at launch). Unlike read access,
     HealthKit says when write access is denied, so the screen can tell the person where to
