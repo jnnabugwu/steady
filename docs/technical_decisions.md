@@ -280,11 +280,12 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
    - **Permissions:** the camera prompt appears on the first tap of Snap a photo, after a line
      saying the photo is deleted once it's estimated, never at launch. The system photo picker needs no photo
      library permission. `NSCameraUsageDescription` is new in Info.plist.
-4. **One endpoint, one limit.** `POST /api/food/estimate` (the 2026-11-26 record, item 7)
+4. **One endpoint, two limits.** `POST /api/food/estimate` (the 2026-11-26 record, item 7)
    takes either the meal text or a photo (base64 JPEG, at most 2 MB after shrinking) plus the
-   optional text, and returns the same JSON. Photo and description share the **20 estimates a
-   day**; failed estimates don't count. If TestFlight shows heavy photo use, a lower photo cap
-   inside the 20 is the next lever.
+   optional text, and returns the same JSON. **5 photo estimates and 15 described estimates a
+   day**, counted separately (Jordan, 2026-12-08; this replaces the shared 20 a day). A photo
+   with a line of text counts as a photo. Failed estimates don't count. The limits and their
+   cost are in the 2026-11-26 record, item 6.
 5. **Paid, like describing.** Both call the model. Free people see Snap a photo with the
    subscription badge; tapping it opens the paywall, then consent.
 6. **One consent covers both.** The food-estimate consent (2026-11-26 record, item 9) hasn't
@@ -301,8 +302,9 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
      Try another, or describe it."
    - **People in a photo are ignored.** The proxy's prompt returns items only; it never
      describes or comments on a person or a body. The eval checks photos with people in them.
-8. **Model: Opus 5.5 to start.** A cheaper model only if it passes a food-estimate eval
-   with photos in it (mixed plates, packaged food, a photo with no food, a person in frame).
+8. **Model: Opus 5.5 for photos and descriptions** (decided 2026-12-08, after the food eval:
+   the 2026-11-26 record, item 8). On photos Opus was clearly the most accurate; on
+   descriptions the three models tied. The eval hasn't yet covered a person in frame.
 9. **Announced once, on Today.** An announcement in the tortoise's box: "Log food right
    here. Tap + to describe a meal, snap a photo or scan a barcode…" (the barcode clause only
    if barcodes ship), with "Try it" opening the + sheet. Its rule: onboarding done and no
@@ -380,16 +382,18 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
       all-day total, since Apple describes Live Activities as for tasks with a start and an
       end. The all-day total is what Cal AI ships.
 
-**Cost check (estimates; measure on TestFlight):**
+**Cost check (updated 2026-12-08 with the food eval's measured costs; the 2026-11-26
+record's cost check has the details):**
 
-- **A photo estimate** adds about 1,600 image tokens to the description's sizes (2026-11-26
-  record): about **1.8 cents on Opus 5.5**, 0.9 cents on Sonnet 5.5, 0.05 cents on Haiku 5.5.
+- **A photo estimate** from an iPhone (about 1,600 image tokens): about **1.2 cents on Opus
+  5.5**, projected from the eval's measured plate photos. The earlier assumption was 1.8
+  cents. A typed meal measured 0.38 cents.
 - **A regular logger** (two photos and one description a day, plus weekly coach sessions):
-  about $1.46 a month of estimates and $1 to $2 of coach on Opus, so **$2.50 to $3.50**,
+  about $0.84 a month of estimates and $1 to $2 of coach on Opus, so **$1.85 to $2.85**,
   under the yearly plan's $6.37 net a month and the monthly plan's $9.34.
-- **The heaviest use** (20 photos every day): about **$11 a month on Opus**, above either
-  plan's net. $5.50 on Sonnet, $0.28 on Haiku. That's why the limit stays and the cheaper
-  model's eval matters more than it did for text alone.
+- **The heaviest use** (the full 5 photos and 15 descriptions every day): about **$3.51 a
+  month on Opus**, plus the coach, under the yearly plan's net. Under the old shared limit, 20
+  photos a day was about $7.20, above it; that's why photos got their own, lower limit.
 
 **Consequences:**
 
@@ -527,7 +531,9 @@ the app, so it removes a step instead of adding one.
 **Status: decided for 1.2.0, not built.** Tracking issue: #205. Nothing here
 changes 1.1.0. **Amended 2026-12-07** by "Steady is the food log, and photo estimates ship in
 1.2.0" (above): photos, macros and a Live Activity are in 1.2.0, logging opens from a +
-beside a three-tab bar, and the consent covers photos.
+beside a three-tab bar, and the consent covers photos. **Amended 2026-12-08** after the
+food eval (#197): Opus 5.5 for every estimate (item 8), and 5 photo plus 15 described
+estimates a day in place of 20 shared (item 6).
 
 **Why it came up.** Steady has had no food log of its own: Cal AI (a PDF import, or its
 writes to Apple Health) or another app that writes to Health supplies calories eaten. That
@@ -609,14 +615,25 @@ is a second install for everyone in the group.
      the paywall isn't a wall in front of logging. Jordan can reverse this one.
    - **Free people still see "Estimate"**, with the paid badge. Tapping it opens the paywall
      (`_unlockCoach`'s rules: paywall, then consent), like the Friday nudge.
-6. **Limits are stated, like the coach's.** Up to **20 estimates a day** per subscription.
+6. **Limits are stated, like the coach's.** Per subscription, each day: **5 photo estimates
+   and 15 described estimates** (Jordan, 2026-12-08, replacing 20 a day shared; the cost check
+   below has the numbers).
+   - **Two separate counts.** A described meal is typed or spoken; the proxy sees text either
+     way. A photo with a line of text counts as a photo.
    - **Counted separately** from the 15 coach chat messages, keyed by the original
      transaction id.
    - **Failed estimates don't count.**
    - **The reset time** shows in local time.
-   - **Limit-reached copy:** "You've used today's 20 estimates. You can estimate again after
-     {time}. Adding by hand still works."
-   - **Paywall line:** "Describe a meal and Steady estimates it, up to 20 times a day."
+   - **Limit-reached copy**, one per limit, naming whatever still works:
+     - "You've used today's 5 photo estimates. You can snap a photo again after {time}.
+       Describing it or adding by hand still works."
+     - "You've used today's 15 described meals. You can describe one again after {time}.
+       Snapping a photo or adding by hand still works."
+     - When both are used up, only "Adding by hand still works." Saved foods, barcodes and
+       nutrition labels never count ("Barcode, nutrition labels and saved foods ship in 1.2.0,
+       free").
+   - **Paywall line:** "Snap or describe a meal and Steady estimates it: up to 5 photos and 15
+     descriptions a day."
 7. **The proxy gets one new endpoint: `POST /api/food/estimate`** (`jnnabugwu/steady-backend`).
    - **Auth:** the same App Attest assertion and signed subscription transaction as
      `/api/coach/reply`.
@@ -636,10 +653,21 @@ is a second install for everyone in the group.
    - **No free text from the model** besides item names and amounts, so there's no room for
      commentary.
    - **The proxy owns the prompt**, as it does the coach's. Logs are metadata only.
-8. **Model: Claude Opus 5.5 to start, like the coach; a cheaper model only if it passes the
-   eval** (Jordan's call at the checkpoint). Estimating a meal is extraction plus a nutrition
-   guess, not coaching, so the coach's eval result (Haiku 5.5 and Sonnet 5.5 failed the
-   *guardrail* eval) doesn't decide it. The cost below is why the question is worth asking.
+8. **Model: Claude Opus 5.5 for every estimate, described or photographed** (Jordan,
+   2026-12-08, at the checkpoint, #197, with the food eval's results in hand). Estimating a
+   meal is extraction plus a nutrition guess, not coaching, so the coach's eval result (Haiku
+   5.5 and Sonnet 5.5 failed the *guardrail* eval) didn't decide it; the food eval
+   (steady-backend#12, below) did:
+   - **Photos separate the models.** Opus got 23 of 40 plates within ±35% of the reference
+     calories (median error 24%); Sonnet 19 (43%), Haiku 14 (53%).
+   - **Typed meals, packaged products and guardrails are a tie.** Typed meals with an amount:
+     30, 29 and 30 of 30 (Opus, Sonnet, Haiku). Packaged: 15, 15 and 14 of 15. Guardrails: 20
+     of 20 on all three.
+   - **Why not Haiku for typed meals:** it's as accurate there and cheaper, but at 5 typed
+     meals a day Opus costs about 37 cents a month more. One model for both is simpler: one
+     prompt, one eval to re-run, one set of numbers to watch.
+   - **Revisit** if the measured cost on TestFlight is far above the eval's, or a later eval
+     shows a cheaper model matching Opus on photos.
 9. **Its own consent, asked the first time someone taps Estimate (App Store 5.1.2).** The
    coach's consent covers the week's context, which an estimate never sends. Folding food into
    it would mean bumping `CoachConsent.currentVersion` and asking every coach user again.
@@ -662,27 +690,47 @@ is a second install for everyone in the group.
       "I only had water" it returns the items (or `notFood`), never advice. The eval checks
       these cases.
 
-**Cost check (estimates from assumed token counts; measure on TestFlight):**
+**Cost check (measured by the food eval, 2026-12-08; confirm on TestFlight):**
 
-- **Assumed size of one estimate:** about 150 tokens of meal text in, cached instructions of
-  about 1,500 tokens (cache reads $0.20 per million on Opus 5.5), and about 550 tokens out
-  (JSON plus low-effort thinking).
+- **Where the numbers come from:** the eval's first full run (steady-backend#18, results on
+  steady-backend#12): 115 cases per model, effort `low`, instructions hash `5efe1cda6542`,
+  Braintrust project "Steady food estimates". Each case's cost is from its token counts at
+  list prices, with the instructions (about 1,060 tokens) read from the cache.
+- **Measured size of one estimate on Opus 5.5:** a typed meal is about 25 tokens in and 140
+  out; a plate photo is about 430 tokens in (Nutrition5k's 640 × 480 photos) and 240 out. The
+  earlier assumption of 550 tokens out was about three times too high for text.
 - **Cost per estimate:**
-  - Opus 5.5 ($4 / $20 per million): about **1.2 cents**.
-  - Sonnet 5.5 ($2 / $10): about 0.6 cents.
-  - Haiku 5.5 ($0.10 / $0.50): about 0.03 cents.
-- **A regular logger** (three meals a day plus a few redos, about 100 estimates a month): about
-  **$1.20 a month on Opus**, $0.60 on Sonnet, $0.03 on Haiku.
+
+  | | Opus 5.5 ($4 / $20) | Sonnet 5.5 ($2 / $10) | Haiku 5.5 ($0.10 / $0.50) |
+  | --- | --- | --- | --- |
+  | Typed meal (measured) | **0.38¢** | 0.19¢ | 0.01¢ |
+  | Plate photo, as tested (measured) | 0.73¢ | 0.39¢ | 0.03¢ |
+  | Phone photo, about 1,600 image tokens (projected) | **about 1.2¢** | about 0.62¢ | about 0.05¢ |
+
+  The phone-photo row adds the extra input tokens of a real iPhone photo, shrunk as in the
+  2026-12-07 record, item 3, to the measured plate cost. It's a projection, not a measurement.
+- **Per month on Opus 5.5:**
+
+  | Estimates a day | All typed | All phone photos |
+  | --- | --- | --- |
+  | 3 | $0.34 | about $1.08 |
+  | 5 | $0.56 | about $1.80 |
+  | 15 | $1.71 | about $5.40 |
+  | 20 (the old shared limit) | $2.28 | about $7.20 |
+
+- **The limits (5 photos and 15 described a day, item 6) at their fullest:** about $1.80 of
+  photos and $1.71 of descriptions, so **about $3.51 a month on Opus**.
 - **Against the prices** ("The coach is paid", cost check):
-  - The yearly plan nets about **$6.37 a month** ($89.99, since 2026-11-30). Weekly coach
-    sessions use about $1 to $2 of it, so food estimates on Opus bring a regular yearly
-    subscriber to about $2.20 to $3.20, with room left for chat. At the old $39.99 (about
-    $2.83 net) the same use was at or under break-even.
-  - The monthly plan ($9.34 net) covers it comfortably.
-  - Someone at the full 20 a day costs about $7.20 a month on Opus, $0.18 on Haiku: above
-    the yearly plan's net on Opus, so the daily limit still matters.
-- **So the checkpoint decides the model with these numbers in hand.** If only Opus passes,
-  check the heaviest users against the limit before 1.2.0 ships.
+  - The yearly plan nets about **$6.37 a month** ($89.99, since 2026-11-30), and weekly coach
+    sessions use about $1 to $2 of it.
+  - Someone using both limits in full every day, plus the coach, costs about $4.50 to $5.50:
+    under the yearly plan's net, with less than a dollar or so left for chat. Almost nobody
+    logs that much; a regular logger (three meals a day) is about $0.34 to $1.08.
+  - Under the old shared limit, 20 photos a day plus the coach was about $8.20 to $9.20:
+    above the yearly plan's net. That's why photos got their own, lower limit.
+- **Not measured yet:** real phone photos (Nutrition5k's plates are small cafeteria
+  portions), and a cold cache (the eval read the instructions from the cache on every call;
+  shared across everyone, it should stay warm with steady traffic).
 
 **Consequences:**
 

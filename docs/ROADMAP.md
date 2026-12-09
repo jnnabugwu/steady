@@ -123,11 +123,12 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
 
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
   through the same review screen as a description.
-  - Paid, and counted against the same 20 estimates a day.
+  - Paid: up to 5 photo estimates a day, counted apart from the 15 described meals.
   - The photo stays on the phone only until its estimate comes back, then it's deleted. It
     never goes in the photo library, and the proxy keeps no copy. It's shrunk on the phone
     and location data is stripped before it's sent.
-  - About 1.8¢ per photo on Opus 5.5, so the daily limit stays.
+  - Opus 5.5 for every estimate (decided 2026-12-08, after the food eval): about 1.2¢ per
+    photo and 0.4¢ per described meal, so the daily limit stays.
 - **Estimates run in the background.** After the photo or description, the person is back
   on Today at once; the meal shows as "estimating" with the progress bar. When it's ready, a
   banner in the app or a notification outside it says so, and one tap on Review saves it to
@@ -141,7 +142,8 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
   with butter and a latte"). Steady estimates the items and calories, the person checks
   and changes any of them, and only then is anything saved.
   - Speech-to-text runs on the iPhone. The audio is never stored or sent.
-  - The estimate is paid: up to 20 a day per subscription.
+  - The estimate is paid: up to 15 described meals a day per subscription, apart from the 5
+    photos.
 - **Add by hand is free:** a name and calories, no model involved.
 - **Apple Health is the food log.**
   - Each confirmed item becomes a dietary energy sample in Health.
@@ -174,7 +176,7 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
     numbers outside the app.
 
 - **Free ways to log, decided 2026-12-08** (recorded in "Barcode, nutrition labels and saved
-  foods ship in 1.2.0, free"). None calls the model, so none is counted against the 20 a day:
+  foods ship in 1.2.0, free"). None calls the model, so none is counted against the daily estimate limits:
   - **Scan a barcode:** VisionKit on the iPhone, looked up in Open Food Facts. Open Food Facts
     gets the barcode number and, as with any web request, the phone's IP address.
   - **Read a nutrition label:** Apple's text recognition, on the iPhone. The photo and what's
