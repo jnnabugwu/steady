@@ -314,82 +314,91 @@ final class PendingEstimateRepositoryProvider
 String _$pendingEstimateRepositoryHash() =>
     r'c203b4ff1eb78bdcdf44eab9d1422cb160f92623';
 
-/// Whether the person agreed to what an estimate sends (App Store 5.1.2):
-/// the estimator reads it before every estimate and again right before its
-/// request leaves the phone, and nothing is sent unless it's `true`.
+/// Where the person's agreement to what an estimate sends is kept
+/// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
+/// reads as "not given" (`foodEstimateConsentGivenProvider`).
 ///
-/// **Not built yet (#203):** the food-estimate consent (its screen, the
-/// Settings switch and the device-only `food_estimate_consent.json`, with
-/// its own version). Until it is, this is `false` everywhere and the app
-/// doesn't override it, so no estimate is ever sent; #203 replaces it with
-/// a keepAlive AsyncNotifier over a consent repository, like the coach's
-/// `coachConsentGivenProvider`.
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only, to the device-only file
+/// store (`FileFoodEstimateConsentRepository`,
+/// `food_estimate_consent.json`). Never synced (CLAUDE.md §7). Tests
+/// override it (`InMemoryFoodEstimateConsentRepository`).
 ///
-/// `keepAlive`: one answer for the app (D6).
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
 
-@ProviderFor(foodEstimateConsentGiven)
-final foodEstimateConsentGivenProvider = FoodEstimateConsentGivenProvider._();
+@ProviderFor(foodEstimateConsentRepository)
+final foodEstimateConsentRepositoryProvider =
+    FoodEstimateConsentRepositoryProvider._();
 
-/// Whether the person agreed to what an estimate sends (App Store 5.1.2):
-/// the estimator reads it before every estimate and again right before its
-/// request leaves the phone, and nothing is sent unless it's `true`.
+/// Where the person's agreement to what an estimate sends is kept
+/// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
+/// reads as "not given" (`foodEstimateConsentGivenProvider`).
 ///
-/// **Not built yet (#203):** the food-estimate consent (its screen, the
-/// Settings switch and the device-only `food_estimate_consent.json`, with
-/// its own version). Until it is, this is `false` everywhere and the app
-/// doesn't override it, so no estimate is ever sent; #203 replaces it with
-/// a keepAlive AsyncNotifier over a consent repository, like the coach's
-/// `coachConsentGivenProvider`.
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only, to the device-only file
+/// store (`FileFoodEstimateConsentRepository`,
+/// `food_estimate_consent.json`). Never synced (CLAUDE.md §7). Tests
+/// override it (`InMemoryFoodEstimateConsentRepository`).
 ///
-/// `keepAlive`: one answer for the app (D6).
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
 
-final class FoodEstimateConsentGivenProvider
-    extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// Whether the person agreed to what an estimate sends (App Store 5.1.2):
-  /// the estimator reads it before every estimate and again right before its
-  /// request leaves the phone, and nothing is sent unless it's `true`.
+final class FoodEstimateConsentRepositoryProvider
+    extends
+        $FunctionalProvider<
+          FoodEstimateConsentRepository?,
+          FoodEstimateConsentRepository?,
+          FoodEstimateConsentRepository?
+        >
+    with $Provider<FoodEstimateConsentRepository?> {
+  /// Where the person's agreement to what an estimate sends is kept
+  /// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
+  /// reads as "not given" (`foodEstimateConsentGivenProvider`).
   ///
-  /// **Not built yet (#203):** the food-estimate consent (its screen, the
-  /// Settings switch and the device-only `food_estimate_consent.json`, with
-  /// its own version). Until it is, this is `false` everywhere and the app
-  /// doesn't override it, so no estimate is ever sent; #203 replaces it with
-  /// a keepAlive AsyncNotifier over a consent repository, like the coach's
-  /// `coachConsentGivenProvider`.
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only, to the device-only file
+  /// store (`FileFoodEstimateConsentRepository`,
+  /// `food_estimate_consent.json`). Never synced (CLAUDE.md §7). Tests
+  /// override it (`InMemoryFoodEstimateConsentRepository`).
   ///
-  /// `keepAlive`: one answer for the app (D6).
-  FoodEstimateConsentGivenProvider._()
+  /// `keepAlive`: the file store owns the queue that serialises its writes
+  /// (D6).
+  FoodEstimateConsentRepositoryProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'foodEstimateConsentGivenProvider',
+        name: r'foodEstimateConsentRepositoryProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$foodEstimateConsentGivenHash();
+  String debugGetCreateSourceHash() => _$foodEstimateConsentRepositoryHash();
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
+  $ProviderElement<FoodEstimateConsentRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
 
   @override
-  bool create(Ref ref) {
-    return foodEstimateConsentGiven(ref);
+  FoodEstimateConsentRepository? create(Ref ref) {
+    return foodEstimateConsentRepository(ref);
   }
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
+  Override overrideWithValue(FoodEstimateConsentRepository? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
+      providerOverride: $SyncValueProvider<FoodEstimateConsentRepository?>(
+        value,
+      ),
     );
   }
 }
 
-String _$foodEstimateConsentGivenHash() =>
-    r'07e47f68400249c67445170ed0f91b0847d1e6ac';
+String _$foodEstimateConsentRepositoryHash() =>
+    r'fc513b62a9d007a606d9309045fdecfb7ff2a830';
