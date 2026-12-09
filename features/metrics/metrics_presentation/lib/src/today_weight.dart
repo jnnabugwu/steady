@@ -133,3 +133,49 @@ class TodayWeightCard extends StatelessWidget {
     color: SteadyColors.textMuted,
   );
 }
+
+/// "Log weight" on Today when there's no [TodayWeightCard] to carry it (no
+/// weight reading in the last 30 days, or none ever), so a weight can be
+/// logged any day. iPhone only, like the weight card.
+class TodayLogWeightCard extends StatelessWidget {
+  /// Creates the card.
+  const TodayLogWeightCard({required this.onLogWeight, super.key});
+
+  /// "Log weight" tapped.
+  final VoidCallback onLogWeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      key: const Key('todayLogWeightCard'),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      child: Row(
+        spacing: 12,
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                Text('Weight', style: TodayWeightCard._labelStyle),
+                Text(
+                  'Log a weigh-in. It’s saved to Apple Health.',
+                  style: TodayWeightCard._captionStyle,
+                ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: OutlineButton(
+              key: const Key('todayLogWeight'),
+              onPressed: onLogWeight,
+              child: const Text('Log weight'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

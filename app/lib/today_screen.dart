@@ -90,8 +90,9 @@ class TodayScreen extends ConsumerWidget {
   /// Cal AI card isn't showing (`todayHealthPromptProvider`).
   final void Function() onConnectHealthRequested;
 
-  /// Called when the weight card's "Log weight" is tapped, or `null` for no
-  /// such button. The weight card shows only with Health's weight (iPhone).
+  /// Called when "Log weight" is tapped, or `null` for no such button. It's
+  /// on Today every day where Health is bound (the iPhone): on the weight
+  /// card, or on a card of its own when there's no reading to show.
   final void Function()? onLogWeightRequested;
 
   /// Called with today when the week card's Share is tapped, or `null` for
@@ -133,6 +134,7 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
+    final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
 
     return Scaffold(
       child: Stack(
@@ -199,7 +201,11 @@ class TodayScreen extends ConsumerWidget {
                               onConnectHealth: offerHealth
                                   ? onConnectHealthRequested
                                   : null,
-                              onLogWeight: onLogWeightRequested,
+                              // Only where a weight can be saved to Health:
+                              // never on the Mac.
+                              onLogWeight: canLogWeight
+                                  ? onLogWeightRequested
+                                  : null,
                               emptyHint: emptyHint,
                             ),
                             // Sizes to nothing on the Mac, and once Health

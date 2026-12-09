@@ -8,6 +8,7 @@ import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// Log weight (`/weight`): Today's weight card opens it on the iPhone, a
 /// save goes to Apple Health and Today shows it; the Mac has no way in.
@@ -79,6 +80,39 @@ void main() {
     expect(find.byType(LogWeightModule), findsNothing);
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.text("Today's reading: 80.0 kg"), findsOneWidget);
+  });
+
+  testWidgets('iPhone: with no weight in Health, Log weight is still on '
+      'Today, and saving shows the weight card', (tester) async {
+    final health = InMemoryHealthKitRepository(
+      status: HealthAuthorizationStatus.requested,
+    );
+    await pumpApp(tester, health: health);
+    expect(find.byKey(const Key('todayWeightCard')), findsNothing);
+
+    await tester.ensureVisible(logWeight);
+    await tester.pumpAndSettle();
+    await tester.tap(logWeight);
+    await tester.pumpAndSettle();
+    // No reading to start from: Save waits for the ruler to move.
+    final save = find.byKey(const Key('logWeightSave'));
+    expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
+    final ruler = find.byKey(const Key('rulerPickerScroll'));
+    final gesture = await tester.startGesture(tester.getCenter(ruler));
+    await gesture.moveBy(const Offset(-kDragSlopDefault - 1, 0));
+    await gesture.moveBy(const Offset(1, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.moveBy(const Offset(-SteadyRulerPicker.tickSpacing * 12, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(health.savedWeights.single.kilograms, closeTo(71.2, 1e-9));
+    expect(find.byKey(const Key('todayLogWeightCard')), findsNothing);
+    expect(find.byKey(const Key('todayWeightCard')), findsOneWidget);
+    expect(find.text("Today's reading: 71.2 kg"), findsOneWidget);
   });
 
   testWidgets('iPhone: a cold start at /weight opens it, with Today beneath', (

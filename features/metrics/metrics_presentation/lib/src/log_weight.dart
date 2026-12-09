@@ -108,8 +108,12 @@ class LogWeightController extends _$LogWeightController {
 }
 
 /// The Log weight screen: the ruler, starting at the latest reading in
-/// Health (or [logWeightDefaultKg]), in the unit the Health app uses, and
-/// "Save to Apple Health". No unit switch.
+/// Health, in the unit the Health app uses, and "Save to Apple Health". No
+/// unit switch.
+///
+/// With no reading in the last 30 days, the ruler starts at
+/// [logWeightDefaultKg] as a placeholder and Save stays off until the
+/// person moves it, so a weight is never saved that they didn't pick.
 ///
 /// Calls [onSaved] once the weight is in Health, and [onClosed] from the
 /// close button. iPhone only: the app opens it only where Health is bound.
@@ -156,8 +160,13 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
     // back to kilograms; no Health days just starts from the default.
     final ready = !days.isLoading && !unit.isLoading;
     final scale = logWeightScale(unit.value ?? WeightUnit.kilograms);
-    final startKg =
-        latestWeightKg(days.value?.values ?? const []) ?? logWeightDefaultKg;
+    final latestKg = latestWeightKg(days.value?.values ?? const []);
+    final startKg = latestKg ?? logWeightDefaultKg;
+    // With no reading to start from, the ruler's start is a placeholder, not
+    // the person's weight: Save waits until they've moved it, so a quick tap
+    // can't write a made-up weight to Health.
+    final canSave =
+        ready && !saving.isLoading && (latestKg != null || _picked != null);
     final value = (_picked ?? startKg * scale.perKg).clamp(
       scale.min,
       scale.max,
@@ -204,8 +213,13 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
                     : null,
               ),
               const SizedBox(height: 16),
-              const Text(
-                'Saved to Apple Health, where Steady reads your weight from.',
+              Text(
+                latestKg == null && _picked == null
+                    ? 'Slide the ruler to your weight. It’s saved to Apple '
+                          'Health.'
+                    : 'Saved to Apple Health, where Steady reads your weight '
+                          'from.',
+                key: const Key('logWeightHint'),
                 textAlign: TextAlign.center,
                 style: _captionStyle,
               ),
@@ -227,7 +241,7 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
                   height: 52,
                   child: PrimaryButton(
                     key: const Key('logWeightSave'),
-                    onPressed: ready && !saving.isLoading
+                    onPressed: canSave
                         ? () => unawaited(_save(value / scale.perKg))
                         : null,
                     child: const Center(child: Text('Save to Apple Health')),

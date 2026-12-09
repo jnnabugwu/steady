@@ -10,12 +10,16 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/fake_health_kit_repository.dart';
+import 'helpers/fake_metrics_repository.dart';
 
 void main() {
   final today = DateTime.now();
   final day = DateTime(today.year, today.month, today.day);
   final save = find.byKey(const Key('logWeightSave'));
   final error = find.byKey(const Key('logWeightError'));
+
+  /// A reading in Health to start the ruler from, so Save is on at once.
+  final reading = [HealthDayTotals(date: day, weightKg: 80)];
 
   late int savedCalls;
   late int closedCalls;
@@ -46,6 +50,19 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  /// Drags the ruler left by [ticks] ticks, slowly, so it doesn't fling.
+  Future<void> moveRuler(WidgetTester tester, {required int ticks}) async {
+    final ruler = find.byKey(const Key('rulerPickerScroll'));
+    final gesture = await tester.startGesture(tester.getCenter(ruler));
+    await gesture.moveBy(const Offset(-kDragSlopDefault - 1, 0));
+    await gesture.moveBy(const Offset(1, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.moveBy(Offset(-SteadyRulerPicker.tickSpacing * ticks, 0));
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
     await tester.pumpAndSettle();
   }
 
@@ -80,9 +97,22 @@ void main() {
       expect(shown(tester), '181.7 lb');
     });
 
-    testWidgets('with no reading it starts at 70 kg', (tester) async {
-      await pumpScreen(tester, FakeHealthKitRepository());
+    testWidgets('with no reading it starts at 70 kg, and Save waits until '
+        'the ruler is moved', (tester) async {
+      final health = FakeHealthKitRepository();
+      await pumpScreen(tester, health);
       expect(shown(tester), '70.0 kg');
+      expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('logWeightHint'))).data,
+        startsWith('Slide the ruler to your weight'),
+      );
+
+      await moveRuler(tester, ticks: 5);
+      expect(shown(tester), '70.5 kg');
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(health.savedWeights.single.kilograms, closeTo(70.5, 1e-9));
     });
 
     testWidgets('stones show on the ruler in pounds', (tester) async {
@@ -143,6 +173,7 @@ void main() {
     ) async {
       final health = FakeHealthKitRepository(
         writeStatus: HealthWriteStatus.notDetermined,
+        days: reading,
       );
       await pumpScreen(tester, health);
       await tester.tap(save);
@@ -157,6 +188,7 @@ void main() {
       final health = FakeHealthKitRepository(
         writeStatus: HealthWriteStatus.notDetermined,
         allowWriteWhenAsked: false,
+        days: reading,
       );
       await pumpScreen(tester, health);
       await tester.tap(save);
@@ -172,6 +204,7 @@ void main() {
     testWidgets("once denied, it doesn't ask again", (tester) async {
       final health = FakeHealthKitRepository(
         writeStatus: HealthWriteStatus.denied,
+        days: reading,
       );
       await pumpScreen(tester, health);
       await tester.tap(save);
@@ -184,7 +217,7 @@ void main() {
     testWidgets('a failed save shows why and allows another try', (
       tester,
     ) async {
-      final health = FakeHealthKitRepository()
+      final health = FakeHealthKitRepository(days: reading)
         ..saveFailure = const PlatformChannelFailure('Disk full');
       await pumpScreen(tester, health);
       await tester.tap(save);
@@ -206,7 +239,8 @@ void main() {
       tester,
     ) async {
       final gate = Completer<void>();
-      final health = FakeHealthKitRepository()..saveGate = gate.future;
+      final health = FakeHealthKitRepository(days: reading)
+        ..saveGate = gate.future;
       await pumpScreen(tester, health);
       await tester.tap(save);
       await tester.pump();
@@ -258,6 +292,74 @@ void main() {
         findsOneWidget,
       );
       expect(find.bySemanticsLabel('Log weight'), findsOneWidget);
+    });
+  });
+
+  group('TodayMetricTiles', () {
+    Future<void> pumpTiles(
+      WidgetTester tester, {
+      required FakeHealthKitRepository health,
+      VoidCallback? onLogWeight,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            metricsRepositoryProvider.overrideWithValue(
+              FakeMetricsRepository(),
+            ),
+            metricsHealthKitRepositoryProvider.overrideWithValue(health),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: SingleChildScrollView(
+              child: TodayMetricTiles(date: day, onLogWeight: onLogWeight),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final ownCard = find.byKey(const Key('todayLogWeightCard'));
+    final weightCard = find.byKey(const Key('todayWeightCard'));
+    final button = find.byKey(const Key('todayLogWeight'));
+
+    testWidgets('with no weight reading, Log weight has a card of its own, '
+        'under the empty-week card', (tester) async {
+      var taps = 0;
+      await pumpTiles(
+        tester,
+        health: FakeHealthKitRepository(),
+        onLogWeight: () => taps++,
+      );
+      expect(weightCard, findsNothing);
+      expect(ownCard, findsOneWidget);
+      expect(find.byKey(const Key('todayMetricsEmpty')), findsOneWidget);
+      await tester.tap(button);
+      expect(taps, 1);
+    });
+
+    testWidgets('with a reading, the button is on the weight card only', (
+      tester,
+    ) async {
+      await pumpTiles(
+        tester,
+        health: FakeHealthKitRepository(
+          days: [HealthDayTotals(date: day, weightKg: 80)],
+        ),
+        onLogWeight: () {},
+      );
+      expect(weightCard, findsOneWidget);
+      expect(ownCard, findsNothing);
+      expect(button, findsOneWidget);
+    });
+
+    testWidgets('without the callback (the Mac), no Log weight at all', (
+      tester,
+    ) async {
+      await pumpTiles(tester, health: FakeHealthKitRepository());
+      expect(ownCard, findsNothing);
+      expect(button, findsNothing);
     });
   });
 }

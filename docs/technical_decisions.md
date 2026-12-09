@@ -21,7 +21,14 @@ Apple Health".
   Steady two sources for one number. Health is the record; Steady writes and reads it there.
 - **The unit is the Health app's, with no switch** (Jordan, 2026-12-08). Kilograms or pounds
   in tenths; stones show on the ruler in pounds, since a ruler of stones and pounds can't step
-  evenly. The ruler starts at the latest reading in the 30 days Steady reads, else 70 kg.
+  evenly. The ruler starts at the latest reading in the 30 days Steady reads.
+- **Never a weight the person didn't pick.** With no reading to start from, the ruler sits at
+  70 kg as a placeholder, says "Slide the ruler to your weight", and Save stays off until it's
+  moved, so a quick tap can't write a made-up weight to Health (and from there to the trend,
+  the Story card and other apps). With a reading, Save is on at once: weighing the same as
+  last time is a real reading.
+- **Every day:** "Log weight" is on Today's weight card, or on a small card of its own when
+  there's no reading in the last 30 days, so the first weigh-in can be logged too.
 - **Write permission is asked on the first save, never at launch**, and asks to write body
   mass only (`requestWeightWriteAccess`). Connecting Health still asks to read only. Unlike
   reading, HealthKit says when writing was turned off, so the screen says where to turn it
