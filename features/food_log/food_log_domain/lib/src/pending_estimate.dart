@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:failures/failures.dart';
 import 'package:food_log_domain/src/food_estimate.dart';
 import 'package:food_log_domain/src/food_estimate_request.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -61,7 +64,10 @@ enum PendingEstimateState {
 abstract class PendingEstimate with _$PendingEstimate {
   /// Creates a pending meal.
   const factory PendingEstimate({
-    /// Unique, made by the store. Also names the photo waiting in caches.
+    /// Unique, made by the store: a random UUID. Also names the photo
+    /// waiting in caches, and is the estimate's `requestId`
+    /// ([estimateRequest]), so every retry of it is one estimate to the
+    /// proxy.
     required String id,
 
     /// When the meal was taken or described, in UTC (stores keep it so;
@@ -93,4 +99,39 @@ abstract class PendingEstimate with _$PendingEstimate {
 
   /// Whether it's dropped as of [now].
   bool isExpiredAt(DateTime now) => !now.isBefore(expiresAt);
+
+  /// The request that estimates this meal, with [id] as its `requestId`:
+  /// the same on every retry, after a relaunch too, so the proxy counts it
+  /// once against the day's limit however often it's sent.
+  ///
+  /// A photo meal needs its [jpeg] (waiting in caches under [id], #231);
+  /// a described one needs its [text]. `ValidationFailure` without them.
+  /// The request still goes through `validateFoodEstimateRequest` when it's
+  /// sent.
+  Result<FoodEstimateRequest> estimateRequest({Uint8List? jpeg}) =>
+      switch (kind) {
+        FoodEstimateKind.described => switch (text) {
+          final text? => Ok(
+            FoodEstimateRequest.described(
+              requestId: id,
+              text: text,
+              locale: locale,
+            ),
+          ),
+          null => const Err(
+            ValidationFailure('A described meal needs its text'),
+          ),
+        },
+        FoodEstimateKind.photo => switch (jpeg) {
+          final jpeg? => Ok(
+            FoodEstimateRequest.photo(
+              requestId: id,
+              jpeg: jpeg,
+              locale: locale,
+              text: text,
+            ),
+          ),
+          null => const Err(ValidationFailure('A photo meal needs its photo')),
+        },
+      };
 }

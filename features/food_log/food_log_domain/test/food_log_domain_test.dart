@@ -7,15 +7,27 @@ import 'package:food_log_domain/testing.dart';
 
 final Uint8List _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xDB]);
 
+/// A meal's request id, as `PendingEstimateRepository` makes them.
+const String _id = '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43';
+
 void main() {
   group('FoodEstimateRequest', () {
     test('a photo with text counts as a photo', () {
       expect(
-        FoodEstimateRequest.photo(jpeg: _jpeg, text: 'half', locale: 'en').kind,
+        FoodEstimateRequest.photo(
+          requestId: _id,
+          jpeg: _jpeg,
+          text: 'half',
+          locale: 'en',
+        ).kind,
         FoodEstimateKind.photo,
       );
       expect(
-        const FoodEstimateRequest.described(text: 'toast', locale: 'en').kind,
+        const FoodEstimateRequest.described(
+          requestId: _id,
+          text: 'toast',
+          locale: 'en',
+        ).kind,
         FoodEstimateKind.described,
       );
     });
@@ -25,6 +37,7 @@ void main() {
         expect(
           validateFoodEstimateRequest(
             FoodEstimateRequest.described(
+              requestId: _id,
               text: 'é' * foodEstimateMaxTextChars,
               locale: 'en_US',
             ),
@@ -33,7 +46,11 @@ void main() {
         );
         expect(
           validateFoodEstimateRequest(
-            FoodEstimateRequest.photo(jpeg: _jpeg, locale: 'en'),
+            FoodEstimateRequest.photo(
+              requestId: _id,
+              jpeg: _jpeg,
+              locale: 'en',
+            ),
           ),
           isNull,
         );
@@ -42,26 +59,56 @@ void main() {
       for (final (name, request) in [
         (
           'blank text',
-          const FoodEstimateRequest.described(text: ' ', locale: 'en'),
+          const FoodEstimateRequest.described(
+            requestId: _id,
+            text: ' ',
+            locale: 'en',
+          ),
         ),
         (
           'text over the limit, counted before trimming',
           FoodEstimateRequest.described(
+            requestId: _id,
             text: '${'a' * foodEstimateMaxTextChars} ',
             locale: 'en',
           ),
         ),
         (
+          'a request id that is not a UUID',
+          const FoodEstimateRequest.described(
+            requestId: 'pending-1',
+            text: 'toast',
+            locale: 'en',
+          ),
+        ),
+        (
+          'an empty request id',
+          const FoodEstimateRequest.described(
+            requestId: '',
+            text: 'toast',
+            locale: 'en',
+          ),
+        ),
+        (
           'a blank locale',
-          const FoodEstimateRequest.described(text: 'toast', locale: ' '),
+          const FoodEstimateRequest.described(
+            requestId: _id,
+            text: 'toast',
+            locale: ' ',
+          ),
         ),
         (
           'an empty photo',
-          FoodEstimateRequest.photo(jpeg: Uint8List(0), locale: 'en'),
+          FoodEstimateRequest.photo(
+            requestId: _id,
+            jpeg: Uint8List(0),
+            locale: 'en',
+          ),
         ),
         (
           'a PNG',
           FoodEstimateRequest.photo(
+            requestId: _id,
             jpeg: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]),
             locale: 'en',
           ),
@@ -69,6 +116,7 @@ void main() {
         (
           'a photo over 2 MB',
           FoodEstimateRequest.photo(
+            requestId: _id,
             jpeg: Uint8List(foodEstimateMaxPhotoBytes + 1)
               ..setAll(0, [0xFF, 0xD8, 0xFF]),
             locale: 'en',
@@ -81,6 +129,124 @@ void main() {
             isA<ValidationFailure>(),
           );
         });
+      }
+    });
+  });
+
+  group('isFoodEstimateRequestId: the proxy’s UUID rule', () {
+    for (final id in [
+      _id,
+      _id.toUpperCase(),
+      '00000000-0000-4000-8000-000000000001',
+      '018f3a2b-7c4d-7e5f-a123-456789abcdef', // version 7
+    ]) {
+      test('accepts $id', () => expect(isFoodEstimateRequestId(id), isTrue));
+    }
+    for (final id in [
+      '',
+      'pending-1',
+      '3f2b8c1e7d4a4c9b9e215a6f0d8b7c43',
+      '{3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43}',
+      '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43 ',
+      '3f2b8c1e-7d4a-4c9b-7e21-5a6f0d8b7c43', // not an RFC 9562 variant
+      '3f2b8c1e-7d4a-0c9b-9e21-5a6f0d8b7c43', // version 0
+    ]) {
+      test('rejects "$id"', () => expect(isFoodEstimateRequestId(id), isFalse));
+    }
+  });
+
+  group('PendingEstimate.estimateRequest: the meal’s id is the request '
+      'id', () {
+    final createdAt = DateTime.utc(2026, 12, 8, 18);
+
+    test('a described meal: its text and locale, with its id', () {
+      final meal = PendingEstimate(
+        id: _id,
+        createdAt: createdAt,
+        kind: FoodEstimateKind.described,
+        locale: 'en_US',
+        text: 'a bagel',
+        state: PendingEstimateState.estimating,
+      );
+      expect(
+        switch (meal.estimateRequest()) {
+          Ok(:final value) => value,
+          Err(:final failure) => fail('$failure'),
+        },
+        const FoodEstimateRequest.described(
+          requestId: _id,
+          text: 'a bagel',
+          locale: 'en_US',
+        ),
+      );
+    });
+
+    test('the same meal gives the same id every time it is sent', () {
+      final meal = PendingEstimate(
+        id: _id,
+        createdAt: createdAt,
+        kind: FoodEstimateKind.photo,
+        locale: 'en',
+        text: 'I ate half',
+        state: PendingEstimateState.estimating,
+      );
+      final requests = [
+        for (var i = 0; i < 3; i++)
+          switch (meal.estimateRequest(jpeg: _jpeg)) {
+            Ok(:final value) => value,
+            Err(:final failure) => fail('$failure'),
+          },
+      ];
+      expect(requests.map((r) => r.requestId), everyElement(_id));
+      expect(requests.first, isA<PhotoFoodEstimateRequest>());
+      expect(requests.first.kind, FoodEstimateKind.photo);
+      expect((requests.first as PhotoFoodEstimateRequest).text, 'I ate half');
+    });
+
+    test('a photo meal without its photo, or a described one without its '
+        'text, is a ValidationFailure', () {
+      PendingEstimate meal(FoodEstimateKind kind) => PendingEstimate(
+        id: _id,
+        createdAt: createdAt,
+        kind: kind,
+        locale: 'en',
+        state: PendingEstimateState.estimating,
+      );
+      for (final result in [
+        meal(FoodEstimateKind.photo).estimateRequest(),
+        meal(FoodEstimateKind.described).estimateRequest(),
+      ]) {
+        expect(
+          result,
+          isA<Err<FoodEstimateRequest>>().having(
+            (e) => e.failure,
+            'failure',
+            isA<ValidationFailure>(),
+          ),
+        );
+      }
+    });
+
+    test('the in-memory store makes ids that are valid request ids', () async {
+      final store = InMemoryPendingEstimateRepository(clock: () => createdAt);
+      for (var i = 0; i < 2; i++) {
+        final result = await store.start(
+          kind: FoodEstimateKind.described,
+          locale: 'en',
+          text: 'toast',
+        );
+        final meal = switch (result) {
+          Ok(:final value) => value,
+          Err(:final failure) => fail('$failure'),
+        };
+        expect(isFoodEstimateRequestId(meal.id), isTrue);
+        expect(
+          validateFoodEstimateRequest(switch (meal.estimateRequest()) {
+            Ok(:final value) => value,
+            Err(:final failure) => fail('$failure'),
+          }),
+          isNull,
+        );
       }
     });
   });
@@ -210,7 +376,11 @@ void main() {
     test('refuses without consent and checks the request, like the real '
         'one', () async {
       final fake = FakeFoodEstimator()..consentGiven = false;
-      const request = FoodEstimateRequest.described(text: 'x', locale: 'en');
+      const request = FoodEstimateRequest.described(
+        requestId: _id,
+        text: 'x',
+        locale: 'en',
+      );
       expect(
         await fake.estimate(request),
         isA<Err<FoodEstimate>>().having(
@@ -222,7 +392,11 @@ void main() {
       fake.consentGiven = true;
       expect(
         await fake.estimate(
-          const FoodEstimateRequest.described(text: ' ', locale: 'en'),
+          const FoodEstimateRequest.described(
+            requestId: _id,
+            text: ' ',
+            locale: 'en',
+          ),
         ),
         isA<Err<FoodEstimate>>().having(
           (e) => e.failure,

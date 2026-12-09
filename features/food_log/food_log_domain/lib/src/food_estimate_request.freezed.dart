@@ -15,7 +15,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FoodEstimateRequest {
 
-/// What the person typed or said.
+/// The meal's [PendingEstimate.id], a UUID ([isFoodEstimateRequestId]):
+/// the same on every retry.
+ String get requestId;/// What the person typed or said.
  String? get text;/// The phone's locale, as a BCP 47 tag (`en-US`; Dart's `en_US` works
 /// too), so amounts come back in the units people there use.
  String get locale;
@@ -30,20 +32,20 @@ $FoodEstimateRequestCopyWith<FoodEstimateRequest> get copyWith => _$FoodEstimate
 @override
 bool operator ==(Object other) {
   final _this = this as FoodEstimateRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodEstimateRequest&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.locale, _this.locale) || other.locale == _this.locale));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FoodEstimateRequest&&(identical(other.requestId, _this.requestId) || other.requestId == _this.requestId)&&(identical(other.text, _this.text) || other.text == _this.text)&&(identical(other.locale, _this.locale) || other.locale == _this.locale));
 }
 
 
 @override
 int get hashCode {
   final _this = this as FoodEstimateRequest;
-  return Object.hash(runtimeType,_this.text,_this.locale);
+  return Object.hash(runtimeType,_this.requestId,_this.text,_this.locale);
 }
 
 @override
 String toString() {
   final _this = this as FoodEstimateRequest;
-  return 'FoodEstimateRequest(text: ${_this.text}, locale: ${_this.locale})';
+  return 'FoodEstimateRequest(requestId: ${_this.requestId}, text: ${_this.text}, locale: ${_this.locale})';
 }
 
 
@@ -54,7 +56,7 @@ abstract mixin class $FoodEstimateRequestCopyWith<$Res>  {
   factory $FoodEstimateRequestCopyWith(FoodEstimateRequest value, $Res Function(FoodEstimateRequest) _then) = _$FoodEstimateRequestCopyWithImpl;
 @useResult
 $Res call({
- String text, String locale
+ String requestId, String text, String locale
 });
 
 
@@ -71,9 +73,10 @@ class _$FoodEstimateRequestCopyWithImpl<$Res>
 
 /// Create a copy of FoodEstimateRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? text = null,Object? locale = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? requestId = null,Object? text = null,Object? locale = null,}) {
   return _then(_self.copyWith(
-text: null == text ? _self.text! : text // ignore: cast_nullable_to_non_nullable
+requestId: null == requestId ? _self.requestId : requestId // ignore: cast_nullable_to_non_nullable
+as String,text: null == text ? _self.text! : text // ignore: cast_nullable_to_non_nullable
 as String,locale: null == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -160,11 +163,11 @@ return photo(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String text,  String locale)?  described,TResult Function( Uint8List jpeg,  String locale,  String? text)?  photo,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String requestId,  String text,  String locale)?  described,TResult Function( String requestId,  Uint8List jpeg,  String locale,  String? text)?  photo,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case DescribedFoodEstimateRequest() when described != null:
-return described(_that.text,_that.locale);case PhotoFoodEstimateRequest() when photo != null:
-return photo(_that.jpeg,_that.locale,_that.text);case _:
+return described(_that.requestId,_that.text,_that.locale);case PhotoFoodEstimateRequest() when photo != null:
+return photo(_that.requestId,_that.jpeg,_that.locale,_that.text);case _:
   return orElse();
 
 }
@@ -182,11 +185,11 @@ return photo(_that.jpeg,_that.locale,_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String text,  String locale)  described,required TResult Function( Uint8List jpeg,  String locale,  String? text)  photo,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String requestId,  String text,  String locale)  described,required TResult Function( String requestId,  Uint8List jpeg,  String locale,  String? text)  photo,}) {final _that = this;
 switch (_that) {
 case DescribedFoodEstimateRequest():
-return described(_that.text,_that.locale);case PhotoFoodEstimateRequest():
-return photo(_that.jpeg,_that.locale,_that.text);}
+return described(_that.requestId,_that.text,_that.locale);case PhotoFoodEstimateRequest():
+return photo(_that.requestId,_that.jpeg,_that.locale,_that.text);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -200,11 +203,11 @@ return photo(_that.jpeg,_that.locale,_that.text);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String text,  String locale)?  described,TResult? Function( Uint8List jpeg,  String locale,  String? text)?  photo,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String requestId,  String text,  String locale)?  described,TResult? Function( String requestId,  Uint8List jpeg,  String locale,  String? text)?  photo,}) {final _that = this;
 switch (_that) {
 case DescribedFoodEstimateRequest() when described != null:
-return described(_that.text,_that.locale);case PhotoFoodEstimateRequest() when photo != null:
-return photo(_that.jpeg,_that.locale,_that.text);case _:
+return described(_that.requestId,_that.text,_that.locale);case PhotoFoodEstimateRequest() when photo != null:
+return photo(_that.requestId,_that.jpeg,_that.locale,_that.text);case _:
   return null;
 
 }
@@ -216,9 +219,12 @@ return photo(_that.jpeg,_that.locale,_that.text);case _:
 
 
 class DescribedFoodEstimateRequest extends FoodEstimateRequest {
-  const DescribedFoodEstimateRequest({required this.text, required this.locale}): super._();
+  const DescribedFoodEstimateRequest({required this.requestId, required this.text, required this.locale}): super._();
   
 
+/// The meal's [PendingEstimate.id], a UUID ([isFoodEstimateRequestId]):
+/// the same on every retry.
+@override final  String requestId;
 /// What the person typed or said.
 @override final  String text;
 /// The phone's locale, as a BCP 47 tag (`en-US`; Dart's `en_US` works
@@ -235,18 +241,18 @@ $DescribedFoodEstimateRequestCopyWith<DescribedFoodEstimateRequest> get copyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is DescribedFoodEstimateRequest&&(identical(other.text, text) || other.text == text)&&(identical(other.locale, locale) || other.locale == locale));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is DescribedFoodEstimateRequest&&(identical(other.requestId, requestId) || other.requestId == requestId)&&(identical(other.text, text) || other.text == text)&&(identical(other.locale, locale) || other.locale == locale));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,text,locale);
+    return Object.hash(runtimeType,requestId,text,locale);
 }
 
 @override
 String toString() {
-    return 'FoodEstimateRequest.described(text: $text, locale: $locale)';
+    return 'FoodEstimateRequest.described(requestId: $requestId, text: $text, locale: $locale)';
 }
 
 
@@ -257,7 +263,7 @@ abstract mixin class $DescribedFoodEstimateRequestCopyWith<$Res> implements $Foo
   factory $DescribedFoodEstimateRequestCopyWith(DescribedFoodEstimateRequest value, $Res Function(DescribedFoodEstimateRequest) _then) = _$DescribedFoodEstimateRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String text, String locale
+ String requestId, String text, String locale
 });
 
 
@@ -274,9 +280,10 @@ class _$DescribedFoodEstimateRequestCopyWithImpl<$Res>
 
 /// Create a copy of FoodEstimateRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? text = null,Object? locale = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? requestId = null,Object? text = null,Object? locale = null,}) {
   return _then(DescribedFoodEstimateRequest(
-text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
+requestId: null == requestId ? _self.requestId : requestId // ignore: cast_nullable_to_non_nullable
+as String,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String,locale: null == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -289,9 +296,11 @@ as String,
 
 
 class PhotoFoodEstimateRequest extends FoodEstimateRequest {
-  const PhotoFoodEstimateRequest({required this.jpeg, required this.locale, this.text}): super._();
+  const PhotoFoodEstimateRequest({required this.requestId, required this.jpeg, required this.locale, this.text}): super._();
   
 
+/// The meal's [PendingEstimate.id], as for a described meal.
+@override final  String requestId;
 /// The JPEG's bytes, at most [foodEstimateMaxPhotoBytes].
  final  Uint8List jpeg;
 /// The phone's locale, as for a described meal.
@@ -310,18 +319,18 @@ $PhotoFoodEstimateRequestCopyWith<PhotoFoodEstimateRequest> get copyWith => _$Ph
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is PhotoFoodEstimateRequest&&const DeepCollectionEquality().equals(other.jpeg, jpeg)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.text, text) || other.text == text));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PhotoFoodEstimateRequest&&(identical(other.requestId, requestId) || other.requestId == requestId)&&const DeepCollectionEquality().equals(other.jpeg, jpeg)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.text, text) || other.text == text));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(jpeg),locale,text);
+    return Object.hash(runtimeType,requestId,const DeepCollectionEquality().hash(jpeg),locale,text);
 }
 
 @override
 String toString() {
-    return 'FoodEstimateRequest.photo(jpeg: $jpeg, locale: $locale, text: $text)';
+    return 'FoodEstimateRequest.photo(requestId: $requestId, jpeg: $jpeg, locale: $locale, text: $text)';
 }
 
 
@@ -332,7 +341,7 @@ abstract mixin class $PhotoFoodEstimateRequestCopyWith<$Res> implements $FoodEst
   factory $PhotoFoodEstimateRequestCopyWith(PhotoFoodEstimateRequest value, $Res Function(PhotoFoodEstimateRequest) _then) = _$PhotoFoodEstimateRequestCopyWithImpl;
 @override @useResult
 $Res call({
- Uint8List jpeg, String locale, String? text
+ String requestId, Uint8List jpeg, String locale, String? text
 });
 
 
@@ -349,9 +358,10 @@ class _$PhotoFoodEstimateRequestCopyWithImpl<$Res>
 
 /// Create a copy of FoodEstimateRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? jpeg = null,Object? locale = null,Object? text = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? requestId = null,Object? jpeg = null,Object? locale = null,Object? text = freezed,}) {
   return _then(PhotoFoodEstimateRequest(
-jpeg: null == jpeg ? _self.jpeg : jpeg // ignore: cast_nullable_to_non_nullable
+requestId: null == requestId ? _self.requestId : requestId // ignore: cast_nullable_to_non_nullable
+as String,jpeg: null == jpeg ? _self.jpeg : jpeg // ignore: cast_nullable_to_non_nullable
 as Uint8List,locale: null == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
 as String,text: freezed == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as String?,

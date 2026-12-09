@@ -15,7 +15,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PendingEstimate {
 
-/// Unique, made by the store. Also names the photo waiting in caches.
+/// Unique, made by the store: a random UUID. Also names the photo
+/// waiting in caches, and is the estimate's `requestId`
+/// ([estimateRequest]), so every retry of it is one estimate to the
+/// proxy.
  String get id;/// When the meal was taken or described, in UTC (stores keep it so;
 /// show it with `toLocal()`): the row's time, and the start of its
 /// [pendingEstimateLifetime].
@@ -243,7 +246,10 @@ class _PendingEstimate extends PendingEstimate {
   const _PendingEstimate({required this.id, required this.createdAt, required this.kind, required this.locale, required this.state, this.text, this.estimate}): super._();
   
 
-/// Unique, made by the store. Also names the photo waiting in caches.
+/// Unique, made by the store: a random UUID. Also names the photo
+/// waiting in caches, and is the estimate's `requestId`
+/// ([estimateRequest]), so every retry of it is one estimate to the
+/// proxy.
 @override final  String id;
 /// When the meal was taken or described, in UTC (stores keep it so;
 /// show it with `toLocal()`): the row's time, and the start of its

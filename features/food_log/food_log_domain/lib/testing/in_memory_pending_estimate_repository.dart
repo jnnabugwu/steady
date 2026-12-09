@@ -4,7 +4,8 @@ import 'package:food_log_domain/food_log_domain.dart';
 /// A [PendingEstimateRepository] in memory, following the same contract
 /// as `FilePendingEstimateRepository`
 /// (`package:food_log_data/testing/pending_estimate_repository_contract.dart`).
-/// Ids are `pending-1`, `pending-2`, … unless `newId` is given; `clock` is
+/// Ids are UUIDs counting up (`00000000-0000-4000-8000-000000000001`, …),
+/// so they're valid `requestId`s, unless `newId` is given; `clock` is
 /// "now" for new meals and expiry.
 class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
   /// Creates an empty store.
@@ -38,7 +39,7 @@ class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
   }) async {
     if (failure case final failure?) return Err(failure);
     final meal = PendingEstimate(
-      id: _newId?.call() ?? 'pending-${++_ids}',
+      id: _newId?.call() ?? _countingId(++_ids),
       createdAt: _clock().toUtc(),
       kind: kind,
       locale: locale,
@@ -78,3 +79,8 @@ class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
     }
   }
 }
+
+/// The [n]th id an [InMemoryPendingEstimateRepository] makes: a valid
+/// version 4 UUID, so it can be sent as an estimate's `requestId`.
+String _countingId(int n) =>
+    '00000000-0000-4000-8000-${n.toRadixString(16).padLeft(12, '0')}';

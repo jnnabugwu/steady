@@ -76,6 +76,18 @@ void runPendingEstimateRepositoryContractTests(
       expect(ok(await store.pending()), isEmpty);
     });
 
+    test('every meal’s id is a fresh UUID, its estimate’s request id '
+        '(the proxy counts a retry with it once)', () async {
+      final meals = [await photo(), await described(), await described()];
+      for (final meal in meals) {
+        expect(isFoodEstimateRequestId(meal.id), isTrue, reason: meal.id);
+      }
+      expect(meals.map((m) => m.id).toSet(), hasLength(3));
+      final waiting = ok(await store.pending());
+      final again = waiting.firstWhere((m) => m.id == meals[1].id);
+      expect(ok(again.estimateRequest()).requestId, meals[1].id);
+    });
+
     test(
       'start adds an estimating meal, now (in UTC), and returns it',
       () async {

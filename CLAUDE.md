@@ -942,6 +942,9 @@ text if any, state (`estimating` or `ready`) and the estimate once it's back) ne
 Never a photo (that waits in the caches directory, #231). A meal leaves the file when it's
 reviewed, discarded or 24 hours old. Missing or unreadable reads as empty, and the next write
 replaces it. What's saved on review goes to Apple Health only (§1), never to a Steady file.
+A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
+`PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
+id and the proxy counts it once against the day's limit.
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to

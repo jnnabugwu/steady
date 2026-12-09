@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:failures/failures.dart';
+import 'package:food_log_domain/src/pending_estimate.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'food_estimate_request.freezed.dart';
@@ -24,6 +25,18 @@ const int foodPhotoDailyLimit = 5;
 /// (`FOOD_DESCRIBED_DAILY_LIMIT`); change both together.
 const int foodDescribedDailyLimit = 15;
 
+/// Whether [id] can be an estimate's `requestId`: a UUID in its 8-4-4-4-12
+/// hex form, with an RFC 9562 version (1–8) and variant (`8`, `9`, `a`, `b`),
+/// either case. The proxy's own rule (zod's `uuid`; it also takes the nil
+/// and max UUIDs, which no meal is given). `PendingEstimateRepository` makes
+/// them (a random version 4 UUID).
+bool isFoodEstimateRequestId(String id) => _requestIdPattern.hasMatch(id);
+
+final RegExp _requestIdPattern = RegExp(
+  '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-'
+  r'[0-9a-fA-F]{12}$',
+);
+
 /// Which kind of estimate a request is. The two are counted separately
 /// against the day's limits ([foodPhotoDailyLimit],
 /// [foodDescribedDailyLimit]).
@@ -37,8 +50,14 @@ enum FoodEstimateKind {
 }
 
 /// One meal to estimate: words ([FoodEstimateRequest.described]) or a photo
-/// plus optional words ([FoodEstimateRequest.photo]), and the locale the
-/// amounts should come back in.
+/// plus optional words ([FoodEstimateRequest.photo]), the locale the amounts
+/// should come back in, and the estimate's `requestId`.
+///
+/// **The `requestId` is the meal's [PendingEstimate.id]**, the same on every
+/// retry of it, after a relaunch too: the proxy answers a retry it already
+/// counted without counting it again, even once the day's limit is used up
+/// (its README, "Retries: the `requestId`"). Build a meal's request with
+/// [PendingEstimate.estimateRequest] so it always is.
 ///
 /// Nothing else is ever sent for an estimate: no Apple Health data, no
 /// check-ins, no About me (docs/technical_decisions.md, "Steady is the
@@ -49,6 +68,10 @@ sealed class FoodEstimateRequest with _$FoodEstimateRequest {
   /// A meal described in words. [text] must not be blank, and has at most
   /// [foodEstimateMaxTextChars] code points.
   const factory FoodEstimateRequest.described({
+    /// The meal's [PendingEstimate.id], a UUID ([isFoodEstimateRequestId]):
+    /// the same on every retry.
+    required String requestId,
+
     /// What the person typed or said.
     required String text,
 
@@ -61,6 +84,9 @@ sealed class FoodEstimateRequest with _$FoodEstimateRequest {
   /// caller (#230: at most about 1.15 megapixels, EXIF dropped), plus an
   /// optional line of text ("I ate half").
   const factory FoodEstimateRequest.photo({
+    /// The meal's [PendingEstimate.id], as for a described meal.
+    required String requestId,
+
     /// The JPEG's bytes, at most [foodEstimateMaxPhotoBytes].
     required Uint8List jpeg,
 
@@ -89,10 +115,14 @@ sealed class FoodEstimateRequest with _$FoodEstimateRequest {
 ///   trimming (as the proxy counts it), and not blank for a described meal;
 /// - a photo that isn't empty, starts like a JPEG (`FF D8 FF`) and has at
 ///   most [foodEstimateMaxPhotoBytes] bytes;
-/// - a locale that isn't blank (`food_log_data` checks its shape).
+/// - a locale that isn't blank (`food_log_data` checks its shape);
+/// - a `requestId` that's a UUID ([isFoodEstimateRequestId]).
 ValidationFailure? validateFoodEstimateRequest(FoodEstimateRequest request) {
   if (request.locale.trim().isEmpty) {
     return const ValidationFailure('An estimate needs the phone’s locale');
+  }
+  if (!isFoodEstimateRequestId(request.requestId)) {
+    return const ValidationFailure('An estimate’s request id must be a UUID');
   }
   final text = switch (request) {
     DescribedFoodEstimateRequest(:final text) => text,

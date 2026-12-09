@@ -8,8 +8,8 @@ import 'package:steady_proxy/steady_proxy.dart';
 /// body and its error codes. App Attest, the subscription field and the
 /// error body's shape are every caller's ([SteadyProxyWire], `steady_proxy`).
 abstract final class FoodProxyWire {
-  /// `POST {"text"?, "photo"?, "locale", "subscription"?}`: one estimate,
-  /// answered as one JSON object.
+  /// `POST {"text"?, "photo"?, "locale", "requestId", "subscription"?}`:
+  /// one estimate, answered as one JSON object.
   static const String estimatePath = '/api/food/estimate';
 
   /// How long to wait for an estimate's answer (its headers, then its
@@ -23,6 +23,10 @@ abstract final class FoodProxyWire {
 /// field: the proxy rejects unknown ones. `SteadyProxyClient.postJson` adds
 /// the subscription.
 ///
+/// `requestId` is sent as given: the meal's pending-estimate id, the same on
+/// every retry, so the proxy counts the meal once however often it's sent
+/// (its README, "Retries: the `requestId`").
+///
 /// A photo goes as standard, padded base64 with no `data:` prefix; its line
 /// of text goes only when it isn't blank. Text is sent as typed: the proxy
 /// counts its length before trimming, as `validateFoodEstimateRequest`
@@ -31,11 +35,16 @@ Map<String, Object?> encodeFoodEstimateRequest(
   FoodEstimateRequest request, {
   required String locale,
 }) => switch (request) {
-  DescribedFoodEstimateRequest(:final text) => {'text': text, 'locale': locale},
-  PhotoFoodEstimateRequest(:final jpeg, :final text) => {
+  DescribedFoodEstimateRequest(:final requestId, :final text) => {
+    'text': text,
+    'locale': locale,
+    'requestId': requestId,
+  },
+  PhotoFoodEstimateRequest(:final requestId, :final jpeg, :final text) => {
     if (text != null && text.trim().isNotEmpty) 'text': text,
     'photo': base64Encode(jpeg),
     'locale': locale,
+    'requestId': requestId,
   },
 };
 

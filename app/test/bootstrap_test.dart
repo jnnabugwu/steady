@@ -503,7 +503,11 @@ void main() {
       expect(ios.read(foodEstimateConsentGivenProvider), isFalse);
       expect(
         await estimator.estimate(
-          const FoodEstimateRequest.described(text: 'toast', locale: 'en'),
+          const FoodEstimateRequest.described(
+            requestId: '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43',
+            text: 'toast',
+            locale: 'en',
+          ),
         ),
         isA<Err<FoodEstimate>>().having(
           (e) => e.failure,

@@ -18,7 +18,11 @@ final Uri _base = Uri.parse('https://proxy.example.com');
 /// The smallest thing that starts like a JPEG.
 final Uint8List _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2]);
 
+/// A meal's request id, as `PendingEstimateRepository` makes them.
+const String _id = '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43';
+
 const _eggs = FoodEstimateRequest.described(
+  requestId: _id,
   text: 'two scrambled eggs',
   locale: 'en_US',
 );
@@ -69,8 +73,8 @@ void main() {
   });
 
   group('the request', () {
-    test('a described meal: its text, the locale as BCP 47, and the '
-        'subscription; nothing else', () async {
+    test('a described meal: its text, the locale as BCP 47, its request '
+        'id and the subscription; nothing else', () async {
       final estimate = ok(await estimator().estimate(_eggs));
       expect(estimate.items.single.name, 'Scrambled eggs');
       final sent = proxy.estimates.single;
@@ -79,6 +83,7 @@ void main() {
       expect(sent.json, {
         'text': 'two scrambled eggs',
         'locale': 'en-US',
+        'requestId': _id,
         'subscription': {'store': 'app_store', 'signedTransaction': 'jws'},
       });
     });
@@ -87,6 +92,7 @@ void main() {
         'text', () async {
       await estimator().estimate(
         FoodEstimateRequest.photo(
+          requestId: _id,
           jpeg: _jpeg,
           text: 'I ate half',
           locale: 'en-GB',
@@ -96,6 +102,7 @@ void main() {
         'text': 'I ate half',
         'photo': base64Encode(_jpeg),
         'locale': 'en-GB',
+        'requestId': _id,
         'subscription': {'store': 'app_store', 'signedTransaction': 'jws'},
       });
       expect(base64Encode(_jpeg), '/9j/4AEC');
@@ -104,7 +111,12 @@ void main() {
     test('a photo alone, or with blank text, sends no text', () async {
       for (final text in [null, '   ']) {
         await estimator().estimate(
-          FoodEstimateRequest.photo(jpeg: _jpeg, text: text, locale: 'en'),
+          FoodEstimateRequest.photo(
+            requestId: _id,
+            jpeg: _jpeg,
+            text: text,
+            locale: 'en',
+          ),
         );
       }
       for (final sent in proxy.estimates) {
@@ -121,9 +133,83 @@ void main() {
 
     test('text is sent as typed, untrimmed', () async {
       await estimator().estimate(
-        const FoodEstimateRequest.described(text: ' a latte ', locale: 'en'),
+        const FoodEstimateRequest.described(
+          requestId: _id,
+          text: ' a latte ',
+          locale: 'en',
+        ),
       );
       expect(proxy.estimates.single.json['text'], ' a latte ');
+    });
+  });
+
+  group('the request id: one estimate to the proxy, however often it is '
+      'sent', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('food_request_id'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    FilePendingEstimateRepository store() => FilePendingEstimateRepository(
+      File('${dir.path}/pending_estimates.json'),
+      clock: now.toUtc,
+    );
+
+    test('the same pending estimate retries with the same id, after a '
+        'relaunch too', () async {
+      final meal = ok(
+        await store().start(
+          kind: FoodEstimateKind.described,
+          locale: 'en_US',
+          text: 'a bagel',
+        ),
+      );
+      expect(isFoodEstimateRequestId(meal.id), isTrue);
+
+      // The first try's answer never arrives; the retry is the same meal.
+      proxy.answers.add(
+        () => FakeProxy.error(503, {'code': 'upstream_unavailable'}),
+      );
+      failureOf(await estimator().estimate(ok(meal.estimateRequest())));
+      await estimator().estimate(ok(meal.estimateRequest()));
+
+      // A relaunch: a new store reads the meal back from the file.
+      final reloaded = ok(await store().pending()).single;
+      await estimator().estimate(ok(reloaded.estimateRequest()));
+
+      expect(proxy.estimates, hasLength(3));
+      expect(
+        proxy.estimates.map((sent) => sent.json['requestId']),
+        everyElement(meal.id),
+      );
+    });
+
+    test('a photo meal sends its id with the photo', () async {
+      final meal = ok(
+        await store().start(kind: FoodEstimateKind.photo, locale: 'en'),
+      );
+      await estimator().estimate(ok(meal.estimateRequest(jpeg: _jpeg)));
+      expect(proxy.estimates.single.json, {
+        'photo': base64Encode(_jpeg),
+        'locale': 'en',
+        'requestId': meal.id,
+        'subscription': {'store': 'app_store', 'signedTransaction': 'jws'},
+      });
+    });
+
+    test('two meals send different ids', () async {
+      final repository = store();
+      for (var i = 0; i < 2; i++) {
+        final meal = ok(
+          await repository.start(
+            kind: FoodEstimateKind.described,
+            locale: 'en',
+            text: 'toast',
+          ),
+        );
+        await estimator().estimate(ok(meal.estimateRequest()));
+      }
+      final ids = proxy.estimates.map((sent) => sent.json['requestId']);
+      expect(ids.toSet(), hasLength(2));
     });
   });
 
@@ -152,7 +238,11 @@ void main() {
           expect(
             failureOf(
               await estimator().estimate(
-                FoodEstimateRequest.described(text: 'toast', locale: given),
+                FoodEstimateRequest.described(
+                  requestId: _id,
+                  text: 'toast',
+                  locale: given,
+                ),
               ),
             ),
             isA<FoodEstimateBadRequestFailure>(),
@@ -205,20 +295,42 @@ void main() {
     final tooLong = 'a' * (foodEstimateMaxTextChars + 1);
     for (final (name, request) in [
       (
+        'a request id that is not a UUID',
+        const FoodEstimateRequest.described(
+          requestId: 'pending-1',
+          text: 'toast',
+          locale: 'en',
+        ),
+      ),
+      (
         'text over 1,000 code points',
-        FoodEstimateRequest.described(text: tooLong, locale: 'en'),
+        FoodEstimateRequest.described(
+          requestId: _id,
+          text: tooLong,
+          locale: 'en',
+        ),
       ),
       (
         'a photo’s text over 1,000 code points',
-        FoodEstimateRequest.photo(jpeg: _jpeg, text: tooLong, locale: 'en'),
+        FoodEstimateRequest.photo(
+          requestId: _id,
+          jpeg: _jpeg,
+          text: tooLong,
+          locale: 'en',
+        ),
       ),
       (
         'blank text',
-        const FoodEstimateRequest.described(text: '  \n', locale: 'en'),
+        const FoodEstimateRequest.described(
+          requestId: _id,
+          text: '  \n',
+          locale: 'en',
+        ),
       ),
       (
         'a photo that is not a JPEG',
         FoodEstimateRequest.photo(
+          requestId: _id,
           jpeg: Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]),
           locale: 'en',
         ),
@@ -226,6 +338,7 @@ void main() {
       (
         'a photo over 2 MB',
         FoodEstimateRequest.photo(
+          requestId: _id,
           jpeg: Uint8List(foodEstimateMaxPhotoBytes + 1)
             ..setAll(0, [0xFF, 0xD8, 0xFF]),
           locale: 'en',
@@ -245,6 +358,7 @@ void main() {
       ok(
         await estimator().estimate(
           FoodEstimateRequest.described(
+            requestId: _id,
             text: '🍕' * foodEstimateMaxTextChars,
             locale: 'en',
           ),
