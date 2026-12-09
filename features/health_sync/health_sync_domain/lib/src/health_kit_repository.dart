@@ -49,9 +49,10 @@ abstract class HealthKitRepository {
   /// from asking to read: [requestAuthorization] never asks to write.
   ResultFuture<HealthWriteStatus> weightWriteStatus();
 
-  /// Shows the permission sheet asking to write weight (and to read the
-  /// types [requestAuthorization] reads), if writing weight hasn't been
-  /// asked about yet; otherwise returns at once.
+  /// Shows the permission sheet asking to write weight, and to read weight
+  /// so the saved reading shows, if writing weight hasn't been asked about
+  /// yet; otherwise returns at once. Never asks to read the other types:
+  /// that's [requestAuthorization].
   ///
   /// `Ok` means the request completed; read [weightWriteStatus] for what the
   /// person chose.

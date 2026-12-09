@@ -64,13 +64,25 @@ class LogWeightController extends _$LogWeightController {
 
   /// Domain event: WeightLogged. Asks to write weight the first time, then
   /// saves [kilograms] at the current time to Health, and re-reads Health
-  /// so Today shows it. Returns whether it was saved.
+  /// so Today shows it, even if the screen closed meanwhile. Returns whether
+  /// it was saved.
   Future<bool> logWeight(double kilograms) async {
     if (!ref.mounted || state.isLoading) return false;
     final health = ref.read(metricsHealthKitRepositoryProvider);
     if (health == null) return false;
     state = const AsyncLoading();
+    // Held until the save ends: closing the screen mid-save would otherwise
+    // dispose this before it re-reads Health, and Today would keep showing
+    // the old weight although the new one is in Health.
+    final link = ref.keepAlive();
+    try {
+      return await _save(health, kilograms);
+    } finally {
+      link.close();
+    }
+  }
 
+  Future<bool> _save(HealthKitRepository health, double kilograms) async {
     var status = await health.weightWriteStatus();
     if (!ref.mounted) return false;
     if (status case Ok(value: HealthWriteStatus.notDetermined)) {

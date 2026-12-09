@@ -36,7 +36,9 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
 
   /// What the person picks on the write sheet: [requestWeightWriteAccess]
   /// moves a `notDetermined` [writeStatus] to `allowed` if true, else
-  /// `denied`.
+  /// `denied`. Where Health is unavailable ([status]), writing is too:
+  /// [weightWriteStatus] answers `unavailable`, and asking or saving fails
+  /// with the native side's `unavailable` code.
   bool allowWriteWhenAsked;
 
   /// The weights [saveWeight] saved, oldest first. Each is also the latest
@@ -129,22 +131,26 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     };
   }
 
+  /// [writeStatus], or `unavailable` where Health isn't available
+  /// ([status] `unavailable`), as the native side answers.
   @override
-  ResultFuture<HealthWriteStatus> weightWriteStatus() async =>
-      _or(() => writeStatus);
+  ResultFuture<HealthWriteStatus> weightWriteStatus() async => _or(
+    () => status == HealthAuthorizationStatus.unavailable
+        ? HealthWriteStatus.unavailable
+        : writeStatus,
+  );
 
   @override
   ResultFuture<Unit> requestWeightWriteAccess() async {
     requestWeightWriteAccessCalls++;
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
     return _or(() {
+      // Reading weight is asked on the same sheet, but not the other types,
+      // so [status] (every type Steady reads) doesn't move.
       if (writeStatus == HealthWriteStatus.notDetermined) {
         writeStatus = allowWriteWhenAsked
             ? HealthWriteStatus.allowed
             : HealthWriteStatus.denied;
-        // The same sheet asks to read, too.
-        if (status == HealthAuthorizationStatus.notDetermined) {
-          status = HealthAuthorizationStatus.requested;
-        }
       }
       return unit;
     });
@@ -164,6 +170,7 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
         ValidationFailure('A weight must be above 0 and below 1,000 kg'),
       );
     }
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
     if (writeStatus != HealthWriteStatus.allowed) {
       return const Err(HealthWriteDeniedFailure());
     }
@@ -174,6 +181,14 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     );
     return const Ok(unit);
   }
+
+  /// What the native side answers where Health isn't available.
+  Result<T> _unavailable<T>() => const Err(
+    PlatformChannelFailure(
+      'Health data is not available on this device',
+      code: HealthKitChannel.unavailableCode,
+    ),
+  );
 
   Result<T> _or<T>(T Function() value) {
     final failure = this.failure;

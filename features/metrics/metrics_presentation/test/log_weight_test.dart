@@ -274,6 +274,47 @@ void main() {
     });
   });
 
+  group('LogWeightController', () {
+    test('closing the screen mid-save still re-reads Health once the save '
+        'lands, so Today shows the new weight', () async {
+      final gate = Completer<void>();
+      final health = FakeHealthKitRepository(days: reading)
+        ..saveGate = gate.future;
+      final container = ProviderContainer(
+        overrides: [
+          metricsHealthKitRepositoryProvider.overrideWithValue(health),
+        ],
+      );
+      addTearDown(container.dispose);
+      // Today, listening to Health.
+      final window = healthHistoryWindow(today);
+      container.listen(
+        healthDayTotalsProvider(window.start, window.end),
+        (_, _) {},
+      );
+      await container.read(
+        healthDayTotalsProvider(window.start, window.end).future,
+      );
+      final readsBefore = health.dailyTotalsCalls.length;
+
+      // The screen, which closes while the save is in flight.
+      final screen = container.listen(logWeightControllerProvider, (_, _) {});
+      final saving = container
+          .read(logWeightControllerProvider.notifier)
+          .logWeight(82);
+      screen.close();
+      await container.pump();
+      gate.complete();
+
+      expect(await saving, isTrue);
+      expect(health.savedWeights.single.kilograms, 82);
+      await container.read(
+        healthDayTotalsProvider(window.start, window.end).future,
+      );
+      expect(health.dailyTotalsCalls.length, readsBefore + 1);
+    });
+  });
+
   group('TodayWeightCard', () {
     testWidgets('"Log weight" shows only with a callback, and calls it', (
       tester,

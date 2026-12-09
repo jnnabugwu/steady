@@ -47,9 +47,9 @@ abstract final class HealthKitChannel {
   /// [healthWriteStatusFromWire]).
   static const weightWriteStatusMethod = 'weightWriteStatus';
 
-  /// No arguments. Shows the permission sheet asking to write body mass
-  /// (and to read the types [requestAuthorizationMethod] reads) if needed.
-  /// Returns `null`.
+  /// No arguments. Shows the permission sheet asking to write body mass,
+  /// and to read body mass (not the other types [requestAuthorizationMethod]
+  /// reads), if needed. Returns `null`.
   static const requestWeightWriteAccessMethod = 'requestWeightWriteAccess';
 
   /// Arguments `{kg: double, at: int}`, `at` in milliseconds since the

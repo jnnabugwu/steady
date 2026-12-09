@@ -151,12 +151,12 @@ void main() {
   group('writing weight', () {
     final at = DateTime(2026, 12, 8, 7, 15);
 
-    test('asking moves notDetermined to the answer, and reading to '
-        'requested', () async {
+    test('asking moves notDetermined to the answer, and leaves reading the '
+        'other types unasked', () async {
       final repo = InMemoryHealthKitRepository();
       await repo.requestWeightWriteAccess();
       expect(repo.writeStatus, HealthWriteStatus.allowed);
-      expect(repo.status, HealthAuthorizationStatus.requested);
+      expect(repo.status, HealthAuthorizationStatus.notDetermined);
 
       final refused = InMemoryHealthKitRepository(allowWriteWhenAsked: false);
       await refused.requestWeightWriteAccess();
@@ -188,5 +188,27 @@ void main() {
       expect((result as Err<Unit>).failure, isA<HealthWriteDeniedFailure>());
       expect(repo.savedWeights, isEmpty);
     });
+
+    test(
+      'where Health is unavailable, writing is too, as on the iPhone',
+      () async {
+        final repo = InMemoryHealthKitRepository(
+          status: HealthAuthorizationStatus.unavailable,
+        );
+        expect(
+          (await repo.weightWriteStatus() as Ok<HealthWriteStatus>).value,
+          HealthWriteStatus.unavailable,
+        );
+        for (final result in [
+          await repo.requestWeightWriteAccess(),
+          await repo.saveWeight(kilograms: 82.4, at: at),
+        ]) {
+          final failure = (result as Err<Unit>).failure;
+          expect((failure as PlatformChannelFailure).code, 'unavailable');
+        }
+        expect(repo.writeStatus, HealthWriteStatus.notDetermined);
+        expect(repo.savedWeights, isEmpty);
+      },
+    );
   });
 }

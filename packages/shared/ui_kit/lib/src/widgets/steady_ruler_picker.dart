@@ -15,8 +15,11 @@ import 'package:ui_kit/src/design_tokens.dart';
 /// - The ruler snaps to a tick: a flick coasts, then settles on the
 ///   nearest one, so the value is always a whole number of [step]s
 ///   from [min].
-/// - Every tick that passes the line changes the value at once, with a
-///   selection haptic, and calls [onChanged].
+/// - The value is the tick under the line, checked every frame the ruler
+///   moves; each time it changes, a selection haptic plays and [onChanged]
+///   is called. A fast flick can pass several ticks in one frame: that's one
+///   change, one haptic, since several in the same frame would land as one
+///   anyway, and the values in between were never on screen.
 /// - Every [majorEvery] ticks is a longer tick (with the defaults, each
 ///   whole pound).
 /// - The ruler's ends fade out.

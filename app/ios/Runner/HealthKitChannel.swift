@@ -43,8 +43,10 @@ import HealthKit
 /// - `weightWriteStatus` returns `unavailable`, `notDetermined`, `allowed`
 ///   or `denied`: `authorizationStatus(for:)` on body mass, which (unlike
 ///   reading) HealthKit does answer.
-/// - `requestWeightWriteAccess` shows the sheet asking to write body mass
-///   (and to read the types above) if needed, and returns `nil`.
+/// - `requestWeightWriteAccess` shows the sheet asking to write body mass,
+///   and to read body mass so the saved weight shows in Steady, if needed;
+///   never the other types (only `requestAuthorization` asks for those).
+///   Returns `nil`.
 /// - `saveWeight({kg, at})`, `at` in epoch milliseconds, saves one body mass
 ///   sample at that instant, with `HKMetadataKeyWasUserEntered`, and
 ///   returns `nil`. Code `writeDenied` when writing body mass isn't
@@ -209,7 +211,10 @@ private final class HealthKitHandler {
       result(Self.unavailableError)
       return
     }
-    store.requestAuthorization(toShare: Self.writeTypes, read: Self.readTypes) { _, error in
+    // Reading body mass too, so a weight saved here shows on Today even for
+    // someone who never connected Health; the other types stay with
+    // `requestAuthorization`, asked from a screen that says why.
+    store.requestAuthorization(toShare: Self.writeTypes, read: [Self.bodyMass]) { _, error in
       DispatchQueue.main.async {
         if let error = error {
           result(
