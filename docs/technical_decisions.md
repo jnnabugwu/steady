@@ -24,7 +24,13 @@ picture, through the same system share sheet as the check-in screen's week card.
   a week it shows about half of a real change, and a post wouldn't match the scale. A day's
   water swing shows; accepted. Jordan's calls (the Story card canvas): shown in a week it went
   up too ("+0.4% this week", option c); under 0.2% either way reads "Holding steady"; no
-  reading from a week ago turns the switch off with "Needs a weigh-in from about a week ago".
+  reading on or before a week ago turns the switch off with "Needs a weigh-in from about a
+  week ago".
+- **The label is honest about the span.** "this week" only when the weigh-in compared against
+  is 7 to 10 days old; an older one (Health is read 30 days back) names its date instead,
+  "−2.1% since Nov 20", so a three-week change is never posted as one week's.
+- **The button** is a full-width teal "Share your week" under the cairn (option C on the
+  share-button canvas): sharing is the card's main action.
 - **Built in the app layer** (`app/lib/story_share.dart`), since it composes three features'
   cards: checkin's `CairnWeekSummary`, metrics' `todayMetricTileRow` and `WeeklyWeightCard`.
   Laid out at an iPhone's width (390) so the cards match Today, rendered at 1080/390.

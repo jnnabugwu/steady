@@ -62,6 +62,29 @@ void main() {
       expect(change, isA<WeightChanged>().having((c) => c.percent, 'p', -1.0));
     });
 
+    test('a weigh-in 7 to 10 days old reads "this week"; an older one '
+        'names its date', () {
+      expect(
+        weeklyWeightChange(weighIns({10: 100, 0: 99}), today),
+        isA<WeightChanged>().having((c) => c.period, 'period', 'this week'),
+      );
+      // 8 December − 18 days = 20 November.
+      expect(
+        weeklyWeightChange(weighIns({18: 100, 0: 97.9}), today),
+        isA<WeightChanged>()
+            .having((c) => c.period, 'period', 'since Nov 20')
+            .having((c) => c.label, 'label', '−2.1%'),
+      );
+      expect(
+        weeklyWeightChange(weighIns({18: 100, 0: 100}), today),
+        isA<WeightHoldingSteady>().having(
+          (c) => c.period,
+          'period',
+          'since Nov 20',
+        ),
+      );
+    });
+
     test('the latest reading is the one compared, not today only', () {
       // The last weigh-in was 2 days ago.
       final change = weeklyWeightChange(weighIns({7: 100, 2: 98}), today);
@@ -142,6 +165,25 @@ void main() {
       expect(
         tester.getSemantics(find.byKey(const Key('weeklyWeightCard'))),
         matchesSemantics(label: 'Weight down 0.8 percent this week'),
+      );
+    });
+
+    testWidgets('an older comparison names its date, never "this week"', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const WeightChanged(
+          percent: -2.1,
+          readingsKg: [100, 97.9],
+          period: 'since Nov 20',
+        ),
+      );
+      expect(find.text('since Nov 20'), findsOneWidget);
+      expect(find.text('this week'), findsNothing);
+      expect(
+        tester.getSemantics(find.byKey(const Key('weeklyWeightCard'))),
+        matchesSemantics(label: 'Weight down 2.1 percent since Nov 20'),
       );
     });
 

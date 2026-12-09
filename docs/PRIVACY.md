@@ -278,7 +278,8 @@ When you choose to share something, such as a week card image or an export file,
 where you send it through the system share sheet. Steady doesn't send it anywhere itself.
 The Story picture (Today → this week's card → Share) always shows your check-ins. Each time,
 you choose whether it also shows calories eaten, calories burned and steps, and how much your
-weight changed in the past week as a percentage (never your weight itself). They start on,
+weight changed as a percentage, over the past week or since the date it names (never your
+weight itself). They start on,
 and you can turn any of them off before you share.
 
 ## Your data, your control

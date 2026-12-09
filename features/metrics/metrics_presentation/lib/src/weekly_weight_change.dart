@@ -23,6 +23,12 @@ import 'package:ui_kit/ui_kit.dart';
 /// against the latest one on or before 7 days ago.
 const int weeklyWeightChangeDays = 7;
 
+/// The oldest the weigh-in compared against may be, in days, for the card
+/// to say "this week". Older (no weigh-in from about a week ago), the card
+/// names its date instead: "since Nov 20", so a change over three weeks is
+/// never labelled as one week's.
+const int weeklyWeightChangeThisWeekMaxDays = 10;
+
 /// A change smaller than this, in percent (after rounding to one decimal),
 /// reads as [WeightHoldingSteady].
 const double weightSteadyBelowPercent = 0.2;
@@ -42,7 +48,15 @@ final class WeightChangeUnavailable extends WeeklyWeightChange {
 /// A change that can be shown, with the week's weigh-ins for its line
 /// ([readingsKg]).
 sealed class WeightChangeKnown extends WeeklyWeightChange {
-  const WeightChangeKnown({required this.readingsKg});
+  const WeightChangeKnown({
+    required this.readingsKg,
+    this.period = 'this week',
+  });
+
+  /// The span the change covers, for the card: `this week` when the weigh-in
+  /// compared against is at most [weeklyWeightChangeThisWeekMaxDays] days
+  /// old, else its date, `since Nov 20`.
+  final String period;
 
   /// One slot per day for the [weeklyWeightChangeDays] + 1 days from a week
   /// ago to today, oldest first: that day's reading, or `null` for a day
@@ -54,13 +68,17 @@ sealed class WeightChangeKnown extends WeeklyWeightChange {
 /// Weight moved less than [weightSteadyBelowPercent] either way.
 final class WeightHoldingSteady extends WeightChangeKnown {
   /// Creates the steady change.
-  const WeightHoldingSteady({required super.readingsKg});
+  const WeightHoldingSteady({required super.readingsKg, super.period});
 }
 
 /// Weight moved by [percent], rounded to one decimal: negative is down.
 final class WeightChanged extends WeightChangeKnown {
   /// Creates a change of [percent].
-  const WeightChanged({required this.percent, required super.readingsKg});
+  const WeightChanged({
+    required this.percent,
+    required super.readingsKg,
+    super.period,
+  });
 
   /// The change in percent, one decimal, e.g. `-0.8`.
   final double percent;
@@ -111,11 +129,34 @@ WeeklyWeightChange weeklyWeightChange(
   ];
   final percent =
       ((latest.kg - baseline.kg) / baseline.kg * 100 * 10).round() / 10;
+  final oldestThisWeek = DateTime(
+    today.year,
+    today.month,
+    today.day - weeklyWeightChangeThisWeekMaxDays,
+  );
+  final period = baseline.date.isBefore(oldestThisWeek)
+      ? 'since ${_months[baseline.date.month - 1]} ${baseline.date.day}'
+      : 'this week';
   if (percent.abs() < weightSteadyBelowPercent) {
-    return WeightHoldingSteady(readingsKg: line);
+    return WeightHoldingSteady(readingsKg: line, period: period);
   }
-  return WeightChanged(percent: percent, readingsKg: line);
+  return WeightChanged(percent: percent, readingsKg: line, period: period);
 }
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 /// The Story share card's weight card: the [change] in weight as a
 /// percentage, with the week's weigh-ins as a line. Never a weight.
@@ -128,23 +169,21 @@ class WeeklyWeightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final period = change.period;
     final (headline, suffix, caption) = switch (change) {
-      WeightChanged(:final label) => (
-        label,
-        'this week',
-        'From your weigh-ins',
-      ),
+      WeightChanged(:final label) => (label, period, 'From your weigh-ins'),
       WeightHoldingSteady() => (
         'Holding steady',
         '',
-        'This week, from your weigh-ins',
+        '${period[0].toUpperCase()}${period.substring(1)}, '
+            'from your weigh-ins',
       ),
     };
     final spoken = switch (change) {
       WeightChanged(:final percent) =>
         'Weight ${percent < 0 ? 'down' : 'up'} '
-            '${percent.abs().toStringAsFixed(1)} percent this week',
-      WeightHoldingSteady() => 'Weight holding steady this week',
+            '${percent.abs().toStringAsFixed(1)} percent $period',
+      WeightHoldingSteady() => 'Weight holding steady $period',
     };
     return Semantics(
       container: true,
