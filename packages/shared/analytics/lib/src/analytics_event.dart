@@ -78,6 +78,9 @@ enum AnalyticsScreen {
   /// `/craving`, the craving flow.
   craving,
 
+  /// `/weight`, Log weight (never the weight itself).
+  logWeight,
+
   /// `/week`, the Week tab.
   week,
 

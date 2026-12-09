@@ -98,6 +98,8 @@ enum TodayMetricsEmptyHint {
 /// itself out at full width with no outer padding; the app's Today screen
 /// places it.
 ///
+/// With [onLogWeight], the weight card has a "Log weight" button.
+///
 /// With [onConnectHealth], a "Connect Apple Health" pill sits under them.
 /// This feature doesn't know whether Health has been asked for: the app
 /// passes the callback only while it hasn't (CLAUDE.md §5's callback
@@ -107,6 +109,7 @@ class TodayMetricTiles extends ConsumerWidget {
   const TodayMetricTiles({
     required this.date,
     this.onConnectHealth,
+    this.onLogWeight,
     this.emptyHint = TodayMetricsEmptyHint.calAiImport,
     super.key,
   });
@@ -116,6 +119,10 @@ class TodayMetricTiles extends ConsumerWidget {
 
   /// "Connect Apple Health" tapped, or `null` for no such action.
   final VoidCallback? onConnectHealth;
+
+  /// The weight card's "Log weight" tapped, or `null` for no such button
+  /// (the Mac, where nothing can be saved to Health).
+  final VoidCallback? onLogWeight;
 
   /// What the empty-week card says.
   final TodayMetricsEmptyHint emptyHint;
@@ -220,6 +227,7 @@ class TodayMetricTiles extends ConsumerWidget {
       trendKg: trendKg,
       todayKg: health[day]?.weightKg,
       unit: resolved,
+      onLogWeight: onLogWeight,
     );
   }
 

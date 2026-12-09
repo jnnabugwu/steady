@@ -7,6 +7,37 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Logging weight writes it to Apple Health (2026-12-08)
+
+**Decision:** Today's weight card gets a "Log weight" button that opens a ruler (`ui_kit`'s
+`SteadyRulerPicker`: drag or flick, snapping to 0.1, a selection haptic per tick) and saves
+the weight to Apple Health as a body mass sample marked as entered by hand
+(`HKMetadataKeyWasUserEntered`). Health is where Steady already reads weight from, so the new
+reading flows back like any other. iPhone only. It replaces "Steady never writes anything to
+Apple Health".
+
+- **Health, not Steady's store.** Weight is personal health information, so it can't go in the
+  iCloud-synced `DailyMetric` store (5.1.3(ii)), and keeping a device-only copy would give
+  Steady two sources for one number. Health is the record; Steady writes and reads it there.
+- **The unit is the Health app's, with no switch** (Jordan, 2026-12-08). Kilograms or pounds
+  in tenths; stones show on the ruler in pounds, since a ruler of stones and pounds can't step
+  evenly. The ruler starts at the latest reading in the 30 days Steady reads, else 70 kg.
+- **Write permission is asked on the first save, never at launch**, and asks to write body
+  mass only (`requestWeightWriteAccess`). Connecting Health still asks to read only. Unlike
+  reading, HealthKit says when writing was turned off, so the screen says where to turn it
+  on (Settings → Health → Data Access & Devices → Steady) and doesn't ask again.
+- **No new usage event.** The screen has a name in `screen_viewed` (`logWeight`), like every
+  screen, and nothing records the weight or that one was saved, so PRIVACY.md and the App
+  Privacy label don't change. Writing to Health isn't collection: the weight stays on the
+  iPhone.
+- **Neutral, like the weight card:** no praise, no colour for up or down. The tortoise stays
+  off this screen (its rule: no weight imagery).
+
+**Considered:** a device-only weight log in Steady (like cravings): a second source of truth
+next to Health, and other apps wouldn't see it. Rejected.
+
+---
+
 ## A Story share card, with the week's weight change (2026-12-08)
 
 **Decision:** Today's week card gets a Share button that makes a 1080×1920 (Instagram Story)
@@ -641,10 +672,9 @@ is a second install for everyone in the group.
 
 **Consequences:**
 
-- **Steady writes to Apple Health for the first time.**
-  - `NSHealthUpdateUsageDescription` currently says "Steady never writes anything to Apple
-    Health"; it has to change.
-  - So does `docs/PRIVACY.md` ("never writes anything to Apple Health").
+- **Steady writes dietary energy to Apple Health.** Weight came first ("Logging weight
+  writes it to Apple Health", 2026-12-08), so the write path, `NSHealthUpdateUsageDescription`
+  and PRIVACY.md already allow for writing; they need dietary energy added.
   - The write permission for `dietaryEnergyConsumed` is asked on the first save, from the
     review screen (through `app/lib/health_access.dart`, never at launch). Unlike read access,
     HealthKit says when write access is denied, so the screen can tell the person where to

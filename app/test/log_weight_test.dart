@@ -1,0 +1,110 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:health_sync_data/health_sync_data.dart';
+import 'package:health_sync_domain/health_sync_domain.dart';
+import 'package:metrics_presentation/metrics_presentation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/app_router.dart';
+import 'package:steady/main.dart';
+import 'package:steady/providers.dart';
+import 'package:steady/today_screen.dart';
+
+/// Log weight (`/weight`): Today's weight card opens it on the iPhone, a
+/// save goes to Apple Health and Today shows it; the Mac has no way in.
+void main() {
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final logWeight = find.byKey(const Key('todayLogWeight'));
+
+  /// Pumps the real app. With [health], it's built on the macOS list plus
+  /// that Health repository, the iPhone's Health binding without the
+  /// platform channel (overrides can't be stacked on the iOS list).
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    InMemoryHealthKitRepository? health,
+    String? coldStartLocation,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    if (coldStartLocation != null) {
+      tester.platformDispatcher.defaultRouteNameTestValue = coldStartLocation;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    }
+    final container = ProviderContainer(
+      overrides: [
+        ...appProviderOverridesFor(isIOS: false),
+        if (health != null)
+          healthKitRepositoryProvider.overrideWithValue(health),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SteadyApp()),
+    );
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  test('LogWeightRoute.location is /weight', () {
+    expect(const LogWeightRoute().location, '/weight');
+  });
+
+  testWidgets('iPhone: "Log weight" on the weight card saves to Health and '
+      'Today shows the new reading', (tester) async {
+    final health = InMemoryHealthKitRepository(
+      status: HealthAuthorizationStatus.requested,
+      days: [
+        HealthDayTotals(
+          date: today.subtract(const Duration(days: 1)),
+          weightKg: 80,
+        ),
+      ],
+    );
+    await pumpApp(tester, health: health);
+    expect(find.text('No reading today'), findsOneWidget);
+
+    await tester.ensureVisible(logWeight);
+    await tester.pumpAndSettle();
+    await tester.tap(logWeight);
+    await tester.pumpAndSettle();
+    expect(find.byType(LogWeightModule), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('logWeightSave')));
+    await tester.pumpAndSettle();
+
+    // Asked to write the first time, then saved to Health only.
+    expect(health.requestWeightWriteAccessCalls, 1);
+    expect(health.savedWeights.single.kilograms, 80);
+    expect(find.byType(LogWeightModule), findsNothing);
+    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(find.text("Today's reading: 80.0 kg"), findsOneWidget);
+  });
+
+  testWidgets('iPhone: a cold start at /weight opens it, with Today beneath', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      health: InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+      ),
+      coldStartLocation: '/weight',
+    );
+    expect(find.byType(LogWeightModule), findsOneWidget);
+    await tester.tap(find.byKey(const Key('logWeightClose')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TodayScreen), findsOneWidget);
+  });
+
+  testWidgets('macOS: no Log weight, and /weight redirects home', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester, coldStartLocation: '/weight');
+    expect(tester.takeException(), isNull);
+    expect(find.byType(LogWeightModule), findsNothing);
+    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(logWeight, findsNothing);
+    expect(container.read(routerProvider).state.matchedLocation, '/');
+  });
+}

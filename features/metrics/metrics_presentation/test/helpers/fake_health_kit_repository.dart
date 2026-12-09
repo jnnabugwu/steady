@@ -14,6 +14,8 @@ class FakeHealthKitRepository implements HealthKitRepository {
   FakeHealthKitRepository({
     List<HealthDayTotals> days = const [],
     this.weightUnit = WeightUnit.kilograms,
+    this.writeStatus = HealthWriteStatus.allowed,
+    this.allowWriteWhenAsked = true,
   }) : days = {
          for (final d in days)
            _localDay(d.date): d.copyWith(date: _localDay(d.date)),
@@ -30,6 +32,24 @@ class FakeHealthKitRepository implements HealthKitRepository {
   Failure? weightUnitFailure;
 
   int preferredWeightUnitCalls = 0;
+
+  /// What [weightWriteStatus] answers. [requestWeightWriteAccess] moves
+  /// `notDetermined` to `allowed`, or `denied` when [allowWriteWhenAsked]
+  /// is false, like the permission sheet.
+  HealthWriteStatus writeStatus;
+
+  bool allowWriteWhenAsked;
+
+  int requestWeightWriteAccessCalls = 0;
+
+  /// When set, [saveWeight] returns `Err` with it.
+  Failure? saveFailure;
+
+  /// Completes [saveWeight] when set, so a test can see the saving state.
+  Future<void>? saveGate;
+
+  /// What [saveWeight] saved. Each also becomes its day's reading.
+  final List<({double kilograms, DateTime at})> savedWeights = [];
 
   final List<(DateTime, DateTime)> dailyTotalsCalls = [];
 
@@ -48,6 +68,39 @@ class FakeHealthKitRepository implements HealthKitRepository {
     preferredWeightUnitCalls++;
     final failure = weightUnitFailure;
     return failure == null ? Ok(weightUnit) : Err(failure);
+  }
+
+  @override
+  ResultFuture<HealthWriteStatus> weightWriteStatus() async => Ok(writeStatus);
+
+  @override
+  ResultFuture<Unit> requestWeightWriteAccess() async {
+    requestWeightWriteAccessCalls++;
+    if (writeStatus == HealthWriteStatus.notDetermined) {
+      writeStatus = allowWriteWhenAsked
+          ? HealthWriteStatus.allowed
+          : HealthWriteStatus.denied;
+    }
+    return const Ok(unit);
+  }
+
+  @override
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  }) async {
+    await saveGate;
+    final failure = saveFailure;
+    if (failure != null) return Err(failure);
+    if (writeStatus != HealthWriteStatus.allowed) {
+      return const Err(HealthWriteDeniedFailure());
+    }
+    savedWeights.add((kilograms: kilograms, at: at));
+    final day = _localDay(at);
+    days[day] = (days[day] ?? HealthDayTotals(date: day)).copyWith(
+      weightKg: kilograms,
+    );
+    return const Ok(unit);
   }
 
   @override

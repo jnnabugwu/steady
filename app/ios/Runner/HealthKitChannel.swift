@@ -9,9 +9,12 @@ import HealthKit
 /// these values live and never stores them in the iCloud-synced store (App
 /// Store guideline 5.1.3(ii)).
 ///
-/// Read-only. Steady asks to read step count, active energy, basal energy,
-/// body mass (weight, #128) and dietary energy (calories eaten, logged by
-/// apps like Cal AI, #138), and never asks to write anything to Health.
+/// Steady asks to read step count, active energy, basal energy, body mass
+/// (weight, #128) and dietary energy (calories eaten, logged by apps like
+/// Cal AI, #138). The one thing it writes is body mass: a weight the person
+/// enters on Steady's Log weight screen. Writing is asked for separately
+/// (`requestWeightWriteAccess`), only when someone first saves a weight;
+/// `requestAuthorization` still asks to read only.
 ///
 /// Methods:
 /// - `isAvailable` returns `HKHealthStore.isHealthDataAvailable()`.
@@ -37,6 +40,15 @@ import HealthKit
 ///   asked about them.
 /// - `preferredWeightUnit` returns `kg`, `lb` or `st`: the unit the Health
 ///   app shows weight in. Anything else is `kg`.
+/// - `weightWriteStatus` returns `unavailable`, `notDetermined`, `allowed`
+///   or `denied`: `authorizationStatus(for:)` on body mass, which (unlike
+///   reading) HealthKit does answer.
+/// - `requestWeightWriteAccess` shows the sheet asking to write body mass
+///   (and to read the types above) if needed, and returns `nil`.
+/// - `saveWeight({kg, at})`, `at` in epoch milliseconds, saves one body mass
+///   sample at that instant, with `HKMetadataKeyWasUserEntered`, and
+///   returns `nil`. Code `writeDenied` when writing body mass isn't
+///   allowed.
 ///
 /// Errors are `FlutterError`s: code `unavailable` when Health isn't
 /// available on this device, `authorizationNotDetermined` when `dailyTotals`
@@ -82,6 +94,12 @@ private final class HealthKitHandler {
       dailyTotals(call.arguments, result)
     case "preferredWeightUnit":
       preferredWeightUnit(result)
+    case "weightWriteStatus":
+      weightWriteStatus(result)
+    case "requestWeightWriteAccess":
+      requestWeightWriteAccess(result)
+    case "saveWeight":
+      saveWeight(call.arguments, result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -160,6 +178,89 @@ private final class HealthKitHandler {
         } else {
           result("kg")
         }
+      }
+    }
+  }
+
+  // MARK: - Writing weight
+
+  private static let writeTypes: Set<HKSampleType> = [bodyMass]
+
+  private static var writeDeniedError: FlutterError {
+    FlutterError(
+      code: "writeDenied", message: "Steady is not allowed to write weight to Apple Health",
+      details: nil)
+  }
+
+  private func weightWriteStatus(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result("unavailable")
+      return
+    }
+    switch store.authorizationStatus(for: Self.bodyMass) {
+    case .sharingAuthorized: result("allowed")
+    case .sharingDenied: result("denied")
+    default: result("notDetermined")
+    }
+  }
+
+  private func requestWeightWriteAccess(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    store.requestAuthorization(toShare: Self.writeTypes, read: Self.readTypes) { _, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          result(
+            FlutterError(
+              code: "authorizationFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        result(nil)
+      }
+    }
+  }
+
+  private func saveWeight(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    guard
+      let args = arguments as? [String: Any],
+      let kg = (args["kg"] as? NSNumber)?.doubleValue,
+      let atMillis = (args["at"] as? NSNumber)?.doubleValue,
+      kg.isFinite, kg > 0, kg < 1000
+    else {
+      result(
+        FlutterError(
+          code: "invalidArguments", message: "Expected {kg, at} with 0 < kg < 1000",
+          details: nil))
+      return
+    }
+    guard store.authorizationStatus(for: Self.bodyMass) == .sharingAuthorized else {
+      result(Self.writeDeniedError)
+      return
+    }
+    let at = Date(timeIntervalSince1970: atMillis / 1000)
+    let sample = HKQuantitySample(
+      type: Self.bodyMass,
+      quantity: HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: kg),
+      start: at, end: at,
+      metadata: [HKMetadataKeyWasUserEntered: true])
+    store.save(sample) { _, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          let denied = (error as? HKError)?.code == .errorAuthorizationDenied
+          result(
+            denied
+              ? Self.writeDeniedError
+              : FlutterError(
+                code: "saveFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        result(nil)
       }
     }
   }

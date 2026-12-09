@@ -147,4 +147,46 @@ void main() {
       ),
     );
   });
+
+  group('writing weight', () {
+    final at = DateTime(2026, 12, 8, 7, 15);
+
+    test('asking moves notDetermined to the answer, and reading to '
+        'requested', () async {
+      final repo = InMemoryHealthKitRepository();
+      await repo.requestWeightWriteAccess();
+      expect(repo.writeStatus, HealthWriteStatus.allowed);
+      expect(repo.status, HealthAuthorizationStatus.requested);
+
+      final refused = InMemoryHealthKitRepository(allowWriteWhenAsked: false);
+      await refused.requestWeightWriteAccess();
+      expect(refused.writeStatus, HealthWriteStatus.denied);
+    });
+
+    test('asking again after a "no" changes nothing', () async {
+      final repo = InMemoryHealthKitRepository(
+        writeStatus: HealthWriteStatus.denied,
+      );
+      await repo.requestWeightWriteAccess();
+      expect(repo.writeStatus, HealthWriteStatus.denied);
+      expect(repo.requestWeightWriteAccessCalls, 1);
+    });
+
+    test("a saved weight is the day's reading", () async {
+      final repo = InMemoryHealthKitRepository(
+        writeStatus: HealthWriteStatus.allowed,
+      );
+      expect(await repo.saveWeight(kilograms: 82.4, at: at), const Ok(unit));
+      expect(repo.savedWeights.single, (kilograms: 82.4, at: at));
+      final days = await repo.dailyTotals(at, at);
+      expect((days as Ok<List<HealthDayTotals>>).value.single.weightKg, 82.4);
+    });
+
+    test('without permission, saving fails and saves nothing', () async {
+      final repo = InMemoryHealthKitRepository();
+      final result = await repo.saveWeight(kilograms: 82.4, at: at);
+      expect((result as Err<Unit>).failure, isA<HealthWriteDeniedFailure>());
+      expect(repo.savedWeights, isEmpty);
+    });
+  });
 }

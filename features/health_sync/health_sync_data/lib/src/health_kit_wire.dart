@@ -42,6 +42,25 @@ abstract final class HealthKitChannel {
   /// [weightUnitFromWire]).
   static const preferredWeightUnitMethod = 'preferredWeightUnit';
 
+  /// No arguments. Returns `unavailable`, `notDetermined`, `allowed` or
+  /// `denied`: whether Steady may write body mass (see
+  /// [healthWriteStatusFromWire]).
+  static const weightWriteStatusMethod = 'weightWriteStatus';
+
+  /// No arguments. Shows the permission sheet asking to write body mass
+  /// (and to read the types [requestAuthorizationMethod] reads) if needed.
+  /// Returns `null`.
+  static const requestWeightWriteAccessMethod = 'requestWeightWriteAccess';
+
+  /// Arguments `{kg: double, at: int}`, `at` in milliseconds since the
+  /// epoch. Saves one body mass sample, marked as entered by hand. Returns
+  /// `null`; [writeDeniedCode] when writing weight isn't allowed.
+  static const saveWeightMethod = 'saveWeight';
+
+  /// The `FlutterError` code for `saveWeight` when writing body mass isn't
+  /// allowed.
+  static const writeDeniedCode = 'writeDenied';
+
   /// The `FlutterError` code the native side uses when Health isn't
   /// available on the device.
   static const unavailableCode = 'unavailable';
@@ -61,6 +80,20 @@ HealthAuthorizationStatus healthAuthorizationStatusFromWire(Object? raw) =>
       'notDetermined' => HealthAuthorizationStatus.notDetermined,
       _ => HealthAuthorizationStatus.notDetermined,
     };
+
+/// Maps the `weightWriteStatus` wire string. Anything unknown, including
+/// `null`, is [HealthWriteStatus.notDetermined]: asking shows the sheet only
+/// if it's needed.
+HealthWriteStatus healthWriteStatusFromWire(Object? raw) => switch (raw) {
+  'unavailable' => HealthWriteStatus.unavailable,
+  'allowed' => HealthWriteStatus.allowed,
+  'denied' => HealthWriteStatus.denied,
+  _ => HealthWriteStatus.notDetermined,
+};
+
+/// The heaviest weight [HealthKitRepository.saveWeight] accepts, in
+/// kilograms (exclusive).
+const double maxSavedWeightKg = 1000;
 
 /// [date]'s local calendar day, at local midnight. A UTC [DateTime] is
 /// converted to local time first, so `DateTime.utc(2026, 10, 22, 2)` in

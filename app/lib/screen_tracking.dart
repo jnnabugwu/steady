@@ -19,6 +19,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/' => AnalyticsScreen.today,
   '/checkin/:date' => AnalyticsScreen.checkIn,
   '/craving' => AnalyticsScreen.craving,
+  '/weight' => AnalyticsScreen.logWeight,
   '/week' => AnalyticsScreen.week,
   '/import' => AnalyticsScreen.import,
   '/coach' => AnalyticsScreen.coach,

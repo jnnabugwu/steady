@@ -111,7 +111,7 @@ TestFlight → Test Information:
 
   3. Setup: no login or credentials needed. Open the app to the Today tab.
   - Sample data: open the Week tab and tap the import button (top right) > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
-  - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady only reads steps, active and resting energy, weight and dietary energy, live, and never writes to Health or stores Health data in iCloud.
+  - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady reads steps, active and resting energy, weight and dietary energy, live, and never stores Health data in iCloud. The only thing it writes to Health is a weight the user logs (Today > weight card > Log weight), asked for on the first save.
   - Check-in: on Today, tap Logged fully, Partial or Skipped.
   - Cravings: Today > Having a craving?
   - Coach: Coach tab > Turn on the coach > read the consent screen > Allow and continue (Not now leaves it off and sends nothing) > Start a chat. Needs a network connection. Settings > Coach has the switch to turn it off again. The weekly check-in appears Friday to Sunday once 4 of the previous 7 days have a check-in, so the January sample won't show it.

@@ -17,6 +17,8 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   InMemoryHealthKitRepository({
     this.status = HealthAuthorizationStatus.notDetermined,
     this.weightUnit = WeightUnit.kilograms,
+    this.writeStatus = HealthWriteStatus.notDetermined,
+    this.allowWriteWhenAsked = true,
     Iterable<HealthDayTotals> days = const [],
   }) : days = {
          for (final d in days)
@@ -28,6 +30,21 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
 
   /// What [preferredWeightUnit] returns once [status] is `requested`.
   WeightUnit weightUnit;
+
+  /// What [weightWriteStatus] returns.
+  HealthWriteStatus writeStatus;
+
+  /// What the person picks on the write sheet: [requestWeightWriteAccess]
+  /// moves a `notDetermined` [writeStatus] to `allowed` if true, else
+  /// `denied`.
+  bool allowWriteWhenAsked;
+
+  /// The weights [saveWeight] saved, oldest first. Each is also the latest
+  /// reading on its day in [days], as Health would report it.
+  final List<({double kilograms, DateTime at})> savedWeights = [];
+
+  /// How many times [requestWeightWriteAccess] has been called.
+  int requestWeightWriteAccessCalls = 0;
 
   /// Health's data, by local midnight.
   final Map<DateTime, HealthDayTotals> days;
@@ -110,6 +127,52 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
       ),
       HealthAuthorizationStatus.requested => Ok(weightUnit),
     };
+  }
+
+  @override
+  ResultFuture<HealthWriteStatus> weightWriteStatus() async =>
+      _or(() => writeStatus);
+
+  @override
+  ResultFuture<Unit> requestWeightWriteAccess() async {
+    requestWeightWriteAccessCalls++;
+    return _or(() {
+      if (writeStatus == HealthWriteStatus.notDetermined) {
+        writeStatus = allowWriteWhenAsked
+            ? HealthWriteStatus.allowed
+            : HealthWriteStatus.denied;
+        // The same sheet asks to read, too.
+        if (status == HealthAuthorizationStatus.notDetermined) {
+          status = HealthAuthorizationStatus.requested;
+        }
+      }
+      return unit;
+    });
+  }
+
+  @override
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  }) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (!kilograms.isFinite ||
+        kilograms <= 0 ||
+        kilograms >= maxSavedWeightKg) {
+      return const Err(
+        ValidationFailure('A weight must be above 0 and below 1,000 kg'),
+      );
+    }
+    if (writeStatus != HealthWriteStatus.allowed) {
+      return const Err(HealthWriteDeniedFailure());
+    }
+    savedWeights.add((kilograms: kilograms, at: at));
+    final day = healthLocalDay(at);
+    days[day] = (days[day] ?? HealthDayTotals(date: day)).copyWith(
+      weightKg: kilograms,
+    );
+    return const Ok(unit);
   }
 
   Result<T> _or<T>(T Function() value) {

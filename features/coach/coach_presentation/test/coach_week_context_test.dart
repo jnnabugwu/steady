@@ -316,6 +316,19 @@ class _ThrowingHealth implements HealthKitRepository {
 
   @override
   ResultFuture<WeightUnit> preferredWeightUnit() => throw UnimplementedError();
+
+  @override
+  ResultFuture<HealthWriteStatus> weightWriteStatus() =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> requestWeightWriteAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  }) => throw UnimplementedError();
 }
 
 class _ThrowingCravings implements CravingRepository {

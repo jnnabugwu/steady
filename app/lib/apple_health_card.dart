@@ -183,8 +183,8 @@ class AppleHealthCard extends ConsumerWidget {
         'Not connected',
         'Show your daily steps, burned calories and weight next to what '
             'you ate, and calories eaten from Cal AI without a PDF. Steady '
-            'only reads them, on this iPhone: it never stores them in iCloud '
-            'and never writes to Apple Health.',
+            'reads them on this iPhone and never stores them in iCloud. The '
+            'only thing it writes to Apple Health is a weight you log.',
       ),
       HealthAuthorizationStatus.requested => switch (totals?.value) {
         // Still reading: the same copy as the access check, not a status

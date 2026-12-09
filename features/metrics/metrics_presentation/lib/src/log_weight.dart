@@ -1,0 +1,258 @@
+/// Logging a weight (the ruler from `ui_kit`), saved to Apple Health.
+///
+/// The weight goes to Health only: never to Steady's iCloud-synced store
+/// (App Store 5.1.3(ii)). Health is where Steady reads weight from, so the
+/// new reading shows on Today like any other once it's saved.
+///
+/// Writing is asked for here, the first time someone saves a weight, not at
+/// launch or when Health is connected: reading and writing are separate
+/// permissions, and Steady asks to write weight only.
+library;
+
+import 'dart:async';
+
+import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:health_sync_domain/health_sync_domain.dart';
+import 'package:metrics_presentation/src/live_health.dart';
+import 'package:metrics_presentation/src/metric_format.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+part 'log_weight.g.dart';
+
+/// Where the ruler starts when Health has no weight to start from, in
+/// kilograms (about 154 lb).
+const double logWeightDefaultKg = 70;
+
+/// The ruler for [unit]: kilograms or pounds, in tenths. Stones show on the
+/// ruler in pounds, since a ruler of stones and pounds can't step evenly.
+({double min, double max, String label, double perKg}) logWeightScale(
+  WeightUnit unit,
+) => switch (unit) {
+  WeightUnit.kilograms => (min: 20, max: 300, label: 'kg', perKg: 1),
+  WeightUnit.pounds || WeightUnit.stones => (
+    min: 44,
+    max: 660,
+    label: 'lb',
+    perKg: poundsPerKilogram,
+  ),
+};
+
+/// The latest weight reading in [days], in kilograms, or `null` with none.
+double? latestWeightKg(Iterable<HealthDayTotals> days) {
+  HealthDayTotals? latest;
+  for (final day in days) {
+    if (day.weightKg == null) continue;
+    if (latest == null || day.date.isAfter(latest.date)) latest = day;
+  }
+  return latest?.weightKg;
+}
+
+/// Saving a weight to Health. `AsyncData(null)` until something happens;
+/// `AsyncLoading` while saving; `AsyncError` with a typed [Failure] when it
+/// couldn't be saved (a [HealthWriteDeniedFailure] when writing isn't
+/// allowed).
+///
+/// Auto-dispose: it belongs to the screen.
+@riverpod
+class LogWeightController extends _$LogWeightController {
+  @override
+  FutureOr<void> build() {}
+
+  /// Domain event: WeightLogged. Asks to write weight the first time, then
+  /// saves [kilograms] at the current time to Health, and re-reads Health
+  /// so Today shows it. Returns whether it was saved.
+  Future<bool> logWeight(double kilograms) async {
+    if (!ref.mounted || state.isLoading) return false;
+    final health = ref.read(metricsHealthKitRepositoryProvider);
+    if (health == null) return false;
+    state = const AsyncLoading();
+
+    var status = await health.weightWriteStatus();
+    if (!ref.mounted) return false;
+    if (status case Ok(value: HealthWriteStatus.notDetermined)) {
+      final asked = await health.requestWeightWriteAccess();
+      if (!ref.mounted) return false;
+      if (asked case Err(:final failure)) return _fail(failure);
+      status = await health.weightWriteStatus();
+      if (!ref.mounted) return false;
+    }
+    switch (status) {
+      case Err(:final failure):
+        return _fail(failure);
+      case Ok(value: HealthWriteStatus.allowed):
+        break;
+      case Ok():
+        return _fail(const HealthWriteDeniedFailure());
+    }
+
+    final saved = await health.saveWeight(
+      kilograms: kilograms,
+      at: DateTime.now(),
+    );
+    if (!ref.mounted) return false;
+    if (saved case Err(:final failure)) return _fail(failure);
+    ref
+      ..invalidate(healthDayTotalsProvider)
+      ..invalidate(healthWeightUnitProvider);
+    state = const AsyncData(null);
+    return true;
+  }
+
+  bool _fail(Failure failure) {
+    state = AsyncError(failure, StackTrace.current);
+    return false;
+  }
+}
+
+/// The Log weight screen: the ruler, starting at the latest reading in
+/// Health (or [logWeightDefaultKg]), in the unit the Health app uses, and
+/// "Save to Apple Health". No unit switch.
+///
+/// Calls [onSaved] once the weight is in Health, and [onClosed] from the
+/// close button. iPhone only: the app opens it only where Health is bound.
+class LogWeightModule extends ConsumerStatefulWidget {
+  /// Creates the screen.
+  const LogWeightModule({
+    required this.onSaved,
+    required this.onClosed,
+    super.key,
+  });
+
+  /// Called after the weight was saved.
+  final VoidCallback onSaved;
+
+  /// Called from the close button.
+  final VoidCallback onClosed;
+
+  @override
+  ConsumerState<LogWeightModule> createState() => _LogWeightModuleState();
+}
+
+class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
+  /// The ruler's value, in the ruler's unit; `null` until the person moves
+  /// it, so it follows Health's reading until then.
+  double? _picked;
+
+  late final ({DateTime start, DateTime end}) _window = healthHistoryWindow(
+    DateTime.now(),
+  );
+
+  Future<void> _save(double kilograms) async {
+    final saved = await ref
+        .read(logWeightControllerProvider.notifier)
+        .logWeight(kilograms);
+    if (saved && mounted) widget.onSaved();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = ref.watch(healthDayTotalsProvider(_window.start, _window.end));
+    final unit = ref.watch(healthWeightUnitProvider);
+    final saving = ref.watch(logWeightControllerProvider);
+    // A unit Health can't give yet (before its permission sheet) falls
+    // back to kilograms; no Health days just starts from the default.
+    final ready = !days.isLoading && !unit.isLoading;
+    final scale = logWeightScale(unit.value ?? WeightUnit.kilograms);
+    final startKg =
+        latestWeightKg(days.value?.values ?? const []) ?? logWeightDefaultKg;
+    final value = (_picked ?? startKg * scale.perKg).clamp(
+      scale.min,
+      scale.max,
+    );
+
+    return Scaffold(
+      headers: [
+        AppBar(
+          title: const Text('Log weight'),
+          leading: [
+            Semantics(
+              label: 'Close',
+              button: true,
+              child: IconButton.ghost(
+                key: const Key('logWeightClose'),
+                icon: const Icon(LucideIcons.x),
+                onPressed: widget.onClosed,
+              ),
+            ),
+          ],
+        ),
+      ],
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Spacer(),
+              SteadyLoading(
+                loading: !ready,
+                label: 'Loading your weight',
+                skeleton: const SteadySkeleton.box(height: 160),
+                child: ready
+                    ? SteadyRulerPicker(
+                        key: const Key('logWeightRuler'),
+                        value: value,
+                        min: scale.min,
+                        max: scale.max,
+                        unit: scale.label,
+                        label: 'Weight',
+                        onChanged: (v) => setState(() => _picked = v),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Saved to Apple Health, where Steady reads your weight from.',
+                textAlign: TextAlign.center,
+                style: _captionStyle,
+              ),
+              const Spacer(),
+              if (saving case AsyncError(:final error))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    _errorText(error),
+                    key: const Key('logWeightError'),
+                    textAlign: TextAlign.center,
+                    style: SteadyType.body,
+                  ),
+                ),
+              SteadyLoading(
+                loading: saving.isLoading,
+                label: 'Saving your weight',
+                child: SizedBox(
+                  height: 52,
+                  child: PrimaryButton(
+                    key: const Key('logWeightSave'),
+                    onPressed: ready && !saving.isLoading
+                        ? () => unawaited(_save(value / scale.perKg))
+                        : null,
+                    child: const Center(child: Text('Save to Apple Health')),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static String _errorText(Object error) => switch (error) {
+    HealthWriteDeniedFailure() =>
+      "Steady isn't allowed to save weight to Apple Health. To allow it, "
+          'open Settings → Health → Data Access & Devices → Steady and turn '
+          'on Weight.',
+    Failure(:final message) => 'Something went wrong: $message',
+    _ => 'Something went wrong',
+  };
+
+  static const _captionStyle = TextStyle(
+    fontFamilyFallback: SteadyType.fontFamilyFallback,
+    fontSize: 13,
+    color: SteadyColors.textMuted,
+  );
+}

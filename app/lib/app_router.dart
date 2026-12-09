@@ -125,6 +125,7 @@ GoRouter router(Ref ref) {
           routes: [
             TypedGoRoute<CheckInRoute>(path: 'checkin/:date'),
             TypedGoRoute<CravingRoute>(path: 'craving'),
+            TypedGoRoute<LogWeightRoute>(path: 'weight'),
           ],
         ),
       ],
@@ -204,6 +205,8 @@ class SettingsBranch extends StatefulShellBranchData {
 /// Friday to Sunday, when last week's weekly check-in is ready. Its "Talk
 /// now" opens [CoachWeeklyRoute].
 ///
+/// "Log weight" on Today's weight card (iPhone only) opens [LogWeightRoute].
+///
 /// "Connect Apple Health" under the metric tiles (offered only before
 /// Health's permission sheet has been shown) asks for Health
 /// (`requestHealthAccess`, `health_access.dart`).
@@ -231,6 +234,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         _tapped(context, AnalyticsButton.shareStory);
         unawaited(showStoryShareDialog(context, day: day));
       },
+      onLogWeightRequested: () =>
+          unawaited(const LogWeightRoute().push<void>(context)),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);
         unawaited(
@@ -848,6 +853,39 @@ class CravingRoute extends GoRouteData with $CravingRoute {
     void leave() =>
         context.canPop() ? context.pop() : const HomeRoute().go(context);
     return CravingFlowModule(onClosed: leave, onFinished: leave);
+  }
+}
+
+/// `/weight`: Log weight ([LogWeightModule]), iPhone only: the ruler, saved
+/// to Apple Health.
+///
+/// Nested under [HomeRoute] and presented on the root navigator over the
+/// shell, like [CravingRoute]. Where there's no Health to write to (macOS)
+/// it redirects to `/`. Saving re-reads Health itself, so Today's weight
+/// card shows the new reading once this closes.
+class LogWeightRoute extends GoRouteData with $LogWeightRoute {
+  /// Creates the Log weight route.
+  const LogWeightRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(metricsHealthKitRepositoryProvider) ==
+          null
+      ? const HomeRoute().location
+      : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return LogWeightModule(onSaved: leave, onClosed: leave);
   }
 }
 

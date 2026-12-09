@@ -21,7 +21,7 @@ String formatThousands(int value) {
 }
 
 /// Pounds in a kilogram (the international avoirdupois pound).
-const double _poundsPerKilogram = 2.20462262185;
+const double poundsPerKilogram = 2.20462262185;
 
 /// Formats [kg] in [unit] to one decimal place, as a value and its unit
 /// label: `('82.4', 'kg')`, `('181.7', 'lb')`, or for stones `('12 st 13.7',
@@ -31,11 +31,11 @@ const double _poundsPerKilogram = 2.20462262185;
     case WeightUnit.kilograms:
       return (value: kg.toStringAsFixed(1), unit: 'kg');
     case WeightUnit.pounds:
-      return (value: (kg * _poundsPerKilogram).toStringAsFixed(1), unit: 'lb');
+      return (value: (kg * poundsPerKilogram).toStringAsFixed(1), unit: 'lb');
     case WeightUnit.stones:
       // Whole tenths of a pound first, so 13.96 lb rounds up to the next
       // stone instead of showing "14.0 lb".
-      final tenths = (kg * _poundsPerKilogram * 10).round();
+      final tenths = (kg * poundsPerKilogram * 10).round();
       final stones = tenths ~/ 140;
       final pounds = (tenths % 140) / 10;
       return (value: '$stones st ${pounds.toStringAsFixed(1)}', unit: 'lb');

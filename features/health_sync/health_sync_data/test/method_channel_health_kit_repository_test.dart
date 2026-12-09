@@ -328,6 +328,75 @@ void main() {
     expect((failure as PlatformChannelFailure).code, 'missingPlugin');
   });
 
+  group('weightWriteStatus', () {
+    const expected = {
+      'unavailable': HealthWriteStatus.unavailable,
+      'notDetermined': HealthWriteStatus.notDetermined,
+      'allowed': HealthWriteStatus.allowed,
+      'denied': HealthWriteStatus.denied,
+      'somethingNew': HealthWriteStatus.notDetermined,
+    };
+    for (final MapEntry(key: wire, value: status) in expected.entries) {
+      test('maps "$wire" to $status', () async {
+        answer((_) => wire);
+        expect(okValue(await repository.weightWriteStatus()), status);
+        expect(calls.single.method, 'weightWriteStatus');
+      });
+    }
+  });
+
+  test('requestWeightWriteAccess calls the channel once', () async {
+    answer((_) => null);
+    expect(okValue(await repository.requestWeightWriteAccess()), unit);
+    expect(calls.single.method, 'requestWeightWriteAccess');
+    expect(calls.single.arguments, isNull);
+  });
+
+  group('saveWeight', () {
+    final at = DateTime.utc(2026, 12, 8, 14, 30);
+
+    test('sends kilograms and the time in epoch milliseconds', () async {
+      answer((_) => null);
+      expect(
+        okValue(await repository.saveWeight(kilograms: 82.4, at: at)),
+        unit,
+      );
+      expect(calls.single.method, 'saveWeight');
+      expect(calls.single.arguments, {
+        'kg': 82.4,
+        'at': at.millisecondsSinceEpoch,
+      });
+    });
+
+    test('a refused write is a HealthWriteDeniedFailure', () async {
+      throwPlatform('writeDenied', 'Not allowed');
+      expect(
+        errFailure(await repository.saveWeight(kilograms: 82.4, at: at)),
+        isA<HealthWriteDeniedFailure>(),
+      );
+    });
+
+    test('any other platform error is a PlatformChannelFailure', () async {
+      throwPlatform('saveFailed', 'Disk full');
+      final failure = errFailure(
+        await repository.saveWeight(kilograms: 82.4, at: at),
+      );
+      expect(failure, isA<PlatformChannelFailure>());
+      expect((failure as PlatformChannelFailure).code, 'saveFailed');
+    });
+
+    for (final kg in [0.0, -1.0, 1000.0, double.nan, double.infinity]) {
+      test('rejects $kg kg without calling the channel', () async {
+        answer((_) => null);
+        expect(
+          errFailure(await repository.saveWeight(kilograms: kg, at: at)),
+          isA<ValidationFailure>(),
+        );
+        expect(calls, isEmpty);
+      });
+    }
+  });
+
   group('wire dates', () {
     test('format pads and parse round-trips to local midnight', () {
       expect(formatHealthDate(DateTime(2026, 3, 4, 23, 59)), '2026-03-04');

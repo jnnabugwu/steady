@@ -114,6 +114,20 @@ class FakeHealth implements HealthKitRepository {
   @override
   ResultFuture<WeightUnit> preferredWeightUnit() async =>
       const Ok(WeightUnit.kilograms);
+
+  // The coach only reads Health.
+  @override
+  ResultFuture<HealthWriteStatus> weightWriteStatus() =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> requestWeightWriteAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  }) => throw UnimplementedError();
 }
 
 /// Craving check-ins.

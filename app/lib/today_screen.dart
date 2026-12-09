@@ -69,6 +69,7 @@ class TodayScreen extends ConsumerWidget {
     required this.onOpenAccountSettings,
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
+    this.onLogWeightRequested,
     this.onShareWeekRequested,
     this.coachNudge,
     this.announcement,
@@ -88,6 +89,10 @@ class TodayScreen extends ConsumerWidget {
   /// Offered only while Health's permission sheet hasn't been shown and the
   /// Cal AI card isn't showing (`todayHealthPromptProvider`).
   final void Function() onConnectHealthRequested;
+
+  /// Called when the weight card's "Log weight" is tapped, or `null` for no
+  /// such button. The weight card shows only with Health's weight (iPhone).
+  final void Function()? onLogWeightRequested;
 
   /// Called with today when the week card's Share is tapped, or `null` for
   /// no Share button. The router opens the Story share card
@@ -194,6 +199,7 @@ class TodayScreen extends ConsumerWidget {
                               onConnectHealth: offerHealth
                                   ? onConnectHealthRequested
                                   : null,
+                              onLogWeight: onLogWeightRequested,
                               emptyHint: emptyHint,
                             ),
                             // Sizes to nothing on the Mac, and once Health

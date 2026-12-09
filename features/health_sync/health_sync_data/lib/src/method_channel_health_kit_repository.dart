@@ -12,7 +12,8 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 /// app doesn't bind this repository on macOS at all.
 ///
 /// Every platform error becomes a typed [Failure] here, so the UI never
-/// sees a raw [PlatformException] (CLAUDE.md §9): [PlatformException] and
+/// sees a raw [PlatformException] (CLAUDE.md §9): a refused write is a
+/// [HealthWriteDeniedFailure], any other [PlatformException] and
 /// [MissingPluginException] become a [PlatformChannelFailure], a reply in
 /// the wrong shape (a [FormatException], or a [TypeError] from a cast) and
 /// any other exception an [UnknownFailure].
@@ -90,12 +91,56 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
     ),
   );
 
+  @override
+  ResultFuture<HealthWriteStatus> weightWriteStatus() => _call(
+    'Could not read whether Steady may write to Apple Health',
+    () async => healthWriteStatusFromWire(
+      await _channel.invokeMethod<Object?>(
+        HealthKitChannel.weightWriteStatusMethod,
+      ),
+    ),
+  );
+
+  @override
+  ResultFuture<Unit> requestWeightWriteAccess() =>
+      _call('Could not ask to write weight to Apple Health', () async {
+        await _channel.invokeMethod<void>(
+          HealthKitChannel.requestWeightWriteAccessMethod,
+        );
+        return unit;
+      });
+
+  @override
+  ResultFuture<Unit> saveWeight({
+    required double kilograms,
+    required DateTime at,
+  }) async {
+    if (!kilograms.isFinite ||
+        kilograms <= 0 ||
+        kilograms >= maxSavedWeightKg) {
+      return const Err(
+        ValidationFailure('A weight must be above 0 and below 1,000 kg'),
+      );
+    }
+    return await _call('Could not save the weight to Apple Health', () async {
+      await _channel.invokeMethod<void>(HealthKitChannel.saveWeightMethod, {
+        'kg': kilograms,
+        'at': at.millisecondsSinceEpoch,
+      });
+      return unit;
+    });
+  }
+
   /// Runs [body], mapping every exception to a [Failure] described by
   /// [what].
   Future<Result<T>> _call<T>(String what, Future<T> Function() body) async {
     try {
       return Ok(await body());
     } on PlatformException catch (e) {
+      // Only `saveWeight` answers with this code.
+      if (e.code == HealthKitChannel.writeDeniedCode) {
+        return Err(HealthWriteDeniedFailure(e.message ?? what));
+      }
       return Err(
         PlatformChannelFailure(e.message ?? what, code: e.code, cause: e),
       );
