@@ -9,8 +9,9 @@
 ///
 /// **What's on it is the person's choice, each time.** The check-ins always
 /// are. Calories eaten, burned and steps (Apple Health), and the week's
-/// weight change are switches, off by default, as on the check-in screen's
-/// share card ("Sharing is share cards, not live data",
+/// weight change are switches, **on by default** (Jordan's call, 2026-12-08:
+/// the card is made to post), unlike the check-in screen's opt-in week card
+/// ("A Story share card, with the week's weight change",
 /// `docs/technical_decisions.md`). Weight is only ever a percentage, from
 /// the real weigh-ins ([weeklyWeightChange]), never pounds or kilograms.
 /// Nothing is stored or sent by Steady: the picture is rendered, handed to
@@ -182,7 +183,7 @@ class StoryCard extends StatelessWidget {
 
 /// Previews the [StoryCard] for [day]'s week and shares it.
 ///
-/// Its switches (calories eaten, burned and steps, weight change) start off
+/// Its switches (calories eaten, burned and steps, weight change) start on
 /// and show only when there's something to put on the card; weight's is
 /// disabled, with the reason, without a weigh-in from about a week ago. The
 /// preview is the very boundary that gets rendered, so what's shared is
@@ -211,9 +212,9 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
   final GlobalKey _shareButtonKey = GlobalKey();
 
   // Pure local UI state (CLAUDE.md §4): never a domain event.
-  bool _eaten = false;
-  bool _health = false;
-  bool _weight = false;
+  bool _eaten = true;
+  bool _health = true;
+  bool _weight = true;
   bool _sharing = false;
   Failure? _shareFailure;
 
@@ -379,7 +380,13 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                         child: PrimaryButton(
                           key: const Key('storyShareButton'),
                           onPressed: loaded && !_sharing
-                              ? () => unawaited(_share(weight != null))
+                              ? () => unawaited(
+                                  _share(
+                                    eaten: hasEaten,
+                                    health: hasHealth,
+                                    weight: weight != null,
+                                  ),
+                                )
                               : null,
                           alignment: Alignment.center,
                           child: Text(_sharing ? 'Sharing…' : 'Share'),
@@ -423,14 +430,21 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
     ),
   );
 
-  Future<void> _share(bool weightShown) async {
+  /// Renders and shares the card. [eaten], [health] and [weight] say
+  /// whether there's anything of each to show, so `story_shared` records
+  /// what was on the picture, not only which switches were on.
+  Future<void> _share({
+    required bool eaten,
+    required bool health,
+    required bool weight,
+  }) async {
     final origin = _globalRect(_shareButtonKey);
     final analytics = ref.read(analyticsProvider);
     final sharer = ref.read(weekCardSharerProvider);
     final shown = (
-      eaten: _eaten,
-      health: _health,
-      weight: _weight && weightShown,
+      eaten: _eaten && eaten,
+      health: _health && health,
+      weight: _weight && weight,
     );
     setState(() {
       _sharing = true;

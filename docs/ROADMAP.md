@@ -104,7 +104,8 @@ Not released yet.
 - **Share your week as an Instagram Story:** Share on Today's week card makes a 1080×1920
   picture of the week (the check-in stones, and if switched on: calories eaten, burned and
   steps, and the week's weight change as a percentage, never the weight). It goes to the
-  share sheet, where Instagram Stories is. The switches start off each time.
+  share sheet, where Instagram Stories is. The switches start on; any can be turned off
+  before sharing.
 
 ---
 

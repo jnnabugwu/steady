@@ -64,6 +64,11 @@ void main() {
     WidgetTester tester, {
     HealthKitRepository? healthKit,
   }) async {
+    // An iPhone's screen (390×844) at whatever ratio the test set, so the
+    // whole dialog is on screen to tap, as on a phone.
+    final ratio = tester.view.devicePixelRatio;
+    tester.view.physicalSize = const Size(390, 844) * ratio;
+    addTearDown(tester.view.resetPhysicalSize);
     final sink = sharingPostHog(postHog);
     final container = ProviderContainer(
       overrides: [
@@ -146,17 +151,32 @@ void main() {
     ]);
   });
 
-  testWidgets('every number starts off: just the check-ins', (tester) async {
+  const switches = [
+    'storyEatenSwitch',
+    'storyHealthSwitch',
+    'storyWeightSwitch',
+  ];
+
+  testWidgets('every number starts on', (tester) async {
     await pumpApp(tester, healthKit: health());
     await openStory(tester);
 
-    for (final key in [
-      'storyEatenSwitch',
-      'storyHealthSwitch',
-      'storyWeightSwitch',
-    ]) {
-      expect(switchOf(tester, key).value, isFalse, reason: key);
+    for (final key in switches) {
+      expect(switchOf(tester, key).value, isTrue, reason: key);
     }
+    expect(inStory(find.byType(MetricTile)), findsNWidgets(3));
+    expect(inStory(find.byType(WeeklyWeightCard)), findsOneWidget);
+  });
+
+  testWidgets('all switched off: just the check-ins, and recorded so', (
+    tester,
+  ) async {
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+    for (final key in switches) {
+      await toggle(tester, key);
+    }
+
     expect(inStory(find.text('5 of 5 days logged')), findsOneWidget);
     expect(inStory(find.byType(MetricTile)), findsNothing);
     expect(inStory(find.byType(WeeklyWeightCard)), findsNothing);
@@ -164,9 +184,16 @@ void main() {
       inStory(find.byKey(const Key('checkInCairn'))),
     );
     expect(cairn.days.every((d) => d.caloriesEaten == null), isTrue);
+
+    await share(tester);
+    expect(postHog.sent('story_shared').single, {
+      'eaten': false,
+      'health': false,
+      'weight': false,
+    });
   });
 
-  testWidgets('everything on: tiles and the weight change from the real '
+  testWidgets('as it opens: tiles and the weight change from the real '
       'weigh-ins, shared as a 1080x1920 PNG, then recorded', (tester) async {
     // Not the test default of 3.0, so a render at the device's ratio would
     // come out the wrong size.
@@ -174,10 +201,6 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await pumpApp(tester, healthKit: health());
     await openStory(tester);
-
-    await toggle(tester, 'storyEatenSwitch');
-    await toggle(tester, 'storyHealthSwitch');
-    await toggle(tester, 'storyWeightSwitch');
 
     expect(inStory(find.byType(MetricTile)), findsNWidgets(3));
     // 100 kg a week ago, 99 kg today.
@@ -205,7 +228,17 @@ void main() {
     await openStory(tester);
 
     expect(switchOf(tester, 'storyWeightSwitch').onChanged, isNull);
+    expect(switchOf(tester, 'storyWeightSwitch').value, isFalse);
     expect(find.text('Needs a weigh-in from about a week ago'), findsOneWidget);
+    expect(inStory(find.byType(WeeklyWeightCard)), findsNothing);
+
+    // On by default, but with nothing to show it isn't recorded as shown.
+    await share(tester);
+    expect(postHog.sent('story_shared').single, {
+      'eaten': true,
+      'health': true,
+      'weight': false,
+    });
   });
 
   testWidgets('without Apple Health (the Mac): only calories eaten to '

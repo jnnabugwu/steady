@@ -14,8 +14,10 @@ picture, through the same system share sheet as the check-in screen's week card.
 "Sharing is share cards, not live data" below; everything there still stands.
 
 - **What's on it:** the week's check-in stones always. Calories eaten, burned and steps
-  (Apple Health), and the weight change are switches, **off by default** each time, as on the
-  week card ("a public Instagram post is the opposite of Steady's no-shame stance").
+  (Apple Health), and the weight change are switches, **on by default** (Jordan, 2026-12-08:
+  the Story card is made to post), each one off with a tap before sharing. This differs on
+  purpose from the check-in screen's week card, whose numbers stay opt-in. `story_shared`
+  records what was on the picture: a switch that's on with nothing to show counts as off.
 - **Weight is a percentage, never a weight**, from the **real weigh-ins**: the latest reading
   against the latest one on or before 7 days ago (`weeklyWeightChange`,
   `metrics_presentation`). Not the smoothed trend: it moves a tenth of the way a day, so over
