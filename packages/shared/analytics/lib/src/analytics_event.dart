@@ -142,7 +142,7 @@ enum AnalyticsButton {
   /// The tab bar's Coach tab.
   tabCoach,
 
-  /// The tab bar's Settings tab.
+  /// The tab bar's Settings tab (where there's no +: the Mac).
   tabSettings,
 
   /// Today's header gear, to Settings.
@@ -194,8 +194,20 @@ enum AnalyticsButton {
   /// The Share button on Today's week card (the Story share card).
   shareStory,
 
-  /// "Log food" on Today's food card.
-  logFood,
+  /// The + beside the tab bar, opening the + sheet.
+  addSheet,
+
+  /// The + sheet's Describe it.
+  addDescribe,
+
+  /// The + sheet's Add by hand.
+  addByHand,
+
+  /// The + sheet's "Having a craving?".
+  addCraving,
+
+  /// The + sheet's "Import a Cal AI PDF".
+  addImport,
 
   /// A food entry on Today's food card.
   openFoodEntry,
