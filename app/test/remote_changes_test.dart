@@ -7,7 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' show Key;
+import 'package:shadcn_flutter/shadcn_flutter.dart'
+    show Key;
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
