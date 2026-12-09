@@ -27,6 +27,7 @@ import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:pdf_import_domain/pdf_import_domain.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
+import 'package:speech_data/speech_data.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/providers.dart';
 import 'package:subscription_data/subscription_data.dart';
@@ -77,6 +78,19 @@ void main() {
       isA<MethodChannelHealthKitRepository>(),
     );
     expect(container.read(metricsHealthKitRepositoryProvider), isNull);
+  });
+
+  test('speech-to-text is the steady/speech channel on iOS only (#201)', () {
+    expect(
+      ProviderContainer.test(overrides: appProviderOverridesFor(isIOS: true))
+          .read(speechRecognizerProvider),
+      isA<MethodChannelSpeechRecognizer>(),
+    );
+    expect(
+      ProviderContainer.test(overrides: appProviderOverridesFor(isIOS: false))
+          .read(speechRecognizerProvider),
+      isNull,
+    );
   });
 
   test('checkin and daily_metrics share the same underlying store', () async {

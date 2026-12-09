@@ -214,6 +214,15 @@ steady/
 │   │   │                            # that imports purchases_flutter; lib/testing/ contract
 │   │   └── subscription_presentation/ # PaywallModule (Steady's own, shadcn), the status
 │   │                                # controller, CoachSubscriptionCard, the Settings card
+│   ├── speech/                     # iPhone only, headless: on-device speech-to-text for
+│   │   │                            # describing a meal (#201). The audio is never stored
+│   │   │                            # or sent. A feature, not packages/shared: it owns a
+│   │   │                            # native channel, is bound on iOS only and changes on
+│   │   │                            # its own (SpeechAnalyzer later), like health_sync (§3)
+│   │   ├── speech_domain/           # SpeechRecognizer, SpeechSession, SpeechEvent,
+│   │   │                            # SpeechFailure, the 3 s / 60 s limits; lib/testing.dart fake
+│   │   └── speech_data/             # steady/speech channel (app/ios/Runner/SpeechChannel.swift):
+│   │                                # MethodChannelSpeechRecognizer runs the limits
 │   └── notes/                      # Planned (RAG) — headless for now, see docs §8
 │       ├── notes_domain/
 │       └── notes_data/              # Talks to RAGKitCore via rag_kit plugin (see §8)
@@ -305,8 +314,11 @@ Inside a feature, the same dependency rule as always: domain depends on nothing 
 the feature; data implements domain's repository interfaces; presentation depends on
 domain only, never on data.
 
-**Headless features** (`health_sync`, and `notes` for now) have no `presentation`
-package — just domain + data. `notes` will grow a `notes_presentation` once the RAG import UI gets built (§8 of
+**Headless features** (`health_sync`, `speech`, and `notes` for now) have no `presentation`
+package — just domain + data. `speech` is a feature rather than a shared package for the
+same reasons as `health_sync`: it wraps an iPhone-only native channel, is bound on iOS only,
+and has its own reason to change (moving to `SpeechAnalyzer`, iOS 26), while the screens that
+use it (describing a meal, #202) belong to the features that own them. `notes` will grow a `notes_presentation` once the RAG import UI gets built (§8 of
 the product doc); no structural change needed when that happens, just a new package.
 
 **The test for what's a feature vs. what's shared:** if a concept has its own screen(s)
@@ -435,6 +447,7 @@ copy:
 | Feature repository providers (checkin, metrics, pdf_import, onboarding), overridden in `appProviderOverrides` | `keepAlive: true` | Cheap, stateless, recreating them gains nothing. |
 | `onboardingSupportAvailableProvider` (declared in `app/lib/providers.dart`; `true` on iOS only) | `keepAlive: true` | A constant for the app's lifetime. `false` means onboarding never shows and its repository is never read. |
 | `healthKitRepositoryProvider` (declared directly in `app/lib/providers.dart`; `null` except on iOS) | `keepAlive: true` | Same reason: cheap and stateless. `health_sync` is headless, so the app layer declares it (§9). |
+| `speechRecognizerProvider` (declared directly in `app/lib/providers.dart`; `null` except on iOS) | `keepAlive: true` | It holds the one session that may be listening, so a second instance can't leave the microphone on. `speech` is headless (§9). |
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
@@ -1046,6 +1059,17 @@ in the background with no Flutter engine; it records the answer and Dart saves i
 run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
 side is `MethodChannelReminderScheduler` in `reminder_data`.
 
+**Speech-to-text's native code** (#201) is `app/ios/Runner/SpeechChannel.swift` on
+`steady/speech` and `steady/speech/events`, runner-adjacent like HealthKit. It checks
+`supportsOnDeviceRecognition` before anything else, asks for the microphone and then speech
+recognition only when `start` is first called, sets `requiresOnDeviceRecognition` on every
+request (never Apple's servers), feeds the audio engine's buffers straight into the request
+(nothing written to disk), and streams transcripts and a level for the meter. The audio
+session is `.record` / `.measurement` with `.duckOthers`, active only while listening and
+released with `.notifyOthersOnDeactivation`; a call, Siri, a route change or going to the
+background ends a session as `interrupted`. The 3 s silence and 60 s limits are Dart's
+(`MethodChannelSpeechRecognizer` in `speech_data`), where they're tested.
+
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
 `steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
@@ -1168,13 +1192,15 @@ and the profiles are regenerated (#148), so it signs.
   steady-backend#22's README: our reading of both, not recordings.
 - Providers for headless features have no `*_presentation` package to live in, so
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`
-  (`null` by default, bound to the HealthKit channel on iOS only), and the proxy's
+  (`null` by default, bound to the HealthKit channel on iOS only), `speechRecognizerProvider`
+  (`null` by default, bound to `MethodChannelSpeechRecognizer` on iOS only; a feature that
+  takes speech binds its own provider to it), and the proxy's
   transport, shared by every caller of the proxy (the coach, food logging):
   `appAttestProvider` / `appAttestKeyStoreProvider` (unbound by default; bound on iOS only
   to `MethodChannelAppAttest` and `FileAppAttestKeyStore` on `app_attest_key.json`) and
   `steadyProxyClientProvider`, the one `SteadyProxyClient` built from them (keepAlive, bound
   on iOS only). Callers take that one client, never build their own: they share the App
-  Attest key, and the client keeps one request in flight across all of them.
+  Attest key, and the client keeps one request in flight across them.
 - No `get_it`. It was removed in migration step 5 (W5, PR #22), along with
   `app/lib/bootstrap.dart`; the invariant test kept its name,
   `app/test/bootstrap_test.dart`. Don't reintroduce either.
