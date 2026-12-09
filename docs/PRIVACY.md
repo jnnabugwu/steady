@@ -244,8 +244,10 @@ any time.
   screen, and whether you allowed the coach on its permission screen, with where you opened
   them from (such as Today or Settings); and, when a coach conversation ends, how many
   messages you sent and, for the weekly check-in, how many of its topics you reached (not
-  what anyone wrote); and, from version 1.1.2, that a Story picture went to the share sheet,
-  with which of its switches were on (yes or no, never the numbers on it). Each event also carries the app version, the iPhone model, the iOS
+  what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
+  shared it or closed the share sheet, the kind of app it went to (Instagram, Messages, Photos
+  or another app, never which other app), and which of its switches were on (yes or no, never
+  the numbers on it). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, your
   check-in dates, anything about a craving beyond reaching the end, anything you or the coach

@@ -204,6 +204,14 @@ enum CoachEntry {
   session,
 }
 
+/// What [AnalyticsEvent.storyShared] says came of the share sheet.
+const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
+
+/// The kinds of app [AnalyticsEvent.storyShared] names, never an app's own
+/// identifier: `app/lib/story_share.dart` maps the share sheet's answer to
+/// one of these.
+const storyShareApps = {'instagram', 'messages', 'photos', 'other'};
+
 /// The most [AnalyticsEvent.screenLeft] reports, in seconds: a day. A screen
 /// left open longer than that says nothing more.
 const maxScreenSeconds = 86400;
@@ -249,18 +257,29 @@ final class AnalyticsEvent {
   factory AnalyticsEvent.buttonTapped(AnalyticsButton button) =>
       AnalyticsEvent._('button_tapped', {'button': button.name});
 
-  /// The Story share card went to the share sheet, with which of its
-  /// switches were on: calories [eaten], [health] (burned and steps) and
-  /// [weight] (the week's % change). Yes/nos only, never the numbers.
+  /// The Story share card went to the share sheet and the sheet closed:
+  /// [outcome] is one of [storyShareOutcomes] (`shared`, `cancelled`, or
+  /// `unknown` where the platform doesn't say), and when shared, [app] is
+  /// the kind of app it went to, one of [storyShareApps]. Plus which of the
+  /// card's numbers were on it: calories [eaten], [health] (burned and
+  /// steps) and [weight] (the % change). Labels and yes/nos only.
   factory AnalyticsEvent.storyShared({
+    required String outcome,
     required bool eaten,
     required bool health,
     required bool weight,
-  }) => AnalyticsEvent._('story_shared', {
-    'eaten': eaten,
-    'health': health,
-    'weight': weight,
-  });
+    String? app,
+  }) {
+    assert(storyShareOutcomes.contains(outcome), 'Unknown outcome: $outcome');
+    assert(app == null || storyShareApps.contains(app), 'Unknown app: $app');
+    return AnalyticsEvent._('story_shared', {
+      'outcome': outcome,
+      'app': ?app,
+      'eaten': eaten,
+      'health': health,
+      'weight': weight,
+    });
+  }
 
   /// Onboarding showed [step], an `OnboardingStep` code from
   /// [onboardingStepCodes] (never `unknown`), including the screen it

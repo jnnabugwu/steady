@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'package:checkin_presentation/checkin_presentation.dart'
+    show ShareOutcome, ShareStatus;
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:metrics_domain/metrics_domain.dart';
@@ -39,9 +41,11 @@ class FakeMetricsRepository implements MetricsRepository {
 /// A recording `WeekCardSharer`: stores each call's arguments and returns
 /// [result]. Pass its [call] tear-off to `weekCardSharerProvider`.
 class RecordingSharer {
-  RecordingSharer({this.result = const Ok(unit)});
+  RecordingSharer({
+    this.result = const Ok(ShareOutcome(ShareStatus.shared, app: 'app')),
+  });
 
-  Result<Unit> result;
+  Result<ShareOutcome> result;
 
   /// When set, each share waits for this before returning [result], so a
   /// test can observe the dialog while the share sheet is still up.
@@ -49,7 +53,7 @@ class RecordingSharer {
 
   final List<({Uint8List png, String fileName, Rect? origin})> calls = [];
 
-  ResultFuture<Unit> call({
+  ResultFuture<ShareOutcome> call({
     required Uint8List png,
     required String fileName,
     Rect? origin,

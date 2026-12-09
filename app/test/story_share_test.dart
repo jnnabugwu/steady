@@ -33,9 +33,16 @@ void main() {
   late List<_Shared> shared;
   late FakePostHogClient postHog;
 
+  /// What the fake share sheet answers: Messages unless a test changes it.
+  late ShareOutcome sheetAnswer;
+
   setUp(() {
     shared = [];
     postHog = FakePostHogClient();
+    sheetAnswer = const ShareOutcome(
+      ShareStatus.shared,
+      app: 'com.apple.UIKit.activity.Message',
+    );
   });
 
   /// Health with this week's numbers, and weigh-ins of 100 kg on
@@ -83,7 +90,7 @@ void main() {
           origin,
         }) async {
           shared.add((png: png, fileName: fileName, origin: origin));
-          return const Ok(unit);
+          return Ok(sheetAnswer);
         }),
       ],
     );
@@ -187,6 +194,8 @@ void main() {
 
     await share(tester);
     expect(postHog.sent('story_shared').single, {
+      'outcome': 'shared',
+      'app': 'messages',
       'eaten': false,
       'health': false,
       'weight': false,
@@ -216,10 +225,55 @@ void main() {
     expect(call.origin, isNotNull);
     expect(find.byType(StoryShareDialog), findsNothing);
     expect(postHog.sent('story_shared').single, {
+      'outcome': 'shared',
+      'app': 'messages',
       'eaten': true,
       'health': true,
       'weight': true,
     });
+  });
+
+  testWidgets('to Instagram: recorded as instagram, never the app id', (
+    tester,
+  ) async {
+    sheetAnswer = const ShareOutcome(
+      ShareStatus.shared,
+      app: 'com.burbn.instagram.shareextension',
+    );
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+    await share(tester);
+
+    expect(postHog.sent('story_shared').single, {
+      'outcome': 'shared',
+      'app': 'instagram',
+      'eaten': true,
+      'health': true,
+      'weight': true,
+    });
+    expect(postHog.captured.toString(), isNot(contains('burbn')));
+  });
+
+  testWidgets('the share sheet closed without picking anything: recorded as '
+      'cancelled, and the dialog stays to try again', (tester) async {
+    sheetAnswer = const ShareOutcome(ShareStatus.dismissed);
+    await pumpApp(tester, healthKit: health());
+    await openStory(tester);
+    await share(tester);
+
+    expect(postHog.sent('story_shared').single, {
+      'outcome': 'cancelled',
+      'eaten': true,
+      'health': true,
+      'weight': true,
+    });
+    expect(find.byType(StoryShareDialog), findsOneWidget);
+    expect(
+      tester
+          .widget<PrimaryButton>(find.byKey(const Key('storyShareButton')))
+          .onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('no weigh-in from a week ago: the weight switch is off and '
@@ -235,6 +289,8 @@ void main() {
     // On by default, but with nothing to show it isn't recorded as shown.
     await share(tester);
     expect(postHog.sent('story_shared').single, {
+      'outcome': 'shared',
+      'app': 'messages',
       'eaten': true,
       'health': true,
       'weight': false,
@@ -249,6 +305,17 @@ void main() {
     expect(find.byKey(const Key('storyEatenSwitch')), findsOneWidget);
     expect(find.byKey(const Key('storyHealthSwitch')), findsNothing);
     expect(find.byKey(const Key('storyWeightSwitch')), findsNothing);
+  });
+
+  test('storyShareApp names the kind of app, from a fixed list', () {
+    expect(storyShareApp('com.burbn.instagram.shareextension'), 'instagram');
+    expect(storyShareApp('com.apple.UIKit.activity.Message'), 'messages');
+    expect(
+      storyShareApp('com.apple.UIKit.activity.SaveToCameraRoll'),
+      'photos',
+    );
+    expect(storyShareApp('com.example.notes.share'), 'other');
+    expect(storyShareApp(null), 'other');
   });
 
   test('the file name carries the day', () {
