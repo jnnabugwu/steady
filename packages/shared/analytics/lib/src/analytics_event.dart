@@ -108,6 +108,12 @@ enum AnalyticsScreen {
   /// `/food-consent`, the food-estimate consent screen.
   foodEstimateConsent,
 
+  /// `/food/log`, Log food: describe, estimate, review, add by hand.
+  foodLog,
+
+  /// `/food/entries/:entryId`, one food entry (never what it is).
+  foodEntry,
+
   /// `/settings`, the Settings tab.
   settings,
 
@@ -187,6 +193,16 @@ enum AnalyticsButton {
 
   /// The Share button on Today's week card (the Story share card).
   shareStory,
+
+  /// "Log food" on Today's food card.
+  logFood,
+
+  /// A food entry on Today's food card.
+  openFoodEntry,
+
+  /// Log food's "See plans" or "Turn on", after an estimate was refused
+  /// (not subscribed, or estimates turned off).
+  unlockFoodEstimate,
 }
 
 /// Where the person was on their way into the coach or a food estimate
@@ -219,6 +235,20 @@ enum CoachEntry {
 
   /// Settings → Food estimates' switch.
   settingsFoodEstimates,
+}
+
+/// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
+/// never what was eaten. Photos, barcodes, labels and saved foods join
+/// this list with the features that bring them (#230, #237–#239).
+enum FoodLogMethod {
+  /// Described by voice (on-device speech-to-text), then estimated.
+  voice,
+
+  /// Typed, then estimated.
+  typed,
+
+  /// Added by hand: no estimate.
+  manual,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.
@@ -382,6 +412,20 @@ final class AnalyticsEvent {
     );
     return AnalyticsEvent._('check_in_logged', {'status': status});
   }
+
+  /// Food was saved to Apple Health from Log food: how it was logged
+  /// ([method]), how many [items] were saved, and whether any item was
+  /// [edited] (changed, added or removed) on the review screen before
+  /// saving. Never a food's name, an amount or a number.
+  factory AnalyticsEvent.foodLogged({
+    required FoodLogMethod method,
+    required int items,
+    required bool edited,
+  }) => AnalyticsEvent._('food_logged', {
+    'method': method.name,
+    'items': items,
+    'edited': edited,
+  });
 
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
   /// was the bundled [sample] export.

@@ -10,6 +10,8 @@ void main() {
         AnalyticsEvent.checkInLogged(status: 'partial'),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
+        for (final method in FoodLogMethod.values)
+          AnalyticsEvent.foodLogged(method: method, items: 3, edited: true),
         for (final reason in CoachAvailabilityReason.values)
           AnalyticsEvent.coachAvailability(reason: reason),
         AnalyticsEvent.cravingFlowFinished,
@@ -88,6 +90,20 @@ void main() {
       expect(
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.parse).properties,
         {'stage': 'parse'},
+      );
+      expect(
+        AnalyticsEvent.foodLogged(
+          method: FoodLogMethod.voice,
+          items: 4,
+          edited: false,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'food_logged')
+            .having((e) => e.properties, 'properties', {
+              'method': 'voice',
+              'items': 4,
+              'edited': false,
+            }),
       );
       expect(
         AnalyticsEvent.onboardingSource(source: 'appStore'),
