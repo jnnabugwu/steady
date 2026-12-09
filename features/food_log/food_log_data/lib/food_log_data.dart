@@ -1,0 +1,28 @@
+/// Food logging's data layer (iPhone only).
+///
+/// - `HostedFoodEstimator`: estimates from Steady's proxy
+///   (`jnnabugwu/steady-backend`, `POST /api/food/estimate`) over
+///   `steady_proxy`'s `SteadyProxyClient`, shared with the coach. The answer
+///   is read through `FoodEstimateResponseDto` (freezed +
+///   json_serializable), which drops unusable items.
+/// - `HealthFoodLogRepository`: the food log is Apple Health, written and
+///   read through `health_sync`'s `HealthKitRepository`.
+/// - `FilePendingEstimateRepository`: meals waiting for their estimate, in
+///   `pending_estimates.json` on this iPhone only. Never SwiftData or
+///   CloudKit, never synced (CLAUDE.md §7).
+///
+/// `package:food_log_data/testing/...` has the contracts every
+/// `FoodLogRepository` and `PendingEstimateRepository` shares; this package
+/// runs them against its implementations and the domain's in-memory ones.
+library;
+
+export 'src/file_pending_estimate_repository.dart';
+export 'src/food_estimate_dto.dart';
+export 'src/food_proxy_wire.dart';
+export 'src/health_food_log_repository.dart';
+export 'src/hosted_food_estimator.dart';
+export 'src/pending_estimates_json.dart'
+    show
+        decodePendingEstimatesFile,
+        encodePendingEstimatesFile,
+        pendingEstimatesFileVersion;

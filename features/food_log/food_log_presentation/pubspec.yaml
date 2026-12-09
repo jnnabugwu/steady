@@ -1,0 +1,26 @@
+name: food_log_presentation
+description: "Food logging (iPhone): the feature's providers. Its screens come with #202."
+version: 0.0.1
+homepage:
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.4.3
+  food_log_domain:
+    path: ../food_log_domain
+  riverpod_annotation: ^4.0.7
+
+dev_dependencies:
+  build_runner: ^2.16.2
+  flutter_test:
+    sdk: flutter
+  riverpod_generator: ^4.0.9
+  very_good_analysis: ^11.0.0
+
+flutter:
