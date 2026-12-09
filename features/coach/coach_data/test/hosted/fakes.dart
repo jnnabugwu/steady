@@ -3,98 +3,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:coach_data/coach_data.dart';
-import 'package:failures/failures.dart';
 import 'package:http/http.dart' as http;
+import 'package:steady_proxy/steady_proxy.dart';
 
 /// One server-sent event, as the proxy writes it.
 String sse(String event, Object data) =>
     'event: $event\ndata: ${jsonEncode(data)}\n\n';
-
-/// An App Attest that records every call. Keys are `key-1`, `key-2`, …;
-/// assertions `assertion-1`, …. Set the `*Results` queues to script a
-/// failure.
-class FakeAppAttest implements AppAttest {
-  FakeAppAttest({this.realKeyIds = false});
-
-  /// Whether key ids look like App Attest's (standard base64 of 32 bytes,
-  /// which `FileAppAttestKeyStore` insists on) rather than `key-1`, ….
-  final bool realKeyIds;
-
-  /// The key id the [n]th generated key gets, when [realKeyIds].
-  static String realKeyId(int n) => base64Encode(List.filled(32, n));
-
-  bool supported = true;
-  var _keys = 0;
-  var _assertions = 0;
-
-  /// Every `attestKey` call: the key and its clientDataHash.
-  final List<(String, Uint8List)> attested = [];
-
-  /// Every `generateAssertion` call: the key and its clientDataHash.
-  final List<(String, Uint8List)> asserted = [];
-
-  /// The next `generateKey` results, before the default.
-  final List<Result<String>> keyResults = [];
-
-  /// The next `attestKey` results, before the default.
-  final List<Result<String>> attestResults = [];
-
-  /// The next `generateAssertion` results, before the default.
-  final List<Result<String>> assertionResults = [];
-
-  int get calls => _keys + attested.length + asserted.length;
-
-  @override
-  Future<bool> isSupported() async => supported;
-
-  @override
-  ResultFuture<String> generateKey() async {
-    if (keyResults.isNotEmpty) return keyResults.removeAt(0);
-    _keys++;
-    return Ok(realKeyIds ? realKeyId(_keys) : 'key-$_keys');
-  }
-
-  @override
-  ResultFuture<String> attestKey(String keyId, Uint8List clientDataHash) async {
-    attested.add((keyId, clientDataHash));
-    if (attestResults.isNotEmpty) return attestResults.removeAt(0);
-    return Ok('attestation-of-$keyId');
-  }
-
-  @override
-  ResultFuture<String> generateAssertion(
-    String keyId,
-    Uint8List clientDataHash,
-  ) async {
-    asserted.add((keyId, clientDataHash));
-    if (assertionResults.isNotEmpty) return assertionResults.removeAt(0);
-    return Ok('assertion-${++_assertions}');
-  }
-}
-
-/// A key store in memory.
-class MemoryKeyStore implements AppAttestKeyStore {
-  MemoryKeyStore([this.keyId]);
-
-  String? keyId;
-  int clears = 0;
-
-  @override
-  ResultFuture<String?> read() async => Ok(keyId);
-
-  @override
-  ResultFuture<Unit> write(String keyId) async {
-    this.keyId = keyId;
-    return const Ok(unit);
-  }
-
-  @override
-  ResultFuture<Unit> clear() async {
-    keyId = null;
-    clears++;
-    return const Ok(unit);
-  }
-}
 
 /// A request the fake proxy received.
 class SentRequest {
@@ -184,10 +98,10 @@ class FakeProxy extends http.BaseClient {
   Future<void>? hold;
 
   List<SentRequest> get challenges =>
-      sent.where((r) => r.path == CoachProxyWire.challengePath).toList();
+      sent.where((r) => r.path == SteadyProxyWire.challengePath).toList();
 
   List<SentRequest> get registrations =>
-      sent.where((r) => r.path == CoachProxyWire.registerPath).toList();
+      sent.where((r) => r.path == SteadyProxyWire.registerPath).toList();
 
   List<SentRequest> get replyRequests =>
       sent.where((r) => r.path == CoachProxyWire.replyPath).toList();
@@ -203,7 +117,7 @@ class FakeProxy extends http.BaseClient {
     if (throwOnSend case final error?) throw error;
     if (hold case final hold?) await hold;
     switch (request.url.path) {
-      case CoachProxyWire.challengePath:
+      case SteadyProxyWire.challengePath:
         if (challengeStatus case final status?) {
           return _json(status, {
             'error': {'code': 'server_error'},
@@ -213,7 +127,7 @@ class FakeProxy extends http.BaseClient {
           'challenge': challenge(++_challenges),
           'expiresInSeconds': 300,
         });
-      case CoachProxyWire.registerPath:
+      case SteadyProxyWire.registerPath:
         final status = registerStatuses.isEmpty
             ? 204
             : registerStatuses.removeAt(0);
@@ -253,8 +167,8 @@ class FakeProxy extends http.BaseClient {
       );
 }
 
-/// A [CoachSubscriptionProof] that answers [jws], or throws.
-class FakeSubscriptionProof implements CoachSubscriptionProof {
+/// A [ProxySubscriptionProof] that answers [jws], or throws.
+class FakeSubscriptionProof implements ProxySubscriptionProof {
   FakeSubscriptionProof(this.jws) : _throws = false;
 
   FakeSubscriptionProof.throwing() : jws = null, _throws = true;
