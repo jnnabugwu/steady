@@ -23,7 +23,7 @@ Apple Health".
   in tenths; stones show on the ruler in pounds, since a ruler of stones and pounds can't step
   evenly. The ruler starts at the latest reading in the 30 days Steady reads.
 - **Never a weight the person didn't pick.** With no reading to start from, the ruler sits at
-  70 kg as a placeholder, says "Slide the ruler to your weight", and Save stays off until it's
+  135 lb (61.2 kg) as a placeholder, says "Slide the ruler to your weight", and Save stays off until it's
   moved, so a quick tap can't write a made-up weight to Health (and from there to the trend,
   the Story card and other apps). With a reading, Save is on at once: weighing the same as
   last time is a real reading.

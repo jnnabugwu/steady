@@ -97,22 +97,35 @@ void main() {
       expect(shown(tester), '181.7 lb');
     });
 
-    testWidgets('with no reading it starts at 70 kg, and Save waits until '
-        'the ruler is moved', (tester) async {
-      final health = FakeHealthKitRepository();
-      await pumpScreen(tester, health);
-      expect(shown(tester), '70.0 kg');
-      expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('logWeightHint'))).data,
-        startsWith('Slide the ruler to your weight'),
-      );
+    testWidgets(
+      'with no reading it starts at 135 lb (61.2 kg), and Save waits until '
+      'the ruler is moved',
+      (tester) async {
+        final health = FakeHealthKitRepository();
+        await pumpScreen(tester, health);
+        expect(shown(tester), '61.2 kg');
+        expect(tester.widget<PrimaryButton>(save).onPressed, isNull);
+        expect(
+          tester.widget<Text>(find.byKey(const Key('logWeightHint'))).data,
+          startsWith('Slide the ruler to your weight'),
+        );
 
-      await moveRuler(tester, ticks: 5);
-      expect(shown(tester), '70.5 kg');
-      await tester.tap(save);
-      await tester.pumpAndSettle();
-      expect(health.savedWeights.single.kilograms, closeTo(70.5, 1e-9));
+        await moveRuler(tester, ticks: 5);
+        expect(shown(tester), '61.7 kg');
+        await tester.tap(save);
+        await tester.pumpAndSettle();
+        expect(health.savedWeights.single.kilograms, closeTo(61.7, 1e-9));
+      },
+    );
+
+    testWidgets('with no reading, a pounds user starts at 135.0 lb', (
+      tester,
+    ) async {
+      await pumpScreen(
+        tester,
+        FakeHealthKitRepository(weightUnit: WeightUnit.pounds),
+      );
+      expect(shown(tester), '135.0 lb');
     });
 
     testWidgets('stones show on the ruler in pounds', (tester) async {
@@ -120,7 +133,7 @@ void main() {
         tester,
         FakeHealthKitRepository(weightUnit: WeightUnit.stones),
       );
-      expect(shown(tester), '154.3 lb');
+      expect(shown(tester), '135.0 lb');
     });
 
     testWidgets('saving writes the picked weight to Health in kilograms, '

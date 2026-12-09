@@ -109,10 +109,10 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
 
-    expect(health.savedWeights.single.kilograms, closeTo(71.2, 1e-9));
+    expect(health.savedWeights.single.kilograms, closeTo(62.4, 1e-9));
     expect(find.byKey(const Key('todayLogWeightCard')), findsNothing);
     expect(find.byKey(const Key('todayWeightCard')), findsOneWidget);
-    expect(find.text("Today's reading: 71.2 kg"), findsOneWidget);
+    expect(find.text("Today's reading: 62.4 kg"), findsOneWidget);
   });
 
   testWidgets('iPhone: a cold start at /weight opens it, with Today beneath', (

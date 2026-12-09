@@ -23,8 +23,9 @@ import 'package:ui_kit/ui_kit.dart';
 part 'log_weight.g.dart';
 
 /// Where the ruler starts when Health has no weight to start from, in
-/// kilograms (about 154 lb).
-const double logWeightDefaultKg = 70;
+/// kilograms: 135 lb, so it shows as 135.0 lb (about 61.2 kg). Only a
+/// placeholder: Save stays off until the ruler moves.
+const double logWeightDefaultKg = 135 / poundsPerKilogram;
 
 /// The ruler for [unit]: kilograms or pounds, in tenths. Stones show on the
 /// ruler in pounds, since a ruler of stones and pounds can't step evenly.
