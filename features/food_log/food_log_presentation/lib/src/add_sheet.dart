@@ -68,77 +68,87 @@ class AddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = onPhotoRequested;
     final craving = onCravingRequested;
-    return GlassCard(
+    // Opaque, unlike a glass card: it sits over Today, which mustn't show
+    // through the rows.
+    return DecoratedBox(
       key: const Key('addSheet'),
-      padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: const Text('Log food', style: SteadyType.cardTitle),
+      decoration: BoxDecoration(
+        color: SteadyColors.bgCard,
+        borderRadius: BorderRadius.circular(SteadyRadii.card),
+        border: Border.all(color: SteadyColors.glassBorder),
+        boxShadow: const [GlassTabBar.shadow],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: const Text('Log food', style: SteadyType.cardTitle),
+                  ),
                 ),
-              ),
-              Semantics(
-                label: 'Close',
-                button: true,
-                excludeSemantics: true,
-                child: IconButton.ghost(
-                  key: const Key('addSheetClose'),
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: onClosed,
+                Semantics(
+                  label: 'Close',
+                  button: true,
+                  excludeSemantics: true,
+                  child: IconButton.ghost(
+                    key: const Key('addSheetClose'),
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: onClosed,
+                  ),
                 ),
+              ],
+            ),
+            if (photo != null)
+              _Row(
+                key: const Key('addSheetPhoto'),
+                icon: LucideIcons.camera,
+                title: 'Snap a photo',
+                detail: 'Steady estimates it from the picture.',
+                paid: needsSubscription,
+                onPressed: photo,
               ),
-            ],
-          ),
-          if (photo != null)
             _Row(
-              key: const Key('addSheetPhoto'),
-              icon: LucideIcons.camera,
-              title: 'Snap a photo',
-              detail: 'Steady estimates it from the picture.',
+              key: const Key('addSheetDescribe'),
+              icon: LucideIcons.mic,
+              title: 'Describe it',
+              detail: 'Say or type what you ate. Steady estimates it.',
               paid: needsSubscription,
-              onPressed: photo,
+              onPressed: onDescribeRequested,
             ),
-          _Row(
-            key: const Key('addSheetDescribe'),
-            icon: LucideIcons.mic,
-            title: 'Describe it',
-            detail: 'Say or type what you ate. Steady estimates it.',
-            paid: needsSubscription,
-            onPressed: onDescribeRequested,
-          ),
-          _Row(
-            key: const Key('addSheetByHand'),
-            icon: LucideIcons.pencil,
-            title: 'Add by hand',
-            detail: 'Type in the calories yourself.',
-            onPressed: onAddByHandRequested,
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
-            child: Divider(),
-          ),
-          if (craving != null)
             _Row(
-              key: const Key('addSheetCraving'),
-              icon: LucideIcons.heartHandshake,
-              title: 'Having a craving?',
-              detail: 'Take a few minutes with it.',
-              onPressed: craving,
+              key: const Key('addSheetByHand'),
+              icon: LucideIcons.pencil,
+              title: 'Add by hand',
+              detail: 'Type in the calories yourself.',
+              onPressed: onAddByHandRequested,
             ),
-          _Row(
-            key: const Key('addSheetImport'),
-            icon: LucideIcons.fileUp,
-            title: 'Import a Cal AI PDF',
-            detail: 'Bring in days you logged in Cal AI.',
-            onPressed: onImportRequested,
-          ),
-        ],
+            const Padding(
+              padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
+              child: Divider(),
+            ),
+            if (craving != null)
+              _Row(
+                key: const Key('addSheetCraving'),
+                icon: LucideIcons.heartHandshake,
+                title: 'Having a craving?',
+                detail: 'Take a few minutes with it.',
+                onPressed: craving,
+              ),
+            _Row(
+              key: const Key('addSheetImport'),
+              icon: LucideIcons.fileUp,
+              title: 'Import a Cal AI PDF',
+              detail: 'Bring in days you logged in Cal AI.',
+              onPressed: onImportRequested,
+            ),
+          ],
+        ),
       ),
     );
   }
