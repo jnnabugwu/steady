@@ -613,16 +613,17 @@ void main() {
         expect(s.done(), isTrue);
         expect(cancels, 1);
         expect(async.pendingTimers, isEmpty);
-        // Late events and a second cancel change nothing.
-        sink?.success({
-          'session': lastSession(),
-          'type': 'transcript',
-          'text': 'pizza',
-          'isFinal': true,
-        });
+        // A late event for it, sent while the next session has the event
+        // stream open again, reaches neither; a second cancel does nothing.
+        final cancelledId = lastSession();
+        final next = startIn(async);
+        transcript('pizza', isFinal: true, session: cancelledId);
         unawaited(s.session.cancel());
         async.flushMicrotasks();
-        expect(methods(), ['start', 'cancel']);
+        expect(s.events, const [SpeechEvent.transcript('pizza')]);
+        expect(next.events, isEmpty);
+        expect(next.done(), isFalse);
+        expect(methods(), ['start', 'cancel', 'start']);
       });
     });
 
