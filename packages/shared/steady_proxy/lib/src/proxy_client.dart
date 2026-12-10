@@ -155,6 +155,10 @@ class SteadyProxyClient {
   /// [ProxyOutcome.done] otherwise, or throws. It should end by tearing the
   /// response down: the next request waits for it.
   ///
+  /// Requests go one at a time, in call order. A [call] cancelled while it
+  /// waits for its turn stops at once with a [ProxyCancelledFailure]; the
+  /// next request still waits for the one in flight.
+  ///
   /// [guard], when given, runs once the request's turn comes and again
   /// right before every `POST` of the body; throw from it to stop the
   /// request (consent withdrawn, say). [responseTimeout] bounds the wait for
@@ -173,7 +177,13 @@ class SteadyProxyClient {
     final over = Completer<void>();
     _inFlight = over.future;
     try {
-      await previous;
+      // A call cancelled while it waits for its turn returns at once,
+      // without waiting for the request ahead of it.
+      final cancelled = Completer<void>();
+      call.onCancel(() {
+        if (!cancelled.isCompleted) cancelled.complete();
+      });
+      await Future.any([previous, cancelled.future]);
       call.check();
       guard?.call();
       final base = _config.baseUrl;
@@ -238,7 +248,9 @@ class SteadyProxyClient {
       }
     } finally {
       call.abort();
-      over.complete();
+      // The next request still waits for the one ahead of this, even when
+      // this one left the queue early: the proxy wants one at a time.
+      unawaited(previous.whenComplete(over.complete));
     }
   }
 
