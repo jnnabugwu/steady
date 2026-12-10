@@ -28,6 +28,7 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     this.allowWriteWhenAsked = true,
     this.foodWritePermission = HealthWriteStatus.notDetermined,
     this.allowFoodWriteWhenAsked = true,
+    this.foodWriteSheetAnswered,
     DateTime Function()? clock,
     Iterable<HealthDayTotals> days = const [],
   }) : _clock = clock ?? DateTime.now,
@@ -57,10 +58,16 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   /// What [foodWriteStatus] returns (where Health is available).
   HealthWriteStatus foodWritePermission;
 
-  /// What the person picks on the food write sheet:
-  /// [requestFoodWriteAccess] moves a `notDetermined`
+  /// What the person picks on the food write sheet: until the sheet was
+  /// answered ([foodWriteSheetAnswered]), [requestFoodWriteAccess] moves
   /// [foodWritePermission] to `allowed` if true, else `denied`.
   bool allowFoodWriteWhenAsked;
+
+  /// Whether the food write sheet was answered; `null` reads as whether
+  /// [foodWritePermission] is determined. Set `false` with `denied` for
+  /// iOS 27, which can answer `denied` before the sheet was ever shown
+  /// (asking then shows it).
+  bool? foodWriteSheetAnswered;
 
   /// The food Steady wrote, by entry id: what's in Health.
   final Map<String, HealthFoodEntry> foodEntries = {};
@@ -249,7 +256,11 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     requestFoodWriteAccessCalls++;
     if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
     return _or(() {
-      if (foodWritePermission == HealthWriteStatus.notDetermined) {
+      final answered =
+          foodWriteSheetAnswered ??
+          foodWritePermission != HealthWriteStatus.notDetermined;
+      if (!answered) {
+        foodWriteSheetAnswered = true;
         foodWritePermission = allowFoodWriteWhenAsked
             ? HealthWriteStatus.allowed
             : HealthWriteStatus.denied;
