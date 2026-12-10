@@ -46,6 +46,19 @@ FoodEstimator foodEstimator(Ref ref) => throw UnimplementedError(
   'Override foodEstimatorProvider in app/ (iOS only)',
 );
 
+/// Reads a Nutrition Facts label with the iPhone's camera and Vision, on
+/// the iPhone (#239; `MethodChannelLabelReader` in `food_log_data`). Free:
+/// nothing is sent.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeLabelReader`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+LabelReader labelReader(Ref ref) =>
+    throw UnimplementedError('Override labelReaderProvider in app/ (iOS only)');
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

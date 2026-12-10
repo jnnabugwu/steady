@@ -214,10 +214,11 @@ class AppShellRoute extends StatefulShellRouteData {
   );
 }
 
-/// The + sheet ([AddSheet], #229), over the shell: Describe it and Add by
-/// hand (Log food), then "Having a craving?" (iPhone only) and "Import a
-/// Cal AI PDF". Snap a photo has no row until it's built (#230). Each
-/// choice closes the sheet, then opens its screen from the shell.
+/// The + sheet ([AddSheet], #229), over the shell: Describe it, Read a
+/// label (#239) and Add by hand (Log food), then "Having a craving?"
+/// (iPhone only) and "Import a Cal AI PDF". Snap a photo has no row until
+/// it's built (#230). Each choice closes the sheet, then opens its screen
+/// from the shell.
 Future<void> _openAddSheet(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final choice = await showAddSheet(
@@ -226,6 +227,7 @@ Future<void> _openAddSheet(BuildContext context) async {
       builder: (context, ref, _) => AddSheet(
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
         onDescribeRequested: () => choose(AddSheetChoice.describe),
+        onLabelRequested: () => choose(AddSheetChoice.label),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
@@ -240,6 +242,9 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.describe:
       _tapped(context, AnalyticsButton.addDescribe);
       await const FoodLogRoute().push<void>(context);
+    case AddSheetChoice.label:
+      _tapped(context, AnalyticsButton.addLabel);
+      await const FoodLogRoute(start: FoodLogStart.label).push<void>(context);
     case AddSheetChoice.byHand:
       _tapped(context, AnalyticsButton.addByHand);
       await const FoodLogRoute(start: FoodLogStart.byHand).push<void>(context);
@@ -1162,7 +1167,8 @@ Future<Result<FoodWriteAccess>> _askFoodWrite(
 
 /// `/food/log`: Log food ([FoodLogModule], #202), iPhone only: describe a
 /// meal (typed, or said on the iPhone), estimate it, check every item and
-/// save it to Apple Health; or add it by hand ([start] `byHand`), free.
+/// save it to Apple Health; or add it by hand ([start] `byHand`), or read a
+/// Nutrition Facts label ([start] `label`, #239), both free.
 ///
 /// Nested under [HomeRoute], so Today is beneath it on a cold start, and
 /// presented on the root navigator over the shell, like [CravingRoute].

@@ -71,11 +71,16 @@ class FoodItemForm extends StatefulWidget {
     this.estimated = false,
     this.autofocus = false,
     this.enabled = true,
+    this.kcalBlank = false,
     super.key,
   });
 
   /// Where the fields start.
   final FoodItemDraft? initial;
+
+  /// Whether calories start blank whatever [initial] says: a label whose
+  /// calories couldn't be read (#239), left for the person to type.
+  final bool kcalBlank;
 
   /// The draft after each change, or `null` while it isn't valid.
   final ValueChanged<FoodItemDraft?> onChanged;
@@ -108,7 +113,9 @@ class _FoodItemFormState extends State<FoodItemForm> {
     text: widget.initial?.amount ?? '',
   );
   late final _kcal = TextEditingController(
-    text: widget.initial == null ? '' : '${widget.initial!.kcal}',
+    text: widget.initial == null || widget.kcalBlank
+        ? ''
+        : '${widget.initial!.kcal}',
   );
   late final _protein = TextEditingController(
     text: _grams(widget.initial?.proteinGrams),

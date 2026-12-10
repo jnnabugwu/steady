@@ -231,6 +231,76 @@ final class FoodEstimatorProvider
 
 String _$foodEstimatorHash() => r'e5a74c3bec0b2f729d708b122639d4518a393762';
 
+/// Reads a Nutrition Facts label with the iPhone's camera and Vision, on
+/// the iPhone (#239; `MethodChannelLabelReader` in `food_log_data`). Free:
+/// nothing is sent.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeLabelReader`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(labelReader)
+final labelReaderProvider = LabelReaderProvider._();
+
+/// Reads a Nutrition Facts label with the iPhone's camera and Vision, on
+/// the iPhone (#239; `MethodChannelLabelReader` in `food_log_data`). Free:
+/// nothing is sent.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeLabelReader`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class LabelReaderProvider
+    extends $FunctionalProvider<LabelReader, LabelReader, LabelReader>
+    with $Provider<LabelReader> {
+  /// Reads a Nutrition Facts label with the iPhone's camera and Vision, on
+  /// the iPhone (#239; `MethodChannelLabelReader` in `food_log_data`). Free:
+  /// nothing is sent.
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`FakeLabelReader`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  LabelReaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'labelReaderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$labelReaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<LabelReader> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LabelReader create(Ref ref) {
+    return labelReader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LabelReader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LabelReader>(value),
+    );
+  }
+}
+
+String _$labelReaderHash() => r'e9093a8b07884d51d3b654343080db0b89e48029';
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

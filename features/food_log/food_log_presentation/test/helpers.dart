@@ -21,6 +21,7 @@ class FoodFakes {
     : log = HoldableFoodLog(clock: () => testNow),
       estimator = FakeFoodEstimator(),
       pending = InMemoryPendingEstimateRepository(clock: () => testNow),
+      labelReader = FakeLabelReader(),
       analytics = RecordingAnalytics();
 
   /// Apple Health.
@@ -31,6 +32,9 @@ class FoodFakes {
 
   /// Meals waiting for their estimate.
   final InMemoryPendingEstimateRepository pending;
+
+  /// The camera and Vision, reading a label (#239).
+  final FakeLabelReader labelReader;
 
   /// Usage events.
   final RecordingAnalytics analytics;
@@ -50,6 +54,7 @@ class FoodFakes {
     foodLogRepositoryProvider.overrideWithValue(log),
     foodEstimatorProvider.overrideWithValue(estimatorOverride ?? estimator),
     pendingEstimateRepositoryProvider.overrideWithValue(pending),
+    labelReaderProvider.overrideWithValue(labelReader),
     foodLogClockProvider.overrideWithValue(() => testNow),
     foodSpeechRecognizerProvider.overrideWithValue(speech),
     analyticsProvider.overrideWithValue(analytics),

@@ -69,8 +69,10 @@ String? foodMacrosLine({double? protein, double? carbs, double? fat}) {
 }
 
 /// The meal's total calories, "About 525 cal", over the items that will be
-/// saved. Never compared against anything.
-String foodTotalLabel(int kcal) => 'About ${foodNumber(kcal)} cal';
+/// saved, or "525 cal" without [about] (numbers read from a label or a
+/// product, not estimated). Never compared against anything.
+String foodTotalLabel(int kcal, {bool about = true}) =>
+    '${about ? 'About' : 'Total'} ${foodNumber(kcal)} cal';
 
 /// An entry's amount and calories in one line: "12 oz · about 190 cal".
 String foodEntrySummary(FoodEntry entry) {

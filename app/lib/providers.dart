@@ -509,6 +509,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),
+    // Reading a Nutrition Facts label (#239): the camera and Vision on the
+    // iPhone, over `steady/label_reader`. Free, and nothing is sent.
+    labelReaderProvider.overrideWith((ref) => MethodChannelLabelReader()),
     // Describing a meal by voice (#202) uses the app's one recognizer.
     foodSpeechRecognizerProvider.overrideWith(
       (ref) => ref.watch(speechRecognizerProvider),

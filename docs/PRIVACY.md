@@ -188,6 +188,21 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
   like the coach's. You can turn them off any time in Settings → Food estimates, which stops
   them sending anything at once.
 
+## Reading a nutrition label
+
+From version 1.2.0, on iPhone, Steady can read a food's Nutrition Facts label with the camera
+(+ → Read a label). It's free, it isn't a food estimate, and it needs no permission beyond the
+camera's.
+
+- **Everything happens on your iPhone.** Apple's text recognition reads the label on the
+  iPhone. Neither the photo nor the text read from it is sent anywhere, to Steady's server or
+  anyone else.
+- **The photo isn't kept.** It's held in the iPhone's memory only while it's read, then
+  dropped: never saved to a file, to your photo library or to Steady's data.
+- **Nothing is saved to Apple Health until you check it.** You see every number, fill in any
+  Steady couldn't read, and choose how many servings; only what you save goes to Apple Health
+  (see "Apple Health").
+
 ## Subscription
 
 On iPhone, the coach (coach chat and the weekly coach check-in) is an auto-renewable
@@ -299,7 +314,7 @@ any time.
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
   other app); and which of its switches were on (yes or no, never the numbers on it). From
   version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
-  (spoken, typed or added by hand), how many items were saved, and whether you changed any
+  (spoken, typed, added by hand or read from a label), how many items were saved, and whether you changed any
   item before saving (never what you ate, an amount, calories or any other nutrition
   number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
