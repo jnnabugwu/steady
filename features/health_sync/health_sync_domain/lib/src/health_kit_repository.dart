@@ -87,6 +87,9 @@ abstract class HealthKitRepository {
   /// dietary energy (each macro is written only where it's allowed too),
   /// `notDetermined` while any of dietary energy, protein, carbohydrates
   /// and fat hasn't been asked about, `denied` when dietary energy is off.
+  ///
+  /// As with [weightWriteStatus], `denied` doesn't mean the person was
+  /// asked: call [requestFoodWriteAccess] for anything but `allowed`.
   ResultFuture<HealthWriteStatus> foodWriteStatus();
 
   /// Shows the permission sheet asking to write dietary energy, protein,

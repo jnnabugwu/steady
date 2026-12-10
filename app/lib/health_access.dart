@@ -123,12 +123,13 @@ class HealthAccessController extends _$HealthAccessController {
 
   /// Domain event: FoodWriteAccessRequested.
   ///
-  /// Whether Steady may write food to Health, asking first if any of the
-  /// four food types hasn't been asked about: called on the first save of
-  /// food, never at launch (see the library comment). Returns the status
-  /// after asking: `allowed`, `denied` (the screen then says where to turn
-  /// it on, since iOS won't ask again), or `unavailable` where Health isn't
-  /// bound (macOS). Writes nothing.
+  /// Whether Steady may write food to Health, asking first unless it's
+  /// already allowed: called on a save of food, never at launch (see the
+  /// library comment). iOS shows the sheet only while it hasn't been
+  /// answered, so asking again after a "no" returns at once. Returns the
+  /// status after asking: `allowed`, `denied` (the screen then says where
+  /// to turn it on, since iOS won't ask again), or `unavailable` where
+  /// Health isn't bound (macOS). Writes nothing.
   ///
   /// After the sheet, the live Health read is read again, since it may now
   /// include the macros. A call while one is running joins it.
@@ -141,7 +142,13 @@ class HealthAccessController extends _$HealthAccessController {
     final health = ref.read(healthKitRepositoryProvider);
     if (health == null) return const Ok(HealthWriteStatus.unavailable);
     final status = await health.foodWriteStatus();
-    if (status case Ok(value: HealthWriteStatus.notDetermined)) {
+    // Ask whenever writing isn't allowed, not only when it's undetermined:
+    // iOS 27 answers `denied` before the sheet was ever shown (as with
+    // weight, #274), and asking then shows the sheet. Where it really was
+    // answered, HealthKit returns at once without showing anything.
+    if (status case Ok(
+      value: HealthWriteStatus.notDetermined || HealthWriteStatus.denied,
+    )) {
       if (await health.requestFoodWriteAccess() case Err(:final failure)) {
         return Err(failure);
       }

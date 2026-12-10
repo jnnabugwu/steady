@@ -28,9 +28,13 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     this.allowWriteWhenAsked = true,
     this.foodWritePermission = HealthWriteStatus.notDetermined,
     this.allowFoodWriteWhenAsked = true,
+    bool? foodWriteSheetAnswered,
     DateTime Function()? clock,
     Iterable<HealthDayTotals> days = const [],
-  }) : _clock = clock ?? DateTime.now,
+  }) : foodWriteSheetAnswered =
+           foodWriteSheetAnswered ??
+           foodWritePermission != HealthWriteStatus.notDetermined,
+       _clock = clock ?? DateTime.now,
        days = {
          for (final d in days)
            healthLocalDay(d.date): d.copyWith(date: healthLocalDay(d.date)),
@@ -57,10 +61,15 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   /// What [foodWriteStatus] returns (where Health is available).
   HealthWriteStatus foodWritePermission;
 
-  /// What the person picks on the food write sheet:
-  /// [requestFoodWriteAccess] moves a `notDetermined`
-  /// [foodWritePermission] to `allowed` if true, else `denied`.
+  /// What the person picks on the food write sheet: until
+  /// [foodWriteSheetAnswered], [requestFoodWriteAccess] "shows the sheet"
+  /// and moves [foodWritePermission] to `allowed` if true, else `denied`.
   bool allowFoodWriteWhenAsked;
+
+  /// Whether the food write sheet was answered. Defaults to whether
+  /// [foodWritePermission] is determined; pass `false` with `denied` for
+  /// iOS 27, which answers `denied` before the sheet was ever shown.
+  bool foodWriteSheetAnswered;
 
   /// The food Steady wrote, by entry id: what's in Health.
   final Map<String, HealthFoodEntry> foodEntries = {};
@@ -249,7 +258,8 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     requestFoodWriteAccessCalls++;
     if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
     return _or(() {
-      if (foodWritePermission == HealthWriteStatus.notDetermined) {
+      if (!foodWriteSheetAnswered) {
+        foodWriteSheetAnswered = true;
         foodWritePermission = allowFoodWriteWhenAsked
             ? HealthWriteStatus.allowed
             : HealthWriteStatus.denied;

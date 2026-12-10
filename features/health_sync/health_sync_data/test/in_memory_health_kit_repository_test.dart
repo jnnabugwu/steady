@@ -306,5 +306,20 @@ void main() {
         expect(r.saveFoodEntriesCalls, isEmpty);
       });
     });
+
+    test('a denied answer before the sheet was shown (iOS 27) is asked; '
+        'an answered sheet never changes', () async {
+      final unasked = InMemoryHealthKitRepository(
+        foodWritePermission: HealthWriteStatus.denied,
+        foodWriteSheetAnswered: false,
+      );
+      final answered = InMemoryHealthKitRepository(
+        foodWritePermission: HealthWriteStatus.denied,
+      );
+      await unasked.requestFoodWriteAccess();
+      await answered.requestFoodWriteAccess();
+      expect(unasked.foodWritePermission, HealthWriteStatus.allowed);
+      expect(answered.foodWritePermission, HealthWriteStatus.denied);
+    });
   });
 }

@@ -221,11 +221,33 @@ void main() {
       expect(health.requestFoodWriteAccessCalls, 1);
     });
 
-    test('a "no" is denied, and never asked again', () async {
-      health.allowFoodWriteWhenAsked = false;
-      expect(await ask(), HealthWriteStatus.denied);
-      expect(await ask(), HealthWriteStatus.denied);
+    test(
+      'a "no" is denied; asking again shows nothing and stays denied',
+      () async {
+        health.allowFoodWriteWhenAsked = false;
+        expect(await ask(), HealthWriteStatus.denied);
+        expect(await ask(), HealthWriteStatus.denied);
+        // Asked again, since `denied` may come before the sheet (iOS 27);
+        // an answered sheet returns at once.
+        expect(health.requestFoodWriteAccessCalls, 2);
+      },
+    );
+
+    test('asks even when Health says denied before the sheet was shown '
+        '(iOS 27)', () async {
+      health
+        ..foodWritePermission = HealthWriteStatus.denied
+        ..foodWriteSheetAnswered = false;
+      expect(await ask(), HealthWriteStatus.allowed);
       expect(health.requestFoodWriteAccessCalls, 1);
+    });
+
+    test('once allowed it never asks', () async {
+      health
+        ..foodWritePermission = HealthWriteStatus.allowed
+        ..foodWriteSheetAnswered = true;
+      expect(await ask(), HealthWriteStatus.allowed);
+      expect(health.requestFoodWriteAccessCalls, 0);
     });
 
     test('overlapping calls join the running one', () async {
