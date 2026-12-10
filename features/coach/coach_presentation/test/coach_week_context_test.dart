@@ -91,17 +91,30 @@ void main() {
     expect(data.cravingReasons, {CravingReason.tired: 2});
   });
 
-  test("Health's calories eaten win over an import's, as on Today", () async {
+  test("other apps' calories eaten in Health win over an import's, and "
+      "Steady's own entries add to either, as on Today", () async {
     health = FakeHealth({
-      // Imported 2140, Health says 1980: Health's.
+      // Imported 2140, Health (Cal AI) says 1980: Health's.
       DateTime(2026, 10, 19): HealthDayTotals(
         date: DateTime(2026, 10, 19),
-        caloriesEaten: 1980,
+        caloriesEatenOther: 1980,
       ),
-      // Logged in Cal AI, never imported.
+      // Imported 1320, plus a 200-kcal snack logged in Steady: 1520, not
+      // 200 (#199).
+      DateTime(2026, 10, 20): HealthDayTotals(
+        date: DateTime(2026, 10, 20),
+        caloriesEatenSteady: 200,
+      ),
+      // Only food logged in Steady: its sum.
+      DateTime(2026, 10, 21): HealthDayTotals(
+        date: DateTime(2026, 10, 21),
+        caloriesEatenSteady: 1450,
+      ),
+      // Logged in Cal AI, never imported, plus a snack in Steady.
       DateTime(2026, 10, 22): HealthDayTotals(
         date: DateTime(2026, 10, 22),
-        caloriesEaten: 1700,
+        caloriesEatenOther: 1700,
+        caloriesEatenSteady: 150,
       ),
     });
     final data = await build()(
@@ -110,7 +123,7 @@ void main() {
       now: now,
     );
     expect(data.days.map((d) => d.caloriesEaten), [
-      1980, 1320, null, 1700, null, null, null, //
+      1980, 1520, 1450, 1850, null, null, null, //
     ]);
   });
 
@@ -329,6 +342,25 @@ class _ThrowingHealth implements HealthKitRepository {
     required double kilograms,
     required DateTime at,
   }) => throw UnimplementedError();
+
+  @override
+  ResultFuture<HealthWriteStatus> foodWriteStatus() =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> requestFoodWriteAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) =>
+      throw UnimplementedError();
 }
 
 class _ThrowingCravings implements CravingRepository {

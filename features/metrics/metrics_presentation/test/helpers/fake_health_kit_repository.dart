@@ -131,6 +131,26 @@ class FakeHealthKitRepository implements HealthKitRepository {
         days[d] ?? HealthDayTotals(date: d),
     ]);
   }
+
+  // Nothing in metrics writes food (that's the food log, #200).
+  @override
+  ResultFuture<HealthWriteStatus> foodWriteStatus() =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> requestFoodWriteAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds) =>
+      throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) =>
+      throw UnimplementedError();
 }
 
 DateTime _localDay(DateTime date) {

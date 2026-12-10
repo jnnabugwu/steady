@@ -220,8 +220,11 @@ void main() {
       'a string weight': [
         {'date': '2026-10-21', 'weightKg': '80.2'},
       ],
-      'negative calories eaten': [
-        {'date': '2026-10-21', 'eatenKcal': -1},
+      'negative calories eaten from other apps': [
+        {'date': '2026-10-21', 'eatenKcalOther': -1},
+      ],
+      'negative calories eaten from Steady': [
+        {'date': '2026-10-21', 'eatenKcalSteady': -1},
       ],
     };
     for (final MapEntry(key: name, value: reply) in malformed.entries) {
@@ -251,28 +254,84 @@ void main() {
   });
 
   group('calories eaten', () {
-    test('dailyTotals decodes eatenKcal, rounding and keeping null', () async {
+    test("dailyTotals decodes Steady's and other apps' dietary energy, "
+        'rounding and keeping null', () async {
       answer(
         (_) => [
-          {'date': '2026-10-21', 'eatenKcal': 1840},
-          {'date': '2026-10-22', 'eatenKcal': 2101.6},
-          {'date': '2026-10-23', 'eatenKcal': null},
+          {'date': '2026-10-21', 'eatenKcalOther': 1840},
+          {
+            'date': '2026-10-22',
+            'eatenKcalOther': 2101.6,
+            'eatenKcalSteady': 190,
+          },
+          {'date': '2026-10-23', 'eatenKcalSteady': 450},
+          {'date': '2026-10-24', 'eatenKcalOther': null},
         ],
       );
       final days = okValue(
         await repository.dailyTotals(
           DateTime(2026, 10, 21),
-          DateTime(2026, 10, 23),
+          DateTime(2026, 10, 24),
         ),
       );
-      expect(days.map((d) => d.caloriesEaten), [1840, 2102, null]);
+      expect(days.map((d) => d.caloriesEatenOther), [1840, 2102, null, null]);
+      expect(days.map((d) => d.caloriesEatenSteady), [null, 190, 450, null]);
       // Calories eaten alone is a value next to a `DailyMetric` row, but
-      // not activity.
+      // not activity; Steady's own entries count as much as Cal AI's.
       expect(days.first.hasActivity, isFalse);
       expect(days.first.hasMetricValue, isTrue);
+      expect(days[2].hasMetricValue, isTrue);
       expect(days.first.isEmpty, isFalse);
       expect(days.last.isEmpty, isTrue);
     });
+
+    test('dailyTotals decodes the macros by source', () async {
+      answer(
+        (_) => [
+          {
+            'date': '2026-10-21',
+            'proteinGSteady': 12.5,
+            'proteinGOther': 60,
+            'carbsGSteady': 18,
+            'carbsGOther': null,
+            'fatGSteady': 0,
+            'fatGOther': 41.2,
+          },
+        ],
+      );
+      final day = okValue(
+        await repository.dailyTotals(
+          DateTime(2026, 10, 21),
+          DateTime(2026, 10, 21),
+        ),
+      ).single;
+      expect(day.proteinGramsSteady, 12.5);
+      expect(day.proteinGramsOther, 60);
+      expect(day.carbsGramsSteady, 18);
+      expect(day.carbsGramsOther, isNull);
+      expect(day.fatGramsSteady, 0);
+      expect(day.fatGramsOther, 41.2);
+      expect(day.isEmpty, isFalse);
+    });
+
+    for (final bad in [-1, 'lots', double.nan]) {
+      test('a macro of $bad is an UnknownFailure', () async {
+        answer(
+          (_) => [
+            {'date': '2026-10-21', 'proteinGOther': bad},
+          ],
+        );
+        expect(
+          errFailure(
+            await repository.dailyTotals(
+              DateTime(2026, 10, 21),
+              DateTime(2026, 10, 21),
+            ),
+          ),
+          isA<UnknownFailure>(),
+        );
+      });
+    }
   });
 
   group('weight', () {
@@ -376,13 +435,22 @@ void main() {
       );
     });
 
-    test('any other platform error is a PlatformChannelFailure', () async {
+    test('a save Health refused is a HealthWriteFailure', () async {
       throwPlatform('saveFailed', 'Disk full');
       final failure = errFailure(
         await repository.saveWeight(kilograms: 82.4, at: at),
       );
+      expect(failure, isA<HealthWriteFailure>());
+      expect(failure.message, 'Disk full');
+    });
+
+    test('any other platform error is a PlatformChannelFailure', () async {
+      throwPlatform('invalidArguments', 'Bad');
+      final failure = errFailure(
+        await repository.saveWeight(kilograms: 82.4, at: at),
+      );
       expect(failure, isA<PlatformChannelFailure>());
-      expect((failure as PlatformChannelFailure).code, 'saveFailed');
+      expect((failure as PlatformChannelFailure).code, 'invalidArguments');
     });
 
     for (final kg in [0.0, -1.0, 1000.0, double.nan, double.infinity]) {
@@ -395,6 +463,237 @@ void main() {
         expect(calls, isEmpty);
       });
     }
+  });
+
+  group('food', () {
+    // 8:30 on Nov 26th: entries may be from Nov 25th 00:00 to now.
+    final now = DateTime(2026, 11, 26, 8, 30);
+    late MethodChannelHealthKitRepository food;
+
+    setUp(() {
+      food = MethodChannelHealthKitRepository(clock: () => now);
+    });
+
+    final latte = HealthFoodEntry(
+      entryId: '6F1C',
+      mealId: 'A93D',
+      kcal: 190,
+      at: DateTime(2026, 11, 26, 8, 10),
+      name: 'Latte',
+      amount: '12 oz',
+      proteinGrams: 10,
+      carbsGrams: 15,
+      fatGrams: 7.5,
+      estimated: true,
+    );
+    final banana = HealthFoodEntry(
+      entryId: '7B2E',
+      mealId: 'A93D',
+      kcal: 105,
+      at: DateTime(2026, 11, 26, 8, 10),
+    );
+
+    group('foodWriteStatus', () {
+      const expected = {
+        'unavailable': HealthWriteStatus.unavailable,
+        'notDetermined': HealthWriteStatus.notDetermined,
+        'allowed': HealthWriteStatus.allowed,
+        'denied': HealthWriteStatus.denied,
+        'somethingNew': HealthWriteStatus.notDetermined,
+      };
+      for (final MapEntry(key: wire, value: status) in expected.entries) {
+        test('maps "$wire" to $status', () async {
+          answer((_) => wire);
+          expect(okValue(await food.foodWriteStatus()), status);
+          expect(calls.single.method, 'foodWriteStatus');
+          expect(calls.single.arguments, isNull);
+        });
+      }
+    });
+
+    test('requestFoodWriteAccess calls the channel once and saves '
+        'nothing', () async {
+      answer((_) => null);
+      expect(okValue(await food.requestFoodWriteAccess()), unit);
+      expect(calls.map((c) => c.method), ['requestFoodWriteAccess']);
+      expect(calls.single.arguments, isNull);
+    });
+
+    test('saveFoodEntries sends every entry in the wire shape', () async {
+      answer((_) => null);
+      expect(okValue(await food.saveFoodEntries([latte, banana])), unit);
+      expect(calls.single.method, 'saveFoodEntries');
+      expect(calls.single.arguments, {
+        'entries': [
+          {
+            'entryId': '6F1C',
+            'mealId': 'A93D',
+            'kcal': 190,
+            'at': latte.at.millisecondsSinceEpoch,
+            'name': 'Latte',
+            'amount': '12 oz',
+            'proteinG': 10.0,
+            'carbsG': 15.0,
+            'fatG': 7.5,
+            'estimated': true,
+          },
+          {
+            'entryId': '7B2E',
+            'mealId': 'A93D',
+            'kcal': 105,
+            'at': banana.at.millisecondsSinceEpoch,
+            'name': null,
+            'amount': null,
+            'proteinG': null,
+            'carbsG': null,
+            'fatG': null,
+            'estimated': false,
+          },
+        ],
+      });
+    });
+
+    final invalid = <String, HealthFoodEntry>{
+      '0 kcal': latte.copyWith(kcal: 0),
+      '5,001 kcal': latte.copyWith(kcal: 5001),
+      '1,001 g of carbs': latte.copyWith(carbsGrams: 1001),
+      'negative fat': latte.copyWith(fatGrams: -1),
+      'a time after now': latte.copyWith(
+        at: now.add(const Duration(minutes: 1)),
+      ),
+      'a time before yesterday': latte.copyWith(
+        at: DateTime(2026, 11, 24, 23, 59),
+      ),
+    };
+    for (final MapEntry(key: what, value: entry) in invalid.entries) {
+      test('rejects $what without calling the channel', () async {
+        answer((_) => null);
+        expect(
+          errFailure(await food.saveFoodEntries([banana, entry])),
+          isA<ValidationFailure>(),
+        );
+        expect(calls, isEmpty);
+      });
+    }
+
+    test('a refused write is a HealthWriteDeniedFailure', () async {
+      throwPlatform('writeDenied', 'Not allowed');
+      expect(
+        errFailure(await food.saveFoodEntries([latte])),
+        isA<HealthWriteDeniedFailure>(),
+      );
+    });
+
+    test('a save or delete Health refused is a HealthWriteFailure', () async {
+      throwPlatform('saveFailed', 'Protected data is unavailable');
+      expect(
+        errFailure(await food.saveFoodEntries([latte])),
+        isA<HealthWriteFailure>(),
+      );
+      throwPlatform('deleteFailed', 'Old samples stayed');
+      expect(
+        errFailure(await food.saveFoodEntries([latte])),
+        isA<HealthWriteFailure>(),
+      );
+      expect(
+        errFailure(await food.deleteFoodEntries({'6F1C'})),
+        isA<HealthWriteFailure>(),
+      );
+    });
+
+    test('deleteFoodEntries sends the ids, and nothing for none', () async {
+      answer((_) => null);
+      expect(okValue(await food.deleteFoodEntries({})), unit);
+      expect(calls, isEmpty);
+      expect(okValue(await food.deleteFoodEntries({'6F1C', '7B2E'})), unit);
+      expect(calls.single.method, 'deleteFoodEntries');
+      expect(calls.single.arguments, {
+        'entryIds': ['6F1C', '7B2E'],
+      });
+    });
+
+    test('steadyFoodEntries asks for the local day and decodes', () async {
+      answer(
+        (_) => [
+          {
+            'entryId': '6F1C',
+            'mealId': 'A93D',
+            'kcal': 190,
+            'at': latte.at.millisecondsSinceEpoch,
+            'name': 'Latte',
+            'amount': '12 oz',
+            'proteinG': 10,
+            'carbsG': 15,
+            'fatG': 7.5,
+            'estimated': true,
+          },
+          {
+            'entryId': '7B2E',
+            'mealId': 'A93D',
+            'kcal': 105,
+            'at': banana.at.millisecondsSinceEpoch,
+          },
+        ],
+      );
+      final entries = okValue(
+        await food.steadyFoodEntries(DateTime(2026, 11, 26, 14)),
+      );
+      expect(calls.single.method, 'steadyFoodEntries');
+      expect(calls.single.arguments, {'date': '2026-11-26'});
+      expect(entries, [latte, banana]);
+    });
+
+    for (final bad in <Object?>[
+      'nope',
+      [
+        {'entryId': '', 'mealId': 'm', 'kcal': 1, 'at': 0},
+      ],
+      [
+        {'entryId': 'e', 'mealId': 'm', 'at': 0},
+      ],
+      [
+        {'entryId': 'e', 'mealId': 'm', 'kcal': 1, 'at': 'noon'},
+      ],
+    ]) {
+      test('steadyFoodEntries: $bad is an UnknownFailure', () async {
+        answer((_) => bad);
+        expect(
+          errFailure(await food.steadyFoodEntries(DateTime(2026, 11, 26))),
+          isA<UnknownFailure>(),
+        );
+      });
+    }
+
+    test('nothing is written without an explicit save call', () async {
+      // Every method but the two saves: asking, reading and deleting must
+      // never call a save on the native side (5.1.3(ii): only values the
+      // person saved reach Health).
+      answer(
+        (call) => switch (call.method) {
+          'isAvailable' => true,
+          'authorizationStatus' => 'requested',
+          'foodWriteStatus' || 'weightWriteStatus' => 'notDetermined',
+          'preferredWeightUnit' => 'kg',
+          'dailyTotals' || 'steadyFoodEntries' => <Object?>[],
+          _ => null,
+        },
+      );
+      await food.isAvailable();
+      await food.authorizationStatus();
+      await food.requestAuthorization();
+      await food.dailyTotals(DateTime(2026, 11, 25), now);
+      await food.preferredWeightUnit();
+      await food.weightWriteStatus();
+      await food.requestWeightWriteAccess();
+      await food.foodWriteStatus();
+      await food.requestFoodWriteAccess();
+      await food.steadyFoodEntries(now);
+      await food.deleteFoodEntries({'6F1C'});
+      expect(
+        calls.map((c) => c.method),
+        isNot(anyOf(contains('saveFoodEntries'), contains('saveWeight'))),
+      );
+    });
   });
 
   group('wire dates', () {

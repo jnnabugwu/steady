@@ -29,7 +29,8 @@ export 'package:metrics_presentation/src/metric_format.dart'
 /// `ShadcnApp` ancestor and no Material ones.
 ///
 /// **Apple Health (iPhone only).** Steps, burned calories and calories
-/// eaten (which win over an imported day's, #138) come from
+/// eaten (other apps' win over an imported day's, #138, and food logged in
+/// Steady adds to either, #199) come from
 /// [healthDayTotalsProvider], read live for the last [healthHistoryDays]
 /// days and merged into the stored days in memory ([mergeLiveHealth]); a
 /// day with Health data but no stored row still shows. They're never

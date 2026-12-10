@@ -29,7 +29,8 @@ check-in. This policy describes what the app does with your data.
 
 - **Calories eaten.** When you import a Cal AI PDF export, Steady reads each day's total
   calories eaten and saves those daily totals. The PDF itself isn't kept. On iPhone, calories
-  eaten can also come from Apple Health (see below); those aren't saved.
+  eaten can also come from Apple Health (see below); those aren't saved by Steady, and
+  neither is food you log in Steady (from version 1.2.0), which goes into Apple Health.
 - **Check-ins.** Your end-of-day status for each day (logged, partial or skipped).
 
 This data is stored on your device and in your own private iCloud storage (the CloudKit
@@ -97,8 +98,9 @@ that's still coming in.
 **What's sent, and only while the coach is on:**
 
 - each day's check-in for the week the conversation is about (logged, partial or skipped);
-- calories eaten (Apple Health's total, or the one from your Cal AI import), steps, active
-  energy and resting energy from Apple Health;
+- calories eaten (other apps' total in Apple Health, or the one from your Cal AI import, plus,
+  from version 1.2.0, any food you logged in Steady), steps, active energy and resting energy
+  from Apple Health (not protein, carbs or fat);
 - your craving check-ins for that week: how many, and the time of day, plus what you said
   was behind them in the weekly check-in;
 - what you type to the coach, and its replies so far in the conversation.
@@ -197,21 +199,27 @@ or what it replied: the server doesn't keep those at all.
 
 On iPhone, with your permission, Steady reads your daily steps, active energy, resting
 energy, weight and calories eaten (dietary energy, which apps like Cal AI can write to Apple
-Health) from Apple Health and shows them in the app. Weight shows as a smoothed trend and
-that day's reading. When Apple Health has calories eaten for a day, the iPhone shows that
-total in place of one you imported from a Cal AI PDF; the imported total stays as it was, and
+Health) from Apple Health and shows them in the app, and, from version 1.2.0, once you log
+food in Steady and allow it, protein, carbs and fat. Weight shows as a smoothed trend and that day's reading.
+When another app (like Cal AI) has written calories eaten to Apple Health for a day, the
+iPhone shows that total in place of one you imported from a Cal AI PDF; from version 1.2.0,
+food you log in Steady is added to whichever of the two the day has. The imported total stays as it was, and
 it's what your Mac shows. Steady:
 
 - reads them fresh from Apple Health each time and doesn't save them, so Steady never puts
   them in its iCloud storage or in its own data on the iPhone (and so they aren't in Steady's
   part of an iCloud Backup or in the data export);
-- writes only one thing to Apple Health: a weight you log in Steady (Log weight, on Today's
-  weight card). It goes into Apple Health, not into Steady's iCloud storage or its own data,
-  and Steady asks for permission to write weight the first time you save one;
+- writes two things to Apple Health, and only when you save them: a weight you log in
+  Steady (Log weight, on Today's weight card), and, from version 1.2.0, food you log in
+  Steady: each item's calories, its protein, carbs and fat when you add them, its name and
+  amount, and whether its numbers were an estimate you checked before saving. They go into
+  Apple Health, not into Steady's iCloud storage or its own data. Steady asks for permission
+  to write weight the first time you save one, and to write food the first time you save
+  food. It only ever changes or deletes food it wrote itself, never what other apps wrote;
 - never shares them with anyone, with two exceptions: if you turn on the coach, a coach
-  conversation sends the week's daily totals (not weight) to Anthropic, only to write the
-  coach's replies (see "Coach"); and a Story picture you make and share yourself (see
-  below) shows the ones you switch on;
+  conversation sends the week's daily totals (not weight, protein, carbs or fat) to
+  Anthropic, only to write the coach's replies (see "Coach"); and a Story picture you make
+  and share yourself (see below) shows the ones you switch on;
 - never uses them for advertising. An export you make yourself (Settings → Export) includes
   a short summary of each coach session, and a summary may mention a number the coach
   discussed.
@@ -237,8 +245,8 @@ any time.
   friend or family, Instagram, Reddit, App Store search, TikTok, from Steady's founder, something else); which
   screen of that first-run introduction you left on, if you tap "Not now" (or that it isn't
   known, if your earlier answers couldn't be read); and, once per launch,
-  whether Apple Health returned any steps and any calories eaten in the last seven days (yes
-  or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
+  whether Apple Health returned any steps and any calories eaten logged by another app in
+  the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
   in the background (the screen's name, such as "Today" or "Week", never what's on it); which buttons you tap, by a fixed
   name such as "Talk now" or the Week tab; which screens of the first-run introduction you

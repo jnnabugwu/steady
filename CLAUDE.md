@@ -33,15 +33,27 @@
   The Mac has no Health data: `HKHealthStore.isHealthDataAvailable()` returns false on
   macOS. Health values are read live and never stored in the synced store (App Store
   guideline 5.1.3; `docs/technical_decisions.md`, "Health data stays on the iPhone").
-  **One write:** a weight logged on the Log weight screen (`LogWeightModule`, metrics, from
-  Today: the weight card, or its own card with no recent reading; `/weight`) is saved to
-  Health as body mass, and nothing else is ever written there;
-  `docs/technical_decisions.md`, "Logging weight writes it to Apple Health".
-  The permission sheet is never shown at launch. Two calls show it, each from a screen that
-  says why: `requestHealthAccess` (`app/lib/health_access.dart`) asks to read, from
+  **Two writes, nothing else:** a weight logged on the Log weight screen (`LogWeightModule`,
+  metrics, from Today: the weight card, or its own card with no recent reading; `/weight`)
+  is saved to Health as body mass; and food the person saves in Steady (#199, for the food
+  log, #200/#202; no screen calls it yet) is saved through
+  `HealthKitRepository.saveFoodEntries` as one dietary energy sample per item, plus a
+  protein, carbohydrates and fat sample for each macro it has, all carrying `SteadyEntryId`,
+  `SteadyMealId`, `SteadyRevision` (new each save, so read-back never joins a macro left from
+  an earlier save), `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
+  `SteadyEstimated`. Only values the person saved, checked first (kcal 1–5,000, grams
+  0–1,000, a time from the start of yesterday to now; `validateHealthFoodEntries`). Health
+  is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
+  "Logging weight writes it to Apple Health" and "Voice food logging writes to Apple Health,
+  and is paid".
+  The permission sheet is never shown at launch. Three calls show it, each from a screen
+  that says why: `requestHealthAccess` (`app/lib/health_access.dart`) asks to read, from
   onboarding's screen 4, Settings → Apple Health, Today's "Connect Apple Health" and the
   Cal AI card; `requestWeightWriteAccess` asks to write weight (and to read weight, so the
-  saved reading shows), from the Log weight screen's first save.
+  saved reading shows), from the Log weight screen's first save (`LogWeightController`,
+  `metrics_presentation`); `requestFoodWriteAccess` (`HealthAccessController`,
+  `app/lib/health_access.dart`) asks to write and read dietary energy, protein,
+  carbohydrates and fat, all four together, on the first save of food.
   Launch and resume call `refreshHealthData`, which re-reads Health only once the sheet
   has been shown (`requested`).
 - **The coach's model: hosted Claude (decided 2026-10-30).** The coach's sessions run on the
@@ -784,10 +796,15 @@ storing personal health information in iCloud, so steps and active/basal energy 
 live from HealthKit on the iPhone and shown there, never written to `DailyMetricRecord`.
 The record's `caloriesBurnedActive`, `caloriesBurnedBasal` and `steps` attributes stay in
 the schema (CloudKit's production schema is additive-only), but Apple Health values aren't
-written to them. Calories eaten from Health (dietary energy, which Cal AI writes there)
-follow the same rule (#138): on the iPhone they win over a PDF-imported day's
-`caloriesEaten` in memory (`mergeLiveHealth`), and are never written to that field, which
-holds only what a PDF import wrote. The Mac shows calories eaten (Cal AI PDFs) and check-ins only; the
+written to them. Calories eaten from Health (dietary energy) follow the same rule, and are
+read split by source (#199): **calories eaten = (Health, other apps) — or, when that's empty,
+the PDF import's `caloriesEaten` — + (Health, Steady's own entries)**
+(`HealthDayTotals.caloriesEatenWith`). So on the iPhone, other apps' total (Cal AI writes
+there) wins over a PDF-imported day's value (#138), and food logged in Steady adds to
+whichever the day has, so a logged snack can't hide an import. It's applied in memory only
+(`mergeLiveHealth`, the cairn, the Story card, and `BuildCoachWeekContext` for the coach),
+never written to that field, which holds only what a PDF import wrote. Food logged in Steady
+is written to Health itself (§1), never to `DailyMetricRecord`, CloudKit or a file. The Mac shows calories eaten (Cal AI PDFs) and check-ins only; the
 coach runs on the iPhone, where the Health data is (§11). Decision record: `docs/technical_decisions.md`,
 "Health data stays on the iPhone (App Store 5.1.3)".
 

@@ -1,5 +1,5 @@
 name: health_sync_domain
-description: "Health sync (iOS only): reading Apple Health daily totals, live and in memory only."
+description: "Health sync (iOS only): reading Apple Health daily totals live, and writing weight and food the person saves."
 version: 0.0.1
 homepage:
 publish_to: 'none'

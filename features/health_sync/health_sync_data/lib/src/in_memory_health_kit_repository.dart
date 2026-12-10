@@ -12,18 +12,35 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 /// [requestAuthorization] moves [status] from `notDetermined` to
 /// `requested`, like the real permission sheet. Counts calls, so tests can
 /// assert the sheet was asked for once.
+///
+/// Food Steady saves ([saveFoodEntries]) is kept in [foodEntries] and shows
+/// in [dailyTotals] as Steady's own (`caloriesEatenSteady` and the macros),
+/// next to whatever other apps' values [days] was seeded with. Unlike the
+/// real store it doesn't model a macro type being off while dietary energy
+/// is on: [foodWriteStatus] covers all four.
 class InMemoryHealthKitRepository implements HealthKitRepository {
   /// Creates the repository, starting at [status] with [days] of data.
+  /// [clock] is "now" for a food entry's time check.
   InMemoryHealthKitRepository({
     this.status = HealthAuthorizationStatus.notDetermined,
     this.weightUnit = WeightUnit.kilograms,
     this.writeStatus = HealthWriteStatus.notDetermined,
     this.allowWriteWhenAsked = true,
+    this.foodWritePermission = HealthWriteStatus.notDetermined,
+    this.allowFoodWriteWhenAsked = true,
+    bool? foodWriteSheetAnswered,
+    DateTime Function()? clock,
     Iterable<HealthDayTotals> days = const [],
-  }) : days = {
+  }) : foodWriteSheetAnswered =
+           foodWriteSheetAnswered ??
+           foodWritePermission != HealthWriteStatus.notDetermined,
+       _clock = clock ?? DateTime.now,
+       days = {
          for (final d in days)
            healthLocalDay(d.date): d.copyWith(date: healthLocalDay(d.date)),
        };
+
+  final DateTime Function() _clock;
 
   /// What [authorizationStatus] returns.
   HealthAuthorizationStatus status;
@@ -40,6 +57,29 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   /// [weightWriteStatus] answers `unavailable`, and asking or saving fails
   /// with the native side's `unavailable` code.
   bool allowWriteWhenAsked;
+
+  /// What [foodWriteStatus] returns (where Health is available).
+  HealthWriteStatus foodWritePermission;
+
+  /// What the person picks on the food write sheet: until
+  /// [foodWriteSheetAnswered], [requestFoodWriteAccess] "shows the sheet"
+  /// and moves [foodWritePermission] to `allowed` if true, else `denied`.
+  bool allowFoodWriteWhenAsked;
+
+  /// Whether the food write sheet was answered. Defaults to whether
+  /// [foodWritePermission] is determined; pass `false` with `denied` for
+  /// iOS 27, which answers `denied` before the sheet was ever shown.
+  bool foodWriteSheetAnswered;
+
+  /// The food Steady wrote, by entry id: what's in Health.
+  final Map<String, HealthFoodEntry> foodEntries = {};
+
+  /// Every list [saveFoodEntries] was called with, valid or not, so a test
+  /// can assert nothing was written without a save.
+  final List<List<HealthFoodEntry>> saveFoodEntriesCalls = [];
+
+  /// How many times [requestFoodWriteAccess] has been called.
+  int requestFoodWriteAccessCalls = 0;
 
   /// The weights [saveWeight] saved, oldest first. Each is also the latest
   /// reading on its day in [days], as Health would report it.
@@ -103,8 +143,29 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
         !d.isAfter(last);
         d = DateTime(d.year, d.month, d.day + 1)
       )
-        days[d] ?? HealthDayTotals(date: d),
+        _withSteadyFood(days[d] ?? HealthDayTotals(date: d)),
     ]);
+  }
+
+  /// [day] with Steady's own food from [foodEntries], when it has any, as
+  /// the native side sums Steady's source.
+  HealthDayTotals _withSteadyFood(HealthDayTotals day) {
+    final eaten = [
+      for (final e in foodEntries.values)
+        if (healthLocalDay(e.at) == day.date) e,
+    ];
+    if (eaten.isEmpty) return day;
+    double? sum(double? Function(HealthFoodEntry) grams) {
+      final values = [for (final e in eaten) ?grams(e)];
+      return values.isEmpty ? null : values.reduce((a, b) => a + b);
+    }
+
+    return day.copyWith(
+      caloriesEatenSteady: eaten.fold<int>(0, (n, e) => n + e.kcal),
+      proteinGramsSteady: sum((e) => e.proteinGrams),
+      carbsGramsSteady: sum((e) => e.carbsGrams),
+      fatGramsSteady: sum((e) => e.fatGrams),
+    );
   }
 
   /// Like the native side, fails before the permission sheet was shown
@@ -180,6 +241,85 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
       weightKg: kilograms,
     );
     return const Ok(unit);
+  }
+
+  /// [foodWritePermission], or `unavailable` where Health isn't available.
+  @override
+  ResultFuture<HealthWriteStatus> foodWriteStatus() => Future.value(
+    _or(
+      () => status == HealthAuthorizationStatus.unavailable
+          ? HealthWriteStatus.unavailable
+          : foodWritePermission,
+    ),
+  );
+
+  @override
+  ResultFuture<Unit> requestFoodWriteAccess() async {
+    requestFoodWriteAccessCalls++;
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
+    return _or(() {
+      if (!foodWriteSheetAnswered) {
+        foodWriteSheetAnswered = true;
+        foodWritePermission = allowFoodWriteWhenAsked
+            ? HealthWriteStatus.allowed
+            : HealthWriteStatus.denied;
+      }
+      return unit;
+    });
+  }
+
+  /// Validates like the channel repository, then keeps [entries] in
+  /// [foodEntries], replacing any with the same id.
+  @override
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries) async {
+    saveFoodEntriesCalls.add(List.unmodifiable(entries));
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (validateHealthFoodEntries(entries, now: _clock()) case final invalid?) {
+      return Err(invalid);
+    }
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
+    if (foodWritePermission != HealthWriteStatus.allowed) {
+      return const Err(HealthWriteDeniedFailure());
+    }
+    for (final entry in entries) {
+      foodEntries[entry.entryId] = entry;
+    }
+    return const Ok(unit);
+  }
+
+  @override
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (entryIds.isEmpty) return const Ok(unit);
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
+    if (foodWritePermission != HealthWriteStatus.allowed) {
+      return const Err(HealthWriteDeniedFailure());
+    }
+    entryIds.forEach(foodEntries.remove);
+    return const Ok(unit);
+  }
+
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (!isSupportedHealthDate(day)) {
+      return const Err(
+        ValidationFailure('day must be in the years 0000 to 9999'),
+      );
+    }
+    final local = healthLocalDay(day);
+    return Ok(
+      [
+        for (final e in foodEntries.values)
+          if (healthLocalDay(e.at) == local) e,
+      ]..sort((a, b) {
+        final byTime = a.at.compareTo(b.at);
+        return byTime != 0 ? byTime : a.entryId.compareTo(b.entryId);
+      }),
+    );
   }
 
   /// What the native side answers where Health isn't available.

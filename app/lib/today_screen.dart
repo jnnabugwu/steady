@@ -12,8 +12,9 @@
 ///    unless iCloud isn't syncing.
 /// 3. Tonight's check-in: checkin's [CheckInCard] for today.
 /// 4. This week: checkin's [CairnWeekCard] for today's week, with Apple
-///    Health's calories eaten passed in on the iPhone (they win over an
-///    import's there, as on the metric tiles: #138). Its Share opens the
+///    Health's calories eaten passed in on the iPhone (other apps' win over
+///    an import's there, #138, and the food logged in Steady is added, #199,
+///    as on the metric tiles). Its Share opens the
 ///    Story share card ([TodayScreen.onShareWeekRequested]).
 /// 5. Metrics: metrics' [TodayMetricTiles] for today (the Mac shows only
 ///    what it has: no Apple Health there), then the app's own
@@ -126,9 +127,15 @@ class TodayScreen extends ConsumerWidget {
     final health =
         ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
         const <DateTime, HealthDayTotals>{};
+    // The cairn applies the calories-eaten rule (#199): other apps' Health
+    // total wins over an import, and the food logged in Steady adds to it.
     final healthCaloriesEaten = {
       for (final MapEntry(key: day, value: totals) in health.entries)
-        day: ?totals.caloriesEaten,
+        day: ?totals.caloriesEatenOther,
+    };
+    final steadyCaloriesEaten = {
+      for (final MapEntry(key: day, value: totals) in health.entries)
+        day: ?totals.caloriesEatenSteady,
     };
     final offerHealth =
         ref.watch(todayHealthPromptProvider(today)) ==
@@ -191,6 +198,7 @@ class TodayScreen extends ConsumerWidget {
                             CairnWeekCard(
                               date: today,
                               liveCaloriesEaten: healthCaloriesEaten,
+                              addedCaloriesEaten: steadyCaloriesEaten,
                               onShare: switch (onShareWeekRequested) {
                                 final share? => () => share(today),
                                 null => null,

@@ -1,13 +1,16 @@
 import 'package:failures/failures.dart';
 import 'package:health_sync_domain/src/health_authorization_status.dart';
 import 'package:health_sync_domain/src/health_day_totals.dart';
+import 'package:health_sync_domain/src/health_food_entry.dart';
 import 'package:health_sync_domain/src/health_write_failure.dart';
 import 'package:health_sync_domain/src/health_write_status.dart';
 import 'package:health_sync_domain/src/weight_unit.dart';
 
-/// Reads daily totals from Apple Health, and writes one thing to it: a
-/// weight the person enters in Steady ([saveWeight]). Nothing else is ever
-/// written to Health.
+/// Reads daily totals from Apple Health, and writes two things to it: a
+/// weight the person enters in Steady ([saveWeight]) and the food they log
+/// in Steady ([saveFoodEntries]). Nothing else is ever written to Health,
+/// and nothing is written without one of those two calls: asking for
+/// permission and reading never write.
 ///
 /// iOS only: nothing on macOS implements this, and the Mac has no Health
 /// data. What it returns is shown live and kept in memory only; it is never
@@ -36,9 +39,15 @@ abstract class HealthKitRepository {
   /// [end], or either is outside the years 0000 to 9999.
   ///
   /// A `null` value is ambiguous: no samples that day, read access the user
-  /// didn't allow (HealthKit doesn't say which), or, for weight and calories
+  /// didn't allow (HealthKit doesn't say which), or, for weight and what was
   /// eaten, a permission sheet not shown yet. Don't present it as "nothing
   /// recorded" unless the same type has a value elsewhere in the range.
+  ///
+  /// What was eaten is split by source: Steady's own entries and every
+  /// other app's (see [HealthDayTotals.caloriesEatenWith] for the rule that
+  /// combines them with a PDF import). Steady's own are readable once it may
+  /// write them, even without read access (HealthKit always lets an app
+  /// read what it wrote).
   ResultFuture<List<HealthDayTotals>> dailyTotals(DateTime start, DateTime end);
 
   /// The unit the Health app shows weight in, so Steady shows the same.
@@ -73,4 +82,61 @@ abstract class HealthKitRepository {
     required double kilograms,
     required DateTime at,
   });
+
+  /// Whether Steady may write food to Health: `allowed` when it may write
+  /// dietary energy (each macro is written only where it's allowed too),
+  /// `notDetermined` while any of dietary energy, protein, carbohydrates
+  /// and fat hasn't been asked about, `denied` when dietary energy is off.
+  ///
+  /// As with [weightWriteStatus], `denied` doesn't mean the person was
+  /// asked: call [requestFoodWriteAccess] for anything but `allowed`.
+  ResultFuture<HealthWriteStatus> foodWriteStatus();
+
+  /// Shows the permission sheet asking to write dietary energy, protein,
+  /// carbohydrates and fat, all four together, and to read them so the
+  /// saved food shows, if any hasn't been asked about yet; otherwise returns
+  /// at once. Called on the first save, never at launch. Never asks for the
+  /// other types: that's [requestAuthorization].
+  ///
+  /// `Ok` means the request completed; read [foodWriteStatus] for what the
+  /// person chose.
+  ResultFuture<Unit> requestFoodWriteAccess();
+
+  /// Saves [entries] to Health, each as a dietary energy sample plus one
+  /// sample per macro it has, every one carrying its entry and meal ids,
+  /// `HKMetadataKeyWasUserEntered` and, for an estimate, `SteadyEstimated`.
+  /// Written to Health only, never to Steady's own storage (5.1.3(ii)).
+  ///
+  /// An entry whose `entryId` is already in Health replaces it: its new
+  /// samples are saved first, then its old ones removed, so an edit can
+  /// leave a duplicate but never lose the entry. An old sample of a macro
+  /// Steady may no longer write can't be removed (HealthKit won't delete
+  /// it) and stays in Health, but [steadyFoodEntries] never reads it back
+  /// as part of the edited entry.
+  ///
+  /// `Err(ValidationFailure)` without writing anything when any entry fails
+  /// [validateHealthFoodEntries]; [HealthWriteDeniedFailure] when writing
+  /// dietary energy isn't allowed; [HealthWriteFailure] when Health refused
+  /// the save.
+  ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries);
+
+  /// Removes the samples of the entries Steady wrote with these ids, of
+  /// every type Steady may still write: all four, unless the person turned
+  /// a macro off since it was saved. HealthKit won't let an app delete a
+  /// type it may not write, so such a macro sample stays in Health (the
+  /// Health app can delete it); the entry itself, its dietary energy, is
+  /// gone, so [steadyFoodEntries] no longer returns it. Ids with nothing in
+  /// Health are ignored. HealthKit only lets an app delete its own samples,
+  /// so nothing another app wrote is touched.
+  ///
+  /// [HealthWriteDeniedFailure] when writing dietary energy isn't allowed
+  /// (deleting needs the same permission); [HealthWriteFailure] when Health
+  /// refused the delete.
+  ResultFuture<Unit> deleteFoodEntries(Set<String> entryIds);
+
+  /// The food entries Steady wrote on [day]'s local calendar day, read back
+  /// from Health (only Steady's own samples, by source), oldest first. An
+  /// entry the person deleted in the Health app is gone here too; one whose
+  /// dietary energy sample was deleted there is left out.
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day);
 }

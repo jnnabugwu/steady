@@ -75,6 +75,7 @@ class StoryCard extends StatelessWidget {
     required this.week,
     required this.metrics,
     required this.liveCaloriesEaten,
+    required this.addedCaloriesEaten,
     required this.weight,
     required this.showEaten,
     required this.showHealth,
@@ -102,8 +103,13 @@ class StoryCard extends StatelessWidget {
   /// (`mergeLiveHealth`), for the tiles.
   final List<DailyMetric> metrics;
 
-  /// Apple Health's calories eaten by day, which win over stored ones.
+  /// Other apps' calories eaten in Apple Health by day, which win over
+  /// stored ones.
   final Map<DateTime, int> liveCaloriesEaten;
+
+  /// The food logged in Steady by day (read back from Apple Health), added
+  /// to the live or stored value (#199).
+  final Map<DateTime, int> addedCaloriesEaten;
 
   /// The week's weight change, or `null` when it can't be shown.
   final WeightChangeKnown? weight;
@@ -160,6 +166,7 @@ class StoryCard extends StatelessWidget {
                               data: week,
                               today: day,
                               liveCaloriesEaten: liveCaloriesEaten,
+                              addedCaloriesEaten: addedCaloriesEaten,
                               showCalories: showEaten,
                             ),
                           ),
@@ -247,7 +254,11 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
     final metrics = mergeLiveHealth(stored.value ?? const [], health);
     final liveEaten = {
       for (final MapEntry(key: d, value: totals) in health.entries)
-        d: ?totals.caloriesEaten,
+        d: ?totals.caloriesEatenOther,
+    };
+    final addedEaten = {
+      for (final MapEntry(key: d, value: totals) in health.entries)
+        d: ?totals.caloriesEatenSteady,
     };
     final weekDays = {for (final d in todayMetricsDates(day)) d};
     bool any(bool Function(DailyMetric) has) => metrics.any(
@@ -331,6 +342,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                                 week: value,
                                 metrics: metrics,
                                 liveCaloriesEaten: liveEaten,
+                                addedCaloriesEaten: addedEaten,
                                 weight: weight,
                                 showEaten: _eaten,
                                 showHealth: _health,

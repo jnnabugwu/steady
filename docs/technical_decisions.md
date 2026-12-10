@@ -346,7 +346,10 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
       `dietaryProtein`, `dietaryCarbohydrates` and `dietaryFatTotal`, with the same metadata
       (`HKMetadataKeyWasUserEntered`, `SteadyEstimated`, the entry and meal ids). Write
       permission for all four is asked together on the first save. Editing or deleting an
-      entry rewrites or removes all its samples.
+      entry rewrites or removes all its samples, except a macro's whose write permission
+      was turned off since: HealthKit won't delete a type an app may not write, so that
+      sample stays (the Health app can delete it). Each save's samples share a
+      `SteadyRevision`, so read-back never joins a leftover macro to the entry.
     - **Today's food card and the Live Activity show the day's totals**, read back from
       Health like calories (other apps' macros count too, as calories do).
     - **Eaten, never "left".** No macro targets, no rings, no comparison. Colours are new
@@ -736,7 +739,14 @@ is a second install for everyone in the group.
 
 - **Steady writes dietary energy to Apple Health.** Weight came first ("Logging weight
   writes it to Apple Health", 2026-12-08), so the write path, `NSHealthUpdateUsageDescription`
-  and PRIVACY.md already allow for writing; they need dietary energy added.
+  and PRIVACY.md already allow for writing; they need dietary energy added. **Built in #199**
+  (with the macros, item 12 of the 1.2.0 record): `HealthKitRepository.saveFoodEntries`,
+  `deleteFoodEntries`, `steadyFoodEntries`, `foodWriteStatus` and `requestFoodWriteAccess`,
+  daily totals split by source (`caloriesEatenSteady` / `caloriesEatenOther` and the same for
+  each macro), and the rule in item 3 as `HealthDayTotals.caloriesEatenWith`. An edit is a
+  save with the same entry id: the new samples are saved, then the old ones deleted, so a
+  failure can leave a duplicate but never loses the entry. A macro the person turns off on
+  the sheet is skipped; dietary energy is the entry.
   - The write permission for `dietaryEnergyConsumed` is asked on the first save, from the
     review screen (through `app/lib/health_access.dart`, never at launch). Unlike read access,
     HealthKit says when write access is denied, so the screen can tell the person where to

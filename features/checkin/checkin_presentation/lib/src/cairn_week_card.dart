@@ -15,9 +15,12 @@ import 'package:ui_kit/ui_kit.dart';
 /// days logged") and a [CairnLegend] with a count per status.
 ///
 /// Each day's calories eaten sit beside its stone: [liveCaloriesEaten]'s
-/// value when it has one, else the stored row's (a Cal AI PDF import). The
-/// app passes Apple Health's on the iPhone, so the cairn agrees with
-/// Today's tiles (#138); this package never reads Health itself.
+/// value when it has one, else the stored row's (a Cal AI PDF import), plus
+/// [addedCaloriesEaten]'s. On the iPhone the app passes Apple Health's:
+/// other apps' as the live value (#138) and the food logged in Steady as the
+/// added one (#199), so the cairn agrees with Today's tiles
+/// (`HealthDayTotals.caloriesEatenWith`); this package never reads Health
+/// itself.
 ///
 /// Reads the week through `weekCardControllerProvider(weekCardStart(day))`,
 /// the share card's data path, so the cairn and the share card agree. The
@@ -38,6 +41,7 @@ class CairnWeekCard extends ConsumerWidget {
   const CairnWeekCard({
     required this.date,
     this.liveCaloriesEaten = const {},
+    this.addedCaloriesEaten = const {},
     this.onShare,
     super.key,
   });
@@ -47,9 +51,15 @@ class CairnWeekCard extends ConsumerWidget {
   final DateTime date;
 
   /// Calories eaten from a live source, keyed by local midnight, that win
-  /// over the stored values: Apple Health's on the iPhone. Shown only,
-  /// never written. Empty by default (the Mac, the check-in screen).
+  /// over the stored values: other apps' in Apple Health on the iPhone.
+  /// Shown only, never written. Empty by default (the Mac, the check-in
+  /// screen).
   final Map<DateTime, int> liveCaloriesEaten;
+
+  /// Calories eaten, keyed by local midnight, added to the day's live or
+  /// stored value: the food logged in Steady, read back from Apple Health on
+  /// the iPhone. Shown only, never written. Empty by default.
+  final Map<DateTime, int> addedCaloriesEaten;
 
   /// "Share" tapped, or `null` for no Share button.
   final VoidCallback? onShare;
@@ -61,9 +71,10 @@ class CairnWeekCard extends ConsumerWidget {
   /// calories eaten.
   bool _liveCaloriesThisWeek(DateTime weekStart) {
     final end = weekStart.add(const Duration(days: DateTime.daysPerWeek));
-    return liveCaloriesEaten.keys.any(
-      (d) => !d.isBefore(weekStart) && d.isBefore(end),
-    );
+    return [
+      ...liveCaloriesEaten.keys,
+      ...addedCaloriesEaten.keys,
+    ].any((d) => !d.isBefore(weekStart) && d.isBefore(end));
   }
 
   /// The cairn's height: 7 stones and 6 gaps, so the loading and error
@@ -162,6 +173,7 @@ class CairnWeekCard extends ConsumerWidget {
           ? (value: saved == null ? null : loggingStatusFor(saved))
           : null,
       liveCaloriesEaten: liveCaloriesEaten,
+      addedCaloriesEaten: addedCaloriesEaten,
     );
   }
 }
@@ -178,6 +190,7 @@ class CairnWeekSummary extends StatelessWidget {
     this.day,
     this.dayStatus,
     this.liveCaloriesEaten = const {},
+    this.addedCaloriesEaten = const {},
     this.showCalories = true,
     super.key,
   });
@@ -197,11 +210,24 @@ class CairnWeekSummary extends StatelessWidget {
   final ({LoggingStatus? value})? dayStatus;
 
   /// Calories eaten from a live source, keyed by local midnight, that win
-  /// over the stored values (Apple Health's on the iPhone).
+  /// over the stored values (other apps' in Apple Health on the iPhone).
   final Map<DateTime, int> liveCaloriesEaten;
+
+  /// Calories eaten, keyed by local midnight, added to the day's live or
+  /// stored value (the food logged in Steady, on the iPhone).
+  final Map<DateTime, int> addedCaloriesEaten;
 
   /// Whether each day's calories eaten show beside its stone.
   final bool showCalories;
+
+  /// [day]'s calories eaten: the live value, else the stored one, plus the
+  /// added one; `null` when none has a value (#199).
+  int? _caloriesEaten(WeekCardDay day) {
+    final base = liveCaloriesEaten[day.date] ?? day.caloriesEaten;
+    final added = addedCaloriesEaten[day.date];
+    if (base == null && added == null) return null;
+    return (base ?? 0) + (added ?? 0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -217,9 +243,7 @@ class CairnWeekSummary extends StatelessWidget {
           fullName: fullWeekday(d.date),
           status: d.date == day && status != null ? status.value : d.status,
           isToday: d.date == focus,
-          caloriesEaten: showCalories
-              ? liveCaloriesEaten[d.date] ?? d.caloriesEaten
-              : null,
+          caloriesEaten: showCalories ? _caloriesEaten(d) : null,
         ),
     ];
     final first = data.days.first.date;

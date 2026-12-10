@@ -168,8 +168,8 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
     reached from the header gear on Today and Week.
   - An announcement on Today introduces food logging.
 - **Store and privacy work before review:**
-  - Steady writes to Apple Health for the first time. `NSHealthUpdateUsageDescription` and
-    `docs/PRIVACY.md` both say it never writes, so both have to change.
+  - Steady writes food to Apple Health (weight came first, 1.1.x).
+    `NSHealthUpdateUsageDescription` and `docs/PRIVACY.md` say so (#199).
   - The App Privacy answers need confirming for the food text sent for an estimate, and
     gain Photos or Videos for the photos.
   - `NSCameraUsageDescription` is new, and the notification and Live Activity show food
