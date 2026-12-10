@@ -359,6 +359,40 @@ void main() {
     expect(proxy.calls, hasLength(2));
   });
 
+  test('a call cancelled while waiting for its turn returns at once, and '
+      'the next one still waits for the request in flight', () async {
+    keys.keyId = 'key-1';
+    final c = client();
+    final firstAnswered = Completer<void>();
+    final releaseFirst = Completer<void>();
+
+    final first = c.send<String>(
+      path: _path,
+      call: ProxyCall(),
+      body: (_) => utf8.encode('{}'),
+      onResponse: (response) async {
+        firstAnswered.complete();
+        await releaseFirst.future;
+        await response.stream.drain<void>();
+        return const ProxyOutcome.done('first');
+      },
+    );
+    await firstAnswered.future;
+    final waitingCall = ProxyCall();
+    final waiting = c.postJson(_path, {}, call: waitingCall);
+    final third = c.postJson(_path, {});
+    await pumpEventQueue();
+    waitingCall.cancel();
+    expect(failureOf(await waiting), isA<ProxyCancelledFailure>());
+    await pumpEventQueue();
+    expect(proxy.sent, hasLength(2)); // still only the first's
+
+    releaseFirst.complete();
+    expect(await first, 'first');
+    expect(await third, isA<Ok<Map<String, Object?>>>());
+    expect(proxy.calls, hasLength(2));
+  });
+
   test(
     'postJson: the guard runs first and again before the POST; what '
     'it throws stops the request (the cause of an unexpected failure)',

@@ -13,7 +13,8 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 ///   `unavailable` code.
 /// - Saving or deleting (anything) without `allowed` is
 ///   [HealthWriteDeniedFailure].
-/// - [steadyFoodEntries] answers a local day's entries, oldest first.
+/// - [steadyFoodEntries] answers a local day's entries, oldest first, and
+///   a `ValidationFailure` for a local year outside 0000 to 9999.
 ///
 /// Every other method throws: food logging never calls them.
 class FakeHealth implements HealthKitRepository {
@@ -107,6 +108,13 @@ class FakeHealth implements HealthKitRepository {
   ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day) async {
     if (failure case final failure?) return Err(failure);
     final local = day.toLocal();
+    // Like both real repositories (`isSupportedHealthDate` in
+    // health_sync_data, which this package may not import).
+    if (local.year < 0 || local.year > 9999) {
+      return const Err(
+        ValidationFailure('day must be in the years 0000 to 9999'),
+      );
+    }
     bool sameDay(DateTime at) {
       final t = at.toLocal();
       return t.year == local.year &&

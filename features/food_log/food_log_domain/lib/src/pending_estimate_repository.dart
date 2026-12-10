@@ -3,10 +3,11 @@ import 'package:food_log_domain/src/food_estimate.dart';
 import 'package:food_log_domain/src/food_estimate_request.dart';
 import 'package:food_log_domain/src/pending_estimate.dart';
 
-/// Meals whose estimates run in the background (#231), kept **on this
-/// iPhone only** (`FilePendingEstimateRepository`,
-/// `pending_estimates.json`; CLAUDE.md §7). Never synced: what someone ate
-/// is health information (App Store 5.1.3(ii)).
+/// Meals whose estimates run in the background (#231), kept on this
+/// iPhone (`FilePendingEstimateRepository`, `pending_estimates.json`;
+/// CLAUDE.md §7). Never in Steady's CloudKit store or synced: what someone
+/// ate is health information (App Store 5.1.3(ii)). Like any local file,
+/// it's in the iPhone's own device backup.
 ///
 /// Only meals that are `estimating` or `ready` and younger than
 /// [pendingEstimateLifetime] are kept: [markReviewed] and [discard] remove
@@ -15,8 +16,9 @@ import 'package:food_log_domain/src/pending_estimate.dart';
 /// Failures: `NotFoundFailure` for an id that isn't waiting (never was,
 /// already reviewed or discarded, or expired), `ValidationFailure` for a
 /// move its state doesn't allow ([PendingEstimateState.canMoveTo]),
-/// [PendingEstimateStorageFailure] when the store can't be read or written.
-/// A store that can't be read as Steady writes it reads as empty.
+/// [PendingEstimateStorageFailure] for a file-system error reading or
+/// writing the store. Contents that aren't the shape Steady writes (not
+/// JSON, or another version) read as empty instead.
 abstract class PendingEstimateRepository {
   /// The meals waiting, oldest first.
   ResultFuture<List<PendingEstimate>> pending();

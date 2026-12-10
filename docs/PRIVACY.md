@@ -39,6 +39,12 @@ private database for your Apple ID), so your iPhone and Mac stay in sync. Only y
 your private iCloud data; the developer can't. If your device isn't signed into iCloud, your
 data stays only on that device until you sign in.
 
+From version 1.2.0, on iPhone, a meal waiting for its estimate (when you logged it, the words
+you typed or said about it, and the estimate once it comes back) is kept **on that iPhone**
+only, like craving check-ins: not in iCloud storage, and not synced to your other devices.
+iOS includes it in an iCloud Backup of the phone like any other app data. It's deleted when
+you save the meal to Apple Health or throw it away, and after 24 hours at the latest.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of
