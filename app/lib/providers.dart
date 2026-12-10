@@ -102,10 +102,14 @@
 /// (`HostedFoodEstimator`, over [steadyProxyClientProvider]) and the meals
 /// waiting for their estimate (`pending_estimates.json`,
 /// [pendingEstimatesFile], device-only like cravings) are bound only when
-/// [appProviderOverridesFor] is built with `isIOS: true`. Nothing is sent
-/// for an estimate without consent: the estimator reads
-/// `foodEstimateConsentGivenProvider`, which is `false` until #203 builds
-/// the consent store.
+/// [appProviderOverridesFor] is built with `isIOS: true`. **Nothing is
+/// sent for an estimate without consent** (#203): the estimator reads
+/// `foodEstimateConsentGivenProvider` before every estimate and again right
+/// before its request, and that answer comes from
+/// `foodEstimateConsentRepositoryProvider`, bound in the same iOS-only
+/// block to `food_estimate_consent.json` ([foodEstimateConsentFile]),
+/// device-only next to `coach_consent.json`. Anywhere it isn't bound,
+/// consent reads as not given.
 ///
 /// **Speech-to-text is iOS only, and on device** (#201,
 /// docs/technical_decisions.md, "Voice food logging writes to Apple
@@ -341,6 +345,16 @@ Future<File> reminderFile() async =>
 Future<File> announcementsFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/announcements.json');
 
+/// The device-only food-estimate consent file (#203):
+/// `food_estimate_consent.json` in the application support directory, next
+/// to `coach_consent.json`. Holds only the version of the consent text the
+/// person agreed to. Never synced; in the person's own device backup.
+/// Looked up on first use.
+Future<File> foodEstimateConsentFile() async {
+  final support = await getApplicationSupportDirectory();
+  return File('${support.path}/food_estimate_consent.json');
+}
+
 /// The device-only file of meals waiting for their estimate (#200, #231):
 /// `pending_estimates.json` in the application support directory, next to
 /// `onboarding.json`. A meal's time, kind, text, locale and estimate, never
@@ -477,10 +491,19 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     foodEstimatorProvider.overrideWith(
       (ref) => HostedFoodEstimator(
         proxy: ref.watch(steadyProxyClientProvider),
-        // Read before every estimate and right before its request: `false`
-        // until #203 builds the consent store, so nothing is sent yet.
-        consentGiven: () => ref.read(foodEstimateConsentGivenProvider),
+        // Read before every estimate and right before its request, so a
+        // later "no" stops the next one: only a settled yes counts (a
+        // withdrawal being written is a no).
+        consentGiven: () => isFoodEstimateConsentGiven(
+          ref.read(foodEstimateConsentGivenProvider),
+        ),
       ),
+    ),
+    // Whether the person agreed to what an estimate sends (#203): the
+    // version of the consent text, in a device-only file.
+    foodEstimateConsentRepositoryProvider.overrideWith(
+      (ref) =>
+          FileFoodEstimateConsentRepository.locatedBy(foodEstimateConsentFile),
     ),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),

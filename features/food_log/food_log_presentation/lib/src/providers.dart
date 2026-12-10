@@ -62,18 +62,17 @@ PendingEstimateRepository pendingEstimateRepository(Ref ref) =>
       'Override pendingEstimateRepositoryProvider in app/ (iOS only)',
     );
 
-/// Whether the person agreed to what an estimate sends (App Store 5.1.2):
-/// the estimator reads it before every estimate and again right before its
-/// request leaves the phone, and nothing is sent unless it's `true`.
+/// Where the person's agreement to what an estimate sends is kept
+/// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
+/// reads as "not given" (`foodEstimateConsentGivenProvider`).
 ///
-/// **Not built yet (#203):** the food-estimate consent (its screen, the
-/// Settings switch and the device-only `food_estimate_consent.json`, with
-/// its own version). Until it is, this is `false` everywhere and the app
-/// doesn't override it, so no estimate is ever sent; #203 replaces it with
-/// a keepAlive AsyncNotifier over a consent repository, like the coach's
-/// `coachConsentGivenProvider`.
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only, to the device-only file
+/// store (`FileFoodEstimateConsentRepository`,
+/// `food_estimate_consent.json`). Never synced (CLAUDE.md §7). Tests
+/// override it (`InMemoryFoodEstimateConsentRepository`).
 ///
-/// `keepAlive`: one answer for the app (D6).
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
 @Riverpod(keepAlive: true)
-// TODO(jnnabugwu): the consent store, https://github.com/jnnabugwu/steady/issues/203
-bool foodEstimateConsentGiven(Ref ref) => false;
+FoodEstimateConsentRepository? foodEstimateConsentRepository(Ref ref) => null;

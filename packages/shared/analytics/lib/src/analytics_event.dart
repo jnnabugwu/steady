@@ -105,6 +105,9 @@ enum AnalyticsScreen {
   /// `/subscribe`, the paywall.
   paywall,
 
+  /// `/food-consent`, the food-estimate consent screen.
+  foodEstimateConsent,
+
   /// `/settings`, the Settings tab.
   settings,
 
@@ -169,6 +172,9 @@ enum AnalyticsButton {
   /// "Turn on the coach", on the Coach tab or Settings → Coach.
   turnOnCoach,
 
+  /// Settings → Food estimates' switch, turned on.
+  turnOnFoodEstimates,
+
   /// "See plans", wherever it is ([AnalyticsEvent.paywallClosed] says
   /// where the paywall was opened from).
   seePlans,
@@ -183,8 +189,10 @@ enum AnalyticsButton {
   shareStory,
 }
 
-/// Where the person was on their way into the coach, for
-/// [AnalyticsEvent.paywallClosed] and [AnalyticsEvent.coachConsentClosed].
+/// Where the person was on their way into the coach or a food estimate
+/// (both need the subscription), for [AnalyticsEvent.paywallClosed],
+/// [AnalyticsEvent.coachConsentClosed] and
+/// [AnalyticsEvent.foodEstimateConsentClosed].
 enum CoachEntry {
   /// The Today nudge's "Talk now".
   talkNow,
@@ -205,6 +213,12 @@ enum CoachEntry {
   /// A live session (opened without consent, or refused as not
   /// subscribed).
   session,
+
+  /// A food estimate: Snap a photo or Describe it (#202, #229).
+  foodEstimate,
+
+  /// Settings → Food estimates' switch.
+  settingsFoodEstimates,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.
@@ -312,6 +326,17 @@ final class AnalyticsEvent {
     required CoachEntry from,
     required bool given,
   }) => AnalyticsEvent._('coach_consent_closed', {
+    'from': from.name,
+    'given': given,
+  });
+
+  /// The food-estimate consent screen closed: [given] after "Allow and
+  /// continue", otherwise "Not now", the close button or a swipe back.
+  /// [from] is the way in.
+  factory AnalyticsEvent.foodEstimateConsentClosed({
+    required CoachEntry from,
+    required bool given,
+  }) => AnalyticsEvent._('food_estimate_consent_closed', {
     'from': from.name,
     'given': given,
   });

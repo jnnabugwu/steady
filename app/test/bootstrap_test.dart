@@ -4,6 +4,8 @@ import 'package:account_domain/account_domain.dart';
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:coach_presentation/coach_presentation.dart'
+    show coachConsentGivenProvider;
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:daily_metrics_data/testing/fake_daily_metrics_store.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
@@ -507,14 +509,14 @@ void main() {
       );
     });
 
-    test('iOS binds the hosted estimator, which sends nothing until the '
-        'consent store (#203) exists', () async {
+    test('iOS binds the hosted estimator, which sends nothing without '
+        'consent', () async {
       final ios = ProviderContainer.test(
         overrides: appProviderOverridesFor(isIOS: true),
       );
       final estimator = ios.read(foodEstimatorProvider);
       expect(estimator, isA<HostedFoodEstimator>());
-      expect(ios.read(foodEstimateConsentGivenProvider), isFalse);
+      expect(await ios.read(foodEstimateConsentGivenProvider.future), isFalse);
       expect(
         await estimator.estimate(
           const FoodEstimateRequest.described(
@@ -531,6 +533,86 @@ void main() {
       );
     });
 
+    test('iOS binds the consent to the device-only '
+        'food_estimate_consent.json, next to coach_consent.json, which a '
+        'relaunch reads; the coach consent is a separate answer', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final store = ios.read(foodEstimateConsentRepositoryProvider);
+      expect(store, isA<FileFoodEstimateConsentRepository>());
+      expect(ios.read(foodEstimateConsentRepositoryProvider), same(store));
+      expect(await ios.read(foodEstimateConsentGivenProvider.future), isFalse);
+
+      await ios
+          .read(foodEstimateConsentGivenProvider.notifier)
+          .giveFoodEstimateConsent();
+      final file = File('${support.path}/food_estimate_consent.json');
+      expect(
+        file.readAsStringSync(),
+        '{"version":${FoodEstimateConsent.currentVersion}}',
+      );
+      expect(File('${support.path}/coach_consent.json').existsSync(), isFalse);
+      expect(await ios.read(coachConsentGivenProvider.future), isFalse);
+
+      final relaunch = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(
+        await relaunch.read(foodEstimateConsentGivenProvider.future),
+        isTrue,
+      );
+
+      await relaunch
+          .read(foodEstimateConsentGivenProvider.notifier)
+          .withdrawFoodEstimateConsent();
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('the bound estimator follows the consent: refused while '
+        'withdrawing, and from then on', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final consent = ios.read(foodEstimateConsentGivenProvider.notifier);
+      await ios.read(foodEstimateConsentGivenProvider.future);
+      await consent.giveFoodEstimateConsent();
+      final estimator = ios.read(foodEstimatorProvider);
+      // Given: past the consent check. With no proxy configured in tests
+      // it stops at the next one, so nothing is sent either way.
+      expect(
+        await estimator.estimate(
+          const FoodEstimateRequest.described(
+            requestId: '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43',
+            text: 'toast',
+            locale: 'en',
+          ),
+        ),
+        isA<Err<FoodEstimate>>().having(
+          (e) => e.failure,
+          'failure',
+          isNot(isA<FoodEstimateConsentNotGivenFailure>()),
+        ),
+      );
+
+      final withdrawing = consent.withdrawFoodEstimateConsent();
+      expect(
+        await estimator.estimate(
+          const FoodEstimateRequest.described(
+            requestId: '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43',
+            text: 'toast',
+            locale: 'en',
+          ),
+        ),
+        isA<Err<FoodEstimate>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<FoodEstimateConsentNotGivenFailure>(),
+        ),
+      );
+      await withdrawing;
+    });
+
     test('the Mac (and the default list here) binds no food logging', () {
       for (final list in [
         appProviderOverridesFor(isIOS: false),
@@ -542,6 +624,7 @@ void main() {
         expect(() => mac.read(foodLogRepositoryProvider), unbound);
         expect(() => mac.read(foodEstimatorProvider), unbound);
         expect(() => mac.read(pendingEstimateRepositoryProvider), unbound);
+        expect(mac.read(foodEstimateConsentRepositoryProvider), isNull);
       }
     });
   });

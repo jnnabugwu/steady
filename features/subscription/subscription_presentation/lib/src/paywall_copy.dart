@@ -17,6 +17,14 @@ abstract final class PaywallCopy {
       'Up to 15 coach messages a day, plus your weekly coach check-in, '
       'every week.';
 
+  /// Food estimates, the subscription's other part (1.2.0), word for word
+  /// from docs/technical_decisions.md, "Voice food logging writes to Apple
+  /// Health, and is paid", item 6. Shown only where food logging exists
+  /// (`PaywallModule.foodEstimates`).
+  static const foodEstimates =
+      'Snap or describe a meal and Steady estimates it: up to 5 photos and 15 '
+      'descriptions a day.';
+
   /// What stays free, so nobody thinks the app itself is being sold.
   static const staysFree =
       'Everything else stays free: your daily check-in, Today, the Week '

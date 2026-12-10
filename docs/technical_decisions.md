@@ -292,7 +292,8 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
    shipped, so its version 1 covers photos from the start; nobody is asked twice. Its copy:
    "To estimate a meal, the photo you take, or the words you type or say, go to Steady's
    server and on to Anthropic (Claude). Nothing else is sent: no Apple Health data, no
-   check-ins, no About me." Then: the voice stays on this iPhone; the photo stays on this
+   check-ins, no About me." (In review, the intro gained the language and region that go with
+   it, and a line that Steady's server checks App Attest and the subscription.) Then: the voice stays on this iPhone; the photo stays on this
    iPhone only until the estimate comes back, then it's deleted, and Steady's server keeps no
    copy; Anthropic's retention terms, as in the coach consent;
    every number is confirmed before it reaches Apple Health; Settings → Food estimates turns

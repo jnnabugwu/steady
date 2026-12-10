@@ -10,12 +10,16 @@
 /// - `FilePendingEstimateRepository`: meals waiting for their estimate, in
 ///   `pending_estimates.json` on this iPhone only. Never SwiftData or
 ///   CloudKit, never synced (CLAUDE.md §7).
+/// - `FileFoodEstimateConsentRepository`: whether the person agreed to what
+///   an estimate sends, in `food_estimate_consent.json` on this iPhone only,
+///   like the coach's consent.
 ///
 /// `package:food_log_data/testing/...` has the contracts every
 /// `FoodLogRepository` and `PendingEstimateRepository` shares; this package
 /// runs them against its implementations and the domain's in-memory ones.
 library;
 
+export 'src/file_food_estimate_consent_repository.dart';
 export 'src/file_pending_estimate_repository.dart';
 export 'src/food_estimate_dto.dart';
 export 'src/food_proxy_wire.dart';
