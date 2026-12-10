@@ -41,7 +41,8 @@ import UIKit
 /// `{type: error, code, message}` (`noSpeech`, `interrupted`,
 /// `recognitionFailed`). A final transcript or an error is the session's
 /// last event. A call, Siri, another app's recording, a change of audio
-/// route or Steady going to the background ends a session as `interrupted`.
+/// route that changes the microphone's input, or Steady going to the
+/// background ends a session as `interrupted`.
 final class SteadySpeechChannel: NSObject, FlutterStreamHandler {
   /// Kept alive for the app's run; the channels hold only their handlers.
   private static var shared: SteadySpeechChannel?
@@ -128,14 +129,18 @@ final class SteadySpeechChannel: NSObject, FlutterStreamHandler {
     else {
       return fail(id, "notAvailable", "On-device recognition isn't supported here", result)
     }
-    guard await Self.requestMicrophone() else {
+    // After each prompt: if this start was cancelled or replaced while it
+    // was up, stop here, without the next prompt or a stale denial.
+    let microphoneGranted = await Self.requestMicrophone()
+    guard starting == id else { return result(nil) }
+    guard microphoneGranted else {
       return fail(id, "microphoneDenied", "Microphone access is off", result)
     }
-    guard await Self.requestSpeech() == .authorized else {
+    let speechStatus = await Self.requestSpeech()
+    guard starting == id else { return result(nil) }
+    guard speechStatus == .authorized else {
       return fail(id, "speechRecognitionDenied", "Speech recognition is off", result)
     }
-    // Cancelled while the prompts were up, or replaced by a newer start.
-    guard starting == id else { return result(nil) }
     starting = nil
     guard recognizer.isAvailable else {
       return fail(id, "notAvailable", "The recognizer isn't available right now", result)
@@ -251,9 +256,12 @@ final class SteadySpeechChannel: NSObject, FlutterStreamHandler {
     try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 
-  /// A call, Siri, another app's recording, a new audio route (headphones,
-  /// AirPods) or Steady leaving the screen ends the session as
-  /// `interrupted`. What was heard so far stays on the Dart side.
+  /// A call, Siri, another app's recording, a new audio route that changes
+  /// the input (the engine's configuration change) or Steady leaving the
+  /// screen ends the session as `interrupted`. What was heard so far stays
+  /// on the Dart side. Not `routeChangeNotification`: it also fires for
+  /// Steady's own category change at start, and for output-only changes
+  /// (headphones on a `.record` session) that don't touch the microphone.
   private func observeInterruptions(_ session: ListeningSession) {
     let center = NotificationCenter.default
     let interrupt: (Notification) -> Void = { [weak self, weak session] _ in

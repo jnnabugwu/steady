@@ -58,7 +58,8 @@ final class SpeechPermissionDeniedFailure extends SpeechFailure {
 }
 
 /// Something else took the audio while listening: a call, Siri, another
-/// app's recording, headphones unplugged, or Steady leaving the screen.
+/// app's recording, a headset's microphone unplugged, or Steady leaving the
+/// screen.
 /// What was heard so far is kept; tapping the mic again starts over.
 final class SpeechInterruptedFailure extends SpeechFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
