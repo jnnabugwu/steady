@@ -442,6 +442,11 @@ Design: `docs/design/onboarding.md`.
   iPhone; Settings keeps its branch with no tab, reached from the header gears; the + sheet
   (Describe it, Add by hand, "Having a craving?", "Import a Cal AI PDF"). The Mac keeps its
   tabs and has no +. Today's "Having a craving?" section stays for this release.
+- [x] The announcement on Today (#235): "Log food right here", in the tortoise's box, for
+  people past onboarding with no food Steady saved in Apple Health (`hasLoggedFood`, the
+  `hasSteadyFoodEntries` channel method: one sample read, by source). "Try it" opens the
+  + sheet; once per device. Re-read after every food save, so logging food from the + takes
+  it away at once.
 - [ ] Remove Today's own "Having a craving?" section now that the + sheet has it (one line in
   `today_screen.dart`), once a release has shipped with both.
 - [ ] Estimates in the background with Today rows, the ready banner and the notification

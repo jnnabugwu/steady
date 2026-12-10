@@ -15,6 +15,7 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 ///   [HealthWriteDeniedFailure].
 /// - [steadyFoodEntries] answers a local day's entries, oldest first, and
 ///   a `ValidationFailure` for a local year outside 0000 to 9999.
+/// - [hasSteadyFoodEntries] answers whether any entry is in Health.
 ///
 /// Every other method throws: food logging never calls them.
 class FakeHealth implements HealthKitRepository {
@@ -131,6 +132,12 @@ class FakeHealth implements HealthKitRepository {
         return byTime != 0 ? byTime : a.entryId.compareTo(b.entryId);
       }),
     );
+  }
+
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() async {
+    if (failure case final failure?) return Err(failure);
+    return Ok(entries.isNotEmpty);
   }
 
   @override

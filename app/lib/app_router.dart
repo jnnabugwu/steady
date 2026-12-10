@@ -364,6 +364,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         onOpen: (announcement) {
           _tapped(context, AnalyticsButton.openAnnouncement);
           switch (openAnnouncement(announcement)) {
+            case AnnouncementDestination.addSheet:
+              unawaited(_openAddSheet(context));
             case AnnouncementDestination.settings:
               const SettingsRoute().go(context);
             case null:
@@ -1124,12 +1126,15 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
   }
 }
 
-/// Re-reads what shows food logged in Steady: Today's food card, and the
+/// Re-reads what shows food logged in Steady: Today's food card, the
 /// live Health totals behind the calories tile and the week card (#199
-/// counts Steady's entries there), so both follow a save at once.
+/// counts Steady's entries there), so both follow a save at once, and who
+/// Today's announcements are for (the food-logging one is for people who
+/// haven't logged food yet, #235).
 void _refreshFoodReaders(ProviderContainer container) => container
   ..invalidate(foodEntriesForDayProvider)
-  ..invalidate(healthDayTotalsProvider);
+  ..invalidate(healthDayTotalsProvider)
+  ..invalidate(announcementCandidatesProvider);
 
 /// Where food logging isn't bound (the Mac), `/`; else `null`.
 String? _homeWhereNoFoodLog(BuildContext context) =>

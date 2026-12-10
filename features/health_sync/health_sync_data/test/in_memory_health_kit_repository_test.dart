@@ -265,6 +265,22 @@ void main() {
       expect((await today(r)).caloriesEatenSteady, isNull);
     });
 
+    test(
+      'hasSteadyFoodEntries follows what Steady saved, on any day',
+      () async {
+        Future<bool> has(InMemoryHealthKitRepository r) async =>
+            (await r.hasSteadyFoodEntries() as Ok<bool>).value;
+        final r = repo();
+        expect(await has(r), isFalse);
+        await r.saveFoodEntries([entry('a', 200)]);
+        expect(await has(r), isTrue);
+        await r.deleteFoodEntries({'a'});
+        expect(await has(r), isFalse);
+        // Before food was ever asked about: none, not an error.
+        expect(await has(repo(food: HealthWriteStatus.notDetermined)), isFalse);
+      },
+    );
+
     test('without permission, saving fails and saves nothing', () async {
       for (final status in [
         HealthWriteStatus.notDetermined,
