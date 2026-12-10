@@ -8,7 +8,7 @@ import 'package:failures/failures.dart';
 /// (CLAUDE.md §9).
 ///
 /// `notFood` is not a failure: it's a valid estimate with nothing to log
-/// (`FoodEstimate.notFood`).
+/// (`FoodEstimate.nothingToLog`).
 sealed class FoodEstimateFailure extends Failure {
   /// Creates the failure with a plain-English [message].
   const FoodEstimateFailure(super.message, {super.cause});

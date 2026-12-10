@@ -118,9 +118,11 @@ void main() {
       final reset = DateTime.utc(2026, 12, 9);
       final local = reset.toLocal();
       final hour = local.hour % 12 == 0 ? 12 : local.hour % 12;
+      // Minutes too: a half-hour zone (India) resets at :30.
+      final minute = local.minute.toString().padLeft(2, '0');
       expect(
         foodEstimateResetLabel(reset),
-        'after $hour:00 ${local.hour < 12 ? 'AM' : 'PM'}',
+        'after $hour:$minute ${local.hour < 12 ? 'AM' : 'PM'}',
       );
       // Under the gate's TZ=America/Chicago, that's 6:00 PM the day before.
       if (local.timeZoneOffset == const Duration(hours: -6)) {

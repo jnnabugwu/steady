@@ -10,16 +10,18 @@ void main() {
     });
 
     test('says what is never sent', () {
+      expect(FoodEstimateConsent.intro, contains('language and region'));
       expect(
         FoodEstimateConsent.intro,
-        endsWith(
+        contains(
           'Nothing else is sent: no Apple Health data, no check-ins, no '
           'About me.',
         ),
       );
       expect(
         FoodEstimateConsent.byHand,
-        'Adding by hand never sends anything.',
+        "Adding by hand never sends anything to Steady's server or "
+        'Anthropic.',
       );
     });
 

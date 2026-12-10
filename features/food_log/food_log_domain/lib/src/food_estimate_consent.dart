@@ -24,12 +24,17 @@ abstract final class FoodEstimateConsent {
   /// The screen's title.
   static const String title = 'Food estimates';
 
-  /// What's sent, to whom, and that nothing else is: word for word from the
-  /// decision ("Steady is the food log", item 6).
+  /// What's sent, to whom, and that nothing else is: from the decision
+  /// ("Steady is the food log", item 6), plus the locale the request
+  /// carries and what Steady's server checks (App Attest, the
+  /// subscription), which go no further.
   static const String intro =
       'To estimate a meal, the photo you take, or the words you type or say, '
-      "go to Steady's server and on to Anthropic (Claude). Nothing else is "
-      'sent: no Apple Health data, no check-ins, no About me.';
+      "go to Steady's server and on to Anthropic (Claude), with your "
+      "iPhone's language and region so the estimate uses your units. "
+      'Nothing else is sent: no Apple Health data, no check-ins, no About '
+      "me. Steady's server also checks that the request comes from Steady on "
+      'this iPhone, and your subscription.';
 
   /// What stays on the iPhone, and for how long, one line each.
   static const List<String> staysOnPhone = [
@@ -59,7 +64,8 @@ abstract final class FoodEstimateConsent {
       'can turn estimates off any time in Settings → Food estimates.';
 
   /// What never sends anything.
-  static const String byHand = 'Adding by hand never sends anything.';
+  static const String byHand =
+      "Adding by hand never sends anything to Steady's server or Anthropic.";
 
   /// The button that gives consent.
   static const String allow = 'Allow and continue';

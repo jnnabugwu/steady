@@ -221,10 +221,19 @@ void main() {
       expect(health.requestFoodWriteAccessCalls, 1);
     });
 
-    test('a "no" is denied, and never asked again', () async {
+    test('a "no" stays denied: asking again shows no sheet', () async {
       health.allowFoodWriteWhenAsked = false;
       expect(await ask(), HealthWriteStatus.denied);
+      health.allowFoodWriteWhenAsked = true;
       expect(await ask(), HealthWriteStatus.denied);
+    });
+
+    test('iOS 27: denied before the sheet was ever shown still asks, and '
+        'the answer counts', () async {
+      health
+        ..foodWritePermission = HealthWriteStatus.denied
+        ..foodWriteSheetAnswered = false;
+      expect(await ask(), HealthWriteStatus.allowed);
       expect(health.requestFoodWriteAccessCalls, 1);
     });
 
