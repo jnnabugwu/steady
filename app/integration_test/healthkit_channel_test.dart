@@ -173,7 +173,9 @@ void main() {
       skip: !Platform.isIOS,
       (_) async {
         var status = okValue(await repository.foodWriteStatus());
-        if (status == HealthWriteStatus.notDetermined && askForWriteAccess) {
+        // Asked for anything but allowed: iOS 27 answers denied before the
+        // sheet was ever shown (#274).
+        if (status != HealthWriteStatus.allowed && askForWriteAccess) {
           okValue(await repository.requestFoodWriteAccess());
           status = okValue(await repository.foodWriteStatus());
         }
@@ -202,7 +204,27 @@ void main() {
 
         final before = await totals();
         okValue(await repository.saveFoodEntries([latte, banana]));
-        expect(await mine(), unorderedEquals([latte, banana]));
+        final readBack = await mine();
+        // `allowed` covers dietary energy only: a macro turned off on the
+        // sheet is left out of the save, by design. This test needs all
+        // four, so it cleans up and skips rather than fail.
+        final savedLatte = readBack
+            .where((e) => e.entryId == latte.entryId)
+            .singleOrNull;
+        if (savedLatte != null &&
+            (savedLatte.proteinGrams == null ||
+                savedLatte.carbsGrams == null ||
+                savedLatte.fatGrams == null)) {
+          okValue(
+            await repository.deleteFoodEntries({latte.entryId, banana.entryId}),
+          );
+          markTestSkipped(
+            'Writing a food macro is off: turn on protein, carbs and fat '
+            'for Steady in Health, then run again',
+          );
+          return;
+        }
+        expect(readBack, unorderedEquals([latte, banana]));
         final after = await totals();
         expect(
           after.caloriesEatenSteady,

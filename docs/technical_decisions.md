@@ -346,7 +346,10 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
       `dietaryProtein`, `dietaryCarbohydrates` and `dietaryFatTotal`, with the same metadata
       (`HKMetadataKeyWasUserEntered`, `SteadyEstimated`, the entry and meal ids). Write
       permission for all four is asked together on the first save. Editing or deleting an
-      entry rewrites or removes all its samples.
+      entry rewrites or removes all its samples, except a macro's whose write permission
+      was turned off since: HealthKit won't delete a type an app may not write, so that
+      sample stays (the Health app can delete it). Each save's samples share a
+      `SteadyRevision`, so read-back never joins a leftover macro to the entry.
     - **Today's food card and the Live Activity show the day's totals**, read back from
       Health like calories (other apps' macros count too, as calories do).
     - **Eaten, never "left".** No macro targets, no rings, no comparison. Colours are new
