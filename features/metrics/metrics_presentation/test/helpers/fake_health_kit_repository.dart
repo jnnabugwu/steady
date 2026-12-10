@@ -16,7 +16,10 @@ class FakeHealthKitRepository implements HealthKitRepository {
     this.weightUnit = WeightUnit.kilograms,
     this.writeStatus = HealthWriteStatus.allowed,
     this.allowWriteWhenAsked = true,
-  }) : days = {
+    bool? writeSheetAnswered,
+  }) : writeSheetAnswered =
+           writeSheetAnswered ?? writeStatus != HealthWriteStatus.notDetermined,
+       days = {
          for (final d in days)
            _localDay(d.date): d.copyWith(date: _localDay(d.date)),
        };
@@ -33,12 +36,18 @@ class FakeHealthKitRepository implements HealthKitRepository {
 
   int preferredWeightUnitCalls = 0;
 
-  /// What [weightWriteStatus] answers. [requestWeightWriteAccess] moves
-  /// `notDetermined` to `allowed`, or `denied` when [allowWriteWhenAsked]
-  /// is false, like the permission sheet.
+  /// What [weightWriteStatus] answers. Until [writeSheetAnswered],
+  /// [requestWeightWriteAccess] "shows the sheet": it becomes `allowed`, or
+  /// `denied` when [allowWriteWhenAsked] is false.
   HealthWriteStatus writeStatus;
 
   bool allowWriteWhenAsked;
+
+  /// Whether the write sheet was answered. Defaults to whether
+  /// [writeStatus] is determined; pass `false` with `denied` for iOS 27,
+  /// which answers `denied` before the sheet was ever shown (seen on an
+  /// iPhone on 27.2.1, where asking then showed the sheet).
+  bool writeSheetAnswered;
 
   int requestWeightWriteAccessCalls = 0;
 
@@ -76,7 +85,8 @@ class FakeHealthKitRepository implements HealthKitRepository {
   @override
   ResultFuture<Unit> requestWeightWriteAccess() async {
     requestWeightWriteAccessCalls++;
-    if (writeStatus == HealthWriteStatus.notDetermined) {
+    if (!writeSheetAnswered) {
+      writeSheetAnswered = true;
       writeStatus = allowWriteWhenAsked
           ? HealthWriteStatus.allowed
           : HealthWriteStatus.denied;

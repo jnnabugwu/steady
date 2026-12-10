@@ -173,17 +173,25 @@ void main() {
       skip: !Platform.isIOS,
       (_) async {
         var status = okValue(await repository.foodWriteStatus());
-        if (status == HealthWriteStatus.notDetermined && askForWriteAccess) {
+        // Asks for anything but allowed: iOS 27 can answer `denied` before
+        // the sheet was ever shown.
+        if (status != HealthWriteStatus.allowed &&
+            status != HealthWriteStatus.unavailable &&
+            askForWriteAccess) {
           okValue(await repository.requestFoodWriteAccess());
           status = okValue(await repository.foodWriteStatus());
         }
         if (status != HealthWriteStatus.allowed) {
           markTestSkipped(
             'Food write access is $status: run with '
-            '--dart-define=HEALTHKIT_ASK_FOOD_WRITE=true and allow it',
+            '--dart-define=HEALTHKIT_ASK_FOOD_WRITE=true and allow all four',
           );
           return;
         }
+        // `allowed` covers dietary energy only, and the channel can't say
+        // which macros are allowed: this expects all four, as "Turn On All"
+        // grants. A macro turned off in Health fails the protein checks
+        // below; turn it back on rather than reading that as a bug.
         final now = DateTime.now();
         // Whole milliseconds, as the wire carries them.
         final at = DateTime.fromMillisecondsSinceEpoch(
@@ -201,6 +209,11 @@ void main() {
         ];
 
         final before = await totals();
+        // Deletes them even if a check below fails, so no test food stays
+        // in Health. Ids with nothing in Health are ignored.
+        addTearDown(
+          () => repository.deleteFoodEntries({latte.entryId, banana.entryId}),
+        );
         okValue(await repository.saveFoodEntries([latte, banana]));
         expect(await mine(), unorderedEquals([latte, banana]));
         final after = await totals();
