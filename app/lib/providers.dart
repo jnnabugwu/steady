@@ -95,6 +95,14 @@
 /// and the SDK is never touched, so tests built from this list need no
 /// plugin. Nothing about the subscription is stored by Steady.
 ///
+/// **Speech-to-text is iOS only, and on device** (#201,
+/// docs/technical_decisions.md, "Voice food logging writes to Apple
+/// Health, and is paid", item 4): [speechRecognizerProvider] is bound only
+/// when [appProviderOverridesFor] is built with `isIOS: true`, to the
+/// `steady/speech` channel (`app/ios/Runner/SpeechChannel.swift`), which
+/// recognizes on the iPhone only and never stores or sends the audio.
+/// Everywhere else it's `null`, and the mic isn't shown.
+///
 /// **Usage sharing** (`usage_sharing.dart`):
 /// `analyticsProvider`, which features record their events through, is
 /// bound to [postHogAnalyticsProvider], `null` (so nothing is sent) unless
@@ -130,6 +138,8 @@ import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_data/reminder_data.dart';
 import 'package:reminder_presentation/reminder_presentation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:speech_data/speech_data.dart';
+import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/usage_sharing.dart';
@@ -184,6 +194,19 @@ DailyMetricRepository dailyMetricRepository(Ref ref) =>
 /// `keepAlive`: cheap and stateless (D6).
 @Riverpod(keepAlive: true)
 HealthKitRepository? healthKitRepository(Ref ref) => null;
+
+/// On-device speech-to-text (#201), or `null` where there's none: macOS,
+/// and tests. `null` by default; [appProviderOverridesFor] binds the
+/// `steady/speech` channel on iOS only. The one speech source: a feature
+/// that takes speech (describing a meal, #202) binds its own provider to
+/// this one, as features do with [healthKitRepositoryProvider].
+///
+/// Declared here rather than in a feature package: `speech` is headless (no
+/// `*_presentation` package).
+///
+/// `keepAlive`: it holds the one session that may be listening.
+@Riverpod(keepAlive: true)
+SpeechRecognizer? speechRecognizer(Ref ref) => null;
 
 /// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
 /// here, like [healthKitRepositoryProvider]: the app layer is where
@@ -308,13 +331,17 @@ Future<File> announcementsFile() async =>
 
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
-/// onboarding and the check-in reminder, all bound
+/// onboarding, the check-in reminder and speech-to-text, all bound
 /// only when [isIOS] (see the library comment). A function, not just the
 /// list, so tests can build the iOS wiring on any host.
 List<Override> appProviderOverridesFor({required bool isIOS}) => [
   if (isIOS) ...[
     healthKitRepositoryProvider.overrideWith(
       (ref) => MethodChannelHealthKitRepository(),
+    ),
+    // Speech-to-text (#201): on device only, the audio never kept or sent.
+    speechRecognizerProvider.overrideWith(
+      (ref) => MethodChannelSpeechRecognizer(),
     ),
     cravingSupportAvailableProvider.overrideWithValue(true),
     cravingRepositoryProvider.overrideWith(

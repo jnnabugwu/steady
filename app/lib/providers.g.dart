@@ -216,6 +216,85 @@ final class HealthKitRepositoryProvider
 String _$healthKitRepositoryHash() =>
     r'e8c8cdadc90ff969e3423a0b40941dc4a6d33f11';
 
+/// On-device speech-to-text (#201), or `null` where there's none: macOS,
+/// and tests. `null` by default; [appProviderOverridesFor] binds the
+/// `steady/speech` channel on iOS only. The one speech source: a feature
+/// that takes speech (describing a meal, #202) binds its own provider to
+/// this one, as features do with [healthKitRepositoryProvider].
+///
+/// Declared here rather than in a feature package: `speech` is headless (no
+/// `*_presentation` package).
+///
+/// `keepAlive`: it holds the one session that may be listening.
+
+@ProviderFor(speechRecognizer)
+final speechRecognizerProvider = SpeechRecognizerProvider._();
+
+/// On-device speech-to-text (#201), or `null` where there's none: macOS,
+/// and tests. `null` by default; [appProviderOverridesFor] binds the
+/// `steady/speech` channel on iOS only. The one speech source: a feature
+/// that takes speech (describing a meal, #202) binds its own provider to
+/// this one, as features do with [healthKitRepositoryProvider].
+///
+/// Declared here rather than in a feature package: `speech` is headless (no
+/// `*_presentation` package).
+///
+/// `keepAlive`: it holds the one session that may be listening.
+
+final class SpeechRecognizerProvider
+    extends
+        $FunctionalProvider<
+          SpeechRecognizer?,
+          SpeechRecognizer?,
+          SpeechRecognizer?
+        >
+    with $Provider<SpeechRecognizer?> {
+  /// On-device speech-to-text (#201), or `null` where there's none: macOS,
+  /// and tests. `null` by default; [appProviderOverridesFor] binds the
+  /// `steady/speech` channel on iOS only. The one speech source: a feature
+  /// that takes speech (describing a meal, #202) binds its own provider to
+  /// this one, as features do with [healthKitRepositoryProvider].
+  ///
+  /// Declared here rather than in a feature package: `speech` is headless (no
+  /// `*_presentation` package).
+  ///
+  /// `keepAlive`: it holds the one session that may be listening.
+  SpeechRecognizerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'speechRecognizerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$speechRecognizerHash();
+
+  @$internal
+  @override
+  $ProviderElement<SpeechRecognizer?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SpeechRecognizer? create(Ref ref) {
+    return speechRecognizer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SpeechRecognizer? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SpeechRecognizer?>(value),
+    );
+  }
+}
+
+String _$speechRecognizerHash() => r'f1bcf8a6cf987262622f8edaa7bd5ace9e0d3180';
+
 /// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
 /// here, like [healthKitRepositoryProvider]: the app layer is where
 /// `steady_proxy`'s implementations are chosen, and every proxy caller (the
