@@ -1,15 +1,17 @@
 import 'package:flutter/foundation.dart';
 
-/// Where Steady's coach proxy is (`jnnabugwu/steady-backend`), and, in
-/// debug builds only, how a request gets past a Preview deployment's
-/// protections.
+/// Where Steady's proxy is (`jnnabugwu/steady-backend`), and, in debug
+/// builds only, how a request gets past a Preview deployment's protections.
+/// Every caller of the proxy (the coach, and food logging) uses the same one.
 ///
-/// Built from `--dart-define`s ([CoachProxyConfig.fromEnvironment]):
+/// Built from `--dart-define`s ([SteadyProxyConfig.fromEnvironment]). The
+/// defines keep the names they had when the coach was the proxy's only
+/// caller, because the release scripts and fastlane pass them by name:
 ///
 /// - `COACH_PROXY_URL`: the proxy's base URL, one per build type (a debug
 ///   build points at a Preview deployment, TestFlight and the App Store at
-///   Production). There's no default: unset, the coach reports itself off
-///   (`CoachTurnedOffFailure`) instead of reaching for a URL.
+///   Production). There's no default: unset, every caller reports itself off
+///   (the coach's `CoachTurnedOffFailure`) instead of reaching for a URL.
 /// - `COACH_DEV_BYPASS_TOKEN` (**debug builds only**): sent as
 ///   `x-steady-dev-bypass` instead of App Attest where App Attest isn't
 ///   supported (the Simulator). The proxy honours it only outside
@@ -20,24 +22,24 @@ import 'package:flutter/foundation.dart';
 ///
 /// **Release builds never carry the bypass.** [kDebugMode] is a
 /// compile-time constant (`false` in profile and release), so in those
-/// builds [CoachProxyConfig.fromEnvironment] reads neither bypass define:
+/// builds [SteadyProxyConfig.fromEnvironment] reads neither bypass define:
 /// the conditional folds to the empty string, and the define's value never
-/// reaches the compiled app. `HostedCoachModel` guards its use of both with
+/// reaches the compiled app. `SteadyProxyClient` guards its use of both with
 /// [kDebugMode] again, so the code that would send them is dead in release
-/// too. [coachProxyConfigFor] with `debugBuild: false` is what a release
+/// too. [steadyProxyConfigFor] with `debugBuild: false` is what a release
 /// build gets, and its tests check it drops both.
 @immutable
-class CoachProxyConfig {
-  /// Creates a config. Prefer [CoachProxyConfig.fromEnvironment] outside
+class SteadyProxyConfig {
+  /// Creates a config. Prefer [SteadyProxyConfig.fromEnvironment] outside
   /// tests.
-  const CoachProxyConfig({
+  const SteadyProxyConfig({
     this.baseUrl,
     this.devBypassToken,
     this.vercelProtectionBypass,
   });
 
   /// The config from this build's `--dart-define`s (see the class doc).
-  factory CoachProxyConfig.fromEnvironment() => coachProxyConfigFor(
+  factory SteadyProxyConfig.fromEnvironment() => steadyProxyConfigFor(
     debugBuild: kDebugMode,
     baseUrl: const String.fromEnvironment('COACH_PROXY_URL'),
     // Constant-folded to '' outside debug builds: see the class doc.
@@ -50,7 +52,7 @@ class CoachProxyConfig {
   );
 
   /// The proxy's base URL, without a trailing slash, or `null` when this
-  /// build has none (the coach is then off).
+  /// build has none (every caller is then off).
   final Uri? baseUrl;
 
   /// The dev bypass token, or `null`. Debug builds only.
@@ -68,7 +70,7 @@ class CoachProxyConfig {
 /// for `vercel dev` on this Mac); anything else counts as none. Outside a
 /// debug build both bypass values are dropped, whatever they are. Empty
 /// values count as unset; pass `''` for a define that isn't set.
-CoachProxyConfig coachProxyConfigFor({
+SteadyProxyConfig steadyProxyConfigFor({
   required bool debugBuild,
   required String baseUrl,
   required String devBypassToken,
@@ -76,7 +78,7 @@ CoachProxyConfig coachProxyConfigFor({
 }) {
   String? debugOnly(String value) =>
       debugBuild && value.trim().isNotEmpty ? value.trim() : null;
-  return CoachProxyConfig(
+  return SteadyProxyConfig(
     baseUrl: _proxyUrl(baseUrl, debugBuild: debugBuild),
     devBypassToken: debugOnly(devBypassToken),
     vercelProtectionBypass: debugOnly(vercelProtectionBypass),

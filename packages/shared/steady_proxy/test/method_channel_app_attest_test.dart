@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:coach_data/coach_data.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 
 /// The `steady/app_attest` contract (`AppAttestChannel`), against a fake
 /// native handler. The Swift side is `app/ios/Runner/AppAttestChannel.swift`.

@@ -1,21 +1,21 @@
 import 'dart:async';
 
-import 'package:coach_data/coach_data.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel(
-    MethodChannelCoachSubscriptionProof.channelName,
+    MethodChannelProxySubscriptionProof.channelName,
   );
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
-  MethodChannelCoachSubscriptionProof reader() =>
-      MethodChannelCoachSubscriptionProof(
+  MethodChannelProxySubscriptionProof reader() =>
+      MethodChannelProxySubscriptionProof(
         products: const ['steady_monthly', 'steady_yearly'],
         timeout: const Duration(milliseconds: 100),
       );

@@ -1,4 +1,4 @@
-import 'package:coach_data/src/app_attest/app_attest.dart';
+import 'package:steady_proxy/src/app_attest/app_attest.dart';
 
 /// The `steady/app_attest` platform channel's contract, shared by
 /// `MethodChannelAppAttest` and the Swift handler in
