@@ -62,7 +62,7 @@ final class HealthAccessControllerProvider
 }
 
 String _$healthAccessControllerHash() =>
-    r'f8befb8f677f9591c027d39e49a22a1aa905b196';
+    r'f0741276410de2fc2dfcce5c866e5cb797070475';
 
 /// Whether Health is available and whether its permission sheet has been
 /// shown (never "allowed" or "denied": HealthKit doesn't say), for
