@@ -39,7 +39,8 @@
   log, #200/#202; no screen calls it yet) is saved through
   `HealthKitRepository.saveFoodEntries` as one dietary energy sample per item, plus a
   protein, carbohydrates and fat sample for each macro it has, all carrying `SteadyEntryId`,
-  `SteadyMealId`, `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
+  `SteadyMealId`, `SteadyRevision` (new each save, so read-back never joins a macro left from
+  an earlier save), `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
   `SteadyEstimated`. Only values the person saved, checked first (kcal 1–5,000, grams
   0–1,000, a time from the start of yesterday to now; `validateHealthFoodEntries`). Health
   is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
