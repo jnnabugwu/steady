@@ -8,6 +8,7 @@ import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_item_form.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
+import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
 import 'package:food_log_presentation/src/providers.dart';
@@ -525,18 +526,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           key: const Key('foodLogTotal'),
           style: SteadyType.cardTitle,
         ),
-        if (foodMacrosLine(
-              protein: macros.protein,
-              carbs: macros.carbs,
-              fat: macros.fat,
-            )
-            case final line?) ...[
+        if (!foodMacrosAreEmpty(macros)) ...[
           const SizedBox(height: 8),
-          Wrap(
+          FoodMacroChips(
             key: const Key('foodLogMacroTotals'),
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final part in line.split(' · ')) _MacroChip(part)],
+            totals: macros,
+            semanticsPrefix: FoodLogCopy.mealMacros,
           ),
         ],
         const SizedBox(height: 10),
@@ -788,34 +783,6 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     color: SteadyColors.textMuted,
-  );
-}
-
-/// A total ("Protein 26 g") in a quiet glass chip: labelled, never coloured
-/// to judge.
-class _MacroChip extends StatelessWidget {
-  const _MacroChip(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: SteadyColors.glassControlFill,
-      borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: SteadyColors.glassControlBorder),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontFamilyFallback: SteadyType.fontFamilyFallback,
-          fontSize: 13,
-          color: SteadyColors.textSecondary,
-        ),
-      ),
-    ),
   );
 }
 
