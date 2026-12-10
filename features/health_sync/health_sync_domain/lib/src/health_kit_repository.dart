@@ -113,7 +113,10 @@ abstract class HealthKitRepository {
   ///
   /// An entry whose `entryId` is already in Health replaces it: its new
   /// samples are saved first, then its old ones removed, so an edit can
-  /// leave a duplicate but never lose the entry.
+  /// leave a duplicate but never lose the entry. An old sample of a macro
+  /// Steady may no longer write can't be removed (HealthKit won't delete
+  /// it) and stays in Health, but [steadyFoodEntries] never reads it back
+  /// as part of the edited entry.
   ///
   /// `Err(ValidationFailure)` without writing anything when any entry fails
   /// [validateHealthFoodEntries]; [HealthWriteDeniedFailure] when writing
@@ -121,9 +124,14 @@ abstract class HealthKitRepository {
   /// the save.
   ResultFuture<Unit> saveFoodEntries(List<HealthFoodEntry> entries);
 
-  /// Removes every sample (all four types) of the entries Steady wrote with
-  /// these ids. Ids with nothing in Health are ignored. HealthKit only lets
-  /// an app delete its own samples, so nothing another app wrote is touched.
+  /// Removes the samples of the entries Steady wrote with these ids, of
+  /// every type Steady may still write: all four, unless the person turned
+  /// a macro off since it was saved. HealthKit won't let an app delete a
+  /// type it may not write, so such a macro sample stays in Health (the
+  /// Health app can delete it); the entry itself, its dietary energy, is
+  /// gone, so [steadyFoodEntries] no longer returns it. Ids with nothing in
+  /// Health are ignored. HealthKit only lets an app delete its own samples,
+  /// so nothing another app wrote is touched.
   ///
   /// [HealthWriteDeniedFailure] when writing dietary energy isn't allowed
   /// (deleting needs the same permission); [HealthWriteFailure] when Health
