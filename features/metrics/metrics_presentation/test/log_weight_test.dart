@@ -266,7 +266,23 @@ void main() {
       );
     });
 
-    testWidgets("once denied, it doesn't ask again", (tester) async {
+    testWidgets('asks even when Health says denied before the sheet was '
+        'shown (iOS 27), then saves', (tester) async {
+      final health = FakeHealthKitRepository(
+        writeStatus: HealthWriteStatus.denied,
+        writeSheetAnswered: false,
+        days: reading,
+      );
+      await pumpScreen(tester, health);
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(health.requestWeightWriteAccessCalls, 1);
+      expect(health.savedWeights, hasLength(1));
+      expect(savedCalls, 1);
+    });
+
+    testWidgets('once the sheet was answered with no, asking shows nothing '
+        'and it says where to allow it', (tester) async {
       final health = FakeHealthKitRepository(
         writeStatus: HealthWriteStatus.denied,
         days: reading,
@@ -274,8 +290,9 @@ void main() {
       await pumpScreen(tester, health);
       await tester.tap(save);
       await tester.pumpAndSettle();
-      expect(health.requestWeightWriteAccessCalls, 0);
+      expect(health.requestWeightWriteAccessCalls, 1);
       expect(health.savedWeights, isEmpty);
+      expect(savedCalls, 0);
       expect(error, findsOneWidget);
     });
 
