@@ -68,5 +68,15 @@ void main() {
         const SpeechNotAvailableFailure(),
       );
     });
+
+    test('a failed start still cancels the running session', () async {
+      final recognizer = FakeSpeechRecognizer();
+      await recognizer.start();
+      final running = recognizer.lastSession!;
+      recognizer.startFailure = const SpeechInterruptedFailure();
+      expect(await recognizer.start(), isA<Err<SpeechSession>>());
+      expect(running.cancelled, isTrue);
+      expect(running.ended, isTrue);
+    });
   });
 }
