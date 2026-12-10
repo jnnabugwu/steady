@@ -516,6 +516,27 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  food_log_data:
+    dependency: "direct main"
+    description:
+      path: "../features/food_log/food_log_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  food_log_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/food_log/food_log_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  food_log_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/food_log/food_log_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   freezed_annotation:
     dependency: transitive
     description:

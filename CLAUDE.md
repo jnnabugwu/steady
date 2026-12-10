@@ -171,6 +171,16 @@ steady/
 │   │   │                            # plus the device-only transcript store, like cravings (§7)
 │   │   └── coach_presentation/       # session + chat screens and the nudge card; reads
 │   │                                 # other features' domains for its context
+│   ├── food_log/                   # iPhone only: food logging (#205). The log is Apple
+│   │   │                            # Health; estimates come from the proxy (§11)
+│   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
+│   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
+│   │   │                            # PendingEstimate + its repository; lib/testing.dart fakes
+│   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
+│   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
+│   │   │                            # (health_sync's food writes), pending_estimates.json
+│   │   │                            # (device-only, §7); lib/testing/ contracts
+│   │   └── food_log_presentation/   # Providers only so far; screens are #202, consent #203
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -257,7 +267,8 @@ the sources
 to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
 `pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
-(both bound on iOS only) today. Generated files (`*.g.dart`,
+(both bound on iOS only), and `food_log_presentation` (the food log, the estimator and the
+pending estimates, all bound on iOS only; its consent answer is `false` until #203) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -436,6 +447,8 @@ copy:
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
+| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider` and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
+| `foodEstimateConsentGivenProvider` (`food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks. A plain `false` until #203 builds the consent store, so no estimate is sent yet. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -935,6 +948,18 @@ other check-in from then on. Nothing is ever written as "skipped" on its own: a 
 answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
 answer from the lock screen".
 
+**Meals waiting for their estimate are device-only too** (#200, #231).
+`FilePendingEstimateRepository` (`food_log_data`) keeps `pending_estimates.json`
+(`{"version": 1, "pending": [...]}`: each meal's id, time, kind (photo or described), locale,
+text if any, state (`estimating` or `ready`) and the estimate once it's back) next to
+`onboarding.json`: never SwiftData/CloudKit, never synced, in the person's own device backup.
+Never a photo (that waits in the caches directory, #231). A meal leaves the file when it's
+reviewed, discarded or 24 hours old. Missing or unreadable reads as empty, and the next write
+replaces it. What's saved on review goes to Apple Health only (§1), never to a Steady file.
+A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
+`PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
+id and the proxy counts it once against the day's limit.
+
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
 `onboarding.json`; missing or unreadable reads as nothing seen.
@@ -1108,6 +1133,18 @@ and the profiles are regenerated (#148), so it signs.
   launch. Tests built from the list have no key, so the SDK is never reached.
   `subscription_data`'s contract runs against it over a fake of the plugin's native side, which
   encodes our reading of RevenueCat and StoreKit, not a recording (#185 is the check).
+- Food logging is bound on iOS only, in the same block (#200):
+  `foodLogSupportAvailableProvider` to `true`; `foodLogRepositoryProvider` to
+  `HealthFoodLogRepository` over `healthKitRepositoryProvider` (the app's one Health source,
+  never a second instance); `foodEstimatorProvider` to `HostedFoodEstimator` over
+  `steadyProxyClientProvider`, reading `foodEstimateConsentGivenProvider` before every
+  estimate; and `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
+  `pending_estimates.json` (`pendingEstimatesFile`). Unbound elsewhere, so the Mac gets
+  nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
+  mocked Health channel. `food_log_data`'s contracts run against its implementations and the
+  domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
+  written from #199's docs, and the estimator over a fake proxy written from
+  steady-backend#22's README: our reading of both, not recordings.
 - Providers for headless features have no `*_presentation` package to live in, so
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`
   (`null` by default, bound to the HealthKit channel on iOS only), `speechRecognizerProvider`

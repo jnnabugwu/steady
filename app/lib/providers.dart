@@ -95,6 +95,18 @@
 /// and the SDK is never touched, so tests built from this list need no
 /// plugin. Nothing about the subscription is stored by Steady.
 ///
+/// **Food logging is iOS only** (#200, docs/technical_decisions.md,
+/// "Steady is the food log"): `foodLogSupportAvailableProvider`, the food
+/// log (`HealthFoodLogRepository`, over [healthKitRepositoryProvider]: Apple
+/// Health is the log, Steady keeps no copy), the estimator
+/// (`HostedFoodEstimator`, over [steadyProxyClientProvider]) and the meals
+/// waiting for their estimate (`pending_estimates.json`,
+/// [pendingEstimatesFile], device-only like cravings) are bound only when
+/// [appProviderOverridesFor] is built with `isIOS: true`. Nothing is sent
+/// for an estimate without consent: the estimator reads
+/// `foodEstimateConsentGivenProvider`, which is `false` until #203 builds
+/// the consent store.
+///
 /// **Speech-to-text is iOS only, and on device** (#201,
 /// docs/technical_decisions.md, "Voice food logging writes to Apple
 /// Health, and is paid", item 4): [speechRecognizerProvider] is bound only
@@ -126,6 +138,8 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
+import 'package:food_log_data/food_log_data.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_data/metrics_data.dart';
@@ -234,9 +248,8 @@ Future<File> appAttestKeyFile() async => File(
 ///
 /// `keepAlive`: cheap; the file is the state.
 @Riverpod(keepAlive: true)
-AppAttestKeyStore appAttestKeyStore(Ref ref) => throw UnimplementedError(
-  'appAttestKeyStoreProvider is bound on iOS only',
-);
+AppAttestKeyStore appAttestKeyStore(Ref ref) =>
+    throw UnimplementedError('appAttestKeyStoreProvider is bound on iOS only');
 
 /// The one [SteadyProxyClient]: signed requests to Steady's proxy
 /// (`jnnabugwu/steady-backend`) for every caller (the coach's
@@ -249,9 +262,8 @@ AppAttestKeyStore appAttestKeyStore(Ref ref) => throw UnimplementedError(
 /// `keepAlive`: it holds the HTTP client and the request in flight; it's
 /// closed when the container is.
 @Riverpod(keepAlive: true)
-SteadyProxyClient steadyProxyClient(Ref ref) => throw UnimplementedError(
-  'steadyProxyClientProvider is bound on iOS only',
-);
+SteadyProxyClient steadyProxyClient(Ref ref) =>
+    throw UnimplementedError('steadyProxyClientProvider is bound on iOS only');
 
 /// Whether this device has onboarding: `false` by default, so the parked
 /// Mac and tests that don't opt in never show it and never read
@@ -329,9 +341,18 @@ Future<File> reminderFile() async =>
 Future<File> announcementsFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/announcements.json');
 
+/// The device-only file of meals waiting for their estimate (#200, #231):
+/// `pending_estimates.json` in the application support directory, next to
+/// `onboarding.json`. A meal's time, kind, text, locale and estimate, never
+/// a photo; gone once reviewed, discarded or a day old. Never synced; in
+/// the person's own device backup. Looked up on first use.
+Future<File> pendingEstimatesFile() async => File(
+  '${(await getApplicationSupportDirectory()).path}/pending_estimates.json',
+);
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
-/// onboarding, the check-in reminder and speech-to-text, all bound
+/// onboarding, the check-in reminder, food logging and speech-to-text, all bound
 /// only when [isIOS] (see the library comment). A function, not just the
 /// list, so tests can build the iOS wiring on any host.
 List<Override> appProviderOverridesFor({required bool isIOS}) => [
@@ -441,6 +462,28 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         consentGiven: () =>
             isCoachConsentGiven(ref.read(coachConsentGivenProvider)),
       ),
+    ),
+    // Food logging (#200): the log is Apple Health (the app's one Health
+    // source), estimates go through the shared proxy client, and meals
+    // waiting for theirs are in a device-only file.
+    foodLogSupportAvailableProvider.overrideWithValue(true),
+    foodLogRepositoryProvider.overrideWith((ref) {
+      final health = ref.watch(healthKitRepositoryProvider);
+      if (health == null) {
+        throw StateError('Food logging needs Apple Health (iOS only)');
+      }
+      return HealthFoodLogRepository(health);
+    }),
+    foodEstimatorProvider.overrideWith(
+      (ref) => HostedFoodEstimator(
+        proxy: ref.watch(steadyProxyClientProvider),
+        // Read before every estimate and right before its request: `false`
+        // until #203 builds the consent store, so nothing is sent yet.
+        consentGiven: () => ref.read(foodEstimateConsentGivenProvider),
+      ),
+    ),
+    pendingEstimateRepositoryProvider.overrideWith(
+      (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),
     // The coach's context (#80) reads the other features through their own
     // repositories: the same instances, so the same stores (the shared

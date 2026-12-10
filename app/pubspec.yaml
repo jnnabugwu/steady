@@ -83,6 +83,13 @@ dependencies:
 
   flutter_riverpod: ^3.4.3
 
+  food_log_data:
+    path: ../features/food_log/food_log_data
+  food_log_domain:
+    path: ../features/food_log/food_log_domain
+  food_log_presentation:
+    path: ../features/food_log/food_log_presentation
+
   go_router: ^18.1.1
   health_sync_data:
     path: ../features/health_sync/health_sync_data

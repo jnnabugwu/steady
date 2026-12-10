@@ -14,6 +14,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_data/food_log_data.dart';
+import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:metrics_domain/metrics_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -415,6 +418,130 @@ void main() {
           () => mac.read(onboardingRepositoryProvider),
           throwsA(isA<ProviderException>()),
         );
+      }
+    });
+  });
+
+  group('food logging (#200)', () {
+    late Directory support;
+    late List<MethodCall> healthCalls;
+
+    setUp(() {
+      support = Directory.systemTemp.createTempSync('steady_support');
+      healthCalls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => call.method == 'getApplicationSupportDirectory'
+              ? support.path
+              : null,
+        )
+        // The app's one Health source, at its channel: what reaches it is
+        // what the iPhone would write.
+        ..setMockMethodCallHandler(const MethodChannel(HealthKitChannel.name), (
+          call,
+        ) async {
+          healthCalls.add(call);
+          return null;
+        });
+    });
+
+    tearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        ..setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          null,
+        )
+        ..setMockMethodCallHandler(
+          const MethodChannel(HealthKitChannel.name),
+          null,
+        );
+      support.deleteSync(recursive: true);
+    });
+
+    test("iOS binds the food log to Apple Health, through the app's one "
+        'Health channel', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(ios.read(foodLogSupportAvailableProvider), isTrue);
+      final log = ios.read(foodLogRepositoryProvider);
+      expect(log, isA<HealthFoodLogRepository>());
+      expect(ios.read(foodLogRepositoryProvider), same(log));
+
+      expect(healthCalls, isEmpty, reason: 'nothing is written unasked');
+      final saved = await log.saveMeal(const [
+        FoodItemDraft(name: 'Toast', kcal: 120),
+      ], eatenAt: DateTime.now());
+      expect(saved, isA<Ok<List<FoodEntry>>>());
+      expect(healthCalls.single.method, HealthKitChannel.saveFoodEntriesMethod);
+    });
+
+    test('iOS binds the pending estimates to the device-only '
+        'pending_estimates.json, which a relaunch reads', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final store = ios.read(pendingEstimateRepositoryProvider);
+      expect(store, isA<FilePendingEstimateRepository>());
+      expect(ios.read(pendingEstimateRepositoryProvider), same(store));
+
+      final file = File('${support.path}/pending_estimates.json');
+      expect(file.existsSync(), isFalse);
+      final started = await store.start(
+        kind: FoodEstimateKind.described,
+        locale: 'en-US',
+        text: 'two eggs',
+      );
+      final meal = (started as Ok<PendingEstimate>).value;
+      expect(file.existsSync(), isTrue);
+
+      final relaunch = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(
+        await relaunch.read(pendingEstimateRepositoryProvider).pending(),
+        isA<Ok<List<PendingEstimate>>>().having((r) => r.value, 'value', [
+          meal,
+        ]),
+      );
+    });
+
+    test('iOS binds the hosted estimator, which sends nothing until the '
+        'consent store (#203) exists', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final estimator = ios.read(foodEstimatorProvider);
+      expect(estimator, isA<HostedFoodEstimator>());
+      expect(ios.read(foodEstimateConsentGivenProvider), isFalse);
+      expect(
+        await estimator.estimate(
+          const FoodEstimateRequest.described(
+            requestId: '3f2b8c1e-7d4a-4c9b-9e21-5a6f0d8b7c43',
+            text: 'toast',
+            locale: 'en',
+          ),
+        ),
+        isA<Err<FoodEstimate>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<FoodEstimateConsentNotGivenFailure>(),
+        ),
+      );
+    });
+
+    test('the Mac (and the default list here) binds no food logging', () {
+      for (final list in [
+        appProviderOverridesFor(isIOS: false),
+        appProviderOverrides,
+      ]) {
+        final mac = ProviderContainer.test(overrides: list);
+        expect(mac.read(foodLogSupportAvailableProvider), isFalse);
+        final unbound = throwsA(isA<ProviderException>());
+        expect(() => mac.read(foodLogRepositoryProvider), unbound);
+        expect(() => mac.read(foodEstimatorProvider), unbound);
+        expect(() => mac.read(pendingEstimateRepositoryProvider), unbound);
       }
     });
   });

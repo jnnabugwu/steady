@@ -1,0 +1,395 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'providers.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+/// Whether this device has food logging at all: `true` on iOS only.
+///
+/// A platform fact, not whether an estimate can run right now (consent, a
+/// configured proxy, a verifiable iPhone, the subscription), which the
+/// estimator checks itself. `false` by default; `app/lib/providers.dart`
+/// sets it from the platform (`appProviderOverridesFor(isIOS: ...)`), so
+/// tests can cover both. Where it's `false` (the parked Mac) nothing reads
+/// the providers below, which stay unbound.
+///
+/// `keepAlive`: a constant for the app's lifetime.
+
+@ProviderFor(foodLogSupportAvailable)
+final foodLogSupportAvailableProvider = FoodLogSupportAvailableProvider._();
+
+/// Whether this device has food logging at all: `true` on iOS only.
+///
+/// A platform fact, not whether an estimate can run right now (consent, a
+/// configured proxy, a verifiable iPhone, the subscription), which the
+/// estimator checks itself. `false` by default; `app/lib/providers.dart`
+/// sets it from the platform (`appProviderOverridesFor(isIOS: ...)`), so
+/// tests can cover both. Where it's `false` (the parked Mac) nothing reads
+/// the providers below, which stay unbound.
+///
+/// `keepAlive`: a constant for the app's lifetime.
+
+final class FoodLogSupportAvailableProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether this device has food logging at all: `true` on iOS only.
+  ///
+  /// A platform fact, not whether an estimate can run right now (consent, a
+  /// configured proxy, a verifiable iPhone, the subscription), which the
+  /// estimator checks itself. `false` by default; `app/lib/providers.dart`
+  /// sets it from the platform (`appProviderOverridesFor(isIOS: ...)`), so
+  /// tests can cover both. Where it's `false` (the parked Mac) nothing reads
+  /// the providers below, which stay unbound.
+  ///
+  /// `keepAlive`: a constant for the app's lifetime.
+  FoodLogSupportAvailableProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodLogSupportAvailableProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodLogSupportAvailableHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return foodLogSupportAvailable(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$foodLogSupportAvailableHash() =>
+    r'66f9bd0634db62cc1e9017a67771e08e4e36360d';
+
+/// The food log, which is Apple Health (`HealthFoodLogRepository` in
+/// `food_log_data`, over the app's one Health source).
+///
+/// Typed against the domain interface only: this package never depends on
+/// `food_log_data` (CLAUDE.md §3). `app/lib/providers.dart` binds it on iOS
+/// only; on macOS it stays unbound, so a Mac path that reads it fails
+/// loudly. Tests override it (`InMemoryFoodLogRepository`). Reading it
+/// without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(foodLogRepository)
+final foodLogRepositoryProvider = FoodLogRepositoryProvider._();
+
+/// The food log, which is Apple Health (`HealthFoodLogRepository` in
+/// `food_log_data`, over the app's one Health source).
+///
+/// Typed against the domain interface only: this package never depends on
+/// `food_log_data` (CLAUDE.md §3). `app/lib/providers.dart` binds it on iOS
+/// only; on macOS it stays unbound, so a Mac path that reads it fails
+/// loudly. Tests override it (`InMemoryFoodLogRepository`). Reading it
+/// without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class FoodLogRepositoryProvider
+    extends
+        $FunctionalProvider<
+          FoodLogRepository,
+          FoodLogRepository,
+          FoodLogRepository
+        >
+    with $Provider<FoodLogRepository> {
+  /// The food log, which is Apple Health (`HealthFoodLogRepository` in
+  /// `food_log_data`, over the app's one Health source).
+  ///
+  /// Typed against the domain interface only: this package never depends on
+  /// `food_log_data` (CLAUDE.md §3). `app/lib/providers.dart` binds it on iOS
+  /// only; on macOS it stays unbound, so a Mac path that reads it fails
+  /// loudly. Tests override it (`InMemoryFoodLogRepository`). Reading it
+  /// without an override throws.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  FoodLogRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodLogRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodLogRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodLogRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FoodLogRepository create(Ref ref) {
+    return foodLogRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodLogRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodLogRepository>(value),
+    );
+  }
+}
+
+String _$foodLogRepositoryHash() => r'85c8f276d85960c2dbd340c2868687cd5439917d';
+
+/// Estimates from words or a photo: Claude, behind Steady's proxy
+/// (`HostedFoodEstimator` in `food_log_data`, over the app's one
+/// `SteadyProxyClient`).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeFoodEstimator`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap; the transport it holds is app-scoped already (D6).
+
+@ProviderFor(foodEstimator)
+final foodEstimatorProvider = FoodEstimatorProvider._();
+
+/// Estimates from words or a photo: Claude, behind Steady's proxy
+/// (`HostedFoodEstimator` in `food_log_data`, over the app's one
+/// `SteadyProxyClient`).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeFoodEstimator`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap; the transport it holds is app-scoped already (D6).
+
+final class FoodEstimatorProvider
+    extends $FunctionalProvider<FoodEstimator, FoodEstimator, FoodEstimator>
+    with $Provider<FoodEstimator> {
+  /// Estimates from words or a photo: Claude, behind Steady's proxy
+  /// (`HostedFoodEstimator` in `food_log_data`, over the app's one
+  /// `SteadyProxyClient`).
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`FakeFoodEstimator`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: cheap; the transport it holds is app-scoped already (D6).
+  FoodEstimatorProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodEstimatorProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodEstimatorHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodEstimator> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodEstimator create(Ref ref) {
+    return foodEstimator(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodEstimator value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodEstimator>(value),
+    );
+  }
+}
+
+String _$foodEstimatorHash() => r'e5a74c3bec0b2f729d708b122639d4518a393762';
+
+/// Meals whose estimates run in the background (#231), kept on this iPhone
+/// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemoryPendingEstimateRepository`). Reading it without an override
+/// throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+
+@ProviderFor(pendingEstimateRepository)
+final pendingEstimateRepositoryProvider = PendingEstimateRepositoryProvider._();
+
+/// Meals whose estimates run in the background (#231), kept on this iPhone
+/// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemoryPendingEstimateRepository`). Reading it without an override
+/// throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+
+final class PendingEstimateRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PendingEstimateRepository,
+          PendingEstimateRepository,
+          PendingEstimateRepository
+        >
+    with $Provider<PendingEstimateRepository> {
+  /// Meals whose estimates run in the background (#231), kept on this iPhone
+  /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
+  /// synced, CLAUDE.md §7).
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`InMemoryPendingEstimateRepository`). Reading it without an override
+  /// throws.
+  ///
+  /// `keepAlive`: the file store owns the queue that serialises its writes
+  /// (D6).
+  PendingEstimateRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'pendingEstimateRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pendingEstimateRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PendingEstimateRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PendingEstimateRepository create(Ref ref) {
+    return pendingEstimateRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PendingEstimateRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PendingEstimateRepository>(value),
+    );
+  }
+}
+
+String _$pendingEstimateRepositoryHash() =>
+    r'c203b4ff1eb78bdcdf44eab9d1422cb160f92623';
+
+/// Whether the person agreed to what an estimate sends (App Store 5.1.2):
+/// the estimator reads it before every estimate and again right before its
+/// request leaves the phone, and nothing is sent unless it's `true`.
+///
+/// **Not built yet (#203):** the food-estimate consent (its screen, the
+/// Settings switch and the device-only `food_estimate_consent.json`, with
+/// its own version). Until it is, this is `false` everywhere and the app
+/// doesn't override it, so no estimate is ever sent; #203 replaces it with
+/// a keepAlive AsyncNotifier over a consent repository, like the coach's
+/// `coachConsentGivenProvider`.
+///
+/// `keepAlive`: one answer for the app (D6).
+
+@ProviderFor(foodEstimateConsentGiven)
+final foodEstimateConsentGivenProvider = FoodEstimateConsentGivenProvider._();
+
+/// Whether the person agreed to what an estimate sends (App Store 5.1.2):
+/// the estimator reads it before every estimate and again right before its
+/// request leaves the phone, and nothing is sent unless it's `true`.
+///
+/// **Not built yet (#203):** the food-estimate consent (its screen, the
+/// Settings switch and the device-only `food_estimate_consent.json`, with
+/// its own version). Until it is, this is `false` everywhere and the app
+/// doesn't override it, so no estimate is ever sent; #203 replaces it with
+/// a keepAlive AsyncNotifier over a consent repository, like the coach's
+/// `coachConsentGivenProvider`.
+///
+/// `keepAlive`: one answer for the app (D6).
+
+final class FoodEstimateConsentGivenProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether the person agreed to what an estimate sends (App Store 5.1.2):
+  /// the estimator reads it before every estimate and again right before its
+  /// request leaves the phone, and nothing is sent unless it's `true`.
+  ///
+  /// **Not built yet (#203):** the food-estimate consent (its screen, the
+  /// Settings switch and the device-only `food_estimate_consent.json`, with
+  /// its own version). Until it is, this is `false` everywhere and the app
+  /// doesn't override it, so no estimate is ever sent; #203 replaces it with
+  /// a keepAlive AsyncNotifier over a consent repository, like the coach's
+  /// `coachConsentGivenProvider`.
+  ///
+  /// `keepAlive`: one answer for the app (D6).
+  FoodEstimateConsentGivenProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodEstimateConsentGivenProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodEstimateConsentGivenHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return foodEstimateConsentGiven(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$foodEstimateConsentGivenHash() =>
+    r'07e47f68400249c67445170ed0f91b0847d1e6ac';
