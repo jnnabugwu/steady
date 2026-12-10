@@ -71,13 +71,17 @@ import HealthKit
 ///   fatG?, estimated}`, `at` in epoch milliseconds) as a dietary energy
 ///   sample plus one sample per macro it has, all at `at`, with
 ///   `HKMetadataKeyFoodType` (the name), `SteadyEntryId`, `SteadyMealId`,
-///   `SteadyAmount`, `HKMetadataKeyWasUserEntered` and, for an estimate,
-///   `SteadyEstimated`. Checked again here: kcal 1–5,000, grams 0–1,000, a
+///   `SteadyRevision` (new for each save), `SteadyAmount`,
+///   `HKMetadataKeyWasUserEntered` and, for an estimate, `SteadyEstimated`. Checked again here: kcal 1–5,000, grams 0–1,000, a
 ///   time from the start of yesterday to now. An entry id already in Health
-///   is replaced: the new samples are saved, then the old ones deleted.
+///   is replaced: the new samples are saved, then the old ones deleted
+///   (of the types Steady may still write; one of a macro turned off since
+///   stays in Health, and isn't read back with the entry).
 ///   Code `writeDenied`, `saveFailed` or `deleteFailed`.
-/// - `deleteFoodEntries({entryIds})` deletes Steady's samples (all four
-///   types) carrying those entry ids. Code `writeDenied` or `deleteFailed`.
+/// - `deleteFoodEntries({entryIds})` deletes Steady's samples carrying
+///   those entry ids, of every type Steady may still write (HealthKit
+///   won't delete a type it may not; the Health app can). Code
+///   `writeDenied` or `deleteFailed`.
 /// - `steadyFoodEntries({date})`, `yyyy-MM-dd`, returns the entries Steady
 ///   wrote that local day, in `saveFoodEntries`' shape, oldest first. An
 ///   entry whose dietary energy sample is gone is left out.
@@ -323,6 +327,9 @@ private final class HealthKitHandler {
   private enum FoodKey {
     static let entryId = "SteadyEntryId"
     static let mealId = "SteadyMealId"
+    /// One per entry per save, on its energy and macro samples alike, so
+    /// read-back joins an entry's macros from the same save only.
+    static let revision = "SteadyRevision"
     static let amount = "SteadyAmount"
     static let estimated = "SteadyEstimated"
   }
@@ -446,6 +453,7 @@ private final class HealthKitHandler {
         HKMetadataKeyWasUserEntered: true,
         FoodKey.entryId: entry.entryId,
         FoodKey.mealId: entry.mealId,
+        FoodKey.revision: UUID().uuidString,
       ]
       if let name = entry.name, !name.isEmpty { metadata[HKMetadataKeyFoodType] = name }
       if let amount = entry.amount, !amount.isEmpty { metadata[FoodKey.amount] = amount }
@@ -599,17 +607,23 @@ private final class HealthKitHandler {
   }
 
   /// One wire map per entry in [samples], keyed by its dietary energy
-  /// sample; macros join it by entry id. Oldest first.
+  /// sample; macros join it by entry id and revision, so a macro left from
+  /// an earlier save (one Steady may no longer write, so couldn't delete)
+  /// never shows with an edited entry. Oldest first.
   private static func foodEntryRows(_ samples: [HKQuantitySample]) -> [[String: Any]] {
+    func key(_ id: String, _ sample: HKQuantitySample) -> String {
+      "\(id)\u{0}\(sample.metadata?[FoodKey.revision] as? String ?? "")"
+    }
     var macros: [String: [String: Double]] = [:]
     var energy: [(String, HKQuantitySample)] = []
     for sample in samples {
       guard let id = sample.metadata?[FoodKey.entryId] as? String else { continue }
+      let grams = { sample.quantity.doubleValue(for: .gram()) }
       switch sample.quantityType {
       case dietaryEnergy: energy.append((id, sample))
-      case protein: macros[id, default: [:]]["proteinG"] = sample.quantity.doubleValue(for: .gram())
-      case carbs: macros[id, default: [:]]["carbsG"] = sample.quantity.doubleValue(for: .gram())
-      case fat: macros[id, default: [:]]["fatG"] = sample.quantity.doubleValue(for: .gram())
+      case protein: macros[key(id, sample), default: [:]]["proteinG"] = grams()
+      case carbs: macros[key(id, sample), default: [:]]["carbsG"] = grams()
+      case fat: macros[key(id, sample), default: [:]]["fatG"] = grams()
       default: break
       }
     }
@@ -618,6 +632,7 @@ private final class HealthKitHandler {
     }
     return energy.map { id, sample in
       let metadata = sample.metadata ?? [:]
+      let own = macros[key(id, sample)]
       return [
         "entryId": id,
         "mealId": metadata[FoodKey.mealId] as? String ?? id,
@@ -625,9 +640,9 @@ private final class HealthKitHandler {
         "at": Int((sample.startDate.timeIntervalSince1970 * 1000).rounded()),
         "name": metadata[HKMetadataKeyFoodType] as? String ?? NSNull(),
         "amount": metadata[FoodKey.amount] as? String ?? NSNull(),
-        "proteinG": macros[id]?["proteinG"] ?? NSNull(),
-        "carbsG": macros[id]?["carbsG"] ?? NSNull(),
-        "fatG": macros[id]?["fatG"] ?? NSNull(),
+        "proteinG": own?["proteinG"] ?? NSNull(),
+        "carbsG": own?["carbsG"] ?? NSNull(),
+        "fatG": own?["fatG"] ?? NSNull(),
         "estimated": (metadata[FoodKey.estimated] as? NSNumber)?.boolValue ?? false,
       ]
     }
