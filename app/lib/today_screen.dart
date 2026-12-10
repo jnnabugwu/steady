@@ -25,12 +25,15 @@
 ///    (`todayHealthPromptProvider`, `cal_ai_health_card.dart`). The tiles'
 ///    empty card follows screen 2's answer (`todayMetricsEmptyHintProvider`,
 ///    `onboarding.dart`).
-/// 6. The coach nudge slot, [TodayScreen.coachNudge]: the app router puts
+/// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
+///    the router puts food_log's `FoodTodayCard` there, the food logged in
+///    Steady today, grouped by meal; nothing on the Mac.
+/// 7. The coach nudge slot, [TodayScreen.coachNudge]: the app router puts
 ///    coach's `CoachNudgeCard` there, which offers the weekly check-in on
 ///    an iPhone from Friday to Sunday and renders nothing otherwise.
-/// 7. The cravings feature's [CravingHomeSection], iPhone only (it renders
+/// 8. The cravings feature's [CravingHomeSection], iPhone only (it renders
 ///    nothing on macOS).
-/// 8. The announcement slot, [TodayScreen.announcement], floating above the
+/// 9. The announcement slot, [TodayScreen.announcement], floating above the
 ///    tab bar: the app router puts `AnnouncementBox` there, the tortoise
 ///    saying something new once (`announcements.dart`).
 library;
@@ -74,6 +77,7 @@ class TodayScreen extends ConsumerWidget {
     this.onShareWeekRequested,
     this.coachNudge,
     this.announcement,
+    this.foodLog,
     super.key,
   });
 
@@ -100,6 +104,11 @@ class TodayScreen extends ConsumerWidget {
   /// no Share button. The router opens the Story share card
   /// (`story_share.dart`).
   final void Function(DateTime day)? onShareWeekRequested;
+
+  /// Today's food (#202), below the metric tiles, for the day shown, or
+  /// `null` for none. The router passes food_log's `FoodTodayCard`, which
+  /// renders nothing where food logging isn't bound (the Mac).
+  final Widget Function(DateTime day)? foodLog;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -216,6 +225,8 @@ class TodayScreen extends ConsumerWidget {
                                   : null,
                               emptyHint: emptyHint,
                             ),
+                            // Sizes to nothing on the Mac.
+                            ?foodLog?.call(today),
                             // Sizes to nothing on the Mac, and once Health
                             // has calories eaten.
                             CalAiHealthCard(date: today),

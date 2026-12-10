@@ -205,9 +205,26 @@ void main() {
       // Under the coach's line, above what stays free.
       final includes = tester.getTopLeft(find.text(PaywallCopy.includes));
       final food = tester.getTopLeft(find.text(PaywallCopy.foodEstimates));
-      final free = tester.getTopLeft(find.text(PaywallCopy.staysFree));
+      final free = tester.getTopLeft(
+        find.text(PaywallCopy.staysFreeWithFood),
+      );
       expect(food.dy, greaterThan(includes.dy));
       expect(free.dy, greaterThan(food.dy));
+    });
+
+    testWidgets('where food logging exists, the screen is the '
+        "subscription's, not the coach's", (tester) async {
+      await pump(tester, foodEstimates: true);
+      expect(
+        find.text(
+          'The coach and food estimates are part of Steady’s subscription',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Subscription'), findsOneWidget);
+      expect(find.text('Coach'), findsNothing);
+      expect(find.text(PaywallCopy.staysFree), findsNothing);
+      expect(allText(tester), contains('adding food by hand'));
     });
 
     testWidgets('where it does not (the default), no food line', (

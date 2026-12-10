@@ -297,9 +297,14 @@ any time.
   what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
-  other app); and which of its switches were on (yes or no, never the numbers on it). Each event also carries the app version, the iPhone model, the iOS
+  other app); and which of its switches were on (yes or no, never the numbers on it). From
+  version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
+  (spoken, typed or added by hand), how many items were saved, and whether you changed any
+  item before saving (never what you ate, an amount, calories or any other nutrition
+  number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
-- **What's never sent:** your calories, steps, weight or any other Health value, your
+- **What's never sent:** your calories, steps, weight or any other Health value, what you
+  ate, your
   check-in dates, anything about a craving beyond reaching the end, anything you or the coach
   wrote, your name, email or Apple ID. There's no screen recording and no tracking across
   other apps or websites.

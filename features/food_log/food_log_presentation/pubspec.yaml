@@ -1,5 +1,5 @@
 name: food_log_presentation
-description: "Food logging (iPhone): the feature's providers, the food-estimate consent (its screen, Notifier and Settings switch) and the limit-reached copy. The log's screens come with #202."
+description: "Food logging (iPhone): Log food (describe, estimate, review, add by hand), Today's food card, an entry's screen, the food-estimate consent and the limit-reached copy."
 version: 0.0.1
 homepage:
 publish_to: 'none'
@@ -9,6 +9,8 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  analytics:
+    path: ../../../packages/shared/analytics
   failures:
     path: ../../../packages/shared/failures
   flutter:
@@ -18,6 +20,8 @@ dependencies:
     path: ../food_log_domain
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
+  speech_domain:
+    path: ../../speech/speech_domain
   ui_kit:
     path: ../../../packages/shared/ui_kit
 

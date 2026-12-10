@@ -227,6 +227,12 @@ void main() {
         PaywallCopy.status(SubscriptionStatus.none),
         startsWith('You’re not subscribed.'),
       );
+      expect(
+        PaywallCopy.status(SubscriptionStatus.none, foodEstimates: true),
+        'You’re not subscribed. The coach and food estimates are part of '
+        'Steady’s subscription; everything else is free, adding food by hand '
+        'included.',
+      );
     });
 
     test('periods and lengths', () {

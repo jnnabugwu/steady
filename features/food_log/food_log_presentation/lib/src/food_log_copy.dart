@@ -1,0 +1,340 @@
+import 'package:failures/failures.dart';
+import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/food_estimate_limit_copy.dart';
+
+/// The food screens' words, in one place (issue #202; the guardrails in
+/// docs/technical_decisions.md, "Voice food logging writes to Apple Health,
+/// and is paid", item 10).
+///
+/// A log, not a judge: every number is "about" until the person changes it,
+/// a low-confidence item says "rough guess" (muted, never a warning
+/// colour), and nothing here is a target, "remaining", "healthy" or a
+/// comparison.
+abstract final class FoodLogCopy {
+  // Log food: describe.
+
+  /// The flow's title.
+  static const title = 'Log food';
+
+  /// The question over the text box.
+  static const prompt = 'What did you eat?';
+
+  /// The text box's placeholder.
+  static const placeholder = 'Two scrambled eggs, toast and a latte';
+
+  /// Under the mic, before listening.
+  static const tapToSpeak = 'Tap to speak';
+
+  /// Under the mic, while listening.
+  static const listening = 'Listening… tap to stop';
+
+  /// Said once, before the first mic tap asks for the microphone (item 4:
+  /// "after a line saying the audio stays on the phone").
+  static const voiceStaysHere =
+      'Your voice stays on this iPhone. Steady turns it into text here, and '
+      'the audio is never saved or sent.';
+
+  /// The button under [voiceStaysHere] that goes on to iOS's prompts.
+  static const voiceContinue = 'Continue';
+
+  /// The microphone is off for Steady.
+  static const microphoneOff =
+      'Steady can’t use the microphone. Turn it on in Settings → Privacy & '
+      'Security → Microphone, or type instead.';
+
+  /// Speech recognition is off for Steady.
+  static const speechRecognitionOff =
+      'Steady can’t use speech recognition. Turn it on in Settings → Privacy '
+      '& Security → Speech Recognition, or type instead.';
+
+  /// Something took the audio while listening.
+  static const listeningStopped = 'Listening stopped. Tap to speak again.';
+
+  /// The recognizer failed.
+  static const speechFailed =
+      'Speech to text stopped working. You can type instead.';
+
+  /// The paid button.
+  static const estimate = 'Estimate';
+
+  /// Under Estimate while not subscribed, beside the badge.
+  static const estimateIsPaid =
+      'Steady estimates the meal for you. Part of the subscription.';
+
+  /// The way to the free path, from describing.
+  static const addByHandInstead = 'Add by hand instead';
+
+  // Estimating.
+
+  /// While the estimate runs.
+  static const estimating = 'Estimating your meal…';
+
+  /// What the bar reads to VoiceOver.
+  static const estimatingLabel = 'Estimating your meal';
+
+  /// Stops waiting; the words stay.
+  static const cancel = 'Cancel';
+
+  // Review.
+
+  /// The review screen's title.
+  static const review = 'Review';
+
+  /// Back from review or add by hand.
+  static const back = 'Back';
+
+  /// Muted, beside a low-confidence item's number.
+  static const roughGuess = 'rough guess';
+
+  /// Adds a blank item to the meal.
+  static const addItem = 'Add an item';
+
+  /// Under the total, always.
+  static const estimatesCanBeOff =
+      'Estimates can be off. Change any number before you save.';
+
+  /// An item of 0 calories (water, black coffee): Apple Health takes at
+  /// least 1 per entry, and Steady never writes a number nobody gave, so
+  /// it's left out of the save rather than rounded up.
+  static const noCalories = 'No calories, so it isn’t saved.';
+
+  /// Every item is at 0 calories (or the meal is empty).
+  static const nothingToSave =
+      'Nothing here has calories, so there’s nothing to save to Apple '
+      'Health.';
+
+  /// The save button, on review and by hand.
+  static const save = 'Save to Apple Health';
+
+  /// What the bar reads while saving.
+  static const savingLabel = 'Saving to Apple Health';
+
+  // Editing an item.
+
+  /// An item's name.
+  static const nameLabel = 'What was it?';
+
+  /// An item's name, by hand (where it's optional).
+  static const nameOptionalLabel = 'What was it? (optional)';
+
+  /// An item's amount.
+  static const amountLabel = 'How much (optional)';
+
+  /// An item's calories.
+  static const caloriesLabel = 'Calories';
+
+  /// Protein, in grams.
+  static const proteinLabel = 'Protein (g)';
+
+  /// Carbohydrates, in grams.
+  static const carbsLabel = 'Carbs (g)';
+
+  /// Fat, in grams.
+  static const fatLabel = 'Fat (g)';
+
+  /// The macros, by hand.
+  static const macrosOptional = 'Protein, carbs and fat (optional)';
+
+  /// Closes an item's editor.
+  static const done = 'Done';
+
+  /// Removes an item from the meal.
+  static const remove = 'Remove';
+
+  /// Calories that aren't a whole number from [minKcal] to 5,000.
+  static String caloriesRange(int minKcal) =>
+      'Calories are a whole number from $minKcal to 5,000.';
+
+  /// Grams that aren't a number from 0 to 1,000.
+  static const gramsRange = 'Protein, carbs and fat are up to 1,000 g each.';
+
+  // The meal's time.
+
+  /// Today, for the time row.
+  static const today = 'Today';
+
+  /// Yesterday, for the time row.
+  static const yesterday = 'Yesterday';
+
+  /// What VoiceOver reads for the time row's edit button.
+  static const changeTime = 'Change the time';
+
+  /// A time later than now was picked.
+  static const timeInFuture = 'That’s later than now. Pick an earlier time.';
+
+  // Add by hand.
+
+  /// The by-hand screen's title.
+  static const addByHand = 'Add by hand';
+
+  // An entry.
+
+  /// Under an entry's time.
+  static const savedBySteady = 'Saved to Apple Health by Steady';
+
+  /// An entry from an estimate the person checked.
+  static const estimatedAndChecked = 'Estimated, then checked by you.';
+
+  /// An entry typed by hand.
+  static const typedByHand = 'Added by hand.';
+
+  /// Edit an entry.
+  static const edit = 'Edit';
+
+  /// Delete an entry.
+  static const deleteFromHealth = 'Delete from Apple Health';
+
+  /// Asked before deleting.
+  static const deleteConfirm = 'Delete this from Apple Health?';
+
+  /// Confirms the delete.
+  static const delete = 'Delete';
+
+  /// Cancels the delete.
+  static const keep = 'Keep it';
+
+  /// Saves an edit.
+  static const saveChanges = 'Save changes';
+
+  /// The entry is gone (deleted in the Health app, or older than
+  /// yesterday).
+  static const entryGone =
+      'That food isn’t in Apple Health any more, or it’s older than '
+      'yesterday.';
+
+  /// Back to Today from an entry.
+  static const backToToday = 'Today';
+
+  // Today's card.
+
+  /// The card's title.
+  static const foodToday = 'Food today';
+
+  /// The card with nothing logged today.
+  static const nothingYet =
+      'Say or type what you ate. Steady saves it to Apple Health.';
+
+  /// The card's button.
+  static const logFood = 'Log food';
+
+  /// The Cal AI form's note: logging the same meal twice counts it twice
+  /// (the 2026-11-26 record, item 3).
+  static const alreadyInCalAi =
+      'Already in Cal AI? No need to log it here too.';
+
+  /// A meal estimated from a description.
+  static const described = 'Described';
+
+  /// A meal added by hand.
+  static const byHand = 'By hand';
+
+  /// An item added by hand without a name.
+  static const unnamedFood = 'Food';
+
+  /// Today's entries couldn't be read.
+  static const cantReadToday = 'Couldn’t read today’s food from Apple Health.';
+
+  /// What the card's bar reads while loading.
+  static const loadingToday = 'Loading today’s food';
+
+  // When it doesn't work.
+
+  /// `notFood`, or a refusal.
+  static const notFood =
+      'That doesn’t read like a meal. Try describing what you ate, like “a '
+      'bowl of chili”.';
+
+  /// Offline, or the server failed.
+  static const couldntReach =
+      'Couldn’t reach Steady just now. Your words are still here. Try again, '
+      'or add it by hand.';
+
+  /// The meal couldn't be recorded on the iPhone, so nothing was sent.
+  static const notRecorded =
+      'Couldn’t get that ready on this iPhone. Your words are still here. '
+      'Try again, or add it by hand.';
+
+  /// The request broke the proxy's rules.
+  static const couldntSend =
+      'That couldn’t be sent for an estimate. Try saying it more briefly, or '
+      'add it by hand.';
+
+  /// The proxy found no subscription that counts.
+  static const notSubscribed =
+      'Estimates are part of Steady’s subscription. Adding by hand is free.';
+
+  /// Estimates were turned off in Settings.
+  static const consentOff =
+      'Estimates are off. Turn them on to estimate a meal, or add it by hand.';
+
+  /// The kill switch, or a build with no proxy.
+  static const turnedOff =
+      'Estimates are off right now. Adding by hand still works.';
+
+  /// App Attest isn't available.
+  static const deviceNotVerified =
+      'This iPhone can’t be verified, which estimates need. Adding by hand '
+      'still works.';
+
+  /// The subscription is on too many devices.
+  static const deviceLimit =
+      'Your subscription is in use on too many devices. Adding by hand still '
+      'works.';
+
+  /// Steady may not write food to Health.
+  static const healthWriteOff =
+      'Steady can’t save to Apple Health. Turn on Steady in Settings → '
+      'Health → Data Access & Devices.';
+
+  /// Health isn't on this device.
+  static const healthUnavailable =
+      'Apple Health isn’t available on this iPhone.';
+
+  /// Health refused a save, edit, delete or read.
+  static const healthFailed =
+      'Couldn’t save to Apple Health just now. Try again.';
+
+  /// Edits the words again.
+  static const editWords = 'Edit';
+
+  /// Sends the same words again.
+  static const tryAgain = 'Try again';
+
+  /// Opens the paywall.
+  static const seePlans = 'See plans';
+
+  /// Asks for the consent again.
+  static const turnOn = 'Turn on';
+
+  /// Opens Settings.
+  static const openSettings = 'Open Settings';
+
+  /// What the screen says for [failure], an estimate's failure, or for a
+  /// `notFood` estimate when [failure] is `null`. [otherLimitReached]: see
+  /// [foodEstimateLimitReachedCopy].
+  static String estimateProblem(
+    FoodEstimateFailure? failure, {
+    bool otherLimitReached = false,
+  }) => switch (failure) {
+    null || FoodEstimateRefusalFailure() => notFood,
+    FoodEstimateOfflineFailure() || FoodEstimateServerFailure() => couldntReach,
+    FoodEstimateBadRequestFailure() => couldntSend,
+    final FoodEstimateRateLimitedFailure limit => foodEstimateLimitReachedCopy(
+      limit,
+      otherLimitReached: otherLimitReached,
+    ),
+    FoodEstimateNotSubscribedFailure() => notSubscribed,
+    FoodEstimateConsentNotGivenFailure() => consentOff,
+    FoodEstimateTurnedOffFailure() => turnedOff,
+    FoodEstimateDeviceNotVerifiedFailure() => deviceNotVerified,
+    FoodEstimateDeviceLimitFailure() => deviceLimit,
+  };
+
+  /// What the screen says when saving, editing or deleting food failed.
+  static String saveProblem(Object failure) => switch (failure) {
+    FoodLogWriteDeniedFailure() => healthWriteOff,
+    FoodLogHealthUnavailableFailure() => healthUnavailable,
+    ValidationFailure(:final message) => message,
+    _ => healthFailed,
+  };
+}

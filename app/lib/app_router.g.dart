@@ -43,6 +43,17 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               parentNavigatorKey: LogWeightRoute.$parentNavigatorKey,
               factory: $LogWeightRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'food/log',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: FoodLogRoute.$parentNavigatorKey,
+              factory: $FoodLogRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'food/entries/:entryId',
+              hasOverriddenOnExit: false,
+              factory: $FoodEntryRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -188,6 +199,72 @@ mixin $LogWeightRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
+mixin $FoodLogRoute on GoRouteData {
+  static FoodLogRoute _fromState(GoRouterState state) => FoodLogRoute(
+    start:
+        _$convertMapValue(
+          'start',
+          state.uri.queryParameters,
+          _$FoodLogStartEnumMap._$fromName,
+        ) ??
+        FoodLogStart.describe,
+  );
+
+  FoodLogRoute get _self => this as FoodLogRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/food/log',
+    queryParams: {
+      if (_self.start != FoodLogStart.describe)
+        'start': _$FoodLogStartEnumMap[_self.start],
+    },
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+const _$FoodLogStartEnumMap = {
+  FoodLogStart.describe: 'describe',
+  FoodLogStart.byHand: 'by-hand',
+};
+
+mixin $FoodEntryRoute on GoRouteData {
+  static FoodEntryRoute _fromState(GoRouterState state) =>
+      FoodEntryRoute(entryId: state.pathParameters['entryId']!);
+
+  FoodEntryRoute get _self => this as FoodEntryRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/food/entries/${Uri.encodeComponent(_self.entryId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
 mixin $WeekRoute on GoRouteData {
   static WeekRoute _fromState(GoRouterState state) => const WeekRoute();
 
@@ -312,6 +389,20 @@ mixin $AboutMeRoute on GoRouteData {
 
   @override
   void replace(BuildContext context) => context.replace(location);
+}
+
+T? _$convertMapValue<T>(
+  String key,
+  Map<String, String> map,
+  T? Function(String) converter,
+) {
+  final value = map[key];
+  return value == null ? null : converter(value);
+}
+
+extension<T extends Enum> on Map<T, String> {
+  T? _$fromName(String? value) =>
+      entries.where((element) => element.value == value).firstOrNull?.key;
 }
 
 RouteBase get $onboardingRoute => GoRouteData.$route(

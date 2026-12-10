@@ -66,16 +66,25 @@ import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
+import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_log_domain/food_log_domain.dart' show FoodWriteAccess;
 import 'package:food_log_presentation/food_log_presentation.dart'
     show
+        FoodEntryModule,
         FoodEstimateConsentModule,
         FoodEstimatesSettingsCard,
+        FoodLogModule,
+        FoodLogStart,
+        FoodTodayCard,
+        foodEntriesForDayProvider,
         foodEstimateConsentGivenProvider,
         foodLogSupportAvailableProvider,
         readFoodEstimateConsent;
 import 'package:go_router/go_router.dart';
+import 'package:health_sync_domain/health_sync_domain.dart'
+    show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
@@ -139,6 +148,8 @@ GoRouter router(Ref ref) {
             TypedGoRoute<CheckInRoute>(path: 'checkin/:date'),
             TypedGoRoute<CravingRoute>(path: 'craving'),
             TypedGoRoute<LogWeightRoute>(path: 'weight'),
+            TypedGoRoute<FoodLogRoute>(path: 'food/log'),
+            TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
           ],
         ),
       ],
@@ -220,6 +231,9 @@ class SettingsBranch extends StatefulShellBranchData {
 ///
 /// "Log weight" on Today's weight card (iPhone only) opens [LogWeightRoute].
 ///
+/// Today's food card (iPhone only, #202) opens Log food ([FoodLogRoute])
+/// and each entry ([FoodEntryRoute]).
+///
 /// "Connect Apple Health" under the metric tiles (offered only before
 /// Health's permission sheet has been shown) asks for Health
 /// (`requestHealthAccess`, `health_access.dart`).
@@ -249,6 +263,22 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
+      // Today's food (#202): renders nothing where food logging isn't
+      // bound (the Mac). Its form follows screen 2's answer.
+      foodLog: (day) => Consumer(
+        builder: (context, ref, _) => FoodTodayCard(
+          day: day,
+          compact: ref.watch(todayFoodCardCompactProvider),
+          onLogFood: () {
+            _tapped(context, AnalyticsButton.logFood);
+            unawaited(const FoodLogRoute().push<void>(context));
+          },
+          onEntrySelected: (id) {
+            _tapped(context, AnalyticsButton.openFoodEntry);
+            unawaited(FoodEntryRoute(entryId: id).push<void>(context));
+          },
+        ),
+      ),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);
         unawaited(
@@ -404,6 +434,10 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
       const CravingSettingsCard(),
       // The subscription's state, Manage and Restore (#183). iPhone only.
       SubscriptionSettingsCard(
+        foodEstimates: ProviderScope.containerOf(
+          context,
+          listen: false,
+        ).read(foodLogSupportAvailableProvider),
         onPlansRequested: () {
           _tapped(context, AnalyticsButton.seePlans);
           unawaited(
@@ -688,8 +722,8 @@ Future<bool> _unlockCoach(BuildContext context, {required CoachEntry from}) =>
       askConsent: (context) => _askCoachConsent(context, from: from),
     );
 
-/// Every way into a food estimate (#203; Snap a photo and Describe it come
-/// with #202 and #229, and Settings → Food estimates' switch uses it now):
+/// Every way into a food estimate (#203): Log food's Estimate (#202) and
+/// Settings → Food estimates' switch (Snap a photo comes with #230):
 /// the paywall ([PaywallRoute]) first while the store says this Apple
 /// Account has no active subscription, then the food-estimate consent
 /// screen ([_askFoodEstimateConsent]) unless that consent is given
@@ -1025,6 +1059,142 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
     return LogWeightModule(onSaved: leave, onClosed: leave);
   }
 }
+
+/// Re-reads what shows food logged in Steady: Today's food card, and the
+/// live Health totals behind the calories tile and the week card (#199
+/// counts Steady's entries there), so both follow a save at once.
+void _refreshFoodReaders(ProviderContainer container) => container
+  ..invalidate(foodEntriesForDayProvider)
+  ..invalidate(healthDayTotalsProvider);
+
+/// Where food logging isn't bound (the Mac), `/`; else `null`.
+String? _homeWhereNoFoodLog(BuildContext context) =>
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(foodLogSupportAvailableProvider)
+    ? null
+    : const HomeRoute().location;
+
+/// Apple Health's write permission for food, asked the first time
+/// (`requestFoodWriteAccess`, `health_access.dart`), as the food log's
+/// [FoodWriteAccess].
+Future<Result<FoodWriteAccess>> _askFoodWrite(
+  ProviderContainer container,
+) async {
+  final status = await container
+      .read(healthAccessControllerProvider.notifier)
+      .requestFoodWriteAccess();
+  return switch (status) {
+    Ok(:final value) => Ok(switch (value) {
+      HealthWriteStatus.allowed => FoodWriteAccess.allowed,
+      HealthWriteStatus.denied => FoodWriteAccess.denied,
+      HealthWriteStatus.notDetermined => FoodWriteAccess.notAsked,
+      HealthWriteStatus.unavailable => FoodWriteAccess.unavailable,
+    }),
+    Err(:final failure) => Err(failure),
+  };
+}
+
+/// `/food/log`: Log food ([FoodLogModule], #202), iPhone only: describe a
+/// meal (typed, or said on the iPhone), estimate it, check every item and
+/// save it to Apple Health; or add it by hand ([start] `byHand`), free.
+///
+/// Nested under [HomeRoute], so Today is beneath it on a cold start, and
+/// presented on the root navigator over the shell, like [CravingRoute].
+/// Redirects home where food logging isn't bound (the Mac).
+///
+/// Estimate goes through [unlockFoodEstimate] (the paywall while not
+/// subscribed, then the food-estimate consent). A save asks for Health's
+/// write permission the first time, then re-reads Today's food and Health
+/// totals and closes.
+class FoodLogRoute extends GoRouteData with $FoodLogRoute {
+  /// Creates the route, opening at [start].
+  const FoodLogRoute({this.start = FoodLogStart.describe});
+
+  /// Where Log food opens.
+  final FoodLogStart start;
+
+  /// Presents the flow over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return Consumer(
+      builder: (context, ref, _) => FoodLogModule(
+        start: start,
+        needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
+        onUnlockRequested: () =>
+            unlockFoodEstimate(context, from: CoachEntry.foodEstimate),
+        onSubscribeRequested: () async {
+          _tapped(context, AnalyticsButton.unlockFoodEstimate);
+          // The proxy knew of a lapse first: read the status again, so
+          // the badge and the Coach tab follow, then show the paywall.
+          await container
+              .read(subscriptionStatusControllerProvider.notifier)
+              .refreshSubscription();
+          if (!context.mounted) return false;
+          return await _openPaywall(context, from: CoachEntry.foodEstimate);
+        },
+        onHealthWriteRequested: () => _askFoodWrite(container),
+        onOpenSettings: () => unawaited(_openAccountSettings(container)),
+        onSaved: () {
+          _refreshFoodReaders(container);
+          leave();
+        },
+        onClosed: leave,
+      ),
+    );
+  }
+}
+
+/// `/food/entries/<id>`: one food entry saved by Steady
+/// ([FoodEntryModule], #202), iPhone only, opened from Today's food card:
+/// view it, edit it (rewritten in Apple Health) or delete it from Health.
+///
+/// Nested under [HomeRoute] inside the Today tab, so the tab bar stays and
+/// Today is beneath it, on a cold start too. Redirects home where food
+/// logging isn't bound (the Mac).
+class FoodEntryRoute extends GoRouteData with $FoodEntryRoute {
+  /// Creates the route for [entryId].
+  const FoodEntryRoute({required this.entryId});
+
+  /// The entry's id (Steady's, in the Health sample's metadata).
+  final String entryId;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return FoodEntryModule(
+      entryId: entryId,
+      onBack: leave,
+      onChanged: () => _refreshFoodReaders(container),
+      onDeleted: leave,
+      onOpenSettings: () => unawaited(_openAccountSettings(container)),
+    );
+  }
+}
+
+/// Opens the Settings app (`openSettingsURLString`, through the account
+/// feature's channel: iOS has no public link to Health's own settings).
+/// There is no UI for a failure, so an `Err` is reported through
+/// [FlutterError.reportError] rather than dropped.
+Future<void> _openAccountSettings(ProviderContainer container) =>
+    HomeRoute._openAccountSettings(container);
 
 /// `/import`: the Cal AI PDF import flow.
 ///

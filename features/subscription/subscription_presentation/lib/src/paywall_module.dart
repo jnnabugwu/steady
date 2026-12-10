@@ -190,7 +190,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
               ),
             ),
           ],
-          title: const Text('Coach'),
+          title: const Text(PaywallCopy.appBarTitle),
         ),
       ],
       child: SafeArea(
@@ -209,8 +209,8 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
-                      PaywallCopy.title,
+                    child: Text(
+                      PaywallCopy.titleFor(foodEstimates: widget.foodEstimates),
                       style: SteadyType.headline,
                     ),
                   ),
@@ -233,7 +233,12 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     ),
                   ],
                   const SizedBox(height: 10),
-                  const Text(PaywallCopy.staysFree, style: SteadyType.body),
+                  Text(
+                    PaywallCopy.staysFreeFor(
+                      foodEstimates: widget.foodEstimates,
+                    ),
+                    style: SteadyType.body,
+                  ),
                   // People who used the coach on 1.0: two weeks free (#188),
                   // above the normal plans.
                   if (ref.watch(earlyCoachOfferProvider).value

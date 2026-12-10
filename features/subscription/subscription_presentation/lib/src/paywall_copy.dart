@@ -8,9 +8,22 @@ import 'package:subscription_domain/subscription_domain.dart';
 /// apart, since both are called "check-in". The tone is the consent
 /// screen's: calm, plain, no pressure.
 abstract final class PaywallCopy {
-  /// The screen's title. No price in it: the billed price is the most
-  /// prominent price on the screen (App Store 3.1.2).
+  /// The screen's title where there's no food logging (the Mac). No price
+  /// in it: the billed price is the most prominent price on the screen
+  /// (App Store 3.1.2).
   static const title = 'The coach is part of Steady’s subscription';
+
+  /// The screen's title where food logging exists (the iPhone, 1.2.0): the
+  /// subscription is the coach and food estimates.
+  static const titleWithFood =
+      'The coach and food estimates are part of Steady’s subscription';
+
+  /// The title for a build with or without [foodEstimates].
+  static String titleFor({required bool foodEstimates}) =>
+      foodEstimates ? titleWithFood : title;
+
+  /// The app bar's title: the subscription, not one feature of it.
+  static const appBarTitle = 'Subscription';
 
   /// What the subscription includes, word for word from the decision.
   static const includes =
@@ -29,6 +42,15 @@ abstract final class PaywallCopy {
   static const staysFree =
       'Everything else stays free: your daily check-in, Today, the Week '
       'tab, Cal AI imports, craving support and export.';
+
+  /// What stays free where food logging exists: adding food by hand too.
+  static const staysFreeWithFood =
+      'Everything else stays free: your daily check-in, adding food by hand, '
+      'Today, the Week tab, Cal AI imports, craving support and export.';
+
+  /// What stays free for a build with or without [foodEstimates].
+  static String staysFreeFor({required bool foodEstimates}) =>
+      foodEstimates ? staysFreeWithFood : staysFree;
 
   /// What happens to past conversations if the subscription ends.
   static const pastSessions =
@@ -152,14 +174,22 @@ abstract final class PaywallCopy {
     return '${months[date.month - 1]} ${date.day}';
   }
 
-  /// The subscription's state in one line, for Settings.
-  static String status(SubscriptionStatus status) {
+  /// The subscription's state in one line, for Settings. [foodEstimates]
+  /// where food logging exists, so "not subscribed" names both parts.
+  static String status(
+    SubscriptionStatus status, {
+    bool foodEstimates = false,
+  }) {
     final plan = status.plan == null ? null : planName(status.plan!);
     final until = status.expiresAt == null ? null : date(status.expiresAt!);
     return switch (status.access) {
       SubscriptionAccess.none =>
-        'You’re not subscribed. The coach is part of '
-            'Steady’s subscription; everything else is free.',
+        foodEstimates
+            ? 'You’re not subscribed. The coach and food estimates are part '
+                  'of Steady’s subscription; everything else is free, adding '
+                  'food by hand included.'
+            : 'You’re not subscribed. The coach is part of '
+                  'Steady’s subscription; everything else is free.',
       SubscriptionAccess.trial =>
         until == null
             ? 'Free week.'

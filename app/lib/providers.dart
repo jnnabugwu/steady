@@ -366,7 +366,8 @@ Future<File> pendingEstimatesFile() async => File(
 
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
-/// onboarding, the check-in reminder, food logging and speech-to-text, all bound
+/// onboarding, the check-in reminder, food logging and speech-to-text,
+/// all bound
 /// only when [isIOS] (see the library comment). A function, not just the
 /// list, so tests can build the iOS wiring on any host.
 List<Override> appProviderOverridesFor({required bool isIOS}) => [
@@ -507,6 +508,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
+    ),
+    // Describing a meal by voice (#202) uses the app's one recognizer.
+    foodSpeechRecognizerProvider.overrideWith(
+      (ref) => ref.watch(speechRecognizerProvider),
     ),
     // The coach's context (#80) reads the other features through their own
     // repositories: the same instances, so the same stores (the shared
