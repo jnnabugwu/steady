@@ -161,7 +161,8 @@ From version 1.2.0, on iPhone, Steady can estimate a meal from a photo you take 
 you type or say about it. Estimates are **off until you allow them**: the first time you ask
 for one, Steady shows what it sends and asks first, and nothing is sent unless you tap "Allow
 and continue". This is its own permission, separate from the coach's. Estimates need a
-subscription (see "Subscription"). Adding food by hand never sends anything.
+subscription (see "Subscription"). Adding food by hand never sends anything to Steady's server
+or Anthropic.
 
 **What's sent, and only for an estimate:** the photo, or the words you typed or said about the
 meal, plus your iPhone's language and region, so the estimate uses your units. Nothing else:
@@ -311,13 +312,15 @@ any time.
 
 - No Steady servers that keep your data. What leaves your devices: the coach's
   conversations, if you turn it on, which go through Steady's coach server, which keeps none
-  of it, to Anthropic, only for the coach's replies (see "Coach"); if you subscribe, your
+  of it, to Anthropic, only for the coach's replies (see "Coach"); from version 1.2.0, food
+  estimates, if you allow them, by the same route, only to estimate the meal (see "Food
+  estimates"); if you subscribe, your
   purchase records, through RevenueCat, and Apple's signed record of the subscription, which
   Steady's coach server checks, keeping only the purchase ID, key hashes and counts described
   in "Subscription"; and the anonymous usage events, which the developer sees in PostHog (see
   "Anonymous usage events").
 - No advertising or tracking. The third parties that receive anything are Anthropic, for the
-  coach's replies with your permission, RevenueCat, for purchases, and PostHog, for the
+  coach's replies and food estimates with your permission, RevenueCat, for purchases, and PostHog, for the
   anonymous usage events described above.
 - No selling of your data, and no sharing of it beyond those three.
 
