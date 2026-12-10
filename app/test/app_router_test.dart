@@ -56,7 +56,7 @@ void main() {
 
   final tabBar = find.byKey(const Key('appTabBar'));
 
-  int selectedTab(WidgetTester tester) =>
+  int? selectedTab(WidgetTester tester) =>
       tester.widget<GlassTabBar>(tabBar).selectedIndex;
 
   Future<void> tapTab(WidgetTester tester, String label) async {

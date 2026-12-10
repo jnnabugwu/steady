@@ -183,7 +183,8 @@ steady/
 │   │   │                            # and food_estimate_consent.json (device-only, §7);
 │   │   │                            # lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
-│   │                                # FoodLogFlow Notifier), Today's FoodTodayCard,
+│   │                                # FoodLogFlow Notifier), the + sheet (#229:
+│   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
 │   │                                # FoodEntryModule; the consent (#203:
 │   │                                # FoodEstimateConsentModule, its Notifier,
 │   │                                # FoodEstimatesSettingsCard) and the limit copy
@@ -586,7 +587,18 @@ iPhone only:** typed shell branches are fixed at compile time, so the Mac has th
 but not the tab (`visibleBranches` in `app_shell.dart` maps the bar's tabs to branch
 indexes and drops Coach where `coachSupportAvailableProvider` is `false`), and
 `CoachRoute.redirect` sends `/coach` and everything under it home there, so no coach
-screen is ever built on the Mac. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
+screen is ever built on the Mac. **On the iPhone the bar has three tabs (Today, Week,
+Coach) and a + beside it** (#229): `visibleBranches(coach:, addSheet:)` drops Settings where
+the + sheet exists (`foodLogSupportAvailableProvider`), and `GlassTabBar.onAdd` draws the
+round teal + the bar's height beside it (the bar narrows; `AppShell.bottomInset` is
+unchanged, since both sit on one line). **Settings keeps its branch, with no tab**: the
+gears in Today's and Week's headers go to `/settings`, no tab is lit there
+(`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
+a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
+no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
+`AddSheet` through `showAddSheet`, over the shell): Describe it and Add by hand (Log food),
+"Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo has no row until #230.
+Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, inside the tab).
 `CheckInRoute` (`/checkin/<date>`) and `CravingRoute` (`/craving`, iPhone only) are nested
@@ -606,7 +618,7 @@ feature's `*_presentation` package exports: the account feature's `ICloudSyncBan
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
 `FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
-greeting and a gear that switches to the Settings tab (`settingsButton_header`). The Cal
+greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
 AI PDF import is on Week's header, not Today's.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
 (`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
@@ -762,7 +774,11 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
 - Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
   (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
 - `food_logged` (`method`: voice, typed or manual; `items`; `edited`) is recorded by
-  `FoodLogFlow`; the card's buttons are `logFood` and `openFoodEntry`.
+  `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
+  `addByHand`, `addCraving` and `addImport` (the + and its sheet).
+- Log food opens from the + sheet (#229); Today's card has no button of its own, and its
+  empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
+  it here too." and Today's card shows only meals logged here.
 
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
 ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided

@@ -91,9 +91,11 @@ class FoodTodayCard extends ConsumerWidget {
               _ when meals.isEmpty =>
                 compact
                     ? const SizedBox.shrink()
-                    : const Text(
-                        FoodLogCopy.nothingYet,
-                        key: Key('foodTodayEmpty'),
+                    : Text(
+                        onLogFood == null
+                            ? FoodLogCopy.nothingYetPlus
+                            : FoodLogCopy.nothingYet,
+                        key: const Key('foodTodayEmpty'),
                         style: SteadyType.body,
                       ),
               _ => Column(

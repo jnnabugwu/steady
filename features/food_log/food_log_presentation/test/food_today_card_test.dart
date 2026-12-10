@@ -96,6 +96,20 @@ void main() {
     expect(opened, [apple.entryId]);
   });
 
+  testWidgets("without the card's button, the empty text points at +", (
+    tester,
+  ) async {
+    await pump(tester, withButton: false);
+    expect(find.byKey(const Key('foodTodayLogFood')), findsNothing);
+    expect(
+      find.text(
+        'Tap + to describe a meal or add it by hand. Steady saves it to '
+        'Apple Health.',
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('compact (Cal AI): a Log food row and the note', (tester) async {
     await pump(tester, compact: true);
     expect(find.text('Food today'), findsNothing);

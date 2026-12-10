@@ -214,6 +214,12 @@ abstract final class FoodLogCopy {
   static const nothingYet =
       'Say or type what you ate. Steady saves it to Apple Health.';
 
+  /// The card with nothing logged today, once logging opens from the +
+  /// beside the tab bar (#229).
+  static const nothingYetPlus =
+      'Tap + to describe a meal or add it by hand. Steady saves it to Apple '
+      'Health.';
+
   /// The card's button.
   static const logFood = 'Log food';
 

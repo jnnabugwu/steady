@@ -94,6 +94,14 @@ void main() {
     return container;
   }
 
+  /// Log food, from the + beside the bar (#229): Describe it.
+  Future<void> openLogFood(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addSheetDescribe')));
+    await tester.pumpAndSettle();
+  }
+
   String location(ProviderContainer container) =>
       container.read(routerProvider).state.matchedLocation;
 
@@ -134,16 +142,18 @@ void main() {
     expect(find.byKey(const Key('foodTodayCalAiNote')), findsNothing);
   });
 
-  testWidgets('Cal AI: the compact card', (tester) async {
+  testWidgets('Cal AI: no empty card on Today; Log food says it would '
+      'count twice', (tester) async {
     await pumpApp(tester, tracking: FoodTracking.calAi);
-    expect(find.byKey(const Key('foodTodayCalAiNote')), findsOneWidget);
-    expect(find.byKey(const Key('foodTodayEmpty')), findsNothing);
+    expect(find.byKey(const Key('foodTodayCard')), findsNothing);
+    await openLogFood(tester);
+    expect(find.byKey(const Key('foodLogCalAiNote')), findsOneWidget);
   });
 
   testWidgets('add by hand from Today: Health is asked the first time, the '
       'food is saved there, and Today follows at once', (tester) async {
     final container = await pumpApp(tester);
-    await tapKey(tester, 'foodTodayLogFood');
+    await openLogFood(tester);
     expect(location(container), '/food/log');
     expect(logFood, findsOneWidget);
     expect(tabBar, findsNothing);
@@ -168,7 +178,7 @@ void main() {
       'saved', (tester) async {
     health.allowFoodWriteWhenAsked = false;
     await pumpApp(tester);
-    await tapKey(tester, 'foodTodayLogFood');
+    await openLogFood(tester);
     await tapKey(tester, 'foodLogByHandInstead');
     await tester.enterText(find.byKey(const Key('foodItemKcal')), '95');
     await tester.pumpAndSettle();
@@ -182,7 +192,7 @@ void main() {
     final store = InMemorySubscriptionRepository();
     await store.purchase(SubscriptionPlan.monthly);
     final container = await pumpApp(tester, subscription: store);
-    await tapKey(tester, 'foodTodayLogFood');
+    await openLogFood(tester);
     await tester.enterText(find.byKey(const Key('foodLogWords')), 'two eggs');
     await tester.pumpAndSettle();
     await tapKey(tester, 'foodLogEstimate');
@@ -197,7 +207,7 @@ void main() {
   testWidgets('not subscribed: Estimate opens the paywall; "Not now" sends '
       'nothing', (tester) async {
     await pumpApp(tester, subscription: InMemorySubscriptionRepository());
-    await tapKey(tester, 'foodTodayLogFood');
+    await openLogFood(tester);
     expect(find.byKey(const Key('foodLogEstimateIsPaid')), findsOneWidget);
     await tester.enterText(find.byKey(const Key('foodLogWords')), 'two eggs');
     await tester.pumpAndSettle();

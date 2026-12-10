@@ -438,6 +438,12 @@ Design: `docs/design/onboarding.md`.
   Today (full, and compact for Cal AI) and `FoodEntryModule` at `/food/entries/<id>` (edit,
   delete). Every estimate goes out under its `PendingEstimate`'s id. `food_logged` usage
   event. The paywall and Settings → Subscription name the coach and food estimates.
+- [x] Three tabs and the + (#229): Today, Week and Coach with a + beside the bar on the
+  iPhone; Settings keeps its branch with no tab, reached from the header gears; the + sheet
+  (Describe it, Add by hand, "Having a craving?", "Import a Cal AI PDF"). The Mac keeps its
+  tabs and has no +. Today's "Having a craving?" section stays for this release.
+- [ ] Remove Today's own "Having a craving?" section now that the + sheet has it (one line in
+  `today_screen.dart`), once a release has shipped with both.
 - [ ] Estimates in the background with Today rows, the ready banner and the notification
   (#231); Log food waits on the estimate until then.
 - [ ] Snap a photo (#230), saved and recent foods (#237), barcode (#238), labels (#239), the

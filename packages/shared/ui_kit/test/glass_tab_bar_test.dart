@@ -116,7 +116,146 @@ void main() {
     });
   });
 
+  group('the + beside the bar (#229)', () {
+    const three = [
+      GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
+      GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
+      GlassTabItem(icon: LucideIcons.messageCircle, label: 'Coach'),
+    ];
+
+    testWidgets("is round, the bar's height, and the bar narrows for it", (
+      tester,
+    ) async {
+      var adds = 0;
+      await tester.pumpWidget(
+        harness(
+          SizedBox(
+            width: 390,
+            child: GlassTabBar(
+              items: three,
+              selectedIndex: 0,
+              onSelected: _ignore,
+              onAdd: () => adds++,
+            ),
+          ),
+        ),
+      );
+      final add = tester.getSize(find.byKey(const Key('glassTabBarAdd')));
+      expect(add, const Size.square(GlassTabBar.height));
+      final pill = tester.getSize(find.byType(BackdropFilter));
+      expect(pill.width, 390 - 36 - GlassTabBar.height - GlassTabBar.addGap);
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      expect(adds, 1);
+      expect(find.bySemanticsLabel('Add'), findsOneWidget);
+    });
+
+    testWidgets('the + is a button a screen reader can activate', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var adds = 0;
+      await tester.pumpWidget(
+        harness(
+          SizedBox(
+            width: 390,
+            child: GlassTabBar(
+              items: three,
+              selectedIndex: 0,
+              onSelected: _ignore,
+              onAdd: () => adds++,
+            ),
+          ),
+        ),
+      );
+      final add = find.bySemanticsLabel('Add');
+      expect(
+        tester.getSemantics(add),
+        isSemantics(label: 'Add', isButton: true, hasTapAction: true),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Add'));
+      expect(adds, 1);
+      handle.dispose();
+    });
+
+    testWidgets('without onAdd there is no +', (tester) async {
+      await tester.pumpWidget(bar());
+      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
+    });
+
+    testWidgets('no tab selected (a place with no tab, like Settings)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        harness(
+          const SizedBox(
+            width: 390,
+            child: GlassTabBar(
+              items: three,
+              selectedIndex: null,
+              onSelected: _ignore,
+            ),
+          ),
+        ),
+      );
+      for (final item in three) {
+        final fill =
+            (tester
+                        .widget<Clickable>(
+                          find
+                              .ancestor(
+                                of: find.text(item.label),
+                                matching: find.byType(Clickable),
+                              )
+                              .first,
+                        )
+                        .decoration!
+                        .resolve({})!
+                    as BoxDecoration)
+                .color;
+        expect(fill, isNot(SteadyColors.accentTealTint(0.18)));
+      }
+    });
+  });
+
   group('GlassTabBar golden', skip: goldenSkip, () {
+    testWidgets('three tabs and the +, Today selected', (tester) async {
+      await loadGoldenFonts();
+      await tester.pumpWidget(
+        goldenFrame(
+          size: const Size(390, 140),
+          padding: EdgeInsets.zero,
+          child: Stack(
+            children: [
+              const Positioned(
+                left: 40,
+                top: 30,
+                child: SizedBox(
+                  width: 120,
+                  height: 90,
+                  child: ColoredBox(color: SteadyColors.caloriesEaten),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: GlassTabBar(
+                  items: _items.sublist(0, 3),
+                  selectedIndex: 0,
+                  onSelected: _ignore,
+                  onAdd: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await expectLater(
+        find.byKey(goldenKey),
+        matchesGoldenFile('goldens/glass_tab_bar_add.png'),
+      );
+    });
+
     testWidgets('over content, Today selected', (tester) async {
       await loadGoldenFonts();
       await tester.pumpWidget(

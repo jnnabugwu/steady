@@ -111,6 +111,28 @@ void main() {
       expect(find.byKey(const Key('foodLogDescribe')), findsOneWidget);
     });
 
+    testWidgets('the Cal AI note only when asked for', (tester) async {
+      await pump(tester);
+      expect(find.byKey(const Key('foodLogCalAiNote')), findsNothing);
+      await pumpFood(
+        tester,
+        fakes,
+        FoodLogModule(
+          calAiNote: true,
+          onUnlockRequested: () async => true,
+          onSubscribeRequested: () async => true,
+          onHealthWriteRequested: () async => const Ok(FoodWriteAccess.allowed),
+          onOpenSettings: () {},
+          onSaved: () {},
+          onClosed: () {},
+        ),
+      );
+      expect(
+        find.text('Already in Cal AI? No need to log it here too.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('no mic without speech-to-text', (tester) async {
       await pump(tester);
       expect(find.byKey(const Key('mealDictation')), findsNothing);

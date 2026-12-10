@@ -14,6 +14,7 @@
 ///   (`foodEstimateLimitReachedCopy`).
 library;
 
+export 'src/add_sheet.dart';
 export 'src/food_entries.dart';
 export 'src/food_entry_module.dart';
 export 'src/food_estimate_consent_controller.dart';

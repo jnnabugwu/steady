@@ -14,7 +14,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Every tab, in branch order (`AppShellRoute`'s branches): Today, Week,
-/// Coach, Settings.
+/// Coach, Settings. Which show is [visibleBranches]': on the iPhone, with
+/// the + beside the bar, three (Today, Week, Coach; #229).
 const appShellTabs = <GlassTabItem>[
   GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
   GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
@@ -34,13 +35,24 @@ const appShellTabButtons = <AnalyticsButton>[
 /// The Coach tab's branch index in [appShellTabs].
 const coachBranchIndex = 2;
 
-/// The branch indexes the bar shows, in order. The Coach tab only where
-/// the coach exists (the iPhone, [coach]); the Mac shows Today, Week and
-/// Settings, and its Coach branch is never visited (its route redirects
-/// home there, CLAUDE.md §11).
-List<int> visibleBranches({required bool coach}) => [
+/// The Settings branch's index in [appShellTabs].
+const settingsBranchIndex = 3;
+
+/// The branch indexes the bar shows, in order.
+///
+/// - The Coach tab only where the coach exists (the iPhone, [coach]); the
+///   Mac's Coach branch is never visited (its route redirects home there,
+///   CLAUDE.md §11).
+/// - **No Settings tab where the + sheet exists** ([addSheet], the iPhone,
+///   #229): Settings is the gear in Today's and Week's headers. Its branch
+///   stays, so `/settings` keeps its own stack, its nested routes and cold
+///   starts, with the bar showing and no tab lit. The Mac, with no +,
+///   keeps its Settings tab.
+List<int> visibleBranches({required bool coach, bool addSheet = false}) => [
   for (var i = 0; i < appShellTabs.length; i++)
-    if (coach || i != coachBranchIndex) i,
+    if ((coach || i != coachBranchIndex) &&
+        (!addSheet || i != settingsBranchIndex))
+      i,
 ];
 
 /// Lays [navigationShell] (the current branch's navigator) out full-screen
@@ -55,12 +67,24 @@ List<int> visibleBranches({required bool coach}) => [
 /// keeps its last card's buttons above the bar, and a scroll view that
 /// pads its end by `MediaQuery.paddingOf(context).bottom` scrolls under it
 /// and still stops with its last item clear of it.
+///
+/// **The + beside the bar** ([onAddRequested], #229) opens the + sheet; the
+/// bar narrows for it, and [bottomInset] still clears both (the + is the
+/// bar's height, on the same line). `null` where there's no sheet (the
+/// Mac): no +, and the Settings tab stays.
 class AppShell extends ConsumerWidget {
   /// Creates the shell around [navigationShell].
-  const AppShell({required this.navigationShell, super.key});
+  const AppShell({
+    required this.navigationShell,
+    this.onAddRequested,
+    super.key,
+  });
 
   /// The branch navigators, from `StatefulShellRoute`.
   final StatefulNavigationShell navigationShell;
+
+  /// Opens the + sheet, or `null` for no +.
+  final VoidCallback? onAddRequested;
 
   /// The bar's gap from the screen's sides and bottom (the artboard's 18px).
   static const double barMargin = 18;
@@ -83,7 +107,9 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final branches = visibleBranches(
       coach: ref.watch(coachSupportAvailableProvider),
+      addSheet: onAddRequested != null,
     );
+    final selected = branches.indexOf(navigationShell.currentIndex);
     final media = MediaQuery.of(context);
     final systemBottom = media.padding.bottom;
     final inset = bottomInset(systemBottom);
@@ -107,7 +133,9 @@ class AppShell extends ConsumerWidget {
           child: GlassTabBar(
             key: const Key('appTabBar'),
             items: [for (final i in branches) appShellTabs[i]],
-            selectedIndex: branches.indexOf(navigationShell.currentIndex),
+            // Settings, reached from a gear, has no tab: none is lit.
+            selectedIndex: selected < 0 ? null : selected,
+            onAdd: onAddRequested,
             margin: EdgeInsets.fromLTRB(
               barMargin,
               0,
