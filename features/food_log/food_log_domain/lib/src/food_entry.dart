@@ -181,7 +181,10 @@ enum FoodWriteAccess {
   /// The person let Steady write food.
   allowed,
 
-  /// The person turned it off. Only Settings → Health → Data Access &
-  /// Devices → Steady turns it back on; asking again shows nothing.
+  /// Writing isn't allowed. Usually the person turned it off, and only
+  /// Settings → Health → Data Access & Devices → Steady turns it back on;
+  /// asking again shows nothing. But iOS 27 can answer this before the
+  /// sheet was ever shown, so a save asks
+  /// (`FoodLogRepository.requestWriteAccess`) for anything but [allowed].
   denied,
 }

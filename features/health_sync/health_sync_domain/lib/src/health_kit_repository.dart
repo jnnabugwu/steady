@@ -83,17 +83,24 @@ abstract class HealthKitRepository {
     required DateTime at,
   });
 
-  /// Whether Steady may write food to Health: `allowed` when it may write
-  /// dietary energy (each macro is written only where it's allowed too),
-  /// `notDetermined` while any of dietary energy, protein, carbohydrates
-  /// and fat hasn't been asked about, `denied` when dietary energy is off.
+  /// Whether Steady may write food to Health: `notDetermined` while any of
+  /// dietary energy, protein, carbohydrates and fat hasn't been asked about.
+  /// Otherwise `allowed` when it may write dietary energy (each macro is
+  /// written only where it's allowed too), `denied` when dietary energy is
+  /// off.
+  ///
+  /// As with [weightWriteStatus], `denied` doesn't mean the person was
+  /// asked: iOS 27 can answer `denied` before the sheet was ever shown.
+  /// Call [requestFoodWriteAccess] for anything but `allowed`; it shows the
+  /// sheet only if it wasn't answered.
   ResultFuture<HealthWriteStatus> foodWriteStatus();
 
   /// Shows the permission sheet asking to write dietary energy, protein,
   /// carbohydrates and fat, all four together, and to read them so the
-  /// saved food shows, if any hasn't been asked about yet; otherwise returns
-  /// at once. Called on the first save, never at launch. Never asks for the
-  /// other types: that's [requestAuthorization].
+  /// saved food shows, if any hasn't been asked about yet; otherwise
+  /// HealthKit returns at once without showing anything. Called from a save
+  /// while writing isn't allowed, never at launch. Never asks for the other
+  /// types: that's [requestAuthorization].
   ///
   /// `Ok` means the request completed; read [foodWriteStatus] for what the
   /// person chose.
