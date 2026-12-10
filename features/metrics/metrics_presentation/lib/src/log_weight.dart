@@ -75,7 +75,8 @@ class LogWeightController extends _$LogWeightController {
   @override
   FutureOr<void> build() {}
 
-  /// Domain event: WeightLogged. Asks to write weight the first time, then
+  /// Domain event: WeightLogged. Asks to write weight unless it's allowed
+  /// (iOS shows the sheet only the first time), then
   /// saves [kilograms] at the current time to Health, and re-reads Health
   /// so Today shows it, even if the screen closed meanwhile. Returns whether
   /// it was saved.
@@ -98,7 +99,13 @@ class LogWeightController extends _$LogWeightController {
   Future<bool> _save(HealthKitRepository health, double kilograms) async {
     var status = await health.weightWriteStatus();
     if (!ref.mounted) return false;
-    if (status case Ok(value: HealthWriteStatus.notDetermined)) {
+    // Ask whenever writing isn't allowed, not only when it's undetermined:
+    // iOS 27 answers `denied` before the sheet was ever shown (seen on an
+    // iPhone on 27.2.1), and asking then shows the sheet. Where it really
+    // was answered, HealthKit returns at once without showing anything.
+    if (status case Ok(
+      value: HealthWriteStatus.notDetermined || HealthWriteStatus.denied,
+    )) {
       final asked = await health.requestWeightWriteAccess();
       if (!ref.mounted) return false;
       if (asked case Err(:final failure)) return _fail(failure);

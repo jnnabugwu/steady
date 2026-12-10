@@ -5,7 +5,7 @@ import Foundation
 /// The `steady/app_attest` platform channel (#150), iOS only: Apple App
 /// Attest (`DCAppAttestService`), which the hosted coach uses to prove each
 /// request to Steady's proxy comes from the genuine app on a real iPhone.
-/// The Dart side is `MethodChannelAppAttest` in `features/coach/coach_data`
+/// The Dart side is `MethodChannelAppAttest` in `packages/shared/steady_proxy`
 /// (contract: `AppAttestChannel` in `app_attest_wire.dart`); change both
 /// together. There is no macOS twin on purpose: the coach runs on the iPhone
 /// only (CLAUDE.md §11).

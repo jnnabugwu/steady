@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:steady/providers.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 
 /// The coach is iPhone only (CLAUDE.md §11): the real override list binds
 /// its model on iOS and nothing on macOS.
@@ -69,11 +70,10 @@ void main() {
     final ios = ProviderContainer.test(
       overrides: appProviderOverridesFor(isIOS: true),
     );
-    expect(ios.read(coachAppAttestProvider), isA<MethodChannelAppAttest>());
-    expect(
-      ios.read(coachAppAttestKeyStoreProvider),
-      isA<FileAppAttestKeyStore>(),
-    );
+    expect(ios.read(appAttestProvider), isA<MethodChannelAppAttest>());
+    expect(ios.read(appAttestKeyStoreProvider), isA<FileAppAttestKeyStore>());
+    expect(ios.read(steadyProxyClientProvider), isA<SteadyProxyClient>());
+    expect(ios.read(coachModelProvider), isA<HostedCoachModel>());
   });
 
   test('a build without COACH_PROXY_URL (this test run) says the coach is '
@@ -133,16 +133,20 @@ void main() {
     );
   });
 
-  test('macOS binds no App Attest', () {
+  test('macOS binds no App Attest and no proxy client', () {
     final mac = ProviderContainer.test(
       overrides: appProviderOverridesFor(isIOS: false),
     );
     expect(
-      () => mac.read(coachAppAttestProvider),
+      () => mac.read(appAttestProvider),
       throwsA(isA<ProviderException>()),
     );
     expect(
-      () => mac.read(coachAppAttestKeyStoreProvider),
+      () => mac.read(appAttestKeyStoreProvider),
+      throwsA(isA<ProviderException>()),
+    );
+    expect(
+      () => mac.read(steadyProxyClientProvider),
       throwsA(isA<ProviderException>()),
     );
   });

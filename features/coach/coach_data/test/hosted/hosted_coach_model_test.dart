@@ -9,6 +9,8 @@ import 'package:crypto/crypto.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:steady_proxy/steady_proxy.dart';
+import 'package:steady_proxy/testing.dart';
 
 import 'fakes.dart';
 
@@ -26,27 +28,29 @@ Uint8List _sha256(List<int> bytes) =>
 void main() {
   late FakeProxy proxy;
   late FakeAppAttest attest;
-  late MemoryKeyStore keys;
+  late MemoryAppAttestKeyStore keys;
   late bool consent;
 
   HostedCoachModel model({
-    CoachProxyConfig? config,
+    SteadyProxyConfig? config,
     Duration requestTimeout = const Duration(seconds: 20),
-    CoachSubscriptionProof? subscriptionProof,
+    ProxySubscriptionProof? subscriptionProof,
   }) => HostedCoachModel(
-    config: config ?? CoachProxyConfig(baseUrl: _base),
-    appAttest: attest,
-    keyStore: keys,
+    proxy: SteadyProxyClient(
+      config: config ?? SteadyProxyConfig(baseUrl: _base),
+      appAttest: attest,
+      keyStore: keys,
+      subscriptionProof: subscriptionProof,
+      client: proxy,
+      requestTimeout: requestTimeout,
+    ),
     consentGiven: () => consent,
-    subscriptionProof: subscriptionProof,
-    client: proxy,
-    requestTimeout: requestTimeout,
   );
 
   setUp(() {
     proxy = FakeProxy();
     attest = FakeAppAttest();
-    keys = MemoryKeyStore();
+    keys = MemoryAppAttestKeyStore();
     consent = true;
   });
 
@@ -168,14 +172,14 @@ void main() {
       final reply = proxy.replyRequests.single;
       expect(reply.method, 'POST');
       expect(reply.request.url, Uri.parse('$_base/api/coach/reply'));
-      expect(reply.headers[CoachProxyWire.keyIdHeader], 'key-1');
-      expect(reply.headers[CoachProxyWire.assertionHeader], 'assertion-1');
+      expect(reply.headers[SteadyProxyWire.keyIdHeader], 'key-1');
+      expect(reply.headers[SteadyProxyWire.assertionHeader], 'assertion-1');
       expect(
-        reply.headers[CoachProxyWire.challengeHeader],
+        reply.headers[SteadyProxyWire.challengeHeader],
         FakeProxy.challenge(2),
       );
       expect(reply.headers['content-type'], 'application/json');
-      expect(reply.headers.containsKey(CoachProxyWire.devBypassHeader), false);
+      expect(reply.headers.containsKey(SteadyProxyWire.devBypassHeader), false);
       // The bytes sent are the bytes encoded, and the bytes hashed.
       expect(reply.body, encodeCoachRequest(_chat));
       expect(attest.asserted.single.$1, 'key-1');
@@ -195,12 +199,12 @@ void main() {
       expect(attest.attested, isEmpty);
       expect(
         proxy.replyRequests.map(
-          (r) => r.headers[CoachProxyWire.challengeHeader],
+          (r) => r.headers[SteadyProxyWire.challengeHeader],
         ),
         [FakeProxy.challenge(1), FakeProxy.challenge(2)],
       );
       expect(
-        proxy.replyRequests.map((r) => r.headers[CoachProxyWire.keyIdHeader]),
+        proxy.replyRequests.map((r) => r.headers[SteadyProxyWire.keyIdHeader]),
         ['stored-key', 'stored-key'],
       );
     });
@@ -221,14 +225,14 @@ void main() {
       expect(keys.keyId, 'key-1');
       expect(proxy.replyRequests, hasLength(2));
       expect(
-        proxy.replyRequests.map((r) => r.headers[CoachProxyWire.keyIdHeader]),
+        proxy.replyRequests.map((r) => r.headers[SteadyProxyWire.keyIdHeader]),
         ['stale-key', 'key-1'],
       );
       // Every attempt used its own challenge: reply, register, reply.
       final used = [
-        proxy.replyRequests.first.headers[CoachProxyWire.challengeHeader],
+        proxy.replyRequests.first.headers[SteadyProxyWire.challengeHeader],
         proxy.registrations.single.json['challenge'],
-        proxy.replyRequests.last.headers[CoachProxyWire.challengeHeader],
+        proxy.replyRequests.last.headers[SteadyProxyWire.challengeHeader],
       ];
       expect(used.toSet(), hasLength(3));
     });
@@ -261,7 +265,7 @@ void main() {
         ]);
         expect(keys.keyId, 'key-2');
         expect(
-          proxy.replyRequests.single.headers[CoachProxyWire.keyIdHeader],
+          proxy.replyRequests.single.headers[SteadyProxyWire.keyIdHeader],
           'key-2',
         );
       },
@@ -276,7 +280,7 @@ void main() {
       expect(failureOf(events), isNull);
       expect(keys.keyId, 'key-1');
       expect(
-        proxy.replyRequests.single.headers[CoachProxyWire.keyIdHeader],
+        proxy.replyRequests.single.headers[SteadyProxyWire.keyIdHeader],
         'key-1',
       );
     });
@@ -687,7 +691,7 @@ void main() {
 
       var firstTornDownBeforeNext = false;
       proxy.onSend = (request) {
-        if (request.url.path == CoachProxyWire.challengePath) {
+        if (request.url.path == SteadyProxyWire.challengePath) {
           firstTornDownBeforeNext = first.cancelled;
         }
       };
@@ -768,11 +772,13 @@ void main() {
 
     test('when the consent check itself throws', () async {
       final coach = HostedCoachModel(
-        config: CoachProxyConfig(baseUrl: _base),
-        appAttest: attest,
-        keyStore: keys,
+        proxy: SteadyProxyClient(
+          config: SteadyProxyConfig(baseUrl: _base),
+          appAttest: attest,
+          keyStore: keys,
+          client: proxy,
+        ),
         consentGiven: () => throw StateError('not ready'),
-        client: proxy,
       );
       expect(
         failureOf(await replyTo(coach)),
@@ -782,7 +788,7 @@ void main() {
     });
 
     test('without a proxy URL: the coach is off', () async {
-      final coach = model(config: const CoachProxyConfig());
+      final coach = model(config: const SteadyProxyConfig());
       expect(failureOf(await replyTo(coach)), isA<CoachTurnedOffFailure>());
       expect(
         await coach.checkAvailability(),
@@ -820,16 +826,16 @@ void main() {
         'headers, with no challenge', () async {
       attest.supported = false;
       final coach = model(
-        config: CoachProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
+        config: SteadyProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
       );
       expect(await coach.checkAvailability(), isA<Ok<Unit>>());
       final events = await replyTo(coach);
       expect(failureOf(events), isNull);
       expect(proxy.challenges, isEmpty);
       final headers = proxy.replyRequests.single.headers;
-      expect(headers[CoachProxyWire.devBypassHeader], 'dev-token');
-      expect(headers.containsKey(CoachProxyWire.keyIdHeader), isFalse);
-      expect(headers.containsKey(CoachProxyWire.assertionHeader), isFalse);
+      expect(headers[SteadyProxyWire.devBypassHeader], 'dev-token');
+      expect(headers.containsKey(SteadyProxyWire.keyIdHeader), isFalse);
+      expect(headers.containsKey(SteadyProxyWire.assertionHeader), isFalse);
       expect(attest.calls, 0);
     });
 
@@ -841,7 +847,7 @@ void main() {
         ]),
       );
       final coach = model(
-        config: CoachProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
+        config: SteadyProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
       );
       expect(failureOf(await replyTo(coach)), isA<CoachServerFailure>());
       expect(proxy.replyRequests, hasLength(1));
@@ -849,12 +855,12 @@ void main() {
 
     test('with App Attest, the bypass token is never sent', () async {
       final coach = model(
-        config: CoachProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
+        config: SteadyProxyConfig(baseUrl: _base, devBypassToken: 'dev-token'),
       );
       await replyTo(coach);
       for (final request in proxy.sent) {
         expect(
-          request.headers.containsKey(CoachProxyWire.devBypassHeader),
+          request.headers.containsKey(SteadyProxyWire.devBypassHeader),
           isFalse,
         );
       }
@@ -862,21 +868,21 @@ void main() {
 
     test('the Vercel protection bypass goes on every request', () async {
       final coach = model(
-        config: CoachProxyConfig(
+        config: SteadyProxyConfig(
           baseUrl: _base,
           vercelProtectionBypass: 'vercel-secret',
         ),
       );
       await replyTo(coach);
       expect(proxy.sent.map((r) => r.path), [
-        CoachProxyWire.challengePath,
-        CoachProxyWire.registerPath,
-        CoachProxyWire.challengePath,
+        SteadyProxyWire.challengePath,
+        SteadyProxyWire.registerPath,
+        SteadyProxyWire.challengePath,
         CoachProxyWire.replyPath,
       ]);
       for (final request in proxy.sent) {
         expect(
-          request.headers[CoachProxyWire.vercelBypassHeader],
+          request.headers[SteadyProxyWire.vercelBypassHeader],
           'vercel-secret',
         );
       }
@@ -896,11 +902,13 @@ void main() {
     tearDown(() => dir.delete(recursive: true));
 
     HostedCoachModel launch() => HostedCoachModel(
-      config: CoachProxyConfig(baseUrl: _base),
-      appAttest: attest,
-      keyStore: FileAppAttestKeyStore(file),
+      proxy: SteadyProxyClient(
+        config: SteadyProxyConfig(baseUrl: _base),
+        appAttest: attest,
+        keyStore: FileAppAttestKeyStore(file),
+        client: proxy,
+      ),
       consentGiven: () => consent,
-      client: proxy,
     );
 
     test(
@@ -915,7 +923,9 @@ void main() {
         expect(proxy.registrations, hasLength(1));
         expect(attest.attested, hasLength(1));
         expect(
-          proxy.replyRequests.map((r) => r.headers[CoachProxyWire.keyIdHeader]),
+          proxy.replyRequests.map(
+            (r) => r.headers[SteadyProxyWire.keyIdHeader],
+          ),
           [FakeAppAttest.realKeyId(1), FakeAppAttest.realKeyId(1)],
         );
       },
@@ -938,7 +948,7 @@ void main() {
       await replyTo(launch());
       expect(proxy.registrations, hasLength(2));
       expect(
-        proxy.replyRequests.last.headers[CoachProxyWire.keyIdHeader],
+        proxy.replyRequests.last.headers[SteadyProxyWire.keyIdHeader],
         FakeAppAttest.realKeyId(2),
       );
     });

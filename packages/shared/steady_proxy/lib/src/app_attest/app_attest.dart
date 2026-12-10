@@ -2,13 +2,13 @@ import 'dart:typed_data';
 
 import 'package:failures/failures.dart';
 
-/// Apple App Attest, as the hosted coach uses it (#150): every request to
-/// Steady's coach proxy proves it comes from the genuine app on a real
-/// iPhone. iOS only; the Mac has no coach (CLAUDE.md §11).
+/// Apple App Attest (#150): every request to Steady's proxy (the coach's,
+/// and food logging's) proves it comes from the genuine app on a real
+/// iPhone. iOS only; the Mac has no proxy caller (CLAUDE.md §11).
 ///
 /// A thin wrapper over `DCAppAttestService` (the `steady/app_attest`
-/// channel). The caller computes every `clientDataHash` and owns the
-/// challenge/register/assert flow against the proxy (#151); this interface
+/// channel). `SteadyProxyClient` computes every `clientDataHash` and owns
+/// the challenge/register/assert flow against the proxy; this interface
 /// only talks to the Secure Enclave. Every platform error comes back as an
 /// [AppAttestFailure], never a `PlatformException` (CLAUDE.md §9).
 abstract interface class AppAttest {

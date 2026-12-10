@@ -38,7 +38,7 @@ import UIKit
 /// The `steady/coach_subscription` platform channel, iOS only (#182): the
 /// signed transaction that proves the coach's subscription to Steady's
 /// proxy, which verifies Apple's signature itself. The Dart side is
-/// `MethodChannelCoachSubscriptionProof` in `features/coach/coach_data`;
+/// `MethodChannelProxySubscriptionProof` in `packages/shared/steady_proxy`;
 /// change both together.
 ///
 /// Methods:

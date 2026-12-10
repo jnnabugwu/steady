@@ -295,51 +295,54 @@ final class SpeechRecognizerProvider
 
 String _$speechRecognizerHash() => r'f1bcf8a6cf987262622f8edaa7bd5ace9e0d3180';
 
-/// App Attest for the hosted coach (#150), read only by the iOS-bound
-/// `coachModelProvider`. Declared here, like [healthKitRepositoryProvider]:
-/// the app layer is where `coach_data`'s implementations are chosen.
-/// [appProviderOverridesFor] binds it on iOS only, to the `steady/app_attest`
-/// channel (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere
-/// else throws, as the coach's own providers do on the Mac.
+/// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
+/// here, like [healthKitRepositoryProvider]: the app layer is where
+/// `steady_proxy`'s implementations are chosen, and every proxy caller (the
+/// coach, food logging) shares it. [appProviderOverridesFor] binds it on iOS
+/// only, to the `steady/app_attest` channel
+/// (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere else
+/// throws, as the coach's own providers do on the Mac.
 ///
 /// `keepAlive`: cheap and stateless (D6).
 
-@ProviderFor(coachAppAttest)
-final coachAppAttestProvider = CoachAppAttestProvider._();
+@ProviderFor(appAttest)
+final appAttestProvider = AppAttestProvider._();
 
-/// App Attest for the hosted coach (#150), read only by the iOS-bound
-/// `coachModelProvider`. Declared here, like [healthKitRepositoryProvider]:
-/// the app layer is where `coach_data`'s implementations are chosen.
-/// [appProviderOverridesFor] binds it on iOS only, to the `steady/app_attest`
-/// channel (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere
-/// else throws, as the coach's own providers do on the Mac.
+/// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
+/// here, like [healthKitRepositoryProvider]: the app layer is where
+/// `steady_proxy`'s implementations are chosen, and every proxy caller (the
+/// coach, food logging) shares it. [appProviderOverridesFor] binds it on iOS
+/// only, to the `steady/app_attest` channel
+/// (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere else
+/// throws, as the coach's own providers do on the Mac.
 ///
 /// `keepAlive`: cheap and stateless (D6).
 
-final class CoachAppAttestProvider
+final class AppAttestProvider
     extends $FunctionalProvider<AppAttest, AppAttest, AppAttest>
     with $Provider<AppAttest> {
-  /// App Attest for the hosted coach (#150), read only by the iOS-bound
-  /// `coachModelProvider`. Declared here, like [healthKitRepositoryProvider]:
-  /// the app layer is where `coach_data`'s implementations are chosen.
-  /// [appProviderOverridesFor] binds it on iOS only, to the `steady/app_attest`
-  /// channel (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere
-  /// else throws, as the coach's own providers do on the Mac.
+  /// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
+  /// here, like [healthKitRepositoryProvider]: the app layer is where
+  /// `steady_proxy`'s implementations are chosen, and every proxy caller (the
+  /// coach, food logging) shares it. [appProviderOverridesFor] binds it on iOS
+  /// only, to the `steady/app_attest` channel
+  /// (`app/ios/Runner/AppAttestChannel.swift`); reading it anywhere else
+  /// throws, as the coach's own providers do on the Mac.
   ///
   /// `keepAlive`: cheap and stateless (D6).
-  CoachAppAttestProvider._()
+  AppAttestProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'coachAppAttestProvider',
+        name: r'appAttestProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$coachAppAttestHash();
+  String debugGetCreateSourceHash() => _$appAttestHash();
 
   @$internal
   @override
@@ -348,7 +351,7 @@ final class CoachAppAttestProvider
 
   @override
   AppAttest create(Ref ref) {
-    return coachAppAttest(ref);
+    return appAttest(ref);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -360,24 +363,24 @@ final class CoachAppAttestProvider
   }
 }
 
-String _$coachAppAttestHash() => r'cfdf8621d41a5a5726bb605db24e0f96cc8e413a';
+String _$appAttestHash() => r'ba25442925ce4025128d7c4833c5072880b198b9';
 
-/// Where the coach's attested key id is kept (#150). [appProviderOverridesFor]
-/// binds it on iOS only, to [appAttestKeyFile]; reading it anywhere else
-/// throws.
+/// Where the attested key id is kept (#150), one per install for every
+/// proxy caller. [appProviderOverridesFor] binds it on iOS only, to
+/// [appAttestKeyFile]; reading it anywhere else throws.
 ///
 /// `keepAlive`: cheap; the file is the state.
 
-@ProviderFor(coachAppAttestKeyStore)
-final coachAppAttestKeyStoreProvider = CoachAppAttestKeyStoreProvider._();
+@ProviderFor(appAttestKeyStore)
+final appAttestKeyStoreProvider = AppAttestKeyStoreProvider._();
 
-/// Where the coach's attested key id is kept (#150). [appProviderOverridesFor]
-/// binds it on iOS only, to [appAttestKeyFile]; reading it anywhere else
-/// throws.
+/// Where the attested key id is kept (#150), one per install for every
+/// proxy caller. [appProviderOverridesFor] binds it on iOS only, to
+/// [appAttestKeyFile]; reading it anywhere else throws.
 ///
 /// `keepAlive`: cheap; the file is the state.
 
-final class CoachAppAttestKeyStoreProvider
+final class AppAttestKeyStoreProvider
     extends
         $FunctionalProvider<
           AppAttestKeyStore,
@@ -385,24 +388,24 @@ final class CoachAppAttestKeyStoreProvider
           AppAttestKeyStore
         >
     with $Provider<AppAttestKeyStore> {
-  /// Where the coach's attested key id is kept (#150). [appProviderOverridesFor]
-  /// binds it on iOS only, to [appAttestKeyFile]; reading it anywhere else
-  /// throws.
+  /// Where the attested key id is kept (#150), one per install for every
+  /// proxy caller. [appProviderOverridesFor] binds it on iOS only, to
+  /// [appAttestKeyFile]; reading it anywhere else throws.
   ///
   /// `keepAlive`: cheap; the file is the state.
-  CoachAppAttestKeyStoreProvider._()
+  AppAttestKeyStoreProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'coachAppAttestKeyStoreProvider',
+        name: r'appAttestKeyStoreProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$coachAppAttestKeyStoreHash();
+  String debugGetCreateSourceHash() => _$appAttestKeyStoreHash();
 
   @$internal
   @override
@@ -412,7 +415,7 @@ final class CoachAppAttestKeyStoreProvider
 
   @override
   AppAttestKeyStore create(Ref ref) {
-    return coachAppAttestKeyStore(ref);
+    return appAttestKeyStore(ref);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -424,8 +427,86 @@ final class CoachAppAttestKeyStoreProvider
   }
 }
 
-String _$coachAppAttestKeyStoreHash() =>
-    r'b3879343b1bd6ee8462cee9458adab2c13aeab2e';
+String _$appAttestKeyStoreHash() => r'7395f4e70c52bd92e382f01d0dce0a0c576f80a8';
+
+/// The one [SteadyProxyClient]: signed requests to Steady's proxy
+/// (`jnnabugwu/steady-backend`) for every caller (the coach's
+/// `HostedCoachModel`, and food logging). One per install, because callers
+/// share the App Attest key and the proxy checks its counter: the client
+/// lets one request at a time be in flight, whoever made it.
+/// [appProviderOverridesFor] binds it on iOS only; reading it anywhere else
+/// throws.
+///
+/// `keepAlive`: it holds the HTTP client and the request in flight; it's
+/// closed when the container is.
+
+@ProviderFor(steadyProxyClient)
+final steadyProxyClientProvider = SteadyProxyClientProvider._();
+
+/// The one [SteadyProxyClient]: signed requests to Steady's proxy
+/// (`jnnabugwu/steady-backend`) for every caller (the coach's
+/// `HostedCoachModel`, and food logging). One per install, because callers
+/// share the App Attest key and the proxy checks its counter: the client
+/// lets one request at a time be in flight, whoever made it.
+/// [appProviderOverridesFor] binds it on iOS only; reading it anywhere else
+/// throws.
+///
+/// `keepAlive`: it holds the HTTP client and the request in flight; it's
+/// closed when the container is.
+
+final class SteadyProxyClientProvider
+    extends
+        $FunctionalProvider<
+          SteadyProxyClient,
+          SteadyProxyClient,
+          SteadyProxyClient
+        >
+    with $Provider<SteadyProxyClient> {
+  /// The one [SteadyProxyClient]: signed requests to Steady's proxy
+  /// (`jnnabugwu/steady-backend`) for every caller (the coach's
+  /// `HostedCoachModel`, and food logging). One per install, because callers
+  /// share the App Attest key and the proxy checks its counter: the client
+  /// lets one request at a time be in flight, whoever made it.
+  /// [appProviderOverridesFor] binds it on iOS only; reading it anywhere else
+  /// throws.
+  ///
+  /// `keepAlive`: it holds the HTTP client and the request in flight; it's
+  /// closed when the container is.
+  SteadyProxyClientProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'steadyProxyClientProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$steadyProxyClientHash();
+
+  @$internal
+  @override
+  $ProviderElement<SteadyProxyClient> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SteadyProxyClient create(Ref ref) {
+    return steadyProxyClient(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SteadyProxyClient value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SteadyProxyClient>(value),
+    );
+  }
+}
+
+String _$steadyProxyClientHash() => r'77f22d7f1307cf6b7867cb1119cc842d5fb77158';
 
 /// Whether this device has onboarding: `false` by default, so the parked
 /// Mac and tests that don't opt in never show it and never read

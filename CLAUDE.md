@@ -154,9 +154,9 @@ steady/
 │   ├── coach/                      # iPhone only: weekly session + chat. The Mac has no
 │   │   │                            # coach code path (§11)
 │   │   ├── coach_domain/
-│   │   ├── coach_data/              # HostedCoachModel (HTTPS + SSE to the proxy in
-│   │   │                            # jnnabugwu/steady-backend, App Attest, §11), plus the
-│   │   │                            # device-only transcript store, like cravings (§7)
+│   │   ├── coach_data/              # HostedCoachModel (SSE replies from the proxy in
+│   │   │                            # jnnabugwu/steady-backend over steady_proxy, §11),
+│   │   │                            # plus the device-only transcript store, like cravings (§7)
 │   │   └── coach_presentation/       # session + chat screens and the nudge card; reads
 │   │                                 # other features' domains for its context
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
@@ -212,8 +212,11 @@ steady/
 │       ├── analytics/               # AnalyticsEvent (every usage event,
 │       │                            # §1) + analyticsProvider, lib/testing.dart
 │       ├── daily_metrics_domain/    # Shared DailyMetric entity + DailyMetricRepository
-│       └── daily_metrics_data/      # SwiftDataDailyMetricRepository (the shared store, §7,
-│                                     # §9), in-memory + file impls, lib/testing/ contract
+│       ├── daily_metrics_data/      # SwiftDataDailyMetricRepository (the shared store, §7,
+│       │                            # §9), in-memory + file impls, lib/testing/ contract
+│       └── steady_proxy/            # The proxy's transport, for every caller (coach, food
+│                                     # log): SteadyProxyClient, SteadyProxyConfig, App
+│                                     # Attest (§8), the subscription proof; lib/testing.dart
 │
 ├── packages_native/
 │   ├── daily_metrics_store/         # Flutter plugin: SwiftData @Model behind the
@@ -420,6 +423,7 @@ copy:
 | `speechRecognizerProvider` (declared directly in `app/lib/providers.dart`; `null` except on iOS) | `keepAlive: true` | It holds the one session that may be listening, so a second instance can't leave the microphone on. `speech` is headless (§9). |
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
+| `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -992,9 +996,13 @@ and nothing coach-related exists in `app/macos/` — not a disabled path, an abs
 **Built (#150), verified on a physical iPhone (internal TestFlight):** `app/ios/Runner/AppAttestChannel.swift` on
 `steady/app_attest` (`isSupported`, `generateKey`, `attestKey`, `generateAssertion`;
 `DCError` codes translated to wire codes, no logic), with `MethodChannelAppAttest` and
-`FileAppAttestKeyStore` in `features/coach/coach_data/lib/src/app_attest/` (contract:
-`AppAttestChannel`). `HostedCoachModel` (#151) computes every `clientDataHash` and owns the
-key lifecycle against the proxy. The entitlement
+`FileAppAttestKeyStore` in `packages/shared/steady_proxy/lib/src/app_attest/` (contract:
+`AppAttestChannel`), shared since #198 so food logging can sign its requests too without
+depending on `coach_data`. `SteadyProxyClient` (`steady_proxy`) computes every
+`clientDataHash` and owns the key lifecycle against the proxy, for every caller; the
+subscription's channel is read through its `MethodChannelProxySubscriptionProof`. Both
+channels kept their names (`steady/app_attest`, `steady/coach_subscription`), so the Swift
+side didn't change. The entitlement
 `com.apple.developer.devicecheck.appattest-environment` is `$(STEADY_APP_ATTEST_ENVIRONMENT)`
 in `Runner.entitlements`: `development` in `Flutter/Debug.xcconfig`, `production` in
 `Flutter/Release.xcconfig` (Release and Profile). The App ID has the App Attest capability
@@ -1087,9 +1095,13 @@ and the profiles are regenerated (#148), so it signs.
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`
   (`null` by default, bound to the HealthKit channel on iOS only), `speechRecognizerProvider`
   (`null` by default, bound to `MethodChannelSpeechRecognizer` on iOS only; a feature that
-  takes speech binds its own provider to it), and the hosted coach's
-  `coachAppAttestProvider` / `coachAppAttestKeyStoreProvider` (unbound by default; bound on
-  iOS only to `MethodChannelAppAttest` and `FileAppAttestKeyStore` on `app_attest_key.json`).
+  takes speech binds its own provider to it), and the proxy's transport, shared by every
+  caller of the proxy (the coach, food logging): `appAttestProvider` /
+  `appAttestKeyStoreProvider` (unbound by default; bound on iOS only to
+  `MethodChannelAppAttest` and `FileAppAttestKeyStore` on `app_attest_key.json`) and
+  `steadyProxyClientProvider`, the one `SteadyProxyClient` built from them (keepAlive, bound
+  on iOS only). Callers take that one client, never build their own: they share the App
+  Attest key, and the client keeps one request in flight across all of them.
 - No `get_it`. It was removed in migration step 5 (W5, PR #22), along with
   `app/lib/bootstrap.dart`; the invariant test kept its name,
   `app/test/bootstrap_test.dart`. Don't reintroduce either.
@@ -1159,15 +1171,21 @@ server-sent events.
   every request). It streams cumulative `CoachReplySnapshot`s (the whole reply so far); the last
   carries a `CoachStopReason` (`endTurn`, `maxTokens`). `checkAvailability` is local only (a
   configured proxy, a verifiable iPhone), so the nudge and the Coach tab never call the network.
-- **`HostedCoachModel`** (`coach_data`): `package:http` (injectable `http.Client`, abortable
-  requests) with SSE parsed in `coach_sse.dart`. Per reply: refuse without consent or a proxy
-  URL; read StoreKit's signed transaction for the subscription (`CoachSubscriptionProof`,
-  #182; none is fine, the proxy decides) and serialize the body once with it, under
-  `subscription` (those bytes are hashed and sent, so the assertion covers it); register an App Attest key
-  once per install, then a fresh challenge and an assertion over SHA-256(challenge ‖ body) for
-  every reply. On `attestation_failed` it forgets the key, re-attests and retries once. One
-  reply in flight at a time (the proxy rejects an out-of-order counter); cancelling aborts the
-  request. A stream that closes without `done` or `error` is a server error.
+- **`HostedCoachModel`** (`coach_data`) over **`SteadyProxyClient`** (`steady_proxy`, shared
+  with every proxy caller since #198; `steadyProxyClientProvider`, §9). The client:
+  `package:http` (injectable `http.Client`, abortable requests); per request, refuse without
+  a proxy URL; read StoreKit's signed transaction for the subscription
+  (`ProxySubscriptionProof`, #182; none is fine, the proxy decides) and build the body once
+  with it, under `subscription` (those bytes are hashed and sent, so the assertion covers
+  it); register an App Attest key once per install, then a fresh challenge and an assertion
+  over SHA-256(challenge ‖ body) for every request. On `attestation_failed` it forgets the
+  key, re-attests and retries once. One request in flight at a time, across callers (the
+  proxy rejects an out-of-order counter); cancelling (`ProxyCall`) aborts the request. Its
+  failures are `SteadyProxyFailure`s, which each caller maps to its own. The coach keeps
+  what's its own: the consent check (before the request and again right before its `POST`),
+  the reply body, SSE parsed in `coach_sse.dart`, and mapping the proxy's error codes and
+  the transport's failures to `CoachModelFailure`s. A stream that closes without `done` or
+  `error` is a server error.
 - **Typed failures** (`CoachModelFailure`, sealed, `coach_domain`), one per thing the screens
   say: `CoachConsentNotGivenFailure`, `CoachTurnedOffFailure` (kill switch, or no proxy URL in
   the build), `CoachDeviceNotVerifiedFailure` (no App Attest), `CoachNotSubscribedFailure`
@@ -1179,8 +1197,9 @@ server-sent events.
   check-in allowance, or the coach being busy; the screens show the reset in local time),
   `CoachRefusalFailure`, `CoachServerFailure`. The first five are `CoachUnavailableFailure`s:
   the screen shows why instead of a conversation.
-- **Build config** (`CoachProxyConfig.fromEnvironment`): `--dart-define=COACH_PROXY_URL`, one per
-  build type, with no default. **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
+- **Build config** (`SteadyProxyConfig.fromEnvironment`, `steady_proxy`):
+  `--dart-define=COACH_PROXY_URL`, one per build type, with no default (the define kept its
+  name when the config moved; release scripts and fastlane pass it). **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
   `x-steady-dev-bypass` where App Attest is unsupported (the Simulator), and
   `VERCEL_PROTECTION_BYPASS`, for a Preview deployment behind Vercel Authentication. Both are
   read behind the `kDebugMode` constant, so profile and release builds contain neither the
