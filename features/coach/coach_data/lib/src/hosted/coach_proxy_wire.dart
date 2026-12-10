@@ -2,35 +2,16 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:coach_domain/coach_domain.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 
-/// The proxy's wire format (`README.md` in `jnnabugwu/steady-backend`, "API
-/// contract"): the reply request's body, the server-sent events a reply
-/// streams back, and its error codes.
+/// The coach's part of the proxy's wire format (`README.md` in
+/// `jnnabugwu/steady-backend`, "API contract"): the reply request's body,
+/// the server-sent events a reply streams back, and its error codes. App
+/// Attest's endpoints and headers, and the subscription field, are every
+/// caller's ([SteadyProxyWire], `steady_proxy`).
 abstract final class CoachProxyWire {
-  /// `GET`: a one-time challenge, `{"challenge": "<43 chars>"}`.
-  static const String challengePath = '/api/attest/challenge';
-
-  /// `POST {keyId, attestation, challenge}`: registers an attested key.
-  static const String registerPath = '/api/attest/register';
-
   /// `POST <CoachRequest body>`: streams a reply as server-sent events.
   static const String replyPath = '/api/coach/reply';
-
-  /// The App Attest key id.
-  static const String keyIdHeader = 'x-steady-attest-key-id';
-
-  /// The assertion, base64.
-  static const String assertionHeader = 'x-steady-attest-assertion';
-
-  /// The challenge the assertion's `clientDataHash` covers.
-  static const String challengeHeader = 'x-steady-attest-challenge';
-
-  /// Debug builds where App Attest isn't supported: the dev bypass token,
-  /// instead of the three headers above.
-  static const String devBypassHeader = 'x-steady-dev-bypass';
-
-  /// Debug builds: Vercel's Deployment Protection bypass, for Preview.
-  static const String vercelBypassHeader = 'x-vercel-protection-bypass';
 
   /// The event carrying the whole reply so far: `{"text": "..."}`.
   static const String snapshotEvent = 'snapshot';
@@ -41,9 +22,6 @@ abstract final class CoachProxyWire {
   /// The reply failed: `{"code": "<code>"}`, plus `retryAfter` (seconds)
   /// and `scope` for `rate_limited`.
   static const String errorEvent = 'error';
-
-  /// The proxy's `attestation_failed` code: re-attest once and retry.
-  static const String attestationFailed = 'attestation_failed';
 }
 
 /// [request] as the reply endpoint's JSON body, UTF-8 encoded. Serialized
@@ -53,9 +31,10 @@ abstract final class CoachProxyWire {
 /// app turns (the proxy allows them only in a weekly request).
 ///
 /// [signedTransaction], when there is one, is StoreKit's signed transaction
-/// for the coach's subscription (#182), sent as
-/// `{"subscription": {"store": "app_store", "signedTransaction": ...}}`.
-/// It's inside the body, so the App Attest assertion covers it.
+/// for the subscription (#182), sent as
+/// `{"subscription": {"store": "app_store", "signedTransaction": ...}}`
+/// ([proxySubscriptionJson], the same for every proxy caller). It's inside
+/// the body, so the App Attest assertion covers it.
 Uint8List encodeCoachRequest(
   CoachRequest request, {
   String? signedTransaction,
@@ -71,10 +50,9 @@ Uint8List encodeCoachRequest(
           if (!(summary && turn is CoachTopicTurn)) _turnJson(turn),
       ],
       if (signedTransaction != null)
-        'subscription': {
-          'store': 'app_store',
-          'signedTransaction': signedTransaction,
-        },
+        SteadyProxyWire.subscriptionField: proxySubscriptionJson(
+          signedTransaction,
+        ),
     }),
   );
 }
@@ -131,15 +109,3 @@ CoachLimit coachLimitFromWire(Object? scope) => switch (scope) {
   'weekly' => CoachLimit.weeklyCheckIn,
   _ => CoachLimit.coachBusy,
 };
-
-/// A `retryAfter` or `retry-after` value in seconds, as a [Duration], or
-/// `null` if it isn't a non-negative number.
-Duration? coachRetryAfter(Object? seconds) {
-  final value = switch (seconds) {
-    final num n => n,
-    final String s => num.tryParse(s.trim()),
-    _ => null,
-  };
-  if (value == null || value < 0 || !value.isFinite) return null;
-  return Duration(milliseconds: (value * 1000).round());
-}

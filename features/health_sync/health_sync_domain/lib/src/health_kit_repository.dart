@@ -56,6 +56,10 @@ abstract class HealthKitRepository {
 
   /// Whether Steady may write weight to Health. Asking to write is separate
   /// from asking to read: [requestAuthorization] never asks to write.
+  ///
+  /// `denied` doesn't mean the person was asked: iOS 27 answers `denied`
+  /// before the sheet was ever shown. Call [requestWeightWriteAccess] for
+  /// anything but `allowed`; it shows the sheet only if it wasn't answered.
   ResultFuture<HealthWriteStatus> weightWriteStatus();
 
   /// Shows the permission sheet asking to write weight, and to read weight

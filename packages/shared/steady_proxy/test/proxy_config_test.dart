@@ -1,11 +1,11 @@
-import 'package:coach_data/coach_data.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:steady_proxy/steady_proxy.dart';
 
 void main() {
   group('a profile or release build', () {
     test('drops the dev bypass and the Vercel bypass, whatever the defines '
         'say', () {
-      final config = coachProxyConfigFor(
+      final config = steadyProxyConfigFor(
         debugBuild: false,
         baseUrl: 'https://coach.example.com',
         devBypassToken: 'dev-token',
@@ -18,7 +18,7 @@ void main() {
 
     test('accepts only https', () {
       expect(
-        coachProxyConfigFor(
+        steadyProxyConfigFor(
           debugBuild: false,
           baseUrl: 'http://localhost:3000',
           devBypassToken: '',
@@ -31,7 +31,7 @@ void main() {
 
   group('a debug build', () {
     test('keeps both bypass values, trimmed', () {
-      final config = coachProxyConfigFor(
+      final config = steadyProxyConfigFor(
         debugBuild: true,
         baseUrl: 'https://preview.example.com',
         devBypassToken: ' dev-token ',
@@ -43,7 +43,7 @@ void main() {
 
     test('accepts http too, for vercel dev on this Mac', () {
       expect(
-        coachProxyConfigFor(
+        steadyProxyConfigFor(
           debugBuild: true,
           baseUrl: 'http://localhost:3000/',
           devBypassToken: '',
@@ -54,7 +54,7 @@ void main() {
     });
 
     test('treats empty values as unset', () {
-      final config = coachProxyConfigFor(
+      final config = steadyProxyConfigFor(
         debugBuild: true,
         baseUrl: '',
         devBypassToken: '',
@@ -68,7 +68,7 @@ void main() {
 
   test('a base URL loses its trailing slash and keeps its path', () {
     expect(
-      coachProxyConfigFor(
+      steadyProxyConfigFor(
         debugBuild: false,
         baseUrl: 'https://example.com/coach/',
         devBypassToken: '',
@@ -78,7 +78,7 @@ void main() {
     );
   });
 
-  test("a base URL that isn't one counts as none: the coach is off", () {
+  test("a base URL that isn't one counts as none: every caller is off", () {
     for (final value in [
       'coach.example.com',
       'ftp://example.com',
@@ -88,7 +88,7 @@ void main() {
       'not a url at all',
     ]) {
       expect(
-        coachProxyConfigFor(
+        steadyProxyConfigFor(
           debugBuild: true,
           baseUrl: value,
           devBypassToken: '',
@@ -102,7 +102,7 @@ void main() {
 
   test('fromEnvironment, with no defines (this test run), has no proxy and '
       'no bypass', () {
-    final config = CoachProxyConfig.fromEnvironment();
+    final config = SteadyProxyConfig.fromEnvironment();
     expect(config.baseUrl, isNull);
     expect(config.devBypassToken, isNull);
     expect(config.vercelProtectionBypass, isNull);
