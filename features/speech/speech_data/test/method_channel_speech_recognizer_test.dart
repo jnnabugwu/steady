@@ -268,6 +268,29 @@ void main() {
       });
     });
 
+    test('two starts at once: only the newer one starts', () {
+      fake((async) {
+        Result<SpeechSession>? first;
+        Result<SpeechSession>? second;
+        unawaited(recognizer.start().then((r) => first = r));
+        unawaited(recognizer.start().then((r) => second = r));
+        async.flushMicrotasks();
+        expect(errFailure(first!), isA<SpeechInterruptedFailure>());
+        final session = okValue(second!);
+        expect(methods(), ['cancel', 'start']);
+        expect((calls[0].arguments as Map)['session'], isNot(lastSession()));
+        // The newer one is the one a later start replaces.
+        startIn(async);
+        expect(methods(), ['cancel', 'start', 'cancel', 'start']);
+        expect(
+          (calls[2].arguments as Map)['session'],
+          (calls[1].arguments as Map)['session'],
+        );
+        unawaited(session.cancel());
+        async.flushMicrotasks();
+      });
+    });
+
     test('a new start cancels the session still running', () {
       fake((async) {
         final first = startIn(async);
@@ -590,16 +613,17 @@ void main() {
         expect(s.done(), isTrue);
         expect(cancels, 1);
         expect(async.pendingTimers, isEmpty);
-        // Late events and a second cancel change nothing.
-        sink?.success({
-          'session': lastSession(),
-          'type': 'transcript',
-          'text': 'pizza',
-          'isFinal': true,
-        });
+        // A late event for it, sent while the next session has the event
+        // stream open again, reaches neither; a second cancel does nothing.
+        final cancelledId = lastSession();
+        final next = startIn(async);
+        transcript('pizza', isFinal: true, session: cancelledId);
         unawaited(s.session.cancel());
         async.flushMicrotasks();
-        expect(methods(), ['start', 'cancel']);
+        expect(s.events, const [SpeechEvent.transcript('pizza')]);
+        expect(next.events, isEmpty);
+        expect(next.done(), isFalse);
+        expect(methods(), ['start', 'cancel', 'start']);
       });
     });
 

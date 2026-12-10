@@ -24,7 +24,8 @@ class FakeSpeechRecognizer implements SpeechRecognizer {
   /// What [permission] answers.
   SpeechPermission permissionStatus;
 
-  /// When set, [start] fails with it instead of starting a session.
+  /// When set, [start] fails with it instead of starting a session (after
+  /// cancelling the running one, as the real recognizer does).
   SpeechFailure? startFailure;
 
   /// The locale passed to each [start] call, in order.
@@ -45,11 +46,13 @@ class FakeSpeechRecognizer implements SpeechRecognizer {
   @override
   ResultFuture<SpeechSession> start({String? localeId}) async {
     startedLocales.add(localeId);
-    final failure = startFailure;
-    if (failure != null) return Err(failure);
+    // Like the real one: a start cancels the running session first, even
+    // one that then fails.
     for (final running in sessions) {
       await running.cancel();
     }
+    final failure = startFailure;
+    if (failure != null) return Err(failure);
     final session = FakeSpeechSession();
     sessions.add(session);
     return Ok(session);
