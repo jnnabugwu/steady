@@ -46,4 +46,13 @@ abstract class FoodLogRepository {
   /// Health, oldest first. An entry the person deleted in the Health app is
   /// gone here too.
   ResultFuture<List<FoodEntry>> entriesFor(DateTime day);
+
+  /// The entries Steady saved from [firstDay]'s local calendar day to
+  /// [lastDay]'s, inclusive, read back from Health in one read, oldest
+  /// first: what recent foods are made from (#237). A `ValidationFailure`
+  /// when [firstDay]'s day is after [lastDay]'s.
+  ResultFuture<List<FoodEntry>> entriesBetween(
+    DateTime firstDay,
+    DateTime lastDay,
+  );
 }

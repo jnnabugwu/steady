@@ -11,6 +11,7 @@ import 'package:food_log_presentation/src/food_log_flow.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
 import 'package:food_log_presentation/src/providers.dart';
+import 'package:food_log_presentation/src/save_food_field.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -127,6 +128,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   FoodItemDraft? _byHand;
   DateTime? _byHandAt;
 
+  /// The Save switch (#237): the name to keep the food as, or `null` while
+  /// it's off. Empty while it's on with no name, which holds the save.
+  String? _saveAs;
+
+  bool get _saveAsBlank => _saveAs?.isEmpty ?? false;
+
   @override
   void initState() {
     super.initState();
@@ -181,9 +188,11 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       if (next is FoodLogAddingByHand && previous is! FoodLogAddingByHand) {
         _byHand = null;
         _byHandAt = _now;
+        _saveAs = null;
       }
       if (next is FoodLogReviewing && previous is! FoodLogReviewing) {
         _editing = null;
+        _saveAs = null;
       }
       // Leaving the words disposes the mic, which cancels any listening.
       if (next is! FoodLogDescribing) _listening = false;
@@ -549,6 +558,18 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             style: SteadyType.body,
           ),
         ],
+        if (review.toSave.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SaveFoodField(
+            // The name follows the items until the person types one.
+            suggestedName: review.suggestedSaveName,
+            enabled: !review.saving,
+            unavailableReason: review.canKeepAsOneFood
+                ? null
+                : FoodLogCopy.tooMuchToSave,
+            onChanged: (name) => setState(() => _saveAs = name),
+          ),
+        ],
         if (review.saveFailure case final failure?) ...[
           const SizedBox(height: 16),
           _saveProblem(failure),
@@ -556,9 +577,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         const SizedBox(height: 20),
         _saveButton(
           saving: review.saving,
-          onPressed: canSave && _editing == null
+          onPressed: canSave && _editing == null && !_saveAsBlank
               ? () => unawaited(
-                  _flow.saveMeal(askWrite: widget.onHealthWriteRequested),
+                  _flow.saveMeal(
+                    askWrite: widget.onHealthWriteRequested,
+                    saveAs: review.canKeepAsOneFood ? _saveAs : null,
+                  ),
                 )
               : null,
         ),
@@ -723,6 +747,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           enabled: !state.saving,
           onChanged: (time) => setState(() => _byHandAt = time),
         ),
+        const SizedBox(height: 16),
+        SaveFoodField(
+          suggestedName: _byHand?.name ?? '',
+          enabled: !state.saving,
+          onChanged: (name) => setState(() => _saveAs = name),
+        ),
         if (state.saveFailure case final failure?) ...[
           const SizedBox(height: 16),
           _saveProblem(failure),
@@ -730,13 +760,14 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         const SizedBox(height: 24),
         _saveButton(
           saving: state.saving,
-          onPressed: _byHand == null || state.saving
+          onPressed: _byHand == null || state.saving || _saveAsBlank
               ? null
               : () => unawaited(
                   _flow.addFoodByHand(
                     _byHand!,
                     eatenAt: at,
                     askWrite: widget.onHealthWriteRequested,
+                    saveAs: _saveAs,
                   ),
                 ),
         ),

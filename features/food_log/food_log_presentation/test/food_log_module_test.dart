@@ -407,6 +407,114 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('meal'), findsOneWidget);
     });
+
+    group('the Save switch (#237)', () {
+      testWidgets('off by default: nothing is kept', (tester) async {
+        await pump(tester);
+        await describe(tester, 'meal');
+        await estimate(tester);
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(saved, 1);
+        expect(fakes.saved.foods, isEmpty);
+      });
+
+      testWidgets('on: the meal is kept as one saved food, under the name '
+          'given, once it is in Health', (tester) async {
+        await pump(tester);
+        await describe(tester, 'meal');
+        await estimate(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tester.pumpAndSettle();
+        final name = tester.widget<TextField>(
+          find.byKey(const Key('foodLogSaveFoodName')),
+        );
+        // Water has no calories, so it isn't saved, or named.
+        expect(name.controller?.text, 'Scrambled eggs, Latte');
+        await tester.enterText(
+          find.byKey(const Key('foodLogSaveFoodName')),
+          'My breakfast',
+        );
+        await tester.pump();
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+
+        expect(fakes.log.entries, hasLength(2));
+        final food = fakes.saved.foods.values.single;
+        expect(food.name, 'My breakfast');
+        expect(food.kcal, 370);
+        expect(food.proteinGrams, 12);
+        expect(food.carbsGrams, 2);
+        expect(food.fatGrams, 14);
+        expect(food.amount, isNull);
+        expect(food.estimated, isTrue);
+        expect(saved, 1);
+      });
+
+      testWidgets('on with a blank name holds the save', (tester) async {
+        await pump(tester);
+        await describe(tester, 'meal');
+        await estimate(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tester.enterText(
+          find.byKey(const Key('foodLogSaveFoodName')),
+          '  ',
+        );
+        await tester.pump();
+        expect(find.text('Give it a name to save it.'), findsOneWidget);
+        expect(isEnabled(tester, 'foodLogSave'), isFalse);
+      });
+
+      testWidgets('a meal too big for one entry cannot be saved as one food', (
+        tester,
+      ) async {
+        fakes.estimator.fallback = const Ok(
+          FoodEstimate(
+            items: [
+              EstimatedItem(
+                name: 'Pizza',
+                kcal: 3000,
+                confidence: EstimateConfidence.high,
+              ),
+              EstimatedItem(
+                name: 'Cake',
+                kcal: 2500,
+                confidence: EstimateConfidence.high,
+              ),
+            ],
+          ),
+        );
+        await pump(tester);
+        await describe(tester, 'party');
+        await estimate(tester);
+        expect(
+          find.byKey(const Key('foodLogSaveFoodUnavailable')),
+          findsOneWidget,
+        );
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+      });
+
+      testWidgets('a saved food that cannot be kept still logs the meal', (
+        tester,
+      ) async {
+        fakes.saved.failure = const SavedFoodStorageFailure('disk full');
+        final reported = <FlutterErrorDetails>[];
+        final previous = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = previous);
+        await pump(tester);
+        await describe(tester, 'meal');
+        await estimate(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries, hasLength(2));
+        expect(saved, 1);
+        expect(reported.single.exception, isA<SavedFoodStorageFailure>());
+      });
+    });
   });
 
   group('when it does not work', () {
@@ -507,6 +615,38 @@ void main() {
       expect(entry.estimated, isFalse);
       expect(fakes.estimator.sent, isEmpty);
       expect(unlocks, 0);
+      expect(saved, 1);
+    });
+
+    testWidgets('the Save switch keeps it, named as typed', (tester) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Bar');
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      await tester.pumpAndSettle();
+      // The name follows the form until one is typed here.
+      await tester.enterText(
+        find.byKey(const Key('foodItemName')),
+        'Granola bar',
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('foodLogSaveFoodName')))
+            .controller
+            ?.text,
+        'Granola bar',
+      );
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      final food = fakes.saved.foods.values.single;
+      expect(
+        (food.name, food.kcal, food.estimated),
+        ('Granola bar', 190, false),
+      );
       expect(saved, 1);
     });
 

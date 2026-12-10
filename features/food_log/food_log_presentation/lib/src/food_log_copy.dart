@@ -315,6 +315,115 @@ abstract final class FoodLogCopy {
   /// Opens Settings.
   static const openSettings = 'Open Settings';
 
+  // Saved and recent foods (#237).
+
+  /// The Save switch on the review screen and Add by hand.
+  static const saveForNextTime = 'Save for next time';
+
+  /// Under the switch while it's on.
+  static const savedFoodsStayHere =
+      'Saved foods stay on this iPhone. Log one again from the +.';
+
+  /// The saved food's name field.
+  static const savedNameLabel = 'Name to save it as';
+
+  /// When the switch is on and the name is blank.
+  static const savedNameNeeded = 'Give it a name to save it.';
+
+  /// When a meal adds up to more than one Health entry takes.
+  static const tooMuchToSave =
+      'This meal is too much to save as one food. Save its items one at a '
+      'time instead.';
+
+  /// The + sheet's section.
+  static const savedAndRecent = 'Saved and recent';
+
+  /// Its saved foods.
+  static const saved = 'Saved';
+
+  /// Its recent foods.
+  static const recent = 'Recent';
+
+  /// Opens the saved foods screen.
+  static const editSaved = 'Edit';
+
+  /// The amount picker's label, for VoiceOver.
+  static const howMuch = 'How much';
+
+  /// While a tap is saving.
+  static const loggingLabel = 'Saving to Apple Health';
+
+  /// The banner, once a food is logged: "Logged Oatmeal".
+  static String logged(String name) =>
+      name.trim().isEmpty ? 'Logged' : 'Logged ${name.trim()}';
+
+  /// The banner's undo.
+  static const undo = 'Undo';
+
+  /// The banner, after undo.
+  static const undone = 'Removed from Apple Health';
+
+  /// The banner, when undo couldn't remove it.
+  static const undoFailed =
+      'Couldn’t remove it just now. Delete it from Today instead.';
+
+  /// The saved foods screen's title.
+  static const savedFoodsTitle = 'Saved foods';
+
+  /// On the saved foods screen: editing never reaches Health.
+  static const savedFoodsNote =
+      'Changing or deleting a saved food doesn’t change anything you’ve '
+      'already logged.';
+
+  /// The saved foods screen with none.
+  static const noSavedFoods =
+      'No saved foods yet. Turn on “Save for next time” when you log food '
+      'to keep it here.';
+
+  /// Deletes one saved food.
+  static const deleteSavedFood = 'Delete';
+
+  /// A saved-food read or write that failed.
+  static const savedFoodsFailed =
+      'Couldn’t read or save your saved foods just now. Try again.';
+
+  /// Settings' card title.
+  static const savedFoodsCardTitle = 'Saved foods';
+
+  /// Settings' line on where they're kept.
+  static const savedFoodsStorageLine =
+      'Saved foods stay on this iPhone. Steady doesn’t sync them. If your '
+      'iPhone backs up to iCloud, they’re included in that backup, like '
+      'other app data.';
+
+  /// Settings' count: "3 saved foods".
+  static String savedFoodsCount(int count) => switch (count) {
+    0 => 'No saved foods',
+    1 => '1 saved food',
+    _ => '$count saved foods',
+  };
+
+  /// Settings' button to the saved foods screen.
+  static const editSavedFoods = 'Edit saved foods';
+
+  /// Settings' delete button.
+  static const deleteSavedFoods = 'Delete saved foods';
+
+  /// The delete dialog's title.
+  static const deleteSavedFoodsTitle = 'Delete saved foods?';
+
+  /// The delete dialog's text.
+  static const deleteSavedFoodsBody =
+      'This removes every saved food on this iPhone. Food you’ve already '
+      'logged stays in Apple Health. It can’t be undone.';
+
+  /// After deleting them.
+  static const savedFoodsDeleted = 'Saved foods deleted.';
+
+  /// When deleting them failed.
+  static const savedFoodsDeleteFailed =
+      'Couldn’t delete saved foods. Try again.';
+
   /// What the screen says for [failure], an estimate's failure, or for a
   /// `notFood` estimate when [failure] is `null`. [otherLimitReached]: see
   /// [foodEstimateLimitReachedCopy].
@@ -341,6 +450,7 @@ abstract final class FoodLogCopy {
     FoodLogWriteDeniedFailure() => healthWriteOff,
     FoodLogHealthUnavailableFailure() => healthUnavailable,
     ValidationFailure(:final message) => message,
+    SavedFoodStorageFailure() || NotFoundFailure() => savedFoodsFailed,
     _ => healthFailed,
   };
 }

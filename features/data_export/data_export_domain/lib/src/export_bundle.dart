@@ -5,6 +5,7 @@ import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/src/export_file.dart';
 import 'package:data_export_domain/src/export_format.dart';
 import 'package:failures/failures.dart';
+import 'package:food_log_domain/food_log_domain.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'export_bundle.freezed.dart';
@@ -45,6 +46,11 @@ enum CoachHistoryLeftOut {
 /// [coachHistoryLeftOut] says which kind of read failure it was, so the
 /// screen can say what to do about it.
 ///
+/// **Saved foods** (iPhone, #237) are in the JSON only, as `savedFoods`:
+/// each one's name, amount, calories and macros, as the person saved them.
+/// The CSV stays one row per day. Absent where there are no saved foods
+/// to read (the Mac).
+///
 /// **Null is not zero.** A missing field is written as an empty CSV cell
 /// and a JSON `null`, never `0`: "logged zero" and "nothing recorded" mean
 /// different things (see `DailyMetric`).
@@ -79,6 +85,11 @@ abstract class ExportBundle with _$ExportBundle {
     /// and the JSON's `coachSessions` is `null` (left out) rather than
     /// absent or an array. Never written to the file.
     Failure? coachHistoryFailure,
+
+    /// The saved foods to export (iPhone, #237), in any order: the JSON
+    /// lists them by name. `null` where this device has none to read (the
+    /// Mac): the JSON leaves the `savedFoods` key out.
+    List<SavedFood>? savedFoods,
   }) = _ExportBundle;
 
   const ExportBundle._();
@@ -103,7 +114,10 @@ abstract class ExportBundle with _$ExportBundle {
   ///   export made on a device with the coach (the iPhone): an array of
   ///   sessions, or `null` when the coach history couldn't be read and was
   ///   left out ([coachHistoryUnreadable]).
-  static const int schemaVersion = 2;
+  /// - 3: adds `savedFoods` ([savedFoodColumns], #237), present only in an
+  ///   export made on a device with food logging (the iPhone): an array,
+  ///   `[]` for none.
+  static const int schemaVersion = 3;
 
   /// CSV header and JSON object keys for one day, in their stable order.
   /// Named after the `DailyMetric` fields.
@@ -113,6 +127,11 @@ abstract class ExportBundle with _$ExportBundle {
   /// transcript.
   static List<String> get coachSessionColumns => [
     for (final (name, _) in _coachFields) name,
+  ];
+
+  /// JSON object keys for one saved food, in their stable order.
+  static List<String> get savedFoodColumns => [
+    for (final (name, _) in _savedFoodFields) name,
   ];
 
   /// The file to hand to the share sheet for [format]:
@@ -141,9 +160,10 @@ abstract class ExportBundle with _$ExportBundle {
     return buffer.toString();
   }
 
-  /// `{"schemaVersion": 2, "exportedAt": ..., "dailyMetrics": [...],
-  /// "coachSessions": [...]}`, indented, with one object per day sorted by
-  /// date and every key present. A null field stays `null`.
+  /// `{"schemaVersion": 3, "exportedAt": ..., "dailyMetrics": [...],
+  /// "coachSessions": [...], "savedFoods": [...]}`, indented, with one
+  /// object per day sorted by date and every key present. A null field
+  /// stays `null`.
   ///
   /// `coachSessions` is an array when [coachSessions] isn't `null`: one
   /// object per session (`date`, `kind`, `summary`), oldest first. It's
@@ -163,6 +183,11 @@ abstract class ExportBundle with _$ExportBundle {
       ]
     else if (coachHistoryUnreadable)
       'coachSessions': null,
+    if (savedFoods case final foods?)
+      'savedFoods': [
+        for (final food in sortSavedFoods(foods))
+          {for (final (name, read) in _savedFoodFields) name: read(food)},
+      ],
   });
 
   List<DailyMetric> get _sortedMetrics =>
@@ -192,6 +217,19 @@ final List<(String, Object? Function(CoachSession))> _coachFields = [
   ('date', (s) => formatIsoDate(s.startedAt)),
   ('kind', (s) => s.kind.name),
   ('summary', (s) => s.summary),
+];
+
+/// One saved food's exported fields, in key order: what the person saved,
+/// and when (UTC). Never anything from Apple Health.
+final List<(String, Object? Function(SavedFood))> _savedFoodFields = [
+  ('name', (f) => f.name),
+  ('amount', (f) => f.amount),
+  ('kcal', (f) => f.kcal),
+  ('proteinGrams', (f) => f.proteinGrams),
+  ('carbsGrams', (f) => f.carbsGrams),
+  ('fatGrams', (f) => f.fatGrams),
+  ('estimated', (f) => f.estimated),
+  ('savedAt', (f) => f.savedAt.toUtc().toIso8601String()),
 ];
 
 /// [date]'s calendar date as `yyyy-MM-dd`, ignoring any time of day.

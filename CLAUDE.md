@@ -176,18 +176,24 @@ steady/
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
 │   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
-│   │   │                            # (copy, version) + its repository; lib/testing.dart fakes
+│   │   │                            # (copy, version) + its repository; SavedFood +
+│   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237);
+│   │   │                            # lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
-│   │   │                            # and food_estimate_consent.json (device-only, §7);
+│   │   │                            # food_estimate_consent.json and saved_foods.json
+│   │   │                            # (FileSavedFoodRepository) (device-only, §7);
 │   │   │                            # lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
 │   │                                # FoodLogFlow Notifier), the + sheet (#229:
 │   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
 │   │                                # FoodEntryModule; the consent (#203:
 │   │                                # FoodEstimateConsentModule, its Notifier,
-│   │                                # FoodEstimatesSettingsCard) and the limit copy
+│   │                                # FoodEstimatesSettingsCard) and the limit copy;
+│   │                                # saved and recent foods (#237: SavedFoodsSection in
+│   │                                # the + sheet, QuickLogController, the undo banner,
+│   │                                # SavedFoodsModule, SavedFoodsSettingsCard)
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -275,8 +281,8 @@ to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
 `pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
 (both bound on iOS only), and `food_log_presentation` (the food log, the estimator, the
-pending estimates and the consent store behind `foodEstimateConsentGivenProvider`, all bound
-on iOS only) today. Generated files (`*.g.dart`,
+pending estimates, the saved foods and the consent store behind
+`foodEstimateConsentGivenProvider`, all bound on iOS only) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -597,7 +603,8 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
 `AddSheet` through `showAddSheet`, over the shell): Describe it and Add by hand (Log food),
-"Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo has no row until #230.
+saved and recent foods (#237, `AddSheet.savedFoods`, below), "Having a craving?" (iPhone)
+and "Import a Cal AI PDF". Snap a photo has no row until #230.
 Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, inside the tab).
@@ -773,8 +780,20 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   in Health, Delete removes it (asked once more).
 - Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
   (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
-- `food_logged` (`method`: voice, typed or manual; `items`; `edited`) is recorded by
-  `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
+- **Saved and recent foods (#237).** Log food's review and Add by hand have a "Save for next
+  time" switch and name (`SaveFoodField`); a meal of several items saves as one food
+  (`combinedFoodDraft`), and only once Health has the meal. The + sheet's
+  `SavedFoodsSection` lists saved foods (A–Z) and recents (`recentFoodsOf`: Steady's own Health
+  food samples from the last 30 days, read through `steadyFoodEntriesBetween`, merged by name
+  and amount, up to 8, hiding any that match a saved food). One tap logs it at the picked
+  amount (`FoodPortion`: ½, 1, 1½, 2) straight to Health (`QuickLogController`, asking for
+  write when it isn't allowed), closes the sheet and shows the undo banner
+  (`showFoodLoggedBanner`, 6 s), whose Undo deletes those samples. Its Edit, and Settings →
+  Saved foods (`SavedFoodsSettingsCard`), open `SavedFoodsRoute` (`/food/saved`, under
+  `HomeRoute`, on the root navigator; redirects home where food logging isn't bound). Editing
+  a saved food never changes past Health entries.
+- `food_logged` (`method`: voice, typed, manual, saved or recent; `items`; `edited`) is
+  recorded by `FoodLogFlow` and `QuickLogController`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
   `addByHand`, `addCraving` and `addImport` (the + and its sheet).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
   empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
@@ -974,7 +993,10 @@ model can't be held to that every time, so the docs don't promise it. That's acc
 the guideline bars storing health information in iCloud, and the invariant it protects —
 Health values are never written to the synced store or Steady's CloudKit container — still
 holds. An export is a local file the user chooses to share, so those numbers leave the phone
-only by their own hand. The JSON's `schemaVersion` (2) marks the change. An export is never
+only by their own hand. The JSON's `schemaVersion` (2) marks the change; 3 adds
+`savedFoods` on the iPhone (#237: each saved food's name, amount, kcal, macros, `estimated`
+and `savedAt`, never its id; the key is absent where saved foods aren't bound), and a failed
+read of them fails the export like the daily rows. The CSV doesn't change. An export is never
 partial: a failed read of the daily rows fails it, and no file is shared. **The one exception
 is coach history** (decided 2026-10-25): if `coach_sessions.json` can't be read, the export
 still goes ahead with every daily row, the JSON's `coachSessions` is `null` (distinct from `[]`,
@@ -1047,6 +1069,13 @@ replaces it. What's saved on review goes to Apple Health only (§1), never to a 
 A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
 `PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
 id and the proxy counts it once against the day's limit.
+
+**Saved foods are device-only too** (#237). `FileSavedFoodRepository` (`food_log_data`) keeps
+`saved_foods.json` (`{"version": 1, "foods": [...]}`: each food's id, name, amount, kcal,
+macros, `estimated` and `savedAt`) next to `onboarding.json`: never SwiftData/CloudKit, never
+synced, in the person's own device backup. Missing or unreadable reads as empty, and the next
+write replaces it. Names are unique (saving one again updates it). Recents are never stored:
+they're read from Health each time. Settings → Saved foods → Delete removes the file.
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
@@ -1230,7 +1259,9 @@ and the profiles are regenerated (#148), so it signs.
   `foodEstimateConsentRepositoryProvider` to `FileFoodEstimateConsentRepository` on
   `food_estimate_consent.json` (`foodEstimateConsentFile`); and
   `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
-  `pending_estimates.json` (`pendingEstimatesFile`). Unbound elsewhere, so the Mac gets
+  `pending_estimates.json` (`pendingEstimatesFile`); `savedFoodRepositoryProvider` to
+  `FileSavedFoodRepository` on `saved_foods.json` (`savedFoodsFile`), which
+  `exportSavedFoodRepositoryProvider` watches. Unbound elsewhere, so the Mac gets
   nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
   mocked Health channel. `food_log_data`'s contracts run against its implementations and the
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`

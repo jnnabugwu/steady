@@ -133,6 +133,35 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
     );
   }
 
+  @override
+  ResultFuture<List<FoodEntry>> entriesBetween(
+    DateTime firstDay,
+    DateTime lastDay,
+  ) async {
+    if (failure case final failure?) return Err(failure);
+    DateTime dayOf(DateTime at) {
+      final t = at.toLocal();
+      return DateTime(t.year, t.month, t.day);
+    }
+
+    final first = dayOf(firstDay);
+    final last = dayOf(lastDay);
+    if (first.isAfter(last)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return Ok(
+      [
+        for (final e in entries.values)
+          if (!dayOf(e.loggedAt).isBefore(first) &&
+              !dayOf(e.loggedAt).isAfter(last))
+            e,
+      ]..sort((a, b) {
+        final byTime = a.loggedAt.compareTo(b.loggedAt);
+        return byTime != 0 ? byTime : a.entryId.compareTo(b.entryId);
+      }),
+    );
+  }
+
   static String? _text(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;

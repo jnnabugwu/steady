@@ -108,7 +108,7 @@ void main() {
       final file = sharer.sharedFiles.single;
       expect(file.fileName, 'steady-export-2026-10-22.json');
       expect(file.mimeType, 'application/json');
-      expect(file.contents, contains('"schemaVersion": 2'));
+      expect(file.contents, contains('"schemaVersion": 3'));
       // No coach bound (the Mac): no coach sessions key at all.
       final json = jsonDecode(file.contents) as Map<String, Object?>;
       expect(json.containsKey('coachSessions'), isFalse);

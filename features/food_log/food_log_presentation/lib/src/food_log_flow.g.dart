@@ -13,7 +13,8 @@ part of 'food_log_flow.dart';
 /// domain event (CLAUDE.md §4).
 ///
 /// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it ([foodEstimateRequestFor]): trying
+/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
+/// whose `requestId` is the meal's id): trying
 /// again, or estimating the same words after Cancel, sends the same meal,
 /// so it's never counted twice. Words changed since make a new meal, and
 /// the old one is discarded. A meal leaves the record once it's saved, or
@@ -32,7 +33,8 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// domain event (CLAUDE.md §4).
 ///
 /// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it ([foodEstimateRequestFor]): trying
+/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
+/// whose `requestId` is the meal's id): trying
 /// again, or estimating the same words after Cancel, sends the same meal,
 /// so it's never counted twice. Words changed since make a new meal, and
 /// the old one is discarded. A meal leaves the record once it's saved, or
@@ -49,7 +51,8 @@ final class FoodLogFlowProvider
   /// domain event (CLAUDE.md §4).
   ///
   /// **The meal is recorded before it's sent** (`PendingEstimate`, device
-  /// only), and its request comes from it ([foodEstimateRequestFor]): trying
+  /// only), and its request comes from it (`PendingEstimate.estimateRequest`,
+  /// whose `requestId` is the meal's id): trying
   /// again, or estimating the same words after Cancel, sends the same meal,
   /// so it's never counted twice. Words changed since make a new meal, and
   /// the old one is discarded. A meal leaves the record once it's saved, or
@@ -86,14 +89,15 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'55c7e93ea1940f9ae7966f5e391805d36dde5148';
+String _$foodLogFlowHash() => r'626331337b770dba4084c605c22ae0ab5508b03e';
 
 /// Log food's flow (issue #202): describe a meal, estimate it, check every
 /// item, save to Apple Health; or add it by hand. One public method per
 /// domain event (CLAUDE.md §4).
 ///
 /// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it ([foodEstimateRequestFor]): trying
+/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
+/// whose `requestId` is the meal's id): trying
 /// again, or estimating the same words after Cancel, sends the same meal,
 /// so it's never counted twice. Words changed since make a new meal, and
 /// the old one is discarded. A meal leaves the record once it's saved, or

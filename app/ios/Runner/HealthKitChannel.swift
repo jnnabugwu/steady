@@ -85,6 +85,9 @@ import HealthKit
 /// - `steadyFoodEntries({date})`, `yyyy-MM-dd`, returns the entries Steady
 ///   wrote that local day, in `saveFoodEntries`' shape, oldest first. An
 ///   entry whose dietary energy sample is gone is left out.
+/// - `steadyFoodEntriesBetween({start, end})`, `yyyy-MM-dd` local days,
+///   inclusive: the same, for every day in the range, in one query per
+///   type (the + sheet's recent foods, #237).
 ///
 /// Errors are `FlutterError`s: code `unavailable` when Health isn't
 /// available on this device, `authorizationNotDetermined` when `dailyTotals`
@@ -149,6 +152,8 @@ private final class HealthKitHandler {
       deleteFoodEntries(call.arguments, result)
     case "steadyFoodEntries":
       steadyFoodEntries(call.arguments, result)
+    case "steadyFoodEntriesBetween":
+      steadyFoodEntriesBetween(call.arguments, result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -588,10 +593,43 @@ private final class HealthKitHandler {
           code: "invalidArguments", message: "Expected {date} as yyyy-MM-dd", details: nil))
       return
     }
-    let day = HKQuery.predicateForSamples(
-      withStart: calendar.startOfDay(for: date), end: end, options: .strictStartDate)
+    readSteadyFoodEntries(from: calendar.startOfDay(for: date), to: end, result)
+  }
+
+  private func steadyFoodEntriesBetween(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    let formatter = Self.dayFormatter()
+    var calendar = Calendar.current
+    calendar.timeZone = TimeZone.current
+    guard let args = arguments as? [String: Any],
+      let startString = args["start"] as? String,
+      let endString = args["end"] as? String,
+      let first = formatter.date(from: startString),
+      let last = formatter.date(from: endString),
+      first <= last,
+      let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last))
+    else {
+      result(
+        FlutterError(
+          code: "invalidArguments",
+          message: "Expected {start, end} as yyyy-MM-dd, start not after end", details: nil))
+      return
+    }
+    readSteadyFoodEntries(from: calendar.startOfDay(for: first), to: end, result)
+  }
+
+  /// Answers [result] with the entries Steady wrote from [start] up to (not
+  /// including) [end], in `saveFoodEntries`' shape, oldest first.
+  private func readSteadyFoodEntries(
+    from start: Date, to end: Date, _ result: @escaping FlutterResult
+  ) {
+    let range = HKQuery.predicateForSamples(
+      withStart: start, end: end, options: .strictStartDate)
     let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-      day, HKQuery.predicateForObjects(withMetadataKey: FoodKey.entryId),
+      range, HKQuery.predicateForObjects(withMetadataKey: FoodKey.entryId),
     ])
     steadyFoodSamples(predicate: predicate) { samples, error in
       DispatchQueue.main.async {

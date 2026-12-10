@@ -92,6 +92,11 @@ abstract final class HealthKitChannel {
   /// entries Steady wrote that day, read back by source.
   static const steadyFoodEntriesMethod = 'steadyFoodEntries';
 
+  /// Arguments `{start: 'yyyy-MM-dd', end: 'yyyy-MM-dd'}`, local calendar
+  /// days, inclusive. Returns [steadyFoodEntriesMethod]'s shape: the
+  /// entries Steady wrote on those days, oldest first (#237).
+  static const steadyFoodEntriesBetweenMethod = 'steadyFoodEntriesBetween';
+
   /// The `FlutterError` code for a write when writing that type (body mass,
   /// or dietary energy) isn't allowed.
   static const writeDeniedCode = 'writeDenied';

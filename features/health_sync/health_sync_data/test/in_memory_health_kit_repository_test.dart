@@ -321,5 +321,34 @@ void main() {
       expect(unasked.foodWritePermission, HealthWriteStatus.allowed);
       expect(answered.foodWritePermission, HealthWriteStatus.denied);
     });
+
+    test('steadyFoodEntriesBetween reads the local days in range, oldest '
+        'first', () async {
+      final r = repo();
+      await r.saveFoodEntries([
+        entry('today', 200),
+        HealthFoodEntry(
+          entryId: 'yesterday',
+          mealId: 'meal',
+          kcal: 300,
+          at: DateTime(2026, 11, 25, 19),
+        ),
+      ]);
+      List<String> ids(Result<List<HealthFoodEntry>> result) => [
+        for (final e in (result as Ok<List<HealthFoodEntry>>).value) e.entryId,
+      ];
+      expect(ids(await r.steadyFoodEntriesBetween(DateTime(2026, 11), now)), [
+        'yesterday',
+        'today',
+      ]);
+      expect(ids(await r.steadyFoodEntriesBetween(day, day)), ['today']);
+      expect(
+        (await r.steadyFoodEntriesBetween(
+          now,
+          DateTime(2026, 11, 25),
+        ) as Err<List<HealthFoodEntry>>).failure,
+        isA<ValidationFailure>(),
+      );
+    });
   });
 }
