@@ -206,8 +206,10 @@ void main() {
     expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
     expect(find.byKey(Key('foodTodayPendingReady-$id')), findsOneWidget);
     expect(find.byKey(const Key('foodReadyBanner')), findsOneWidget);
-    // Nothing pending is counted: Health has no entry yet.
+    // Nothing pending is counted: Health has no entry yet, and Today's
+    // calories show no 180 until it's checked.
     expect(health.foodEntries, isEmpty);
+    expect(find.text('180'), findsNothing);
 
     await tapKey(tester, 'foodReadyBannerReview');
     expect(location(container), '/food/review/$id');
@@ -217,6 +219,7 @@ void main() {
     expect(location(container), '/');
     expect(health.foodEntries.values.single.estimated, isTrue);
     expect(find.byKey(Key('foodTodayPending-$id')), findsNothing);
+    expect(find.text('180'), findsWidgets);
     final pending = await container
         .read(pendingEstimateRepositoryProvider)
         .pending();
