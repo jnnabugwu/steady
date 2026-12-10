@@ -268,6 +268,29 @@ void main() {
       });
     });
 
+    test('two starts at once: only the newer one starts', () {
+      fake((async) {
+        Result<SpeechSession>? first;
+        Result<SpeechSession>? second;
+        unawaited(recognizer.start().then((r) => first = r));
+        unawaited(recognizer.start().then((r) => second = r));
+        async.flushMicrotasks();
+        expect(errFailure(first!), isA<SpeechInterruptedFailure>());
+        final session = okValue(second!);
+        expect(methods(), ['cancel', 'start']);
+        expect((calls[0].arguments as Map)['session'], isNot(lastSession()));
+        // The newer one is the one a later start replaces.
+        startIn(async);
+        expect(methods(), ['cancel', 'start', 'cancel', 'start']);
+        expect(
+          (calls[2].arguments as Map)['session'],
+          (calls[1].arguments as Map)['session'],
+        );
+        unawaited(session.cancel());
+        async.flushMicrotasks();
+      });
+    });
+
     test('a new start cancels the session still running', () {
       fake((async) {
         final first = startIn(async);

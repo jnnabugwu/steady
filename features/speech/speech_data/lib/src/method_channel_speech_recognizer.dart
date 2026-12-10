@@ -64,7 +64,10 @@ class MethodChannelSpeechRecognizer implements SpeechRecognizer {
 
   @override
   ResultFuture<SpeechSession> start({String? localeId}) async {
-    await _active?.cancel();
+    // The new session takes over before anything is awaited, so of two
+    // starts at once only the later one can start: the earlier is
+    // cancelled here, by the later.
+    final previous = _active;
     final session = _ChannelSpeechSession(
       id: ++_lastSessionId,
       channel: _channel,
@@ -73,6 +76,11 @@ class MethodChannelSpeechRecognizer implements SpeechRecognizer {
       },
     )..listenTo(_nativeEvents);
     _active = session;
+    await previous?.cancel();
+    if (session.hasEnded) {
+      // Replaced by a newer start before it reached iOS.
+      return const Err(SpeechInterruptedFailure());
+    }
     final started = await _call(() async {
       await _channel.invokeMethod<void>(SpeechChannel.startMethod, {
         'session': session.id,
