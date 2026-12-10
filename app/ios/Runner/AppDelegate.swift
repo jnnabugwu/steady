@@ -23,6 +23,7 @@ import UIKit
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
+    SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
       SteadyInstallChannel.register(messenger: registrar.messenger())
     }

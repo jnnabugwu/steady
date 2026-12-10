@@ -64,8 +64,11 @@ check "Non-exempt encryption" "false" "$(info ITSAppUsesNonExemptEncryption)"
 check "Device family"        "[1]" "$(plutil -extract UIDeviceFamily json -o - "$PLIST" 2>/dev/null || true)"
 check "iCloud sync enabled"  "true" "$(info SteadyCloudKitEnabled)"
 # App Store Connect rejects a HealthKit app missing either purpose string,
-# even one that never writes to Apple Health (ITMS-90683).
-for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription; do
+# even one that never writes to Apple Health (ITMS-90683). The microphone and
+# speech-recognition strings are for describing a meal (#201): without them
+# the app crashes on the first mic tap, and the upload is rejected the same way.
+for key in NSHealthShareUsageDescription NSHealthUpdateUsageDescription \
+  NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do
   [ -n "$(info "$key")" ] \
     && printf '  \033[32m✓\033[0m %s present\n' "$key" \
     || { printf '  \033[31m✗\033[0m %s missing\n' "$key"; FAILED=1; }
