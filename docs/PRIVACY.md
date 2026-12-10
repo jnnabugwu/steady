@@ -184,6 +184,15 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
   under "Coach".
 - **Nothing is saved to Apple Health until you check it.** You see every item and number, can
   change any of them, and only what you save goes to Apple Health (see "Apple Health").
+- **While an estimate is on its way,** the meal waits on your iPhone (what you typed or said,
+  when, and the estimate once it's back), in a file kept only on that iPhone and in its device
+  backup, never in iCloud. It's removed once you check it, discard it, or after 24 hours.
+  Until you check it, it isn't counted anywhere: not on Today, not in the coach's week.
+- **When an estimate is ready** and you're not in Steady, your iPhone shows a notification
+  saying which meal it is, its items and calories, if you allow notifications. Steady asks
+  once, after your first estimate. It's made on the iPhone itself; nothing about it goes to
+  Steady's server, Apple's push service or anyone else. You can turn it off in the iPhone's
+  Settings → Notifications → Steady (the same switch as the check-in reminder's).
 - Whether you allowed food estimates is kept only on that iPhone (and in its device backup),
   like the coach's. You can turn them off any time in Settings → Food estimates, which stops
   them sending anything at once.

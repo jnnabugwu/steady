@@ -102,4 +102,49 @@ void main() {
       expect(draft(name: ' ', nameRequired: false)?.name, isNull);
     });
   });
+
+  group('background estimates (#231)', () {
+    EstimatedItem item(String name) => EstimatedItem(
+      name: name,
+      kcal: 100,
+      confidence: EstimateConfidence.high,
+    );
+
+    test('the meal is named by the time it was taken, never judged', () {
+      expect(foodMealWord(DateTime(2026, 12, 9, 7, 30)), 'breakfast');
+      expect(foodMealWord(DateTime(2026, 12, 9, 12, 40)), 'lunch');
+      expect(foodMealWord(DateTime(2026, 12, 9, 16, 30)), 'meal');
+      expect(foodMealWord(DateTime(2026, 12, 9, 19)), 'dinner');
+      expect(foodMealWord(DateTime(2026, 12, 9, 23, 30)), 'meal');
+      expect(
+        FoodLogCopy.readyTitle(DateTime(2026, 12, 9, 12, 40)),
+        'Your lunch estimate is ready',
+      );
+    });
+
+    test('the items in a few words', () {
+      expect(foodItemsSummary(const []), '');
+      expect(foodItemsSummary([item('Eggs')]), 'Eggs');
+      expect(foodItemsSummary([item('Eggs'), item('Toast')]), 'Eggs and toast');
+      expect(
+        foodItemsSummary([item('Burrito bowl'), item('Chips'), item('Salsa')]),
+        'Burrito bowl and 2 more',
+      );
+    });
+
+    test('the ready row and the notification say "about", and nothing '
+        'counts yet', () {
+      expect(
+        FoodLogCopy.readyRow(1240),
+        'About 1,240 · not counted until you check it',
+      );
+      expect(
+        FoodLogCopy.readyNotificationBody(
+          FoodEstimate(items: [item('Eggs'), item('Toast')]),
+        ),
+        'Eggs and toast, about 200 cal. Check it, then it’s saved to Apple '
+        'Health.',
+      );
+    });
+  });
 }

@@ -1,0 +1,360 @@
+import 'dart:async';
+
+import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart';
+import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/food_log_copy.dart';
+import 'package:food_log_presentation/src/providers.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'pending_meals.g.dart';
+
+/// Where a waiting meal is, as its row on Today shows it.
+enum PendingMealStatus {
+  /// Being estimated, or waiting to be sent again: the progress bar over a
+  /// skeleton.
+  estimating,
+
+  /// The estimate is back with items: "About 640 · not counted until you
+  /// check it", and Review.
+  ready,
+
+  /// The estimate is back with nothing to log (`notFood`).
+  nothingFound,
+
+  /// The estimate failed while Steady was on screen: why, then Try again,
+  /// Add by hand or Discard.
+  failed,
+}
+
+/// One meal waiting in Today's food (#231): the stored meal, and what this
+/// run of the app knows about it.
+@immutable
+final class PendingMeal {
+  /// Creates the row's meal.
+  const PendingMeal({required this.meal, this.failure, this.sending = false});
+
+  /// The meal as `pending_estimates.json` has it.
+  final PendingEstimate meal;
+
+  /// Why its last estimate failed, while it's still estimating. Kept in
+  /// memory only: on the next launch the meal is sent again.
+  final FoodEstimateFailure? failure;
+
+  /// Whether its request is in flight.
+  final bool sending;
+
+  /// The meal's id.
+  String get id => meal.id;
+
+  /// Where it is.
+  PendingMealStatus get status => switch (meal) {
+    PendingEstimate(estimate: final estimate?)
+        when estimate.notFood || estimate.items.isEmpty =>
+      PendingMealStatus.nothingFound,
+    PendingEstimate(estimate: _?) => PendingMealStatus.ready,
+    _ when failure != null && !sending => PendingMealStatus.failed,
+    _ => PendingMealStatus.estimating,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is PendingMeal &&
+      other.meal == meal &&
+      other.failure == failure &&
+      other.sending == sending;
+
+  @override
+  int get hashCode => Object.hash(meal, failure, sending);
+}
+
+/// A [Failure] was already mapped at the `_data` boundary: surface it at
+/// once instead of retrying (CLAUDE.md §4).
+Duration? _retryUnlessFailure(int retryCount, Object error) =>
+    error is Failure ? null : ProviderContainer.defaultRetry(retryCount, error);
+
+/// The meals waiting in Today's food (#231; docs/technical_decisions.md,
+/// "Steady is the food log", item 11): saved at once on this iPhone
+/// (`pending_estimates.json`), estimated in the background, and counted
+/// nowhere until the person reviews them and Log it saves them to Apple
+/// Health.
+///
+/// - **Sent under a background task** ([foodBackgroundWorkProvider]), so an
+///   estimate already sent can come back after Steady leaves the screen.
+///   The request is always the meal's own ([PendingEstimate.estimateRequest],
+///   its id as the `requestId`), so sending it again is never counted twice.
+/// - **When it's back:** on screen, the in-app banner
+///   ([readyEstimateBannerProvider]); off screen, a local notification
+///   ([foodEstimateNotificationsProvider]). Only for an estimate with
+///   items: one with nothing to log just says so in its row.
+/// - **A failure** shows in the row, except a dropped connection or a
+///   server error while Steady is off screen (iOS may have stopped the
+///   request when it suspended Steady): that meal stays estimating and is
+///   sent again when Steady comes back ([resumePendingEstimates]).
+/// - **Resumed at launch and on every return to the foreground**
+///   ([resumePendingEstimates]): every meal still estimating that isn't
+///   being sent and hasn't failed this run is sent again.
+///
+/// One public method per domain event (CLAUDE.md §4). `keepAlive`: the
+/// requests outlive every screen, and the app reads it from launch to the
+/// last result.
+@Riverpod(keepAlive: true, retry: _retryUnlessFailure)
+class PendingMeals extends _$PendingMeals {
+  final _failures = <String, FoodEstimateFailure>{};
+  final _sending = <String, Future<void>>{};
+  final _spoken = <String>{};
+
+  @override
+  Future<List<PendingMeal>> build() async {
+    final result = await ref.watch(pendingEstimateRepositoryProvider).pending();
+    return switch (result) {
+      Ok(:final value) => _view(value),
+      Err(:final failure) => throw failure,
+    };
+  }
+
+  /// Every request in flight, done: for tests.
+  @visibleForTesting
+  Future<void> get settled => Future.wait([..._sending.values]);
+
+  /// Whether the meal [id] was described by voice (for `food_logged`'s
+  /// method). Known for this run of the app only; a meal from before a
+  /// relaunch counts as typed.
+  bool wasSpoken(String id) => _spoken.contains(id);
+
+  /// Domain event: MealEstimateStarted. Saves a meal of [kind], with
+  /// [text] ([spoken] if it was said) in [locale], on this iPhone, and
+  /// sends it for an estimate in the background. Returns the meal at once,
+  /// or the store's failure (nothing was sent).
+  Future<Result<PendingEstimate>> estimateMealInBackground({
+    required FoodEstimateKind kind,
+    required String locale,
+    String? text,
+    bool spoken = false,
+  }) async {
+    final started = await ref
+        .read(pendingEstimateRepositoryProvider)
+        .start(kind: kind, locale: locale, text: text);
+    if (!ref.mounted) return started;
+    if (started case Ok(value: final meal)) {
+      if (spoken) _spoken.add(meal.id);
+      unawaited(_send(meal));
+      // Its row shows before the screen closes.
+      await _refresh();
+    }
+    return started;
+  }
+
+  /// Domain event: PendingEstimatesResumed. Reads the waiting meals again
+  /// (expired ones leave) and sends every one still estimating that isn't
+  /// in flight and hasn't failed this run. Called at launch and on every
+  /// return to the foreground.
+  Future<void> resumePendingEstimates() async {
+    final meals = await _refresh();
+    if (!ref.mounted || meals == null) return;
+    for (final meal in meals) {
+      if (meal.estimate == null &&
+          !_sending.containsKey(meal.id) &&
+          !_failures.containsKey(meal.id)) {
+        unawaited(_send(meal));
+      }
+    }
+  }
+
+  /// Domain event: MealEstimateRetried. Sends the failed meal [id] again
+  /// (the same request, so it's counted once).
+  Future<void> retryMealEstimate(String id) async {
+    final meal = _find(id);
+    if (meal == null || meal.status != PendingMealStatus.failed) return;
+    await _send(meal.meal);
+  }
+
+  /// Domain event: PendingMealDiscarded. The person threw the meal [id]
+  /// away (or added it by hand instead): it leaves the store, and its
+  /// notification and banner go.
+  Future<Result<Unit>> discardPendingMeal(String id) async {
+    final result = await ref
+        .read(pendingEstimateRepositoryProvider)
+        .discard(id);
+    await _forget(id);
+    await _refresh();
+    return switch (result) {
+      Ok() => const Ok(unit),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  /// Domain event: PendingMealReviewed. The meal [id] was checked and Log
+  /// it saved it to Apple Health: it leaves the store, and its notification
+  /// and banner go. Health is now the only place it counts.
+  Future<Result<Unit>> markMealReviewed(String id) async {
+    final result = await ref
+        .read(pendingEstimateRepositoryProvider)
+        .markReviewed(id);
+    await _forget(id);
+    await _refresh();
+    return switch (result) {
+      Ok() => const Ok(unit),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  /// Sends [meal] under a background task, unless it's already in flight.
+  Future<void> _send(PendingEstimate meal) {
+    final id = meal.id;
+    if (_sending[id] case final inFlight?) return inFlight;
+    _failures.remove(id);
+    final done = _sendNow(meal).whenComplete(() {
+      _sending.removeWhere((key, _) => key == id);
+    });
+    _sending[id] = done;
+    _show();
+    return done;
+  }
+
+  Future<void> _sendNow(PendingEstimate meal) async {
+    Future<void> attempt() async {
+      final result = switch (meal.estimateRequest()) {
+        Ok(value: final request) =>
+          await ref.read(foodEstimatorProvider).estimate(request),
+        Err(:final failure) => Err<FoodEstimate>(
+          FoodEstimateBadRequestFailure(
+            message: failure.message,
+            cause: failure,
+          ),
+        ),
+      };
+      if (!ref.mounted) return;
+      switch (result) {
+        case Ok(value: final estimate):
+          final ready = await ref
+              .read(pendingEstimateRepositoryProvider)
+              .markReady(meal.id, estimate);
+          if (!ref.mounted) return;
+          if (ready case Ok(value: final readyMeal)) await _announce(readyMeal);
+        case Err(:final failure):
+          final typed = failure is FoodEstimateFailure
+              ? failure
+              : FoodEstimateServerFailure(cause: failure);
+          final mayHaveBeenStopped =
+              typed is FoodEstimateOfflineFailure ||
+              typed is FoodEstimateServerFailure;
+          if (ref.read(foodAppOnScreenProvider)() || !mayHaveBeenStopped) {
+            _failures[meal.id] = typed;
+          }
+      }
+    }
+
+    final work = ref.read(foodBackgroundWorkProvider);
+    await (work == null ? attempt() : work.run('Food estimate', attempt));
+    if (!ref.mounted) return;
+    // Done: its row stops showing it in flight.
+    _sending.removeWhere((key, _) => key == meal.id);
+    await _refresh();
+  }
+
+  /// Says the estimate for [meal] is back: the banner on screen, the
+  /// notification off it. Nothing for one with nothing to log.
+  Future<void> _announce(PendingEstimate meal) async {
+    final estimate = meal.estimate;
+    if (estimate == null || estimate.notFood || estimate.items.isEmpty) return;
+    if (ref.read(foodAppOnScreenProvider)()) {
+      ref.read(readyEstimateBannerProvider.notifier).showReadyEstimate(meal.id);
+      return;
+    }
+    // Refused when notifications are off: the row still says it's ready.
+    await ref
+        .read(foodEstimateNotificationsProvider)
+        ?.notifyReady(
+          meal.id,
+          title: FoodLogCopy.readyTitle(meal.createdAt),
+          body: FoodLogCopy.readyNotificationBody(estimate),
+        );
+  }
+
+  /// Drops what this run knows about the meal [id], its notification and
+  /// its banner.
+  Future<void> _forget(String id) async {
+    _failures.remove(id);
+    _spoken.remove(id);
+    if (!ref.mounted) return;
+    ref.read(readyEstimateBannerProvider.notifier).clearFor(id);
+    await ref.read(foodEstimateNotificationsProvider)?.withdraw(id);
+  }
+
+  PendingMeal? _find(String id) {
+    for (final meal in state.value ?? const <PendingMeal>[]) {
+      if (meal.id == id) return meal;
+    }
+    return null;
+  }
+
+  /// Reads the store again and shows it. Returns the meals, or `null` when
+  /// the read failed (the rows on screen stay; a first read shows the
+  /// failure).
+  Future<List<PendingEstimate>?> _refresh() async {
+    final result = await ref.read(pendingEstimateRepositoryProvider).pending();
+    if (!ref.mounted) return null;
+    switch (result) {
+      case Ok(:final value):
+        final live = {for (final meal in value) meal.id};
+        // Gone since the last read (expired, or another screen moved it):
+        // its notification and banner go too.
+        for (final row in state.value ?? const <PendingMeal>[]) {
+          if (!live.contains(row.id)) {
+            ref.read(readyEstimateBannerProvider.notifier).clearFor(row.id);
+            unawaited(
+              ref.read(foodEstimateNotificationsProvider)?.withdraw(row.id),
+            );
+          }
+        }
+        _failures.removeWhere((id, _) => !live.contains(id));
+        _spoken.removeWhere((id) => !live.contains(id));
+        state = AsyncData(_view(value));
+        return value;
+      case Err(:final failure):
+        if (!state.hasValue) state = AsyncError(failure, StackTrace.current);
+        return null;
+    }
+  }
+
+  /// Shows the rows again with what's in flight now, without a read.
+  void _show() {
+    if (state.value case final rows?) {
+      state = AsyncData(_view([for (final row in rows) row.meal]));
+    }
+  }
+
+  List<PendingMeal> _view(List<PendingEstimate> meals) => [
+    for (final meal in meals)
+      PendingMeal(
+        meal: meal,
+        failure: _failures[meal.id],
+        sending: _sending.containsKey(meal.id),
+      ),
+  ];
+}
+
+/// The meal whose estimate came back while Steady was on screen, for the
+/// in-app banner (#231), or `null` for no banner. Set by [PendingMeals];
+/// cleared by the banner's close, by Review, or when the meal leaves.
+///
+/// `keepAlive`: the banner sits over every screen.
+@Riverpod(keepAlive: true)
+class ReadyEstimateBanner extends _$ReadyEstimateBanner {
+  @override
+  String? build() => null;
+
+  /// Shows the banner for the meal [mealId].
+  // A method, not a setter: it's what the estimate's arrival does.
+  // ignore: use_setters_to_change_properties
+  void showReadyEstimate(String mealId) => state = mealId;
+
+  /// Hides the banner.
+  void dismissReadyEstimate() => state = null;
+
+  /// Hides the banner if it's for the meal [mealId].
+  void clearFor(String mealId) {
+    if (state == mealId) state = null;
+  }
+}

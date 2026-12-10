@@ -1,6 +1,7 @@
 import 'package:failures/failures.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_estimate_limit_copy.dart';
+import 'package:food_log_presentation/src/food_format.dart';
 
 /// The food screens' words, in one place (issue #202; the guardrails in
 /// docs/technical_decisions.md, "Voice food logging writes to Apple Health,
@@ -242,6 +243,88 @@ abstract final class FoodLogCopy {
 
   /// What the card's bar reads while loading.
   static const loadingToday = 'Loading today’s food';
+
+  // Estimates in the background (#231).
+
+  /// What the bar reads while a waiting meal's review is read.
+  static const loadingReviewLabel = 'Loading the estimate';
+
+  /// A meal estimated from a photo (#230).
+  static const photo = 'Photo';
+
+  /// What the row's bar reads to VoiceOver while its estimate runs.
+  static const estimatingRowLabel = 'Estimating this meal';
+
+  /// A ready meal's row, under its items: "About 640 · not counted until
+  /// you check it". Nothing reaches a total before the review.
+  static String readyRow(int kcal) =>
+      'About ${foodNumber(kcal)} · not counted until you check it';
+
+  /// A ready meal's button, in its row and in the banner.
+  static const reviewEstimate = 'Review';
+
+  /// A ready estimate with nothing to log.
+  static const nothingFoundRow =
+      'No food in that one. Add it by hand, or discard it.';
+
+  /// Throws a waiting meal away.
+  static const discard = 'Discard';
+
+  /// "Your lunch estimate is ready": the notification's title, for a meal
+  /// taken or described at [createdAt].
+  static String readyTitle(DateTime createdAt) =>
+      'Your ${foodMealWord(createdAt)} estimate is ready';
+
+  /// The in-app banner (item 11's words).
+  static String readyBanner(DateTime createdAt) =>
+      '${readyTitle(createdAt)}. Check it, then it’s saved to Apple Health.';
+
+  /// The notification's body: the items and "about" calories, then what
+  /// happens next. iOS's Show Previews decides whether it shows on the Lock
+  /// Screen.
+  static String readyNotificationBody(FoodEstimate estimate) =>
+      '${foodItemsSummary(estimate.items)}, about '
+      '${foodNumber(estimate.totalKcal)} cal. Check it, then it’s saved to '
+      'Apple Health.';
+
+  /// Closes the banner.
+  static const closeBanner = 'Close';
+
+  /// What a failed meal's row says for [failure].
+  /// [photosAvailable]: whether Snap a photo exists in this build (#230),
+  /// so the described-limit copy may offer it.
+  static String pendingProblem(
+    FoodEstimateFailure failure, {
+    bool photosAvailable = false,
+  }) => switch (failure) {
+    FoodEstimateOfflineFailure() || FoodEstimateServerFailure() =>
+      'Couldn’t reach Steady just now. Try again, or add it by hand.',
+    FoodEstimateRefusalFailure() =>
+      'Couldn’t estimate that one. Add it by hand, or discard it.',
+    _ => estimateProblem(failure, otherLimitReached: !photosAvailable),
+  };
+
+  /// A review opened for a meal that isn't waiting any more (reviewed,
+  /// discarded, or more than a day old).
+  static const reviewGone =
+      'That estimate isn’t waiting any more. It may have been saved, '
+      'discarded, or be more than a day old.';
+
+  /// The line before iOS's notification sheet, on the first background
+  /// estimate.
+  static const notifyTitle = 'Know when it’s ready?';
+
+  /// What the notification is for.
+  static const notifyBody =
+      'Your estimate keeps going if you leave Steady. A notification can '
+      'say when it’s ready to check. Nothing is saved to Apple Health until '
+      'you do.';
+
+  /// Goes on to iOS's sheet.
+  static const notifyAllow = 'Continue';
+
+  /// Skips it; not asked again.
+  static const notNow = 'Not now';
 
   // When it doesn't work.
 

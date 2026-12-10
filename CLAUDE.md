@@ -176,18 +176,23 @@ steady/
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
 │   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
-│   │   │                            # (copy, version) + its repository; lib/testing.dart fakes
+│   │   │                            # (copy, version) + its repository;
+│   │   │                            # FoodEstimateNotifications, FoodBackgroundWork (#231);
+│   │   │                            # lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
 │   │   │                            # and food_estimate_consent.json (device-only, §7);
+│   │   │                            # the steady/food_estimates channel (#231, §8);
 │   │   │                            # lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
 │   │                                # FoodLogFlow Notifier), the + sheet (#229:
 │   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
 │   │                                # FoodEntryModule; the consent (#203:
 │   │                                # FoodEstimateConsentModule, its Notifier,
-│   │                                # FoodEstimatesSettingsCard) and the limit copy
+│   │                                # FoodEstimatesSettingsCard) and the limit copy;
+│   │                                # background estimates (#231: PendingMeals, the
+│   │                                # ready banner, the notification prompt)
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -750,8 +755,9 @@ stop. Adding by hand never goes through it.
 - Usage events: `food_estimate_consent_closed` (`from`, `given`), and `paywall_closed` with
   `from: foodEstimate` or `settingsFoodEstimates` (`CoachEntry` covers both paid features).
 
-**Logging food (`/food/log`, `/food/entries/<id>`, #202).** Both are nested under `HomeRoute`
-and redirect home where `foodLogSupportAvailableProvider` is `false`.
+**Logging food (`/food/log`, `/food/entries/<id>`, `/food/review/<id>`, #202, #231).** All
+three are nested under `HomeRoute` and redirect home where `foodLogSupportAvailableProvider` is
+`false`.
 
 - `FoodLogRoute` (`/food/log?start=byHand` opens at Add by hand) is on the root navigator
   over the shell, like `CravingRoute`. It shows `FoodLogModule`: describe a meal (typed, or
@@ -760,9 +766,34 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   item, Save to Apple Health; or add it by hand, free. The flow is `FoodLogFlow`
   (`estimateMeal`, `saveMeal`, `addFoodByHand`).
 - **Every estimate goes out under a `PendingEstimate`'s id** (`pending_estimates.json`,
-  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or the same
-  words after Cancel, is one request to the proxy. The person waits on the estimate here;
-  running it in the background with Today rows is #231.
+  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or a resend
+  after a relaunch, is one request to the proxy.
+- **Estimates run in the background (#231).** Estimate records the meal and goes straight back
+  to Today (`onEstimateStarted`); nobody waits on it. `PendingMeals` (`food_log_presentation`,
+  keepAlive) owns the queue: `estimateMealInBackground` (MealEstimateStarted),
+  `resumePendingEstimates` (PendingEstimatesResumed, at launch and on every resume, for meals
+  with no estimate yet), `retryMealEstimate`, `discardPendingMeal` and `markMealReviewed`.
+  Each request runs under `FoodBackgroundWork` (iOS's `beginBackgroundTask`, about 30
+  seconds). Today's card shows each pending meal as a row in time order, never counted in a
+  total: estimating (the stages, a skeleton), ready ("About N cal · not counted until you
+  check it", Review), nothing found (Add by hand, Discard) or failed (why, Try again, Add by
+  hand, Discard). A failure is kept in memory only; one that happened while the app was in the
+  background (offline, server) leaves the meal estimating, and it's sent again on resume.
+- **Ready, with items: a banner on screen, a notification off it.** In the app,
+  `FoodEstimateReadyBanner` (laid over every screen by `ShadcnApp.router`'s `builder` in
+  `main.dart`) says "Your lunch estimate is ready" with Review. Off screen, a local
+  notification (`FoodEstimateNotifications.notifyReady`, never a server push) says the same;
+  a tap opens the review (`takeOpenedMeals`, `mealsOpened`). Reviewing, discarding or the
+  meal expiring withdraws both. A "not food" answer, or a failure, never notifies.
+- **The notification permission** is the same one the check-in reminder uses. After the first
+  Estimate, the app asks once with its own line first (`askEstimateNotificationsOnce`, "Not
+  now" is remembered natively); whenever the status isn't allowed and it hasn't asked, it
+  asks, since iOS can report denied before anyone was asked.
+- `FoodReviewRoute` (`/food/review/<mealId>`, on the root navigator) shows `FoodLogModule` at
+  `FoodLogStart.review`: the meal's items to check, time defaulting to when it was described,
+  then Save to Apple Health. A meal that's gone (reviewed, discarded, expired) says so.
+  Add by hand from a row opens Log food with `replacing`, and the meal is discarded once the
+  food is saved.
 - Each save asks Health's write permission the first time (`requestFoodWriteAccess`, wired
   as `onHealthWriteRequested`), then `_refreshFoodReaders` re-reads Today's food and the
   live Health totals, so the tile and the card change at once.
@@ -775,7 +806,9 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
 - `food_logged` (`method`: voice, typed or manual; `items`; `edited`) is recorded by
   `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
-  `addByHand`, `addCraving` and `addImport` (the + and its sheet).
+  `addByHand`, `addCraving` and `addImport` (the + and its sheet), plus
+  `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner), `estimateByHand`
+  and `unlockFoodEstimate` (a row's Try again when the estimate needs the subscription).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
   empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
   it here too." and Today's card shows only meals logged here.
@@ -1046,7 +1079,11 @@ reviewed, discarded or 24 hours old. Missing or unreadable reads as empty, and t
 replaces it. What's saved on review goes to Apple Health only (§1), never to a Steady file.
 A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
 `PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
-id and the proxy counts it once against the day's limit.
+id and the proxy counts it once against the day's limit. Two small things wait in the app's
+`UserDefaults` (native side, `FoodEstimateChannel.swift`): whether Steady has asked to notify
+(`steady.foodEstimate.askedNotifications`) and the meal ids of tapped notifications not yet
+opened (`steady.foodEstimate.openedMeals`); never what was eaten. A notification shows only
+the meal word and its items and calories, on the phone, from the phone.
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
@@ -1104,6 +1141,16 @@ delegate is installed in `didFinishLaunchingWithOptions`, because an answer can 
 in the background with no Flutter engine; it records the answer and Dart saves it on the next
 run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
 side is `MethodChannelReminderScheduler` in `reminder_data`.
+
+**Background estimates' native code** (#231) is `app/ios/Runner/FoodEstimateChannel.swift` on
+`steady/food_estimates`, runner-adjacent like HealthKit: the notification permission (shared
+with the check-in reminder, plus an "asked" flag), posting and withdrawing a meal's local
+notification (`steady.foodEstimate.<mealId>`, category `steady.foodEstimateReady`), the taps
+waiting to be opened, and `beginBackgroundTask` / `endBackgroundTask`. Its notification-center
+delegate (`SteadyFoodEstimates.install()`, before the check-in reminder's) handles only its
+own category and passes everything else to the delegate before it, so the reminder's answers
+are unchanged. The Dart side is `MethodChannelFoodEstimateNotifications` and
+`MethodChannelBackgroundWork` in `food_log_data`.
 
 **Speech-to-text's native code** (#201) is `app/ios/Runner/SpeechChannel.swift` on
 `steady/speech` and `steady/speech/events`, runner-adjacent like HealthKit. It checks
@@ -1230,8 +1277,10 @@ and the profiles are regenerated (#148), so it signs.
   `foodEstimateConsentRepositoryProvider` to `FileFoodEstimateConsentRepository` on
   `food_estimate_consent.json` (`foodEstimateConsentFile`); and
   `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
-  `pending_estimates.json` (`pendingEstimatesFile`). Unbound elsewhere, so the Mac gets
-  nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
+  `pending_estimates.json` (`pendingEstimatesFile`); `foodEstimateNotificationsProvider`
+  to `MethodChannelFoodEstimateNotifications` and `foodBackgroundWorkProvider` to
+  `MethodChannelBackgroundWork` (#231; unbound, nothing is notified and work runs as is).
+  Unbound elsewhere, so the Mac gets nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
   mocked Health channel. `food_log_data`'s contracts run against its implementations and the
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
   written from #199's docs, and the estimator over a fake proxy written from

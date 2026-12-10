@@ -10,7 +10,10 @@ import UIKit
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     // Before returning: an answer given on a check-in reminder while Steady
-    // wasn't running is delivered to the delegate set by then (#211).
+    // wasn't running is delivered to the delegate set by then (#211), and so
+    // is a tap on a ready food estimate (#231). The reminder's delegate is
+    // installed last and passes everything else to the food estimates'.
+    SteadyFoodEstimates.install()
     SteadyCheckInReminder.install()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -24,6 +27,7 @@ import UIKit
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
+    SteadyFoodEstimates.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
       SteadyInstallChannel.register(messenger: registrar.messenger())
     }

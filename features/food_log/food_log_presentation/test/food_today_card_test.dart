@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_domain/testing.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -13,11 +15,19 @@ void main() {
   late FoodFakes fakes;
   late int logFood;
   late List<String> opened;
+  late List<String> reviews;
+  late List<String> byHand;
+  late int unlocks;
+  late bool unlockAnswer;
 
   setUp(() {
     fakes = FoodFakes()..log.access = FoodWriteAccess.allowed;
     logFood = 0;
     opened = [];
+    reviews = [];
+    byHand = [];
+    unlocks = 0;
+    unlockAnswer = true;
   });
 
   Future<void> pump(
@@ -36,6 +46,12 @@ void main() {
             compact: compact,
             onLogFood: withButton ? () => logFood++ : null,
             onEntrySelected: opened.add,
+            onReviewRequested: reviews.add,
+            onAddByHandRequested: byHand.add,
+            onUnlockRequested: () async {
+              unlocks++;
+              return unlockAnswer;
+            },
           ),
         ),
       ),
@@ -148,7 +164,12 @@ void main() {
     await pumpFood(
       tester,
       fakes,
-      FoodTodayCard(day: testNow, onEntrySelected: (_) {}),
+      FoodTodayCard(
+        day: testNow,
+        onEntrySelected: (_) {},
+        onReviewRequested: (_) {},
+        onAddByHandRequested: (_) {},
+      ),
     );
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SteadyProgressBar), findsOneWidget);
@@ -156,6 +177,189 @@ void main() {
     read.complete(const Ok([]));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('foodTodayEmpty')), findsOneWidget);
+  });
+
+  group('meals waiting for their estimate (#231)', () {
+    /// A meal described at [at], waiting; with [estimate] when it's back.
+    Future<String> waiting(
+      WidgetTester tester, {
+      DateTime? at,
+      FoodEstimate? estimate,
+    }) async {
+      late String id;
+      await tester.runAsync(() async {
+        final repo = InMemoryPendingEstimateRepository(
+          clock: () => at ?? testNow,
+        );
+        final meal = await repo.start(
+          kind: FoodEstimateKind.described,
+          locale: 'en-US',
+          text: 'lunch',
+        );
+        var stored = (meal as Ok<PendingEstimate>).value;
+        if (estimate != null) {
+          stored = (await repo.markReady(
+            stored.id,
+            estimate,
+          ) as Ok<PendingEstimate>).value;
+        }
+        id = stored.id;
+        fakes.pending.stored = [...fakes.pending.stored, stored];
+      });
+      return id;
+    }
+
+    ProviderContainer containerOf(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(FoodTodayCard)));
+
+    testWidgets('estimating: the bar over a skeleton, in time order with '
+        'the saved meals', (tester) async {
+      await saveMeals();
+      final id = await waiting(tester, at: DateTime(2026, 12, 9, 9));
+      await pump(tester);
+      await tester.pump(const Duration(milliseconds: 400));
+      final row = find.byKey(Key('foodTodayPending-$id'));
+      expect(row, findsOneWidget);
+      expect(find.text('9:00 AM · Described'), findsOneWidget);
+      expect(
+        find.descendant(of: row, matching: find.byType(SteadyProgressBar)),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: row, matching: find.byType(SteadySkeleton)),
+        findsWidgets,
+      );
+      final times = [
+        for (final text in ['8:10 AM', '9:00 AM', '10:00 AM'])
+          tester.getTopLeft(find.textContaining(text)).dy,
+      ];
+      expect(times, orderedEquals([...times]..sort()));
+    });
+
+    testWidgets('ready: about its calories, not counted until checked; '
+        'Review opens it', (tester) async {
+      final id = await waiting(
+        tester,
+        estimate: const FoodEstimate(
+          items: [
+            EstimatedItem(
+              name: 'Burrito bowl',
+              kcal: 640,
+              confidence: EstimateConfidence.medium,
+            ),
+          ],
+        ),
+      );
+      await pump(tester);
+      expect(find.text('Burrito bowl'), findsOneWidget);
+      expect(find.text('About 640 · not counted until you check it'), findsOne);
+      expect(find.byKey(const Key('foodTodayEmpty')), findsNothing);
+      await tapKey(tester, 'foodTodayPendingReview-$id');
+      expect(reviews, [id]);
+    });
+
+    testWidgets('nothing found: says so, with Add by hand and Discard', (
+      tester,
+    ) async {
+      final id = await waiting(tester, estimate: FoodEstimate.nothingToLog);
+      await pump(tester);
+      expect(
+        find.text('No food in that one. Add it by hand, or discard it.'),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'foodTodayPendingByHand-$id');
+      expect(byHand, [id]);
+      await tapKey(tester, 'foodTodayPendingDiscard-$id');
+      await tester.pumpAndSettle();
+      expect(find.byKey(Key('foodTodayPending-$id')), findsNothing);
+      expect(fakes.pending.stored, isEmpty);
+    });
+
+    testWidgets('failed: why, then Try again sends the same meal', (
+      tester,
+    ) async {
+      fakes.estimator.results
+        ..add(const Err(FoodEstimateOfflineFailure()))
+        ..add(
+          const Ok(
+            FoodEstimate(
+              items: [
+                EstimatedItem(
+                  name: 'Soup',
+                  kcal: 300,
+                  confidence: EstimateConfidence.high,
+                ),
+              ],
+            ),
+          ),
+        );
+      await pump(tester);
+      final container = containerOf(tester);
+      late String id;
+      await tester.runAsync(() async {
+        final started = await container
+            .read(pendingMealsProvider.notifier)
+            .estimateMealInBackground(
+              kind: FoodEstimateKind.described,
+              locale: 'en-US',
+              text: 'soup',
+            );
+        id = (started as Ok<PendingEstimate>).value.id;
+        await container.read(pendingMealsProvider.notifier).settled;
+      });
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Couldn’t reach Steady just now. Try again, or add it by hand.',
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'foodTodayPendingRetry-$id');
+      await tester.runAsync(
+        () => container.read(pendingMealsProvider.notifier).settled,
+      );
+      await tester.pumpAndSettle();
+      expect(unlocks, 0);
+      expect(fakes.estimator.sent.map((r) => r.requestId), [id, id]);
+      expect(find.text('About 300 · not counted until you check it'), findsOne);
+    });
+
+    testWidgets('refused for no subscription: Try again unlocks first; '
+        '"Not now" sends nothing', (tester) async {
+      fakes.estimator.results.add(
+        const Err(FoodEstimateNotSubscribedFailure()),
+      );
+      unlockAnswer = false;
+      await pump(tester);
+      final container = containerOf(tester);
+      late String id;
+      await tester.runAsync(() async {
+        final started = await container
+            .read(pendingMealsProvider.notifier)
+            .estimateMealInBackground(
+              kind: FoodEstimateKind.described,
+              locale: 'en-US',
+              text: 'soup',
+            );
+        id = (started as Ok<PendingEstimate>).value.id;
+        await container.read(pendingMealsProvider.notifier).settled;
+      });
+      await tester.pumpAndSettle();
+      expect(find.textContaining('part of Steady’s subscription'), findsOne);
+      await tapKey(tester, 'foodTodayPendingRetry-$id');
+      await tester.pumpAndSettle();
+      expect(unlocks, 1);
+      expect(fakes.estimator.sent, hasLength(1));
+    });
+
+    testWidgets('compact (Cal AI) with only a waiting meal still shows it', (
+      tester,
+    ) async {
+      final id = await waiting(tester);
+      await pump(tester, compact: true, withButton: false);
+      expect(find.byKey(const Key('foodTodayCard')), findsOneWidget);
+      expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
+    });
   });
 
   testWidgets('nothing where food logging is not bound', (tester) async {

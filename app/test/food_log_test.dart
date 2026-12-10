@@ -187,8 +187,9 @@ void main() {
     expect(health.foodEntries, isEmpty);
   });
 
-  testWidgets('describe and estimate, subscribed with consent: the review, '
-      'then Apple Health', (tester) async {
+  testWidgets('describe and estimate, subscribed with consent: back on Today '
+      'at once, a row that counts nothing, the banner, then the review and '
+      'Apple Health', (tester) async {
     final store = InMemorySubscriptionRepository();
     await store.purchase(SubscriptionPlan.monthly);
     final container = await pumpApp(tester, subscription: store);
@@ -197,11 +198,55 @@ void main() {
     await tester.pumpAndSettle();
     await tapKey(tester, 'foodLogEstimate');
     expect(find.byType(PaywallModule), findsNothing);
-    expect(find.text('Review'), findsOneWidget);
-    expect(estimator.sent.single.requestId, isNotEmpty);
+    expect(location(container), '/');
+    expect(logFood, findsNothing);
+
+    final id = estimator.sent.single.requestId;
+    expect(id, isNotEmpty);
+    expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
+    expect(find.byKey(Key('foodTodayPendingReady-$id')), findsOneWidget);
+    expect(find.byKey(const Key('foodReadyBanner')), findsOneWidget);
+    // Nothing pending is counted: Health has no entry yet.
+    expect(health.foodEntries, isEmpty);
+
+    await tapKey(tester, 'foodReadyBannerReview');
+    expect(location(container), '/food/review/$id');
+    expect(find.byKey(const Key('foodReadyBanner')), findsNothing);
+    expect(find.text('Scrambled eggs'), findsWidgets);
     await tapKey(tester, 'foodLogSave');
     expect(location(container), '/');
     expect(health.foodEntries.values.single.estimated, isTrue);
+    expect(find.byKey(Key('foodTodayPending-$id')), findsNothing);
+    final pending = await container
+        .read(pendingEstimateRepositoryProvider)
+        .pending();
+    expect(pending.fold((f) => throw f, (meals) => meals), isEmpty);
+  });
+
+  testWidgets('a pending estimate opens from its row after the banner is '
+      'closed', (tester) async {
+    final store = InMemorySubscriptionRepository();
+    await store.purchase(SubscriptionPlan.monthly);
+    final container = await pumpApp(tester, subscription: store);
+    await openLogFood(tester);
+    await tester.enterText(find.byKey(const Key('foodLogWords')), 'two eggs');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogEstimate');
+    final id = estimator.sent.single.requestId;
+    await tapKey(tester, 'foodReadyBannerClose');
+    expect(find.byKey(const Key('foodReadyBanner')), findsNothing);
+    await tapKey(tester, 'foodTodayPendingReview-$id');
+    expect(location(container), '/food/review/$id');
+    expect(find.byKey(const Key('foodLogSave')), findsOneWidget);
+  });
+
+  testWidgets('a cold start to a review that is gone says so, with Today '
+      'beneath', (tester) async {
+    final container = await pumpApp(tester, coldStart: '/food/review/gone');
+    expect(location(container), '/food/review/gone');
+    await tapKey(tester, 'foodLogReviewGoneClose');
+    expect(location(container), '/');
+    expect(find.byType(TodayScreen), findsOneWidget);
   });
 
   testWidgets('not subscribed: Estimate opens the paywall; "Not now" sends '
@@ -243,6 +288,10 @@ void main() {
     expect(
       analyticsScreenFor('/food/entries/:entryId'),
       AnalyticsScreen.foodEntry,
+    );
+    expect(
+      analyticsScreenFor('/food/review/:mealId'),
+      AnalyticsScreen.foodReview,
     );
   });
 }
