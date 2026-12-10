@@ -192,6 +192,9 @@ class _GlassAddButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      // The child's tap action is excluded with its semantics, so a screen
+      // reader activates the + through this node's.
+      onTap: onPressed,
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: size,

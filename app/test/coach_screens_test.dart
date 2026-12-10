@@ -2,6 +2,8 @@ import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
+import 'package:cravings_domain/cravings_domain.dart';
+import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +56,7 @@ void main() {
     InMemorySubscriptionRepository? subscription,
     bool food = false,
     bool onboarding = false,
+    bool cravings = false,
   }) async {
     final readClock = clock ?? (now == null ? null : () => now);
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -102,6 +105,12 @@ void main() {
           foodEstimatorProvider.overrideWithValue(FakeFoodEstimator()),
           pendingEstimateRepositoryProvider.overrideWithValue(
             InMemoryPendingEstimateRepository(),
+          ),
+        ],
+        if (cravings) ...[
+          cravingSupportAvailableProvider.overrideWithValue(true),
+          cravingRepositoryProvider.overrideWithValue(
+            _MemoryCravingRepository(),
           ),
         ],
         if (onboarding) ...[
@@ -247,11 +256,17 @@ void main() {
 
     testWidgets('the + sheet: Describe it and Add by hand open Log food; '
         'the craving and import rows are there', (tester) async {
-      final container = await pumpApp(tester, isIOS: true, food: true);
+      final container = await pumpApp(
+        tester,
+        isIOS: true,
+        food: true,
+        cravings: true,
+      );
       await tapKey(tester, 'glassTabBarAdd');
       expect(find.byType(AddSheet), findsOneWidget);
       // No Snap a photo row until it's built (#230).
       expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
+      expect(find.byKey(const Key('addSheetCraving')), findsOneWidget);
       expect(find.byKey(const Key('addSheetImport')), findsOneWidget);
       await tapKey(tester, 'addSheetDescribe');
       expect(find.byType(AddSheet), findsNothing);
@@ -960,6 +975,35 @@ class _MemoryRepository implements CoachRepository {
   @override
   ResultFuture<Unit> deleteAll() async {
     sessions.clear();
+    return const Ok(unit);
+  }
+}
+
+/// An in-memory [CravingRepository], so the + sheet's craving row shows
+/// (real file I/O doesn't run under a widget test's fake clock).
+class _MemoryCravingRepository implements CravingRepository {
+  final List<CravingEvent> events = [];
+
+  @override
+  ResultFuture<Unit> save(CravingEvent event) async {
+    events
+      ..removeWhere((e) => e.id == event.id)
+      ..add(event);
+    return const Ok(unit);
+  }
+
+  @override
+  ResultFuture<List<CravingEvent>> getBetween(
+    DateTime start,
+    DateTime end,
+  ) async => Ok([
+    for (final e in events)
+      if (!e.startedAt.isBefore(start) && e.startedAt.isBefore(end)) e,
+  ]);
+
+  @override
+  ResultFuture<Unit> deleteAll() async {
+    events.clear();
     return const Ok(unit);
   }
 }

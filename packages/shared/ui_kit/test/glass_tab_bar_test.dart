@@ -149,6 +149,34 @@ void main() {
       expect(find.bySemanticsLabel('Add'), findsOneWidget);
     });
 
+    testWidgets('the + is a button a screen reader can activate', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      var adds = 0;
+      await tester.pumpWidget(
+        harness(
+          SizedBox(
+            width: 390,
+            child: GlassTabBar(
+              items: three,
+              selectedIndex: 0,
+              onSelected: _ignore,
+              onAdd: () => adds++,
+            ),
+          ),
+        ),
+      );
+      final add = find.bySemanticsLabel('Add');
+      expect(
+        tester.getSemantics(add),
+        isSemantics(label: 'Add', isButton: true, hasTapAction: true),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Add'));
+      expect(adds, 1);
+      handle.dispose();
+    });
+
     testWidgets('without onAdd there is no +', (tester) async {
       await tester.pumpWidget(bar());
       expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
