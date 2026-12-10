@@ -39,7 +39,8 @@
   log, #200/#202; no screen calls it yet) is saved through
   `HealthKitRepository.saveFoodEntries` as one dietary energy sample per item, plus a
   protein, carbohydrates and fat sample for each macro it has, all carrying `SteadyEntryId`,
-  `SteadyMealId`, `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
+  `SteadyMealId`, `SteadyRevision` (new each save, so read-back never joins a macro left from
+  an earlier save), `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
   `SteadyEstimated`. Only values the person saved, checked first (kcal 1–5,000, grams
   0–1,000, a time from the start of yesterday to now; `validateHealthFoodEntries`). Health
   is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
@@ -1239,13 +1240,13 @@ and the profiles are regenerated (#148), so it signs.
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`
   (`null` by default, bound to the HealthKit channel on iOS only), `speechRecognizerProvider`
   (`null` by default, bound to `MethodChannelSpeechRecognizer` on iOS only; a feature that
-  takes speech binds its own provider to it), and the proxy's
-  transport, shared by every caller of the proxy (the coach, food logging):
-  `appAttestProvider` / `appAttestKeyStoreProvider` (unbound by default; bound on iOS only
-  to `MethodChannelAppAttest` and `FileAppAttestKeyStore` on `app_attest_key.json`) and
+  takes speech binds its own provider to it), and the proxy's transport, shared by every
+  caller of the proxy (the coach, food logging): `appAttestProvider` /
+  `appAttestKeyStoreProvider` (unbound by default; bound on iOS only to
+  `MethodChannelAppAttest` and `FileAppAttestKeyStore` on `app_attest_key.json`) and
   `steadyProxyClientProvider`, the one `SteadyProxyClient` built from them (keepAlive, bound
   on iOS only). Callers take that one client, never build their own: they share the App
-  Attest key, and the client keeps one request in flight across them.
+  Attest key, and the client keeps one request in flight across all of them.
 - No `get_it`. It was removed in migration step 5 (W5, PR #22), along with
   `app/lib/bootstrap.dart`; the invariant test kept its name,
   `app/test/bootstrap_test.dart`. Don't reintroduce either.
