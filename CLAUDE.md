@@ -634,7 +634,9 @@ wrapping itself in a bottom `SafeArea`.
 **Today (`/`).** `TodayScreen` (`app/lib/today_screen.dart`) only composes cards each
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
-`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles) and the
+`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles, with the
+day's protein, carbs and fat from Apple Health, every source, as labelled chips under its title;
+`macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
 AI PDF import is on Week's header, not Today's.
@@ -665,10 +667,11 @@ consent isn't given.
 **Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
 scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
 this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
-for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once. Who they're
-for is re-read on resume, after onboarding and after a reminder change. They ship with the
-release that brings the feature: no server, nothing fetched. Adding one is documented at
-the top of that file.
+for; the check-in reminder's is "iPhone, onboarding done, reminder off", food logging's
+(#235) "iPhone, onboarding done, no food Steady saved in Apple Health"), once. Who they're
+for is re-read on resume, after onboarding, after a reminder change and after a food save
+or edit. They ship with the release that brings the feature: no server, nothing fetched.
+Adding one is documented at the top of that file.
 
 **First launch (`/onboarding`).** Everyone sees onboarding once, 1.0 users included: no
 `onboarding.json` reads as not completed. `SteadyApp` decides once per launch, in

@@ -25,6 +25,8 @@ void main() {
     expect(foodTotalLabel(525), 'About 525 cal');
     expect(foodMacrosLine(protein: 12, fat: 2.5), 'Protein 12 g · Fat 2.5 g');
     expect(foodMacrosLine(), isNull);
+    expect(foodMacrosAreEmpty((protein: null, carbs: null, fat: null)), isTrue);
+    expect(foodMacrosAreEmpty((protein: 0, carbs: null, fat: null)), isFalse);
   });
 
   test('a meal time is today or yesterday, never later than now', () {

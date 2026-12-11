@@ -36,6 +36,7 @@ void main() {
     WidgetTester tester, {
     bool compact = false,
     bool withButton = true,
+    FoodMacroTotals? macros,
   }) async {
     await pumpFood(
       tester,
@@ -55,6 +56,7 @@ void main() {
               unlockedFor.add(failure);
               return unlockAnswer;
             },
+            macrosEaten: macros,
           ),
         ),
       ),
@@ -397,9 +399,84 @@ void main() {
     });
   });
 
+  group("the day's macros (#232)", () {
+    testWidgets('under the title, each labelled, with its swatch; never a '
+        'target or what is left', (tester) async {
+      await saveMeals();
+      await pump(tester, macros: (protein: 96.4, carbs: 182, fat: 7.5));
+      expect(find.text('Protein 96 g'), findsOneWidget);
+      expect(find.text('Carbs 182 g'), findsOneWidget);
+      expect(find.text('Fat 7.5 g'), findsOneWidget);
+      // Under the title, above the first meal.
+      final macros = tester.getTopLeft(
+        find.byKey(const Key('foodTodayMacros')),
+      );
+      expect(
+        macros.dy,
+        greaterThan(tester.getTopLeft(find.text('Food today')).dy),
+      );
+      expect(
+        macros.dy,
+        lessThan(tester.getTopLeft(find.text('8:10 AM · Described')).dy),
+      );
+      Color swatch(String key) {
+        final box = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byKey(Key(key)),
+                matching: find.byType(DecoratedBox),
+              )
+              .last,
+        );
+        return (box.decoration as BoxDecoration).color!;
+      }
+
+      expect(swatch('foodMacroProtein'), SteadyColors.protein);
+      expect(swatch('foodMacroCarbs'), SteadyColors.carbs);
+      expect(swatch('foodMacroFat'), SteadyColors.fat);
+      expect(
+        find.bySemanticsLabel(
+          'Eaten today: Protein 96 g, Carbs 182 g, Fat 7.5 g',
+        ),
+        findsOneWidget,
+      );
+      for (final word in ['left', 'remaining', 'goal', 'target']) {
+        expect(find.textContaining(word), findsNothing);
+      }
+    });
+
+    testWidgets('only the ones the day has', (tester) async {
+      await pump(tester, macros: (protein: 30, carbs: null, fat: null));
+      expect(find.text('Protein 30 g'), findsOneWidget);
+      expect(find.byKey(const Key('foodMacroCarbs')), findsNothing);
+      expect(find.byKey(const Key('foodMacroFat')), findsNothing);
+    });
+
+    testWidgets('none, or not read yet: no chips', (tester) async {
+      await pump(tester, macros: (protein: null, carbs: null, fat: null));
+      expect(find.byKey(const Key('foodTodayMacros')), findsNothing);
+      await pump(tester);
+      expect(find.byKey(const Key('foodTodayMacros')), findsNothing);
+    });
+
+    testWidgets('compact (Cal AI) with no button: the card shows for the '
+        "day's macros alone, with its title and note", (tester) async {
+      await pump(
+        tester,
+        compact: true,
+        withButton: false,
+        macros: (protein: 40, carbs: 120, fat: 30),
+      );
+      expect(find.byKey(const Key('foodTodayCard')), findsOneWidget);
+      expect(find.text('Food today'), findsOneWidget);
+      expect(find.text('Carbs 120 g'), findsOneWidget);
+      expect(find.byKey(const Key('foodTodayCalAiNote')), findsOneWidget);
+    });
+  });
+
   testWidgets('nothing where food logging is not bound', (tester) async {
     fakes.supported = false;
-    await pump(tester);
+    await pump(tester, macros: (protein: 30, carbs: 40, fat: 10));
     expect(find.byKey(const Key('foodTodayCard')), findsNothing);
   });
 

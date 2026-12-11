@@ -25,10 +25,10 @@ void main() {
     expect(result, isA<Ok<Unit>>());
   }
 
-  Future<List<DailyMetric>> allRows() async => ((await store.getRange(
-    DateTime(2000),
-    DateTime(2100),
-  )) as Ok<List<DailyMetric>>).value;
+  Future<List<DailyMetric>> allRows() async =>
+      ((await store.getRange(DateTime(2000), DateTime(2100)))
+              as Ok<List<DailyMetric>>)
+          .value;
 
   int count(Result<int> result) => (result as Ok<int>).value;
 

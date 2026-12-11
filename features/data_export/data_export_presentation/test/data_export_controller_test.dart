@@ -320,9 +320,9 @@ void main() {
       coach.onList = () => const Ok([]);
       await export(ExportFormat.json);
 
-      final json = jsonDecode(
-        sharer.sharedFiles.single.contents,
-      ) as Map<String, Object?>;
+      final json =
+          jsonDecode(sharer.sharedFiles.single.contents)
+              as Map<String, Object?>;
       expect(json['coachSessions'], isEmpty);
       expect(
         withCoach.read(dataExportControllerProvider).value?.coachHistoryLeftOut,
@@ -340,9 +340,9 @@ void main() {
           'and the receipt says the coach was left out', () async {
         await export(ExportFormat.json);
 
-        final json = jsonDecode(
-          sharer.sharedFiles.single.contents,
-        ) as Map<String, Object?>;
+        final json =
+            jsonDecode(sharer.sharedFiles.single.contents)
+                as Map<String, Object?>;
         expect(json['dailyMetrics'], hasLength(rows.length));
         expect(json.containsKey('coachSessions'), isTrue);
         expect(json['coachSessions'], isNull);

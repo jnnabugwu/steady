@@ -3,8 +3,7 @@ import 'package:food_log_domain/food_log_domain.dart';
 
 void main() {
   group('foodPhotoSize', () {
-    test('a 4:3 photo from the camera: 1,268 × 951 at most, about 1.15 MP',
-        () {
+    test('a 4:3 photo from the camera: 1,268 × 951 at most, about 1.15 MP', () {
       final size = foodPhotoSize(4032, 3024);
       expect(size.width * size.height, lessThanOrEqualTo(foodPhotoMaxPixels));
       expect(size.width, inInclusiveRange(1266, 1268));
