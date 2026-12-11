@@ -133,18 +133,41 @@ class PendingMeals extends _$PendingMeals {
 
   /// Domain event: MealEstimateStarted. Saves a meal of [kind], with
   /// [text] ([spoken] if it was said) in [locale], on this iPhone, and
-  /// sends it for an estimate in the background. Returns the meal at once,
-  /// or the store's failure (nothing was sent).
+  /// sends it for an estimate in the background. A photo meal's [jpeg]
+  /// (already shrunk) waits in `FoodPhotoStore` until its estimate is
+  /// back. Returns the meal at once, or the store's failure (nothing was
+  /// sent).
   Future<Result<PendingEstimate>> estimateMealInBackground({
     required FoodEstimateKind kind,
     required String locale,
     String? text,
     bool spoken = false,
+    Uint8List? jpeg,
   }) async {
-    final started = await ref
-        .read(pendingEstimateRepositoryProvider)
-        .start(kind: kind, locale: locale, text: text);
+    final photos = ref.read(foodPhotoStoreProvider);
+    if (kind == FoodEstimateKind.photo && (jpeg == null || photos == null)) {
+      return const Err(FoodPhotoGoneFailure());
+    }
+    final repository = ref.read(pendingEstimateRepositoryProvider);
+    var started = await repository.start(
+      kind: kind,
+      locale: locale,
+      text: text,
+    );
     if (!ref.mounted) return started;
+    if ((started, jpeg, photos) case (
+      Ok(value: final meal),
+      final jpeg?,
+      final photos?,
+    )) {
+      final kept = await photos.keep(meal.id, jpeg);
+      if (!ref.mounted) return started;
+      if (kept case Err(:final failure)) {
+        // No photo, no estimate: the meal doesn't wait for one.
+        await repository.discard(meal.id);
+        started = Err(failure);
+      }
+    }
     if (started case Ok(value: final meal)) {
       if (spoken) _spoken.add(meal.id);
       unawaited(_send(meal));
@@ -163,6 +186,18 @@ class PendingMeals extends _$PendingMeals {
     if (!ref.mounted) return;
     final meals = await _refresh();
     if (!ref.mounted || meals == null) return;
+    // A photo goes once its meal stops waiting, or after a day, even if
+    // Steady wasn't running when that happened.
+    await ref
+        .read(foodPhotoStoreProvider)
+        ?.sweep(
+          waiting: {
+            for (final meal in meals)
+              if (meal.estimate == null && !_leaving.containsKey(meal.id))
+                meal.id,
+          },
+        );
+    if (!ref.mounted) return;
     for (final meal in meals) {
       if (meal.estimate == null &&
           !_sending.containsKey(meal.id) &&
@@ -250,15 +285,12 @@ class PendingMeals extends _$PendingMeals {
 
   Future<void> _sendNow(PendingEstimate meal) async {
     Future<void> attempt() async {
-      final result = switch (meal.estimateRequest()) {
+      final request = await _requestOf(meal);
+      if (!ref.mounted) return;
+      final result = switch (request) {
         Ok(value: final request) =>
           await ref.read(foodEstimatorProvider).estimate(request),
-        Err(:final failure) => Err<FoodEstimate>(
-          FoodEstimateBadRequestFailure(
-            message: failure.message,
-            cause: failure,
-          ),
-        ),
+        Err(:final failure) => Err<FoodEstimate>(failure),
       };
       if (!ref.mounted) return;
       switch (result) {
@@ -269,6 +301,8 @@ class PendingMeals extends _$PendingMeals {
           if (!ref.mounted) return;
           switch (ready) {
             case Ok(value: final readyMeal):
+              // Back: the photo has done its job.
+              await _deletePhoto(meal);
               await _announce(readyMeal);
             case Err(:final failure):
               // Back, but this iPhone couldn't keep it: the row says so,
@@ -287,6 +321,11 @@ class PendingMeals extends _$PendingMeals {
           final typed = failure is FoodEstimateFailure
               ? failure
               : FoodEstimateServerFailure(cause: failure);
+          // An answer Try again can't change: the photo goes now.
+          if (typed is FoodEstimateBadRequestFailure ||
+              typed is FoodEstimateRefusalFailure) {
+            await _deletePhoto(meal);
+          }
           final mayHaveBeenStopped =
               typed is FoodEstimateOfflineFailure ||
               typed is FoodEstimateServerFailure;
@@ -302,6 +341,43 @@ class PendingMeals extends _$PendingMeals {
     // Done: its row stops showing it in flight.
     _sending.removeWhere((key, _) => key == meal.id);
     await _refresh();
+  }
+
+  /// The request for [meal]: its words, or its photo from the store.
+  Future<Result<FoodEstimateRequest>> _requestOf(PendingEstimate meal) async {
+    Uint8List? jpeg;
+    if (meal.kind == FoodEstimateKind.photo) {
+      final photos = ref.read(foodPhotoStoreProvider);
+      final read = photos == null
+          ? const Ok<Uint8List?>(null)
+          : await photos.read(meal.id);
+      switch (read) {
+        case Ok(value: final bytes?):
+          jpeg = bytes;
+        case Ok(value: null):
+          return const Err(
+            FoodEstimateBadRequestFailure(
+              message: 'The photo isn’t on this iPhone any more.',
+              cause: FoodPhotoGoneFailure(),
+            ),
+          );
+        case Err(:final failure):
+          return Err(FoodEstimateServerFailure(cause: failure));
+      }
+    }
+    return switch (meal.estimateRequest(jpeg: jpeg)) {
+      Ok(:final value) => Ok(value),
+      Err(:final failure) => Err(
+        FoodEstimateBadRequestFailure(message: failure.message, cause: failure),
+      ),
+    };
+  }
+
+  /// Deletes [meal]'s photo, if it has one. A failure is left to the
+  /// sweep at the next launch or resume.
+  Future<void> _deletePhoto(PendingEstimate meal) async {
+    if (meal.kind != FoodEstimateKind.photo) return;
+    await ref.read(foodPhotoStoreProvider)?.delete(meal.id);
   }
 
   /// Says the estimate for [meal] is back: the banner on screen, the
@@ -329,6 +405,8 @@ class PendingMeals extends _$PendingMeals {
     _failures.remove(id);
     _spoken.remove(id);
     if (!ref.mounted) return;
+    await ref.read(foodPhotoStoreProvider)?.delete(id);
+    if (!ref.mounted) return;
     ref.read(readyEstimateBannerProvider.notifier).clearFor(id);
     await ref.read(foodEstimateNotificationsProvider)?.withdraw(id);
   }
@@ -354,6 +432,7 @@ class PendingMeals extends _$PendingMeals {
         for (final row in state.value ?? const <PendingMeal>[]) {
           if (!live.contains(row.id)) {
             ref.read(readyEstimateBannerProvider.notifier).clearFor(row.id);
+            unawaited(ref.read(foodPhotoStoreProvider)?.delete(row.id));
             unawaited(
               ref.read(foodEstimateNotificationsProvider)?.withdraw(row.id),
             );

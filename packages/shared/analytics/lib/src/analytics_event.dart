@@ -114,6 +114,9 @@ enum AnalyticsScreen {
   /// `/food/entries/:entryId`, one food entry (never what it is).
   foodEntry,
 
+  /// `/food/photo`, Snap a photo (#230).
+  foodPhoto,
+
   /// `/food/review/:mealId`, an estimate made in the background, to check
   /// before it's saved (never what's in it).
   foodReview,
@@ -201,6 +204,9 @@ enum AnalyticsButton {
   /// The + beside the tab bar, opening the + sheet.
   addSheet,
 
+  /// The + sheet's Snap a photo (#230).
+  addPhoto,
+
   /// The + sheet's Describe it.
   addDescribe,
 
@@ -229,6 +235,12 @@ enum AnalyticsButton {
   /// Add by hand on a waiting meal's row on Today, in place of its
   /// estimate (#231).
   estimateByHand,
+
+  /// Photos on the Snap a photo screen: the system photo picker (#230).
+  foodPhotoLibrary,
+
+  /// "Describe it instead" on the Snap a photo screen (#230).
+  foodPhotoDescribeInstead,
 }
 
 /// Where the person was on their way into the coach or a food estimate
@@ -264,8 +276,8 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Photos, barcodes, labels and saved foods join
-/// this list with the features that bring them (#230, #237–#239).
+/// never what was eaten. Barcodes, labels and saved foods join this list
+/// with the features that bring them (#237–#239).
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -275,6 +287,9 @@ enum FoodLogMethod {
 
   /// Added by hand: no estimate.
   manual,
+
+  /// Photographed (or chosen from Photos), then estimated (#230).
+  photo,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.

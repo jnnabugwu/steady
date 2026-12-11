@@ -17,6 +17,11 @@
 ///   `MethodChannelBackgroundWork`: the ready notification and the
 ///   background task an estimate runs under (#231), over the
 ///   `steady/food_estimates` channel.
+/// - Photos (#230): `ImageFoodPhotoShrinker` (Dart, on another isolate:
+///   upright, `foodPhotoSize`, a JPEG with no metadata),
+///   `FileFoodPhotoStore` (`food_photos/` in caches, excluded from backups)
+///   and `MethodChannelFoodPhotoSource` (the camera permission and the
+///   system photo picker, over `steady/food_photo`).
 ///
 /// `package:food_log_data/testing/...` has the contracts every
 /// `FoodLogRepository` and `PendingEstimateRepository` shares; this package
@@ -24,12 +29,15 @@
 library;
 
 export 'src/file_food_estimate_consent_repository.dart';
+export 'src/file_food_photo_store.dart';
 export 'src/file_pending_estimate_repository.dart';
 export 'src/food_estimate_channel.dart';
 export 'src/food_estimate_dto.dart';
+export 'src/food_photo_channel.dart';
 export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';
 export 'src/hosted_food_estimator.dart';
+export 'src/image_food_photo_shrinker.dart';
 export 'src/pending_estimates_json.dart'
     show
         decodePendingEstimatesFile,

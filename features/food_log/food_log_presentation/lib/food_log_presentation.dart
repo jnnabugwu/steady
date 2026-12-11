@@ -19,10 +19,17 @@
 ///   (`FoodEstimateReadyBanner`, `readyEstimateBannerProvider`), and the
 ///   one-time line before iOS's notification sheet
 ///   (`askEstimateNotificationsOnce`).
+/// - **Snap a photo** (#230): `FoodPhotoModule` (the camera in Food mode,
+///   Photos, the photo with an optional line, Estimate), its flow
+///   `foodPhotoFlowProvider` (`FoodPhotoFlow`: `checkFoodCamera`,
+///   `allowFoodCamera`, `pickFoodPhoto`, `useFoodPhoto`,
+///   `retakeFoodPhoto`, `estimateFoodPhoto`), and `FoodCamera` with the
+///   `camera` plugin's `PluginFoodCamera`.
 library;
 
 export 'src/add_sheet.dart';
 export 'src/estimate_notifications_prompt.dart';
+export 'src/food_camera.dart';
 export 'src/food_entries.dart';
 export 'src/food_entry_module.dart';
 export 'src/food_estimate_consent_controller.dart';
@@ -35,7 +42,10 @@ export 'src/food_item_form.dart';
 export 'src/food_log_copy.dart';
 export 'src/food_log_flow.dart';
 export 'src/food_log_module.dart';
+export 'src/food_photo_flow.dart';
+export 'src/food_photo_module.dart';
 export 'src/food_today_card.dart';
 export 'src/meal_time.dart';
 export 'src/pending_meals.dart';
+export 'src/plugin_food_camera.dart';
 export 'src/providers.dart';

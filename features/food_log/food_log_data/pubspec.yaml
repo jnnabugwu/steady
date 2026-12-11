@@ -25,6 +25,7 @@ dependencies:
   # Health, written through health_sync's HealthKitRepository.
   health_sync_domain:
     path: ../../health_sync/health_sync_domain
+  image: ^4.13.1
   json_annotation: ^4.12.0
   steady_proxy:
     path: ../../../packages/shared/steady_proxy

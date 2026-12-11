@@ -21,6 +21,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/craving' => AnalyticsScreen.craving,
   '/weight' => AnalyticsScreen.logWeight,
   '/food/log' => AnalyticsScreen.foodLog,
+  '/food/photo' => AnalyticsScreen.foodPhoto,
   '/food/entries/:entryId' => AnalyticsScreen.foodEntry,
   '/food/review/:mealId' => AnalyticsScreen.foodReview,
   '/week' => AnalyticsScreen.week,

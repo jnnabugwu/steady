@@ -171,8 +171,16 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
 - **Your voice stays on your iPhone.** Speech is turned into text on the iPhone; the audio is
   never stored or sent.
 - **A photo stays on your iPhone only until its estimate comes back**, then it's deleted.
-  Steady never saves it to your photo library, and it's shrunk and stripped of its location
-  and camera details before it's sent.
+  Steady never saves it to your photo library, and it's shrunk (to about 1 megapixel) and
+  stripped of its location and camera details before it's kept or sent. While it waits, it's
+  a file in Steady's temporary storage on that iPhone, left out of your device backup and
+  never in iCloud. It's also deleted if you discard the meal or check it, and any photo still
+  there after 24 hours is deleted the next time you open Steady. iOS may clear it sooner; the
+  meal then says so, and you can add it by hand.
+- **The camera** is used only on the Snap a photo screen, after you agree to estimates and
+  allow it on iOS's own camera prompt. Steady explains why before that prompt. No sound is
+  recorded. **Choosing a photo instead** uses iOS's photo picker: Steady sees only the photo
+  you pick, and never asks for access to your photo library.
 - **Where it goes:** through Steady's server, which keeps no copy (it doesn't store or log the
   photo, the words or the estimate), to Anthropic, only to estimate the meal. The same App
   Attest signature and subscription record as the coach's requests go with it (see "Coach"
@@ -309,7 +317,7 @@ any time.
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
   other app); and which of its switches were on (yes or no, never the numbers on it). From
   version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
-  (spoken, typed or added by hand), how many items were saved, and whether you changed any
+  (spoken, typed, photographed or added by hand), how many items were saved, and whether you changed any
   item before saving (never what you ate, an amount, calories or any other nutrition
   number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.

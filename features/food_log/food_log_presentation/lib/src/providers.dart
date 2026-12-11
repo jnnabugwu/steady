@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/food_camera.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:speech_domain/speech_domain.dart';
 
@@ -137,3 +138,43 @@ bool Function() foodAppOnScreen(Ref ref) =>
       null || AppLifecycleState.resumed => true,
       _ => false,
     };
+
+/// Snap a photo (#230): the camera permission and the system photo picker.
+/// Bound on iOS only (`steady/food_photo`); `null` means no photos here.
+///
+/// `keepAlive`: stateless and cheap (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoSource? foodPhotoSource(Ref ref) => null;
+
+/// Shrinks a meal photo before it's kept or sent (#230). Bound on iOS only.
+///
+/// `keepAlive`: stateless and cheap (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoShrinker? foodPhotoShrinker(Ref ref) => null;
+
+/// Where a meal's photo waits for its estimate (#230): the app's caches.
+/// Bound on iOS only.
+///
+/// `keepAlive`: cheap, and one store for the app (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoStore? foodPhotoStore(Ref ref) => null;
+
+/// Makes the camera for the Snap a photo screen (#230), one per opening.
+/// Bound on iOS only to the `camera` plugin (`PluginFoodCamera`); tests
+/// give a fake.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+FoodCamera Function()? foodCameraFactory(Ref ref) => null;
+
+/// Whether Snap a photo exists here (#230): food logging, and everything a
+/// photo needs, bound (the iPhone).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+bool foodPhotosAvailable(Ref ref) =>
+    ref.watch(foodLogSupportAvailableProvider) &&
+    ref.watch(foodPhotoSourceProvider) != null &&
+    ref.watch(foodPhotoShrinkerProvider) != null &&
+    ref.watch(foodPhotoStoreProvider) != null &&
+    ref.watch(foodCameraFactoryProvider) != null;

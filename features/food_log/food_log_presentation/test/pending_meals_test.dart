@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ void main() {
   late FakeFoodEstimateNotifications notifications;
   late FakeFoodBackgroundWork background;
   late bool onScreen;
+  late InMemoryFoodPhotoStore photos;
   late ProviderContainer container;
 
   ProviderContainer build({FoodEstimator? using}) => ProviderContainer(
@@ -28,6 +30,7 @@ void main() {
       foodBackgroundWorkProvider.overrideWithValue(background),
       foodAppOnScreenProvider.overrideWithValue(() => onScreen),
       foodLogClockProvider.overrideWithValue(() => now),
+      foodPhotoStoreProvider.overrideWithValue(photos),
     ],
   );
 
@@ -41,6 +44,7 @@ void main() {
     );
     background = FakeFoodBackgroundWork();
     onScreen = true;
+    photos = InMemoryFoodPhotoStore(clock: () => now);
     container = build();
   });
 
@@ -383,6 +387,125 @@ void main() {
 
       pending.writeFailure = null;
       await meals().resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+    });
+  });
+
+  group('a photo meal (#230)', () {
+    final photo = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xDB, 1, 2]);
+
+    Future<PendingEstimate> snap({String? note}) async {
+      await rows();
+      final started = await meals().estimateMealInBackground(
+        kind: FoodEstimateKind.photo,
+        locale: 'en-US',
+        text: note,
+        jpeg: photo,
+      );
+      return (started as Ok<PendingEstimate>).value;
+    }
+
+    test('its photo waits under its id and goes out with the request, with '
+        'the line; once the estimate is back, the photo is deleted', () async {
+      final gate = _GatedEstimator();
+      container.dispose();
+      container = build(using: gate);
+      final meal = await snap(note: 'I ate half');
+      expect(photos.photos.keys, [meal.id]);
+
+      final request = gate.requests.single as PhotoFoodEstimateRequest;
+      expect(request.requestId, meal.id);
+      expect(request.jpeg, photo);
+      expect(request.text, 'I ate half');
+      expect(meal.kind, FoodEstimateKind.photo);
+
+      gate.answer.complete(const Ok(bowl));
+      await settle();
+      expect(photos.photos, isEmpty);
+      expect(photos.deleted, [meal.id]);
+      expect((await rows()).single.status, PendingMealStatus.ready);
+    });
+
+    test('a refusal deletes it too; a dropped connection keeps it for the '
+        'resend', () async {
+      estimator.results.add(const Err(FoodEstimateRefusalFailure()));
+      final refused = await snap();
+      await settle();
+      expect(photos.photos.containsKey(refused.id), isFalse);
+
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      final offline = await snap();
+      await settle();
+      expect(photos.photos.containsKey(offline.id), isTrue);
+
+      estimator.results.add(const Ok(bowl));
+      await meals().retryMealEstimate(offline.id);
+      expect(photos.photos, isEmpty);
+      expect(
+        estimator.sent.whereType<PhotoFoodEstimateRequest>().map(
+          (r) => r.requestId,
+        ),
+        [refused.id, offline.id, offline.id],
+      );
+    });
+
+    test('discarding it (the person cancels) deletes its photo', () async {
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      final meal = await snap();
+      await settle();
+      await meals().discardPendingMeal(meal.id);
+      expect(photos.photos, isEmpty);
+    });
+
+    test('the sweep on resume deletes a photo whose meal is gone, and one '
+        'a day old', () async {
+      // A photo left behind by a crash: no meal waits for it.
+      await photos.keep('00000000-0000-4000-8000-0000000000ff', photo);
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      onScreen = false;
+      final meal = await snap();
+      await settle();
+
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(photos.photos.keys, [meal.id]);
+
+      now = now.add(pendingEstimateLifetime);
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(photos.photos, isEmpty);
+      expect(await rows(), isEmpty);
+    });
+
+    test('its photo gone: the row says so, with no Try again', () async {
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      final meal = await snap();
+      await settle();
+      await photos.delete(meal.id);
+
+      await meals().retryMealEstimate(meal.id);
+      final row = (await rows()).single;
+      expect(row.status, PendingMealStatus.failed);
+      expect(row.failure, isA<FoodEstimateBadRequestFailure>());
+      expect(
+        FoodLogCopy.pendingProblem(row.failure!),
+        FoodLogCopy.photoGoneRow,
+      );
+      expect(estimator.sent, hasLength(1));
+    });
+
+    test('a photo that can’t be kept: nothing is sent, and the meal '
+        'doesn’t wait', () async {
+      photos.failure = const FoodPhotoStorageFailure('disk full');
+      await rows();
+      final started = await meals().estimateMealInBackground(
+        kind: FoodEstimateKind.photo,
+        locale: 'en-US',
+        jpeg: photo,
+      );
+      expect(started, isA<Err<PendingEstimate>>());
+      expect(estimator.sent, isEmpty);
       expect(pending.stored, isEmpty);
     });
   });

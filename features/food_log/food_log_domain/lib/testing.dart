@@ -10,10 +10,15 @@
 /// records every call. `FakeFoodEstimateNotifications` behaves like iOS's
 /// notification center (one permission sheet per install, no posting
 /// without permission); `FakeFoodBackgroundWork` records each task.
+/// `FakeFoodPhotoSource` behaves like iOS's camera permission (one sheet
+/// per install, which may say denied before it's shown) and picker;
+/// `InMemoryFoodPhotoStore` keeps photos with a clock.
 library;
 
 export 'testing/fake_food_estimate_notifications.dart';
 export 'testing/fake_food_estimator.dart';
+export 'testing/fake_food_photo_source.dart';
 export 'testing/in_memory_food_estimate_consent_repository.dart';
 export 'testing/in_memory_food_log_repository.dart';
+export 'testing/in_memory_food_photo_store.dart';
 export 'testing/in_memory_pending_estimate_repository.dart';
