@@ -193,14 +193,16 @@ int? _kcalIn(String digits) {
   return value == null || value > foodItemMaxKcal ? null : value;
 }
 
-final _totalFat = _named(r'\btotal\s*fat\b');
-final _totalCarbs = _named(r'\btotal\s*carb[a-z]*\b\.?');
-final _carbs = _named(r'\bcarbohydrates?\b\.?');
-final _protein = _named(r'\bproteins?\b');
+final RegExp _totalFat = _named(r'\btotal\s*fat\b');
+final RegExp _totalCarbs = _named(r'\btotal\s*carb[a-z]*\b\.?');
+final RegExp _carbs = _named(r'\bcarbohydrates?\b\.?');
+final RegExp _protein = _named(r'\bproteins?\b');
 
 /// [name], then [_gap], then a grams value: "8g", "1.5 g", "0g".
-RegExp _named(String name) =>
-    RegExp('$name$_gap' r'(\d{1,4}(?:\.\d+)?)\s?g\b');
+RegExp _named(String name) => RegExp(
+  '$name$_gap'
+  r'(\d{1,4}(?:\.\d+)?)\s?g\b',
+);
 
 /// The grams value [pattern] (from [_named]) finds in [line], or `null`:
 /// for "<1g", "less than 1g", a number with no "g" after it, or one over
@@ -232,7 +234,8 @@ final _servingSizeName = RegExp(r'\bserv(?:ing|\.)?\s*size\b');
 /// a busy package often runs into the same line.
 String? _servingSize(String line, String? next) {
   final match = RegExp(
-    r'\bserv(?:ing|\.)?\s*size\b' '$_gap',
+    r'\bserv(?:ing|\.)?\s*size\b'
+    '$_gap',
     caseSensitive: false,
   ).firstMatch(line);
   if (match == null) return null;
