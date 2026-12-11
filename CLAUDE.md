@@ -104,7 +104,9 @@
   `food_log_presentation`'s `PluginFoodCamera` imports `camera` (the back camera, no audio,
   flash off), behind the `FoodCamera` interface; only `food_log_data` imports `image`, for
   the shrink. The camera permission is asked natively first, and the photo library is the
-  system picker (no permission), both on `steady/food_photo` (§8). No `image_picker`.
+  system picker (no permission), both on `steady/food_photo` (§8). No `image_picker`: the
+  native `PHPickerViewController` hands back an upright JPEG through ImageIO, which reads
+  HEIC (the `image` package doesn't).
 - **PostHog (`posthog_flutter`) — App Store and TestFlight installs.** Anonymous usage events, from
   a fixed list in `packages/shared/analytics` (`AnalyticsEvent`): names plus labels,
   yes/nos or counts, never a Health value, craving or coach text. Features record through
@@ -782,14 +784,18 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   (food logging and all four photo providers bound). It shows `FoodPhotoModule`
   (`FoodPhotoFlow`: `checkFoodCamera`, `allowFoodCamera`, `pickFoodPhoto`, `useFoodPhoto`,
   `retakeFoodPhoto`, `estimateFoodPhoto`). Before iOS's camera sheet, Steady's own screen says
-  why; **the permission is asked whenever it isn't allowed and Steady hasn't asked** (iOS can
-  report denied before any sheet). Turned off, it says where to turn it on, and Photos (the
+  why; **the permission is asked whenever iOS doesn't say allowed** (iOS can report denied
+  before any sheet): after that line when Steady hasn't asked on this install, and quietly,
+  at most once per opening, when it has. Turned off, it says where to turn it on, and Photos (the
   system picker, no photo-library permission) still works. The camera is let go when the app
   leaves the foreground and opened again on return. The shot (or the picked photo) is shrunk
   to at most 1.15 megapixels, EXIF and GPS dropped (`foodPhotoSize`, `ImageFoodPhotoShrinker`),
   shown with an optional line ("I ate half"), and Estimate goes back to Today like a described
   meal (`estimateMealInBackground` with the JPEG). "Describe it instead" replaces it with Log
-  food. Only the Food mode shows; Barcode and Label wait for their own issues.
+  food. Only the Food mode shows; Barcode and Label wait for their own issues. Up to 5 photo
+  estimates a day (`foodPhotoDailyLimit`, the proxy's `FOOD_PHOTO_DAILY_LIMIT`), counted apart
+  from the 15 described ones; past it, the meal's row on Today says so like any limit
+  (`foodEstimateLimitReachedCopy`), and describing it still works.
 - **Every estimate goes out under a `PendingEstimate`'s id** (`pending_estimates.json`,
   recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or a resend
   after a relaunch, is one request to the proxy.
@@ -1122,8 +1128,10 @@ caches directory (`foodPhotosDirectory`), marked excluded from backup, written t
 request was bad), when the meal is discarded or reviewed, and by a sweep at every launch and
 resume of any photo whose meal isn't waiting or that's a day old. The system may clear caches
 sooner; a meal whose photo is gone says so, with Add by hand and Discard. Never synced, never in
-a backup, never in the photo library. Whether Steady has shown iOS's camera sheet waits in
-`UserDefaults` (`steady.foodPhoto.askedCamera`, `FoodPhotoChannel.swift`).
+a backup, never in the photo library. It leaves the phone only inside its estimate's request
+(base64, §5, "Logging food"), and the proxy neither stores nor logs it. Whether Steady has
+shown iOS's camera sheet waits in `UserDefaults` (`steady.foodPhoto.askedCamera`,
+`FoodPhotoChannel.swift`).
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to

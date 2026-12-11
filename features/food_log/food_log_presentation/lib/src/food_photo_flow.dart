@@ -110,24 +110,33 @@ class FoodPhotoFlow extends _$FoodPhotoFlow {
   /// Where a retake goes back to: the camera, or the camera-off screen.
   FoodPhotoState _base = const FoodPhotoCamera();
 
+  /// Whether Steady asked iOS for the camera during this opening: a quiet
+  /// re-ask happens at most once per opening, so coming back from iOS's
+  /// sheet (a resume) can't ask again, and again.
+  bool _askedThisOpening = false;
+
+  /// A request to iOS is in flight.
+  bool _asking = false;
+
   @override
   FoodPhotoState build() => const FoodPhotoChecking();
 
   /// Domain event: FoodCameraChecked. Reads the camera's permission: the
   /// camera when allowed; the line before iOS's sheet when Steady hasn't
-  /// asked; otherwise asks again quietly (iOS can say denied before it
-  /// ever asked, and then shows its sheet) and shows where to turn it on
-  /// if it's still off. Called on open and when Steady comes back.
+  /// asked; otherwise asks again quietly, once per opening (iOS can say
+  /// denied before it ever asked, and then shows its sheet), and shows
+  /// where to turn it on if it's still off. Called on open and when Steady
+  /// comes back.
   Future<void> checkFoodCamera() async {
     final source = ref.read(foodPhotoSourceProvider);
-    if (!ref.mounted || source == null) return;
+    if (!ref.mounted || source == null || _asking) return;
     if (state is FoodPhotoPreparing ||
         state is FoodPhotoChosen ||
         state is FoodPhotoSent) {
       return;
     }
     final status = await source.cameraPermission();
-    if (!ref.mounted) return;
+    if (!ref.mounted || _asking) return;
     switch (status) {
       case Ok(value: (permission: CameraPermission.allowed, asked: _)):
         _show(const FoodPhotoCamera());
@@ -136,6 +145,9 @@ class FoodPhotoFlow extends _$FoodPhotoFlow {
       case Ok(value: (permission: CameraPermission.notDetermined, asked: _)) ||
           Ok(value: (permission: CameraPermission.denied, asked: false)):
         _show(const FoodPhotoAskingCamera());
+      case Ok(value: (permission: CameraPermission.denied, asked: true))
+          when _askedThisOpening:
+        _show(const FoodPhotoCameraOff());
       case Ok(value: (permission: CameraPermission.denied, asked: true)):
         await _ask(source);
       case Err():
@@ -147,14 +159,20 @@ class FoodPhotoFlow extends _$FoodPhotoFlow {
   /// sheet: asks for the camera.
   Future<void> allowFoodCamera() async {
     final source = ref.read(foodPhotoSourceProvider);
-    if (!ref.mounted || source == null || state is! FoodPhotoAskingCamera) {
+    if (!ref.mounted ||
+        source == null ||
+        _asking ||
+        state is! FoodPhotoAskingCamera) {
       return;
     }
     await _ask(source);
   }
 
   Future<void> _ask(FoodPhotoSource source) async {
+    _asking = true;
+    _askedThisOpening = true;
     final asked = await source.requestCameraAccess();
+    _asking = false;
     if (!ref.mounted) return;
     _show(switch (asked) {
       Ok(value: CameraPermission.allowed) => const FoodPhotoCamera(),

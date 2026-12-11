@@ -36,6 +36,9 @@ class FakeFoodPhotoSource implements FoodPhotoSource {
   /// How many times iOS's sheet showed.
   int sheetsShown = 0;
 
+  /// How many times Steady asked ([requestCameraAccess]), sheet or not.
+  int requests = 0;
+
   /// The next pictures the picker returns, in order.
   final List<Uint8List> picks = [];
 
@@ -54,6 +57,7 @@ class FakeFoodPhotoSource implements FoodPhotoSource {
   @override
   ResultFuture<CameraPermission> requestCameraAccess() async {
     if (failure case final failure?) return Err(failure);
+    requests++;
     asked = true;
     if (reported == CameraPermission.restricted ||
         reported == CameraPermission.allowed) {

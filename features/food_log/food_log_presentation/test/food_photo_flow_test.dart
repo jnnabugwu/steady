@@ -79,6 +79,20 @@ void main() {
       expect(source.sheetsShown, 0);
     });
 
+    test('back from the sheet (a resume): not asked again this opening, '
+        'and two checks at once ask once', () async {
+      final source = FakeFoodPhotoSource(
+        reported: CameraPermission.denied,
+        sheetAlreadyShown: true,
+      );
+      rebuildWith(source);
+      await Future.wait([flow().checkFoodCamera(), flow().checkFoodCamera()]);
+      expect(source.requests, 1);
+      await flow().checkFoodCamera();
+      expect(source.requests, 1);
+      expect(state(), isA<FoodPhotoCameraOff>());
+    });
+
     test('allowed in Settings since: the camera on the next check', () async {
       final source = FakeFoodPhotoSource(
         reported: CameraPermission.denied,
