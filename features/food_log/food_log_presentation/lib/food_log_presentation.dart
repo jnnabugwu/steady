@@ -26,6 +26,7 @@ export 'src/food_item_form.dart';
 export 'src/food_log_copy.dart';
 export 'src/food_log_flow.dart';
 export 'src/food_log_module.dart';
+export 'src/food_macros.dart';
 export 'src/food_today_card.dart';
 export 'src/meal_time.dart';
 export 'src/providers.dart';

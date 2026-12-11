@@ -454,8 +454,12 @@ Design: `docs/design/onboarding.md`.
   `today_screen.dart`), once a release has shipped with both.
 - [ ] Estimates in the background with Today rows, the ready banner and the notification
   (#231); Log food waits on the estimate until then.
+- [x] Macros (#232): `SteadyColors.protein`, `carbs` and `fat` (clay, sage, butter), the
+  review screen's chips with each one's swatch, and the day's macros on `FoodTodayCard`, read
+  from Apple Health (Steady's own and other apps') with the tiles' Health totals. Goldens for
+  both (macOS only).
 - [ ] Snap a photo (#230), saved and recent foods (#237), barcode (#238), labels (#239), the
-  Live Activity (#234), macros on Today's card (#232).
+  Live Activity (#234).
 
 ## Feature: subscription (iPhone only, the coach's paywall, #179)
 

@@ -183,6 +183,37 @@ void main() {
     ]);
   });
 
+  testWidgets("Today's food card shows the day's macros from Apple Health, "
+      "other apps' and Steady's, and follows a save at once (#232)", (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    health.days[DateTime(now.year, now.month, now.day)] = HealthDayTotals(
+      date: DateTime(now.year, now.month, now.day),
+      caloriesEatenOther: 500,
+      proteinGramsOther: 20,
+      carbsGramsOther: 60,
+    );
+    await pumpApp(tester);
+    expect(find.byKey(const Key('foodTodayMacros')), findsOneWidget);
+    expect(find.text('Protein 20 g'), findsOneWidget);
+    expect(find.text('Carbs 60 g'), findsOneWidget);
+    expect(find.byKey(const Key('foodMacroFat')), findsNothing);
+
+    await openLogFood(tester);
+    await tapKey(tester, 'foodLogByHandInstead');
+    await tester.enterText(find.byKey(const Key('foodItemKcal')), '200');
+    await tester.enterText(find.byKey(const Key('foodItemProtein')), '15');
+    await tester.enterText(find.byKey(const Key('foodItemFat')), '9');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogSave');
+
+    expect(health.foodEntries.values.single.proteinGrams, 15);
+    expect(find.text('Protein 35 g'), findsOneWidget);
+    expect(find.text('Carbs 60 g'), findsOneWidget);
+    expect(find.text('Fat 9 g'), findsOneWidget);
+  });
+
   testWidgets('Health write turned off: the screen says where, nothing is '
       'saved', (tester) async {
     health.allowFoodWriteWhenAsked = false;

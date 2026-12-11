@@ -330,17 +330,25 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
       // Today's food (#202): renders nothing where food logging isn't
-      // bound (the Mac). Its form follows screen 2's answer.
+      // bound (the Mac). Its form follows screen 2's answer, and the day's
+      // macros come from the same Health read as the tiles (#232).
       foodLog: (day) => Consumer(
-        builder: (context, ref, _) => FoodTodayCard(
-          day: day,
-          compact: ref.watch(todayFoodCardCompactProvider),
-          // No button of its own: logging opens from the + (#229).
-          onEntrySelected: (id) {
-            _tapped(context, AnalyticsButton.openFoodEntry);
-            unawaited(FoodEntryRoute(entryId: id).push<void>(context));
-          },
-        ),
+        builder: (context, ref, _) {
+          final window = healthHistoryWindow(day);
+          final health = ref.watch(
+            healthDayTotalsProvider(window.start, window.end),
+          );
+          return FoodTodayCard(
+            day: day,
+            compact: ref.watch(todayFoodCardCompactProvider),
+            macrosEaten: macrosEatenOn(day, health.value),
+            // No button of its own: logging opens from the + (#229).
+            onEntrySelected: (id) {
+              _tapped(context, AnalyticsButton.openFoodEntry);
+              unawaited(FoodEntryRoute(entryId: id).push<void>(context));
+            },
+          );
+        },
       ),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);

@@ -148,6 +148,9 @@ abstract final class FoodLogCopy {
   /// Grams that aren't a number from 0 to 1,000.
   static const gramsRange = 'Protein, carbs and fat are up to 1,000 g each.';
 
+  /// What VoiceOver reads before the review screen's macro totals.
+  static const mealMacros = 'This meal';
+
   // The meal's time.
 
   /// Today, for the time row.
@@ -209,6 +212,9 @@ abstract final class FoodLogCopy {
 
   /// The card's title.
   static const foodToday = 'Food today';
+
+  /// What VoiceOver reads before the day's macros on Today's food card.
+  static const eatenToday = 'Eaten today';
 
   /// The card with nothing logged today.
   static const nothingYet =

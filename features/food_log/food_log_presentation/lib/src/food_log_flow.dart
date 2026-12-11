@@ -4,6 +4,7 @@ import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_entries.dart';
+import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -136,7 +137,7 @@ final class FoodLogReviewing extends FoodLogState {
 
   /// Total grams of protein, carbs and fat over [toSave], each `null` when
   /// no item has it.
-  ({double? protein, double? carbs, double? fat}) get totalMacros {
+  FoodMacroTotals get totalMacros {
     double? sum(double? Function(FoodItemDraft item) grams) {
       double? total;
       for (final item in toSave) {

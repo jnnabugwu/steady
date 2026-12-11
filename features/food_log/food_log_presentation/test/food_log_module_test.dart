@@ -334,6 +334,55 @@ void main() {
       expect(find.text('About 330 cal'), findsOneWidget);
     });
 
+    testWidgets('macros (#232): per item and as chips, changed like the '
+        'calories, and nothing reaches Health until Save', (tester) async {
+      await pump(tester);
+      await describe(tester, 'meal');
+      await estimate(tester);
+      expect(find.text('Protein 12 g · Carbs 2 g · Fat 14 g'), findsOneWidget);
+      expect(find.byKey(const Key('foodLogMacroTotals')), findsOneWidget);
+      expect(find.text('Protein 12 g'), findsOneWidget);
+      expect(find.text('Carbs 2 g'), findsOneWidget);
+      expect(find.text('Fat 14 g'), findsOneWidget);
+      // An estimate is never written on its own.
+      expect(fakes.log.entries, isEmpty);
+
+      // The latte had none; give it some, like its calories.
+      await tapKey(tester, 'foodLogItemEdit1');
+      await tester.enterText(find.byKey(const Key('foodItemProtein')), '10');
+      await tester.enterText(find.byKey(const Key('foodItemCarbs')), '15.5');
+      await tester.pump();
+      await tapKey(tester, 'foodLogItemDone');
+      await tester.pumpAndSettle();
+      expect(find.text('Protein 10 g · Carbs 16 g'), findsOneWidget);
+      expect(find.text('Protein 22 g'), findsOneWidget);
+      expect(find.text('Carbs 18 g'), findsOneWidget);
+      expect(find.text('Fat 14 g'), findsOneWidget);
+      expect(fakes.log.entries, isEmpty);
+
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      final saved = {
+        for (final e in fakes.log.entries.values)
+          e.name: (e.proteinGrams, e.carbsGrams, e.fatGrams),
+      };
+      expect(saved, {
+        'Scrambled eggs': (12.0, 2.0, 14.0),
+        'Latte': (10.0, 15.5, null),
+      });
+    });
+
+    testWidgets('grams over 1,000 are refused before Done', (tester) async {
+      await pump(tester);
+      await describe(tester, 'meal');
+      await estimate(tester);
+      await tapKey(tester, 'foodLogItemEdit0');
+      await tester.enterText(find.byKey(const Key('foodItemFat')), '1001');
+      await tester.pump();
+      expect(find.byKey(const Key('foodItemGramsRange')), findsOneWidget);
+      expect(isEnabled(tester, 'foodLogItemDone'), isFalse);
+    });
+
     testWidgets('swipe left removes an item', (tester) async {
       await pump(tester);
       await describe(tester, 'meal');
