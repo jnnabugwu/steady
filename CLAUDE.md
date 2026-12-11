@@ -798,11 +798,14 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   `parseNutritionLabel` (`food_log_data`, pure) leaves anything it can't read `null`, never
   a guess; its test set is real Vision output from Open Food Facts panel photos
   (`nutrition_label_eval_test.dart`, `scripts/label_reader_eval/`).
-- **Scan a barcode (#238) is free**: no model call, no estimate consent, no limit. Only the
-  barcode's digits leave the phone, straight to Open Food Facts (API v2,
-  `OpenFoodFactsProductLookup`: `GET /api/v2/product/<code>?fields=…`, a User-Agent naming
-  Steady and the repo, never a person's address; no account, no identifier; 10 s timeout;
-  offline, timeout and server errors are `ProductLookupFailure`s; a 404 is "not found").
+- **Scan a barcode (#238) is free**: no model call, no estimate consent, no limit. The barcode's
+  number goes straight to Open Food Facts, with the request's usual metadata: a User-Agent
+  naming Steady and the repo (never a person's address), and the IP address any server sees;
+  no account, no identifier (API v2, `OpenFoodFactsProductLookup`:
+  `GET /api/v2/product/<code>?fields=…`; 10 s timeout; offline, timeout and server errors,
+  including a 200 that's neither found nor status 0, are `ProductLookupFailure`s; a 404 or
+  status 0 is "not found"). A product at 0 calories gets the not-found choices
+  (`productHasSavableAmount`).
   `FoodLogRoute(start: FoodLogStart.barcode)` opens the scanner at once (closing it closes
   the screen). `FoodLogFlow.scanBarcode` (BarcodeScanned) → `FoodLogScanning` (scanner, then
   lookup) → `FoodLogProductFound`: the amount step (`ProductAmountStep`), by servings when a

@@ -129,6 +129,21 @@ void main() {
     expect(missing.failure, isNull);
   });
 
+  test('a product at 0 calories has nothing to log', () async {
+    lookup.products['0049000028911'] = const FoodProduct(
+      code: '0049000028911',
+      name: 'Diet Coke',
+      perServing: ProductNutrients(kcal: 0),
+      per100: ProductNutrients(kcal: 0),
+      servingQuantity: 355,
+    );
+    scanner.results.add(const Ok('0049000028911'));
+    await flow().scanBarcode();
+    final missing = state() as FoodLogProductMissing;
+    expect(missing.product!.hasValues, isTrue);
+    expect(missing.failure, isNull);
+  });
+
   test('a lookup that fails can be tried again', () async {
     lookup.failure = const ProductLookupOfflineFailure();
     await flow().scanBarcode();

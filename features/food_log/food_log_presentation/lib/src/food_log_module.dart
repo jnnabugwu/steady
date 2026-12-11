@@ -63,7 +63,9 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 /// Anthropic.
 ///
 /// Scan a barcode ([FoodLogStart.barcode], #238) is free too: VisionKit on
-/// the iPhone, then Open Food Facts (only the barcode's digits are sent),
+/// the iPhone, then Open Food Facts (the barcode's number plus the
+/// request's usual metadata: a User-Agent naming Steady, and the IP address
+/// any server sees; no account or identifier),
 /// the amount step, and the same review, credited "Product data: Open Food
 /// Facts". A barcode with nothing to log offers Read the label and
 /// Describe it.

@@ -510,11 +510,14 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),
     // Reading a Nutrition Facts label (#239): the camera and Vision on the
-    // iPhone, over `steady/label_reader`. Free, and nothing is sent.
+    // iPhone, over `steady/label_reader`. Free; the photo and its text
+    // aren't sent anywhere.
     labelReaderProvider.overrideWith((ref) => MethodChannelLabelReader()),
     // Scanning a barcode (#238): VisionKit on the iPhone over
-    // `steady/barcode`, then Open Food Facts, straight from the iPhone with
-    // only the barcode's digits. Free.
+    // `steady/barcode`, then Open Food Facts, straight from the iPhone: the
+    // barcode's number plus the request's usual metadata (a User-Agent
+    // naming Steady, and the IP address any server sees), no account or
+    // identifier. Free.
     barcodeScannerProvider.overrideWith((ref) => MethodChannelBarcodeScanner()),
     productLookupProvider.overrideWith((ref) => OpenFoodFactsProductLookup()),
     // Describing a meal by voice (#202) uses the app's one recognizer.

@@ -11,12 +11,14 @@ import 'package:http/http.dart' as http;
 /// /api/v2/product/<code>?fields=…` straight from the iPhone, asking only
 /// for [OpenFoodFactsProductDto.requestedFields].
 ///
-/// **What's sent:** the barcode's digits, and a User-Agent naming Steady and
-/// its repository (`userAgent`), as Open Food Facts asks of apps. No
-/// account, no identifier, no cookie. Open Food Facts sees the iPhone's IP
-/// address, as any website would.
+/// **What's sent:** the barcode's number, plus the request's usual
+/// metadata: a User-Agent naming Steady and its repository (`userAgent`),
+/// as Open Food Facts asks of apps, and the iPhone's IP address, which any
+/// server sees. No account, no identifier, no cookie.
 ///
-/// A 404, or a reply whose `status` is 0, is "not found" (`Ok(null)`).
+/// A 404, or a reply whose `status` is 0, is "not found" (`Ok(null)`). A
+/// 200 that's neither (status 1 with no product, or no or another status)
+/// is a [ProductLookupServerFailure], so Try again stays offered.
 /// Errors become [ProductLookupFailure]s: no connection is
 /// [ProductLookupOfflineFailure], no answer within `timeout` is
 /// [ProductLookupTimeoutFailure], and any other status, or a reply that
@@ -91,7 +93,10 @@ class OpenFoodFactsProductLookup implements ProductLookup {
         json as Map<String, dynamic>,
       );
       final product = reply.product;
-      if (reply.status != 1 || product == null) return const Ok(null);
+      if (reply.status == 0) return const Ok(null);
+      if (reply.status != 1 || product == null) {
+        return const Err(ProductLookupServerFailure(statusCode: 200));
+      }
       return Ok(product.toDomain(barcode));
     } on Object catch (error) {
       return Err(ProductLookupServerFailure(statusCode: 200, cause: error));

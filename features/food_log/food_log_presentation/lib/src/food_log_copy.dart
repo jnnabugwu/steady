@@ -283,7 +283,31 @@ abstract final class FoodLogCopy {
 
   /// Sets the amount to the whole package.
   static String wholeProduct(double quantity, String unit) =>
-      'Whole package (${foodNumber(quantity.round())} $unit)';
+      'Whole package (${_grams(quantity)} $unit)';
+
+  /// The whole package is the amount chosen (#238).
+  static String wholeProductChosen(
+    double quantity,
+    String unit,
+    double? servings,
+  ) => servings == null
+      ? 'The whole package (${_grams(quantity)} $unit)'
+      : 'The whole package (${_grams(quantity)} $unit, '
+            '${_grams(servings)} ${servings == 1 ? 'serving' : 'servings'})';
+
+  /// Back from the whole package to a number of servings or a weight.
+  static const chooseAmountInstead = 'Choose an amount instead';
+
+  /// The amount chosen comes to more than Apple Health takes for one item.
+  static const productTooMuch =
+      'That’s more than Apple Health takes for one item (5,000 cal, or '
+      '1,000 g of protein, carbs or fat). Choose less.';
+
+  /// Open Food Facts lists it at 0 calories, which Health doesn't take.
+  static const productZeroCalories =
+      'Open Food Facts lists this product at 0 calories, and Apple Health '
+      'only saves food with calories. If its label says otherwise, read it '
+      'instead, or describe it.';
 
   /// Opens the scanner again.
   static const scanAgain = 'Scan again';
@@ -342,6 +366,7 @@ abstract final class FoodLogCopy {
   static String productProblem(FoodLogProductMissing missing) =>
       switch (missing.failure) {
         null when missing.product == null => productNotFound,
+        null when missing.product!.hasValues => productZeroCalories,
         null => productNoValues,
         ProductLookupOfflineFailure() => productOffline,
         ProductLookupTimeoutFailure() => productTimeout,

@@ -65,10 +65,20 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
 
   /// The whole package, when its size is known and it's in Apple Health's
   /// range.
-  bool get _packageOffered {
-    final food = productFood(_product, const FoodAmount.package());
-    return food != null && food.kcal <= foodItemMaxKcal;
-  }
+  bool get _packageOffered =>
+      _savable(productFood(_product, const FoodAmount.package()));
+
+  /// Whether Apple Health takes [food] as one item: 1 to 5,000 cal, each
+  /// macro up to 1,000 g.
+  static bool _savable(FoodItemDraft? food) =>
+      food != null &&
+      validateFoodItem(
+            kcal: food.kcal,
+            proteinGrams: food.proteinGrams,
+            carbsGrams: food.carbsGrams,
+            fatGrams: food.fatGrams,
+          ) ==
+          null;
 
   void _weightChanged(String text) {
     final quantity = double.tryParse(text.trim().replaceAll(',', '.'));
@@ -84,10 +94,10 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
     final values = byServings ? product.serving! : product.per100!;
     final amount = _amount;
     final food = amount == null ? null : productFood(product, amount);
-    final valid =
-        food != null &&
-        food.kcal >= foodItemMinKcal &&
-        food.kcal <= foodItemMaxKcal;
+    final valid = _savable(food);
+    // Worked out, with calories, but past Health's per-item limits.
+    final tooMuch = food != null && food.kcal >= foodItemMinKcal && !valid;
+    final packageChosen = amount is FoodAmountPackage;
     final notRecorded = FoodLogCopy.productNotRecorded(values);
     final package = product.packageQuantity;
     return ListView(
@@ -138,7 +148,29 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
           child: const Text(FoodLogCopy.howMuch, style: SteadyType.cardTitle),
         ),
         const SizedBox(height: 10),
-        if (byServings)
+        if (packageChosen && package != null) ...[
+          Text(
+            FoodLogCopy.wholeProductChosen(
+              package,
+              product.unit,
+              byServings ? product.servingsPerPackage : null,
+            ),
+            key: const Key('productPackageChosen'),
+            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: OutlineButton(
+              key: const Key('productChooseAmount'),
+              onPressed: () => setState(
+                () =>
+                    _amount = byServings ? const FoodAmount.servings(1) : null,
+              ),
+              child: const Text(FoodLogCopy.chooseAmountInstead),
+            ),
+          ),
+        ] else if (byServings)
           ServingsPicker(
             servings: switch (amount) {
               FoodAmountServings(:final servings) => servings,
@@ -169,7 +201,7 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
               ),
             ],
           ),
-        if (_packageOffered && package != null) ...[
+        if (_packageOffered && package != null && !packageChosen) ...[
           const SizedBox(height: 10),
           Align(
             alignment: AlignmentDirectional.centerStart,
@@ -183,10 +215,12 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
             ),
           ),
         ],
-        if (valid) ...[
+        if (valid || tooMuch) ...[
           const SizedBox(height: 14),
           Text(
-            FoodLogCopy.servingsTotal(food.kcal),
+            tooMuch
+                ? FoodLogCopy.productTooMuch
+                : FoodLogCopy.servingsTotal(food!.kcal),
             key: const Key('productTotal'),
             style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
           ),

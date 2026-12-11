@@ -31,7 +31,9 @@ part of 'food_log_flow.dart';
 ///
 /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
 /// on the iPhone, then looks the code up in Open Food Facts
-/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
@@ -63,7 +65,9 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 ///
 /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
 /// on the iPhone, then looks the code up in Open Food Facts
-/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
@@ -93,7 +97,9 @@ final class FoodLogFlowProvider
   ///
   /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
   /// on the iPhone, then looks the code up in Open Food Facts
-  /// (`productLookupProvider`): only the barcode's digits are sent, there,
+  /// (`productLookupProvider`): Open Food Facts gets the barcode's number
+  /// plus the request's usual metadata (a User-Agent naming Steady, and the
+  /// IP address any server sees), no account or identifier,
   /// and no estimate, consent or limit is involved. The amount step, then the
   /// same review.
   ///
@@ -125,7 +131,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'a7dc4d459f5b3b6ee4aabac1345f36b82b482dad';
+String _$foodLogFlowHash() => r'bf642011167b1786acc846a888480a91ce0c4de6';
 
 /// Log food's flow (issue #202): describe a meal, estimate it, check every
 /// item, save to Apple Health; or add it by hand. One public method per
@@ -150,7 +156,9 @@ String _$foodLogFlowHash() => r'a7dc4d459f5b3b6ee4aabac1345f36b82b482dad';
 ///
 /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
 /// on the iPhone, then looks the code up in Open Food Facts
-/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///

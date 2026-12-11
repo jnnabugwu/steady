@@ -328,7 +328,9 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 ///
 /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
 /// on the iPhone, then looks the code up in Open Food Facts
-/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
@@ -542,8 +544,9 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Domain event: BarcodeScanned. Opens the scanner (#238), then looks the
   /// barcode up in Open Food Facts: the amount step, or why there's nothing
-  /// to log, with the other ways to log it. Free: only the barcode's digits
-  /// are sent, to Open Food Facts.
+  /// to log, with the other ways to log it. Free: Open Food Facts gets the
+  /// barcode's number plus the request's usual metadata (User-Agent, IP
+  /// address), and no account or identifier.
   ///
   /// Returns `false` when the person closed the scanner without scanning;
   /// the screen goes back to where it was.
@@ -603,7 +606,7 @@ class FoodLogFlow extends _$FoodLogFlow {
       return;
     }
     switch (found) {
-      case Ok(value: final product?) when product.hasValues:
+      case Ok(value: final product?) when productHasSavableAmount(product):
         _productStep = null;
         state = FoodLogProductFound(product: product);
       case Ok(:final value):

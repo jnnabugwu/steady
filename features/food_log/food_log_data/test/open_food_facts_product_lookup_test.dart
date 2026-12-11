@@ -231,6 +231,19 @@ void main() {
         ),
         isA<ProductLookupServerFailure>(),
       );
+      // A 200 that's neither found nor status 0 isn't "not found".
+      for (final body in [
+        '{}',
+        '{"status":"failure"}',
+        '{"status":1}',
+        '{"status":2,"product":{}}',
+      ]) {
+        expect(
+          await failureOf(MockClient((_) async => http.Response(body, 200))),
+          isA<ProductLookupServerFailure>(),
+          reason: body,
+        );
+      }
     });
 
     test('not a barcode: nothing is sent', () async {

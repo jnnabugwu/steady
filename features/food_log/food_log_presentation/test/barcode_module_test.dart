@@ -76,6 +76,15 @@ void main() {
     expect(textOf(tester, 'productTotal'), 'That’s 300 cal');
     await tapKey(tester, 'productWholePackage');
     expect(textOf(tester, 'productTotal'), 'That’s 2,000 cal');
+    // The package is what's chosen, not a number of servings.
+    expect(
+      textOf(tester, 'productPackageChosen'),
+      'The whole package (370 g, 10 servings)',
+    );
+    expect(key('servingsValue'), findsNothing);
+    expect(key('productWholePackage'), findsNothing);
+    await tapKey(tester, 'productChooseAmount');
+    expect(textOf(tester, 'servingsValue'), '1 serving');
     await tapKey(tester, 'servingsFewer');
     expect(textOf(tester, 'servingsValue'), '½ servings');
 
@@ -126,6 +135,73 @@ void main() {
     await tapKey(tester, 'productNext');
     await tester.pumpAndSettle();
     expect(textOf(tester, 'foodLogItemKcal0'), '150');
+  });
+
+  testWidgets('past Health’s per-item limits: says so, and Next is off', (
+    tester,
+  ) async {
+    fakes.barcodeScanner.results.add(const Ok('0000000000017'));
+    // 40 servings, the whole package, is 4,000 cal but 1,200 g of carbs.
+    fakes.productLookup.products['0000000000017'] = const FoodProduct(
+      code: '0000000000017',
+      name: 'Syrup',
+      perServing: ProductNutrients(kcal: 100, carbsGrams: 30),
+      servingSize: '1 tbsp (10 g)',
+      servingQuantity: 10,
+      packageQuantity: 400,
+    );
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(isEnabled(tester, 'productNext'), isTrue);
+    expect(key('productWholePackage'), findsNothing);
+    for (var i = 0; i < 64; i++) {
+      await tapKey(tester, 'servingsMore');
+    }
+    expect(textOf(tester, 'servingsValue'), '33 servings');
+    expect(textOf(tester, 'productTotal'), 'That’s 3,300 cal');
+    expect(isEnabled(tester, 'productNext'), isTrue);
+    await tapKey(tester, 'servingsMore');
+    await tapKey(tester, 'servingsMore');
+    expect(textOf(tester, 'productTotal'), FoodLogCopy.productTooMuch);
+    expect(isEnabled(tester, 'productNext'), isFalse);
+  });
+
+  testWidgets('a product at 0 calories offers the other ways to log it', (
+    tester,
+  ) async {
+    fakes.barcodeScanner.results.add(const Ok('0049000028911'));
+    fakes.productLookup.products['0049000028911'] = const FoodProduct(
+      code: '0049000028911',
+      name: 'Diet Coke',
+      perServing: ProductNutrients(kcal: 0),
+      servingSize: '1 can (355 mL)',
+      servingQuantity: 355,
+    );
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(key('productStep'), findsNothing);
+    expect(
+      textOf(tester, 'productProblemText'),
+      FoodLogCopy.productZeroCalories,
+    );
+    expect(key('productReadLabel'), findsOneWidget);
+  });
+
+  testWidgets('Back from adding by hand after the label returns to its card', (
+    tester,
+  ) async {
+    fakes.barcodeScanner.results.add(const Ok('0049000550924'));
+    fakes.labelReader.results.add(const Ok(NutritionLabel()));
+    await pump(tester);
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'productReadLabel');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'labelAddByHand');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogBack');
+    await tester.pumpAndSettle();
+    expect(key('productLookingUp'), findsNothing);
+    expect(key('labelAddByHand'), findsOneWidget);
   });
 
   testWidgets('not found: read the label, or describe it', (tester) async {

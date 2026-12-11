@@ -372,7 +372,9 @@ final class BarcodeScannerProvider
 String _$barcodeScannerHash() => r'd8a78eccb726a41f64df75ec53ae57c76071e140';
 
 /// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
-/// `OpenFoodFactsProductLookup`. Only the barcode's digits are sent.
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
 ///
 /// Typed against the domain interface only (CLAUDE.md §3).
 /// `app/lib/providers.dart` binds it on iOS only. Tests override it
@@ -384,7 +386,9 @@ String _$barcodeScannerHash() => r'd8a78eccb726a41f64df75ec53ae57c76071e140';
 final productLookupProvider = ProductLookupProvider._();
 
 /// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
-/// `OpenFoodFactsProductLookup`. Only the barcode's digits are sent.
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
 ///
 /// Typed against the domain interface only (CLAUDE.md §3).
 /// `app/lib/providers.dart` binds it on iOS only. Tests override it
@@ -396,7 +400,9 @@ final class ProductLookupProvider
     extends $FunctionalProvider<ProductLookup, ProductLookup, ProductLookup>
     with $Provider<ProductLookup> {
   /// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
-  /// `OpenFoodFactsProductLookup`. Only the barcode's digits are sent.
+  /// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+  /// request's usual metadata (a User-Agent naming Steady, and the IP address
+  /// any server sees), with no account or identifier.
   ///
   /// Typed against the domain interface only (CLAUDE.md §3).
   /// `app/lib/providers.dart` binds it on iOS only. Tests override it

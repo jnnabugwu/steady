@@ -146,6 +146,22 @@ abstract class FoodProduct with _$FoodProduct {
   String get unit => liquid ? 'mL' : 'g';
 }
 
+/// Whether some amount of [product] can be saved to Apple Health: it has
+/// calories, and the most the amount step takes comes to at least
+/// [foodItemMinKcal]. A product recorded at 0 calories can't be, so it's
+/// offered the other ways to log it instead of an amount step that can't
+/// go on.
+bool productHasSavableAmount(FoodProduct product) {
+  final most = switch (product.basis) {
+    ProductAmountBasis.servings => const FoodAmount.servings(maxFoodServings),
+    ProductAmountBasis.weight => const FoodAmount.weight(maxProductQuantity),
+    ProductAmountBasis.none => null,
+  };
+  if (most == null) return false;
+  final food = productFood(product, most);
+  return food != null && food.kcal >= foodItemMinKcal;
+}
+
 /// How the amount of a [FoodProduct] is given.
 enum ProductAmountBasis {
   /// A number of servings (a serving's values are known).

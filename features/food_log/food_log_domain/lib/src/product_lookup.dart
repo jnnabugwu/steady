@@ -13,7 +13,9 @@ abstract interface class BarcodeScanner {
 }
 
 /// Looks a barcode up in Open Food Facts (#238): straight from the iPhone,
-/// with no account and no identifier, only the barcode's digits.
+/// with the barcode's number plus the request's usual metadata (a
+/// User-Agent naming Steady, and the IP address any server sees), and no
+/// account or identifier.
 abstract interface class ProductLookup {
   /// The product with [barcode], or `Ok(null)` when Open Food Facts doesn't
   /// have it. Fails with a [ProductLookupFailure].

@@ -74,7 +74,9 @@ BarcodeScanner barcodeScanner(Ref ref) => throw UnimplementedError(
 );
 
 /// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
-/// `OpenFoodFactsProductLookup`. Only the barcode's digits are sent.
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
 ///
 /// Typed against the domain interface only (CLAUDE.md §3).
 /// `app/lib/providers.dart` binds it on iOS only. Tests override it

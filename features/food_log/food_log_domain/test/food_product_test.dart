@@ -178,4 +178,28 @@ void main() {
       expect(productFood(product, const FoodAmount.servings(51)), isNull);
     });
   });
+
+  test('productHasSavableAmount: some amount reaches 1 cal', () {
+    const zero = FoodProduct(
+      code: '1',
+      perServing: ProductNutrients(kcal: 0),
+      per100: ProductNutrients(kcal: 0),
+      servingQuantity: 355,
+    );
+    expect(zero.hasValues, isTrue);
+    expect(productHasSavableAmount(zero), isFalse);
+    expect(
+      productHasSavableAmount(
+        const FoodProduct(code: '1', per100: ProductNutrients(kcal: 0.5)),
+      ),
+      isTrue,
+    );
+    expect(
+      productHasSavableAmount(
+        const FoodProduct(code: '1', perServing: ProductNutrients(kcal: 5)),
+      ),
+      isTrue,
+    );
+    expect(productHasSavableAmount(const FoodProduct(code: '1')), isFalse);
+  });
 }
