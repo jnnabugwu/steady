@@ -388,8 +388,8 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// Back from the review or from Add by hand: to the words, or, for a
   /// label's review, to the label step with the person's numbers and
   /// servings kept. From Add by hand opened on a label that couldn't be
-  /// read, back to that card. An estimate is kept: Estimate with the same words shows
-  /// it again without asking for another. Ignored while saving.
+  /// read, back to that card. An estimate is kept: Estimate with the same
+  /// words shows it again without asking for another. Ignored while saving.
   void backToWords() {
     if (!ref.mounted) return;
     switch (state) {
