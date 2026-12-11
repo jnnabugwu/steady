@@ -447,6 +447,9 @@ Design: `docs/design/onboarding.md`.
   `hasSteadyFoodEntries` channel method: one sample read, by source). "Try it" opens the
   + sheet; once per device. Re-read after every food save, so logging food from the + takes
   it away at once.
+- [ ] Not yet run on a physical iPhone: the announcement's Health read
+  (`hasSteadyFoodEntries`), through `app/integration_test/healthkit_channel_test.dart` with
+  `--dart-define=HEALTHKIT_ASK_FOOD_WRITE=true` and `--no-uninstall`.
 - [ ] Remove Today's own "Having a craving?" section now that the + sheet has it (one line in
   `today_screen.dart`), once a release has shipped with both.
 - [ ] Estimates in the background with Today rows, the ready banner and the notification

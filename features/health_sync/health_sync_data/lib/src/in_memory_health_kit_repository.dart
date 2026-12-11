@@ -326,6 +326,7 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   ResultFuture<bool> hasSteadyFoodEntries() async {
     final failure = this.failure;
     if (failure != null) return Err(failure);
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
     return Ok(foodEntries.isNotEmpty);
   }
 

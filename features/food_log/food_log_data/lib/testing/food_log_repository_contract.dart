@@ -283,6 +283,15 @@ void runFoodLogRepositoryContractTests(FoodLogRepositoryBuilder build) {
     });
 
     group('hasLoggedFood', () {
+      test('where Health is unavailable: unavailable', () async {
+        expect(
+          failureOf(
+            await repo(access: FoodWriteAccess.unavailable).hasLoggedFood(),
+          ),
+          isA<FoodLogHealthUnavailableFailure>(),
+        );
+      });
+
       test('false before anything is saved, without asking', () async {
         final log = repo(access: FoodWriteAccess.notAsked);
         expect(ok(await log.hasLoggedFood()), isFalse);

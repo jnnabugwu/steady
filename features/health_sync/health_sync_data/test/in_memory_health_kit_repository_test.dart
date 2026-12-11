@@ -278,6 +278,14 @@ void main() {
         expect(await has(r), isFalse);
         // Before food was ever asked about: none, not an error.
         expect(await has(repo(food: HealthWriteStatus.notDetermined)), isFalse);
+        // Where Health isn't available: the channel's `unavailable` code.
+        final unavailable = await InMemoryHealthKitRepository(
+          status: HealthAuthorizationStatus.unavailable,
+        ).hasSteadyFoodEntries();
+        expect(
+          ((unavailable as Err<bool>).failure as PlatformChannelFailure).code,
+          HealthKitChannel.unavailableCode,
+        );
       },
     );
 
