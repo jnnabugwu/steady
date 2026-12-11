@@ -64,6 +64,10 @@ void main() {
         if (food) ...[
           foodLogSupportAvailableProvider.overrideWithValue(true),
           foodEstimateConsentRepositoryProvider.overrideWithValue(consent),
+          // Read from launch: the app resumes waiting estimates (#231).
+          pendingEstimateRepositoryProvider.overrideWithValue(
+            InMemoryPendingEstimateRepository(),
+          ),
         ],
         if (subscription != null) ...[
           subscriptionSupportAvailableProvider.overrideWithValue(true),

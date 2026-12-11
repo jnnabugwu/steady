@@ -302,7 +302,7 @@ final class FoodEntryControllerProvider
 }
 
 String _$foodEntryControllerHash() =>
-    r'ac2bef0af3a53f6529b29657a531c52f6338a54b';
+    r'0ae89b5e3b1394d1c35a33484168c6be484817eb';
 
 /// Changing or deleting one saved entry: `AsyncData(null)` until something
 /// happens, `AsyncLoading` while Apple Health is written, `AsyncError` with

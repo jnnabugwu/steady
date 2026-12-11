@@ -452,8 +452,14 @@ Design: `docs/design/onboarding.md`.
   `--dart-define=HEALTHKIT_ASK_FOOD_WRITE=true` and `--no-uninstall`.
 - [ ] Remove Today's own "Having a craving?" section now that the + sheet has it (one line in
   `today_screen.dart`), once a release has shipped with both.
-- [ ] Estimates in the background with Today rows, the ready banner and the notification
-  (#231); Log food waits on the estimate until then.
+- [x] Estimates in the background (#231): Estimate goes back to Today at once; `PendingMeals`
+  sends it under a background task and resends at launch and on resume; Today's rows
+  (estimating, ready, nothing found, failed), never counted; `FoodReviewRoute` at
+  `/food/review/<id>`; the ready banner in the app and a local notification out of it,
+  asked once after the first Estimate (`steady/food_estimates`, `FoodEstimateChannel.swift`).
+- [ ] Not yet checked on a physical iPhone: leave Steady mid-estimate, get the notification,
+  tap it into the review; and the check-in reminder's answers still work with both
+  notification delegates installed.
 - [x] Macros (#232): `SteadyColors.protein`, `carbs` and `fat` (clay, sage, butter), the
   review screen's chips with each one's swatch, and the day's macros on `FoodTodayCard`, read
   from Apple Health (Steady's own and other apps') with the tiles' Health totals. Goldens for

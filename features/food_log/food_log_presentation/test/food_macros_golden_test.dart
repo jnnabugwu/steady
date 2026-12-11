@@ -72,24 +72,32 @@ void main() {
           ],
         ),
       );
+      // Its estimate came back in the background (#231): opened at its
+      // review.
+      final estimate = (fakes.estimator.fallback as Ok<FoodEstimate>).value;
+      late String mealId;
+      await tester.runAsync(() async {
+        final meal = await fakes.pending.start(
+          kind: FoodEstimateKind.described,
+          locale: 'en-US',
+          text: 'Chicken burrito bowl',
+        );
+        mealId = (meal as Ok<PendingEstimate>).value.id;
+        await fakes.pending.markReady(mealId, estimate);
+      });
       await pumpGolden(
         tester,
         FoodLogModule(
+          start: FoodLogStart.review,
+          mealId: mealId,
           onUnlockRequested: () async => true,
-          onSubscribeRequested: () async => true,
+          onEstimateStarted: (_) {},
           onHealthWriteRequested: () async => const Ok(FoodWriteAccess.allowed),
           onOpenSettings: () {},
           onSaved: () {},
           onClosed: () {},
         ),
       );
-      await tester.enterText(
-        find.byKey(const Key('foodLogWords')),
-        'Chicken burrito bowl',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('foodLogEstimate')));
-      await tester.pumpAndSettle();
       expect(find.byKey(const Key('foodLogMacroTotals')), findsOneWidget);
       await expectLater(
         find.byType(FoodLogModule),
@@ -125,6 +133,8 @@ void main() {
             child: FoodTodayCard(
               day: testNow,
               onEntrySelected: (_) {},
+              onReviewRequested: (_) {},
+              onAddByHandRequested: (_) {},
               macrosEaten: (protein: 38, carbs: 64, fat: 15.5),
             ),
           ),

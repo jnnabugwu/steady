@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_entries.dart';
 import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
+import 'package:food_log_presentation/src/food_log_module.dart';
+import 'package:food_log_presentation/src/pending_meals.dart';
 import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -23,6 +27,13 @@ import 'package:ui_kit/ui_kit.dart';
 /// logging opens from the + beside the tab bar, #229). With no button,
 /// nothing logged and the compact form, the card sizes to nothing.
 ///
+/// **Meals waiting for their estimate** (#231, [pendingMealsProvider]) are
+/// rows here too, in time order with the saved ones: estimating (the
+/// progress bar over a skeleton), ready ("About 640 · not counted until you
+/// check it", and Review: [onReviewRequested]), nothing found, or failed
+/// (why, then Try again, Add by hand and Discard). They count nowhere until
+/// reviewed: the tiles, the cairn and the coach read Apple Health only.
+///
 /// [macrosEaten] is the day's protein, carbs and fat from Apple Health,
 /// Steady's own and other apps' (#232), which the app reads with the
 /// calories tile's Health totals: shown under the title as labelled chips,
@@ -31,15 +42,19 @@ import 'package:ui_kit/ui_kit.dart';
 /// here.
 ///
 /// Renders nothing where food logging isn't bound (the Mac). The calories
-/// tile above already counts these entries (#199). Never a target, a
+/// tile above already counts the saved entries (#199). Never a target, a
 /// "remaining" or a comparison.
 class FoodTodayCard extends ConsumerWidget {
   /// Creates the card for [day].
   const FoodTodayCard({
     required this.day,
     required this.onEntrySelected,
+    required this.onReviewRequested,
+    required this.onAddByHandRequested,
+    this.onUnlockRequested,
     this.onLogFood,
     this.compact = false,
+    this.photosAvailable = false,
     this.macrosEaten,
     super.key,
   });
@@ -56,6 +71,22 @@ class FoodTodayCard extends ConsumerWidget {
   /// Opens one entry, by its id.
   final ValueChanged<String> onEntrySelected;
 
+  /// Opens a ready meal's review, by the meal's id.
+  final ValueChanged<String> onReviewRequested;
+
+  /// Opens Add by hand in place of a waiting meal, by the meal's id (the
+  /// meal is discarded once the food is saved).
+  final ValueChanged<String> onAddByHandRequested;
+
+  /// Before Try again on a meal refused as unavailable (the failure: no
+  /// consent, no subscription): the paywall, then consent. `true` to send
+  /// it again. `null` sends it again at once.
+  final Future<bool> Function(FoodEstimateUnavailableFailure failure)?
+  onUnlockRequested;
+
+  /// Whether Snap a photo exists in this build (#230), for the limit copy.
+  final bool photosAvailable;
+
   /// The day's macros eaten, from Apple Health (every source), or `null`
   /// while unknown.
   final FoodMacroTotals? macrosEaten;
@@ -67,16 +98,23 @@ class FoodTodayCard extends ConsumerWidget {
     }
     final entries = ref.watch(foodEntriesForDayProvider(foodDay(day)));
     final meals = foodMealsOf(entries.value ?? const []);
+    final waiting = ref.watch(pendingMealsProvider);
+    // Every meal still waiting shows, one from before midnight too (with its
+    // day): it's never counted, and Today is the one place to review it.
+    final pending = waiting.value ?? const [];
+    final cantReadWaiting = waiting.hasError && !waiting.hasValue;
+    final rows = _rowsOf(meals, pending);
     final macros = switch (macrosEaten) {
       final totals? when !foodMacrosAreEmpty(totals) => totals,
       _ => null,
     };
     if (compact &&
         onLogFood == null &&
-        meals.isEmpty &&
+        rows.isEmpty &&
         macros == null &&
         !entries.isLoading &&
-        !entries.hasError) {
+        !entries.hasError &&
+        !cantReadWaiting) {
       return const SizedBox.shrink();
     }
 
@@ -88,9 +126,10 @@ class FoodTodayCard extends ConsumerWidget {
         spacing: 12,
         children: [
           if (!compact ||
-              meals.isNotEmpty ||
+              rows.isNotEmpty ||
               macros != null ||
-              entries.hasError)
+              entries.hasError ||
+              cantReadWaiting)
             Semantics(
               header: true,
               child: const Text(
@@ -109,13 +148,14 @@ class FoodTodayCard extends ConsumerWidget {
             label: FoodLogCopy.loadingToday,
             skeleton: compact ? null : const _MealsSkeleton(),
             child: switch (entries) {
-              AsyncError() when !entries.hasValue => const Text(
-                FoodLogCopy.cantReadToday,
-                key: Key('foodTodayError'),
-                style: SteadyType.body,
-              ),
-              _ when !entries.hasValue => null,
-              _ when meals.isEmpty =>
+              AsyncError() when !entries.hasValue && pending.isEmpty =>
+                const Text(
+                  FoodLogCopy.cantReadToday,
+                  key: Key('foodTodayError'),
+                  style: SteadyType.body,
+                ),
+              _ when !entries.hasValue && pending.isEmpty => null,
+              _ when rows.isEmpty =>
                 compact
                     ? const SizedBox.shrink()
                     : Text(
@@ -129,16 +169,42 @@ class FoodTodayCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
-                  for (final meal in meals)
-                    _MealRows(meal: meal, onEntrySelected: onEntrySelected),
+                  if (entries.hasError && !entries.hasValue)
+                    const Text(
+                      FoodLogCopy.cantReadToday,
+                      key: Key('foodTodayError'),
+                      style: SteadyType.body,
+                    ),
+                  for (final row in rows)
+                    switch (row) {
+                      (meal: final meal?, pending: null) => _MealRows(
+                        meal: meal,
+                        onEntrySelected: onEntrySelected,
+                      ),
+                      (meal: _, pending: final pending?) => _PendingMealRow(
+                        meal: pending,
+                        day: day,
+                        photosAvailable: photosAvailable,
+                        onReviewRequested: onReviewRequested,
+                        onAddByHandRequested: onAddByHandRequested,
+                        onUnlockRequested: onUnlockRequested,
+                      ),
+                      _ => const SizedBox.shrink(),
+                    },
                 ],
               ),
             },
           ),
+          if (cantReadWaiting)
+            const Text(
+              FoodLogCopy.cantReadWaiting,
+              key: Key('foodTodayPendingError'),
+              style: SteadyType.body,
+            ),
           if (logFood != null)
             SizedBox(
               height: 48,
-              child: compact && meals.isEmpty
+              child: compact && rows.isEmpty
                   ? OutlineButton(
                       key: const Key('foodTodayLogFood'),
                       onPressed: logFood,
@@ -163,6 +229,159 @@ class FoodTodayCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Saved meals and waiting ones, in the order they were eaten (a waiting
+/// meal's time is when it was taken or described).
+List<({FoodMeal? meal, PendingMeal? pending})> _rowsOf(
+  List<FoodMeal> meals,
+  List<PendingMeal> pending,
+) {
+  final rows = <({DateTime at, FoodMeal? meal, PendingMeal? pending})>[
+    for (final meal in meals) (at: meal.at, meal: meal, pending: null),
+    for (final meal in pending)
+      (at: meal.meal.createdAt, meal: null, pending: meal),
+  ]..sort((a, b) => a.at.compareTo(b.at));
+  return [for (final row in rows) (meal: row.meal, pending: row.pending)];
+}
+
+/// One meal waiting for its estimate, or for its review (#231).
+class _PendingMealRow extends ConsumerWidget {
+  const _PendingMealRow({
+    required this.meal,
+    required this.day,
+    required this.photosAvailable,
+    required this.onReviewRequested,
+    required this.onAddByHandRequested,
+    required this.onUnlockRequested,
+  });
+
+  final PendingMeal meal;
+
+  /// The card's day: a meal from another day says which.
+  final DateTime day;
+  final bool photosAvailable;
+  final ValueChanged<String> onReviewRequested;
+  final ValueChanged<String> onAddByHandRequested;
+  final Future<bool> Function(FoodEstimateUnavailableFailure failure)?
+  onUnlockRequested;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final how = switch (meal.meal.kind) {
+      FoodEstimateKind.photo => FoodLogCopy.photo,
+      FoodEstimateKind.described => FoodLogCopy.described,
+    };
+    final at = meal.meal.createdAt;
+    // From before midnight: which day, since the card is today's.
+    final when = foodDay(at) == foodDay(day)
+        ? foodTimeLabel(at)
+        : foodDayTimeLabel(at, now: day);
+    final pending = ref.read(pendingMealsProvider.notifier);
+    final id = meal.id;
+    final addByHand = OutlineButton(
+      key: Key('foodTodayPendingByHand-$id'),
+      onPressed: () => onAddByHandRequested(id),
+      child: const Text(FoodLogCopy.addByHand),
+    );
+    final discard = GhostButton(
+      key: Key('foodTodayPendingDiscard-$id'),
+      onPressed: () => unawaited(pending.discardPendingMeal(id)),
+      child: const Text(FoodLogCopy.discard),
+    );
+
+    Future<void> retry() async {
+      if (meal.failure case final FoodEstimateUnavailableFailure failure) {
+        final unlock = onUnlockRequested;
+        if (unlock != null && !await unlock(failure)) return;
+      }
+      await pending.retryMealEstimate(id);
+    }
+
+    final body = switch (meal.status) {
+      PendingMealStatus.estimating => [
+        const SteadyLoading(
+          loading: true,
+          label: FoodLogCopy.estimatingRowLabel,
+          stages: foodEstimateStages,
+          stage: 1,
+          skeleton: _PendingSkeleton(),
+        ),
+      ],
+      PendingMealStatus.ready => [
+        Text(
+          foodItemsSummary(meal.meal.estimate!.items),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+        ),
+        Text(
+          FoodLogCopy.readyRow(meal.meal.estimate!.totalKcal),
+          key: Key('foodTodayPendingReady-$id'),
+          style: _caption,
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: PrimaryButton(
+            key: Key('foodTodayPendingReview-$id'),
+            onPressed: () => onReviewRequested(id),
+            child: const Text(FoodLogCopy.reviewEstimate),
+          ),
+        ),
+      ],
+      PendingMealStatus.nothingFound => [
+        const Text(FoodLogCopy.nothingFoundRow, style: SteadyType.body),
+        Wrap(spacing: 10, runSpacing: 10, children: [addByHand, discard]),
+      ],
+      PendingMealStatus.failed => [
+        Text(
+          FoodLogCopy.pendingProblem(
+            meal.failure!,
+            photosAvailable: photosAvailable,
+          ),
+          key: Key('foodTodayPendingProblem-$id'),
+          style: SteadyType.body,
+        ),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            if (meal.failure is! FoodEstimateBadRequestFailure)
+              PrimaryButton(
+                key: Key('foodTodayPendingRetry-$id'),
+                onPressed: () => unawaited(retry()),
+                child: const Text(FoodLogCopy.tryAgain),
+              ),
+            addByHand,
+            discard,
+          ],
+        ),
+      ],
+    };
+    return Column(
+      key: Key('foodTodayPending-$id'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 6,
+      children: [
+        Text('$when · $how', style: _caption),
+        ...body,
+      ],
+    );
+  }
+}
+
+/// What a waiting meal's row will become: a name and its calories.
+class _PendingSkeleton extends StatelessWidget {
+  const _PendingSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    children: [
+      Expanded(child: SteadySkeleton.line(widthFactor: 0.7)),
+      SizedBox(width: 24),
+      SteadySkeleton.box(width: 56, height: 14),
+    ],
+  );
 }
 
 /// One meal: its time and how it was logged, then its items.

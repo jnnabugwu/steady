@@ -11,6 +11,9 @@
 ///   `PendingEstimate` and `PendingEstimateRepository`, device-only
 ///   (`pending_estimates.json`), estimating → ready → reviewed or
 ///   discarded, gone after `pendingEstimateLifetime`.
+/// - While one runs: `FoodBackgroundWork` keeps Steady running briefly
+///   after it leaves the screen, and `FoodEstimateNotifications` says it's
+///   ready when Steady isn't on screen (#231).
 /// - Consent: `FoodEstimateConsent` (the screen's copy and its version) and
 ///   `FoodEstimateConsentRepository`, device-only
 ///   (`food_estimate_consent.json`). One consent covers photos and
@@ -23,6 +26,7 @@ export 'src/food_entry.dart';
 export 'src/food_estimate.dart';
 export 'src/food_estimate_consent.dart';
 export 'src/food_estimate_failures.dart';
+export 'src/food_estimate_notifications.dart';
 export 'src/food_estimate_request.dart';
 export 'src/food_estimator.dart';
 export 'src/food_log_failures.dart';

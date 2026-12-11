@@ -50,6 +50,12 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               factory: $FoodLogRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'food/review/:mealId',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: FoodReviewRoute.$parentNavigatorKey,
+              factory: $FoodReviewRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'food/entries/:entryId',
               hasOverriddenOnExit: false,
               factory: $FoodEntryRoute._fromState,
@@ -208,6 +214,7 @@ mixin $FoodLogRoute on GoRouteData {
           _$FoodLogStartEnumMap._$fromName,
         ) ??
         FoodLogStart.describe,
+    replacing: state.uri.queryParameters['replacing'],
   );
 
   FoodLogRoute get _self => this as FoodLogRoute;
@@ -218,6 +225,7 @@ mixin $FoodLogRoute on GoRouteData {
     queryParams: {
       if (_self.start != FoodLogStart.describe)
         'start': _$FoodLogStartEnumMap[_self.start],
+      if (_self.replacing != null) 'replacing': _self.replacing,
     },
   );
 
@@ -238,7 +246,33 @@ mixin $FoodLogRoute on GoRouteData {
 const _$FoodLogStartEnumMap = {
   FoodLogStart.describe: 'describe',
   FoodLogStart.byHand: 'by-hand',
+  FoodLogStart.review: 'review',
 };
+
+mixin $FoodReviewRoute on GoRouteData {
+  static FoodReviewRoute _fromState(GoRouterState state) =>
+      FoodReviewRoute(mealId: state.pathParameters['mealId']!);
+
+  FoodReviewRoute get _self => this as FoodReviewRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/food/review/${Uri.encodeComponent(_self.mealId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
 
 mixin $FoodEntryRoute on GoRouteData {
   static FoodEntryRoute _fromState(GoRouterState state) =>
