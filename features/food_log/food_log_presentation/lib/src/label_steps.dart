@@ -73,6 +73,19 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
         ? _label.unread
         : const <NutritionLabelField>[];
     final perServing = _perServing;
+    final total = perServing == null
+        ? null
+        : foodForServings(perServing, servings: _servings);
+    // Health takes up to 5,000 cal and 1,000 g of each macro per item.
+    final tooMuch =
+        total != null &&
+        validateFoodItem(
+              kcal: total.kcal,
+              proteinGrams: total.proteinGrams,
+              carbsGrams: total.carbsGrams,
+              fatGrams: total.fatGrams,
+            ) !=
+            null;
     final whole = _label.servingsPerContainer;
     final formStart =
         widget.step.perServing ??
@@ -138,12 +151,12 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
             ),
           ),
         ],
-        if (perServing != null) ...[
+        if (total != null) ...[
           const SizedBox(height: 14),
           Text(
-            FoodLogCopy.servingsTotal(
-              foodForServings(perServing, servings: _servings).kcal,
-            ),
+            tooMuch
+                ? FoodLogCopy.tooMuchForOneItem
+                : FoodLogCopy.servingsTotal(total.kcal),
             key: const Key('labelTotal'),
             style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
           ),
@@ -153,7 +166,7 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
           height: 52,
           child: PrimaryButton(
             key: const Key('labelNext'),
-            onPressed: perServing == null
+            onPressed: perServing == null || tooMuch
                 ? null
                 : () => widget.onNext(perServing, _servings),
             child: const Center(child: Text(FoodLogCopy.next)),

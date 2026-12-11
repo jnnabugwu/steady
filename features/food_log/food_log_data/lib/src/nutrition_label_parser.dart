@@ -293,7 +293,11 @@ String _clean(String line) {
     RegExp(r'(?<=^|[\s(])[oO](?=\s?(?:m?g|mcg|%)\b)'),
     (_) => '0',
   );
-  text = text.replaceAllMapped(RegExp(r'(?<=\d)[oO]|[oO](?=\d)'), (_) => '0');
+  // Not the "o" of "oz" ("1oz" stays).
+  text = text.replaceAllMapped(
+    RegExp(r'(?<=\d)[oO](?![zZ])|[oO](?=\d)'),
+    (_) => '0',
+  );
   // "l" or "I" read for a one, beside digits.
   text = text.replaceAllMapped(
     RegExp(r'(?<=^|[\s(])[lI](?=\d)|(?<=\d)[lI](?=\d|\s?g\b)'),

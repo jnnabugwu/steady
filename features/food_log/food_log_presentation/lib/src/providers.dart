@@ -48,7 +48,7 @@ FoodEstimator foodEstimator(Ref ref) => throw UnimplementedError(
 
 /// Reads a Nutrition Facts label with the iPhone's camera and Vision, on
 /// the iPhone (#239; `MethodChannelLabelReader` in `food_log_data`). Free:
-/// nothing is sent.
+/// the photo and its text aren't sent anywhere.
 ///
 /// Typed against the domain interface only (CLAUDE.md §3).
 /// `app/lib/providers.dart` binds it on iOS only. Tests override it

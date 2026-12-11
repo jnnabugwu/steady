@@ -144,13 +144,25 @@ abstract final class FoodLogCopy {
           NutritionLabelField.protein => 'protein',
         },
     ];
-    final list = names.length == 1
+    String listOf(List<String> names) => names.length == 1
         ? names.single
         : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
-    return 'Couldn’t read the $list. Type '
-        '${names.length == 1 ? 'it' : 'them'} from the label, or leave '
-        'protein, carbs and fat blank.';
+    final it = names.length == 1 ? 'it' : 'them';
+    // Calories are needed; an unread macro can be left blank.
+    final macros = [
+      for (final name in names)
+        if (name != 'calories') name,
+    ];
+    final start = 'Couldn’t read the ${listOf(names)}. Type $it from the label';
+    if (macros.isEmpty) return '$start.';
+    if (macros.length == names.length) return '$start, or leave $it blank.';
+    return '$start. The ${listOf(macros)} can be left blank.';
   }
+
+  /// The servings chosen come to more than Apple Health takes for one item.
+  static const tooMuchForOneItem =
+      'That’s more than Apple Health takes for one item (5,000 cal, or '
+      '1,000 g of protein, carbs or fat). Choose fewer servings.';
 
   /// Over the servings picker.
   static const howManyServings = 'How many servings?';

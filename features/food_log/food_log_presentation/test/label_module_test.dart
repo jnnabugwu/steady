@@ -97,6 +97,25 @@ void main() {
     expect(fakes.analytics.events.single.properties['method'], 'label');
   });
 
+  testWidgets('more servings than Health takes for one item can’t go on', (
+    tester,
+  ) async {
+    fakes.labelReader.results.add(
+      const Ok(NutritionLabel(kcal: 2100, proteinGrams: 10)),
+    );
+    await pump(tester);
+    await tester.pumpAndSettle();
+    expect(isEnabled(tester, 'labelNext'), isTrue);
+    await tapKey(tester, 'servingsMore');
+    await tapKey(tester, 'servingsMore');
+    await tapKey(tester, 'servingsMore');
+    expect(
+      tester.widget<Text>(text('labelTotal')).data,
+      FoodLogCopy.tooMuchForOneItem,
+    );
+    expect(isEnabled(tester, 'labelNext'), isFalse);
+  });
+
   testWidgets('what it couldn’t read starts blank, and says so', (
     tester,
   ) async {

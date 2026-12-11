@@ -59,7 +59,8 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 ///
 /// Read a label ([FoodLogStart.label], #239) is free: the camera and Vision
 /// on the iPhone, then the label step (per serving, then how many
-/// servings), then the same review. Nothing is sent.
+/// servings), then the same review. Nothing goes to Steady's server or
+/// Anthropic.
 ///
 /// Scan a barcode ([FoodLogStart.barcode], #238) is free too: VisionKit on
 /// the iPhone, then Open Food Facts (only the barcode's digits are sent),
