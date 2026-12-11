@@ -566,6 +566,8 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             enabled: !review.saving,
             unavailableReason: review.canKeepAsOneFood
                 ? null
+                : review.saveAmountTooLong
+                ? FoodLogCopy.amountTooLongToSave
                 : FoodLogCopy.tooMuchToSave,
             onChanged: (name) => setState(() => _saveAs = name),
           ),
@@ -749,7 +751,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         ),
         const SizedBox(height: 16),
         SaveFoodField(
-          suggestedName: _byHand?.name ?? '',
+          suggestedName: capSavedFoodText(_byHand?.name ?? ''),
           enabled: !state.saving,
           onChanged: (name) => setState(() => _saveAs = name),
         ),

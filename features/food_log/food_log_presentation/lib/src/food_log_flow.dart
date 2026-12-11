@@ -156,18 +156,29 @@ final class FoodLogReviewing extends FoodLogState {
 
   /// Whether [toSave] can be kept as one saved food (the Save switch,
   /// #237): its added-up calories and macros are what one Health entry
-  /// takes ([validateFoodItem]).
+  /// takes ([validateFoodItem]), and its amount fits a saved food
+  /// ([savedFoodAmountFits]; see [saveAmountTooLong]).
   bool get canKeepAsOneFood {
     final items = toSave;
     if (items.isEmpty) return false;
     final food = combinedFoodDraft(items);
-    return validateFoodItem(
-          kcal: food.kcal,
-          proteinGrams: food.proteinGrams,
-          carbsGrams: food.carbsGrams,
-          fatGrams: food.fatGrams,
-        ) ==
-        null;
+    return !saveAmountTooLong &&
+        validateFoodItem(
+              kcal: food.kcal,
+              proteinGrams: food.proteinGrams,
+              carbsGrams: food.carbsGrams,
+              fatGrams: food.fatGrams,
+            ) ==
+            null;
+  }
+
+  /// Whether [toSave]'s amount is what stops it being kept as a saved food:
+  /// longer than [savedFoodMaxTextChars]. The amount is only kept for one
+  /// item, and the review lets the person shorten it.
+  bool get saveAmountTooLong {
+    final items = toSave;
+    return items.isNotEmpty &&
+        !savedFoodAmountFits(combinedFoodDraft(items).amount);
   }
 
   /// The name the Save switch suggests (#237): the item's name for one
@@ -178,10 +189,7 @@ final class FoodLogReviewing extends FoodLogState {
       for (final item in toSave)
         if (item.name?.trim() case final name? when name.isNotEmpty) name,
     ];
-    final joined = names.join(', ');
-    return joined.length <= savedFoodMaxTextChars
-        ? joined
-        : joined.substring(0, savedFoodMaxTextChars).trimRight();
+    return capSavedFoodText(names.join(', '));
   }
 
   /// A copy with the given fields changed. [saveFailure] is cleared unless
@@ -547,8 +555,10 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// Keeps [items], just saved to Health, as one saved food named [name]
   /// (#237). The food is in Health either way, so a failure here doesn't
   /// undo that: it's reported (`FlutterError.reportError`) and the screen
-  /// closes as usual. The review screen only offers names and numbers that
-  /// pass [validateSavedFood], so what's left is a file-system error.
+  /// closes as usual. The Save switch is only offered for names, amounts
+  /// and numbers that pass [validateSavedFood] (see
+  /// `FoodLogReviewing.canKeepAsOneFood`; names are capped at
+  /// [savedFoodMaxTextChars]), so what's left is a file-system error.
   Future<void> _keepAsSavedFood(List<FoodItemDraft> items, String name) async {
     final food = combinedFoodDraft(items, name: name);
     final kept = await ref.read(savedFoodRepositoryProvider).addSavedFood(food);

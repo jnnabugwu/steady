@@ -140,17 +140,21 @@ class FileSavedFoodRepository implements SavedFoodRepository {
 
   @override
   ResultFuture<Unit> deleteAllSavedFoods() => _run((file) async {
-    try {
-      await file.delete();
-    } on PathNotFoundException {
-      // Nothing saved: nothing to delete.
-    } on FileSystemException catch (e) {
-      return Err(
-        SavedFoodStorageFailure(
-          'Could not delete the saved foods file ${file.path}',
-          cause: e,
-        ),
-      );
+    // The temporary file too: one left by a write that was cut short holds
+    // a whole copy of the list.
+    for (final target in [File('${file.path}.tmp'), file]) {
+      try {
+        await target.delete();
+      } on PathNotFoundException {
+        // Not there: nothing to delete.
+      } on FileSystemException catch (e) {
+        return Err(
+          SavedFoodStorageFailure(
+            'Could not delete the saved foods file ${target.path}',
+            cause: e,
+          ),
+        );
+      }
     }
     return const Ok(unit);
   });

@@ -330,7 +330,14 @@ abstract final class FoodLogCopy {
   /// When the switch is on and the name is blank.
   static const savedNameNeeded = 'Give it a name to save it.';
 
-  /// When a meal adds up to more than one Health entry takes.
+  /// Why the review's Save switch is off: the item's amount is longer than
+  /// a saved food keeps.
+  static const amountTooLongToSave =
+      'Its amount is too long to save. Shorten it to 60 characters or fewer '
+      'to save this food.';
+
+  /// Why the review's Save switch is off: the meal adds up to more than
+  /// one Health entry takes.
   static const tooMuchToSave =
       'This meal is too much to save as one food. Save its items one at a '
       'time instead.';

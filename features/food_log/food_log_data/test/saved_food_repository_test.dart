@@ -112,6 +112,25 @@ void main() {
       expect(file().existsSync(), isFalse);
     });
 
+    test(
+      'deleting all also removes a temporary file a cut-short write left',
+      () async {
+        ok(await store().addSavedFood(oatmeal));
+        final tmp = File('${file().path}.tmp')
+          ..writeAsStringSync(file().readAsStringSync());
+        ok(await store().deleteAllSavedFoods());
+        expect(file().existsSync(), isFalse);
+        expect(tmp.existsSync(), isFalse);
+        expect(ok(await store().savedFoods()), isEmpty);
+      },
+    );
+
+    test('a leftover temporary file alone is deleted too', () async {
+      final tmp = File('${file().path}.tmp')..writeAsStringSync('{}');
+      ok(await store().deleteAllSavedFoods());
+      expect(tmp.existsSync(), isFalse);
+    });
+
     test('writes run one at a time, in call order', () async {
       final repo = store();
       final results = await Future.wait([

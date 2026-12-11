@@ -159,6 +159,29 @@ void main() {
   });
 
   group('saved foods', () {
+    test('the 60-character limit counts code points, not UTF-16 units', () {
+      final sixtyEmoji = '🍓' * 60; // 120 UTF-16 units, 60 code points
+      expect(validateSavedFood(name: sixtyEmoji, kcal: 50), isNull);
+      expect(validateSavedFood(name: '$sixtyEmoji!', kcal: 50), isNotNull);
+      expect(
+        validateSavedFood(name: 'Berries', amount: sixtyEmoji, kcal: 50),
+        isNull,
+      );
+      expect(savedFoodAmountFits(null), isTrue);
+      expect(savedFoodAmountFits('a' * 60), isTrue);
+      expect(savedFoodAmountFits('a' * 61), isFalse);
+    });
+
+    test('capSavedFoodText trims and cuts to 60 code points, never splitting '
+        'one', () {
+      expect(capSavedFoodText('  Oats  '), 'Oats');
+      expect(capSavedFoodText('a' * 70), 'a' * 60);
+      final capped = capSavedFoodText('🍓' * 70);
+      expect(capped.runes.length, 60);
+      expect(capped, '🍓' * 60);
+      expect(validateSavedFood(name: capped, kcal: 50), isNull);
+    });
+
     test('validateSavedFood needs a name, and numbers Health takes', () {
       expect(validateSavedFood(name: 'Oatmeal', kcal: 150), isNull);
       expect(

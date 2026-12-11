@@ -496,6 +496,60 @@ void main() {
         expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
       });
 
+      testWidgets('an amount too long for a saved food: the switch says '
+          'so, and the meal still logs', (tester) async {
+        fakes.estimator.fallback = Ok(
+          FoodEstimate(
+            items: [
+              EstimatedItem(
+                name: 'Stew',
+                amount: 'a' * 61,
+                kcal: 400,
+                confidence: EstimateConfidence.high,
+              ),
+            ],
+          ),
+        );
+        await pump(tester);
+        await describe(tester, 'stew');
+        await estimate(tester);
+        expect(find.text(FoodLogCopy.amountTooLongToSave), findsOneWidget);
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries, hasLength(1));
+        expect(fakes.saved.foods, isEmpty);
+      });
+
+      testWidgets('switched on, then every item removed and one added back: '
+          'the switch is off again and nothing is kept', (tester) async {
+        await pump(tester);
+        await describe(tester, 'meal');
+        await estimate(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsOneWidget);
+        for (var i = 0; i < 2; i++) {
+          await tester.drag(
+            find.byKey(const Key('foodLogItem0')),
+            const Offset(-500, 0),
+          );
+          await tester.pumpAndSettle();
+        }
+        expect(find.byKey(const Key('foodLogSaveFood')), findsNothing);
+        await tapKey(tester, 'foodLogAddItem');
+        await tester.enterText(find.byKey(const Key('foodItemName')), 'Toast');
+        await tester.enterText(find.byKey(const Key('foodItemKcal')), '120');
+        await tester.pump();
+        await tapKey(tester, 'foodLogItemDone');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries.values.map((e) => e.name), contains('Toast'));
+        expect(fakes.saved.foods, isEmpty);
+      });
+
       testWidgets('a saved food that cannot be kept still logs the meal', (
         tester,
       ) async {
@@ -648,6 +702,47 @@ void main() {
         ('Granola bar', 190, false),
       );
       expect(saved, 1);
+    });
+
+    testWidgets('a long name is suggested cut to 60 characters, and kept', (
+      tester,
+    ) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'b' * 70);
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('foodLogSaveFoodName')))
+            .controller
+            ?.text,
+        'b' * 60,
+      );
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      expect(fakes.saved.foods.values.single.name, 'b' * 60);
+      expect(fakes.log.entries.values.single.name, 'b' * 70);
+    });
+
+    testWidgets('the name field takes 60 code points, emoji counted as one '
+        'each', (tester) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      final name = find.byKey(const Key('foodLogSaveFoodName'));
+      await tester.enterText(name, '🍓' * 60);
+      await tester.pump();
+      await tester.enterText(name, '🍓' * 61);
+      await tester.pump();
+      expect(tester.widget<TextField>(name).controller?.text, '🍓' * 60);
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      expect(fakes.saved.foods.values.single.name, '🍓' * 60);
     });
 
     testWidgets('0 calories is not taken', (tester) async {

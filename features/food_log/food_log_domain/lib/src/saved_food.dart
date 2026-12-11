@@ -4,8 +4,24 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'saved_food.freezed.dart';
 
-/// The most characters a saved food's name, or its amount, may have.
+/// The most characters a saved food's name, or its amount, may have,
+/// counted in Unicode code points (Dart runes), like Steady's other text
+/// limits.
 const int savedFoodMaxTextChars = 60;
+
+/// [text] trimmed and cut to at most [savedFoodMaxTextChars] code points,
+/// never splitting one: what a suggested name can be pre-filled with.
+String capSavedFoodText(String text) {
+  final trimmed = text.trim();
+  final runes = trimmed.runes;
+  if (runes.length <= savedFoodMaxTextChars) return trimmed;
+  return String.fromCharCodes(runes.take(savedFoodMaxTextChars)).trimRight();
+}
+
+/// Whether [amount] fits a saved food: absent, or at most
+/// [savedFoodMaxTextChars] code points once trimmed.
+bool savedFoodAmountFits(String? amount) =>
+    (amount?.trim().runes.length ?? 0) <= savedFoodMaxTextChars;
 
 /// A food the person saved to log again in one tap (#237): the Save switch
 /// on the review screen, whatever the numbers came from (an estimate, a
@@ -79,8 +95,8 @@ ValidationFailure? validateSavedFood({
   if (trimmed.isEmpty) {
     return const ValidationFailure('A saved food needs a name');
   }
-  if (trimmed.length > savedFoodMaxTextChars ||
-      (amount?.trim().length ?? 0) > savedFoodMaxTextChars) {
+  if (trimmed.runes.length > savedFoodMaxTextChars ||
+      !savedFoodAmountFits(amount)) {
     return const ValidationFailure(
       'A saved food’s name and amount are at most 60 characters',
     );

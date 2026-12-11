@@ -45,6 +45,18 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
   late final _name = TextEditingController(text: widget.suggestedName);
 
   @override
+  void initState() {
+    super.initState();
+    // A new field starts off, so the screen's answer starts as `null` too:
+    // one left over from a field that was taken away (the review's items
+    // all removed, then one added back) mustn't save a food nobody asked
+    // for. After this frame, since this runs inside the parent's build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_on) widget.onChanged(null);
+    });
+  }
+
+  @override
   void didUpdateWidget(SaveFoodField old) {
     super.didUpdateWidget(old);
     final follow = !_typed && widget.suggestedName != _name.text;
@@ -104,8 +116,9 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
             key: const Key('foodLogSaveFoodName'),
             controller: _name,
             enabled: widget.enabled,
-            maxLength: savedFoodMaxTextChars,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            // Counted in code points, as validateSavedFood counts, not in
+            // grapheme clusters as maxLength would.
+            inputFormatters: const [_CodePointLimit(savedFoodMaxTextChars)],
             textCapitalization: TextCapitalization.sentences,
             onChanged: (text) {
               _typed = true;
@@ -130,4 +143,18 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
     fontSize: 13,
     color: SteadyColors.textMuted,
   );
+}
+
+/// Keeps a field's text to at most [max] Unicode code points (Dart runes):
+/// an edit that would go past it is refused, keeping the text as it was.
+class _CodePointLimit extends TextInputFormatter {
+  const _CodePointLimit(this.max);
+
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) => newValue.text.runes.length <= max ? newValue : oldValue;
 }
