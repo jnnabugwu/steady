@@ -69,10 +69,11 @@ class FoodTodayCard extends ConsumerWidget {
   /// meal is discarded once the food is saved).
   final ValueChanged<String> onAddByHandRequested;
 
-  /// Before Try again on a meal refused for no consent or no subscription:
-  /// the paywall, then consent. `true` to send it again. `null` sends it
-  /// again at once.
-  final Future<bool> Function()? onUnlockRequested;
+  /// Before Try again on a meal refused as unavailable (the failure: no
+  /// consent, no subscription): the paywall, then consent. `true` to send
+  /// it again. `null` sends it again at once.
+  final Future<bool> Function(FoodEstimateUnavailableFailure failure)?
+  onUnlockRequested;
 
   /// Whether Snap a photo exists in this build (#230), for the limit copy.
   final bool photosAvailable;
@@ -84,13 +85,18 @@ class FoodTodayCard extends ConsumerWidget {
     }
     final entries = ref.watch(foodEntriesForDayProvider(foodDay(day)));
     final meals = foodMealsOf(entries.value ?? const []);
-    final pending = ref.watch(pendingMealsProvider).value ?? const [];
+    final waiting = ref.watch(pendingMealsProvider);
+    // Every meal still waiting shows, one from before midnight too (with its
+    // day): it's never counted, and Today is the one place to review it.
+    final pending = waiting.value ?? const [];
+    final cantReadWaiting = waiting.hasError && !waiting.hasValue;
     final rows = _rowsOf(meals, pending);
     if (compact &&
         onLogFood == null &&
         rows.isEmpty &&
         !entries.isLoading &&
-        !entries.hasError) {
+        !entries.hasError &&
+        !cantReadWaiting) {
       return const SizedBox.shrink();
     }
 
@@ -101,7 +107,10 @@ class FoodTodayCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          if (!compact || rows.isNotEmpty || entries.hasError)
+          if (!compact ||
+              rows.isNotEmpty ||
+              entries.hasError ||
+              cantReadWaiting)
             Semantics(
               header: true,
               child: const Text(
@@ -149,6 +158,7 @@ class FoodTodayCard extends ConsumerWidget {
                       ),
                       (meal: _, pending: final pending?) => _PendingMealRow(
                         meal: pending,
+                        day: day,
                         photosAvailable: photosAvailable,
                         onReviewRequested: onReviewRequested,
                         onAddByHandRequested: onAddByHandRequested,
@@ -160,6 +170,12 @@ class FoodTodayCard extends ConsumerWidget {
               ),
             },
           ),
+          if (cantReadWaiting)
+            const Text(
+              FoodLogCopy.cantReadWaiting,
+              key: Key('foodTodayPendingError'),
+              style: SteadyType.body,
+            ),
           if (logFood != null)
             SizedBox(
               height: 48,
@@ -208,6 +224,7 @@ List<({FoodMeal? meal, PendingMeal? pending})> _rowsOf(
 class _PendingMealRow extends ConsumerWidget {
   const _PendingMealRow({
     required this.meal,
+    required this.day,
     required this.photosAvailable,
     required this.onReviewRequested,
     required this.onAddByHandRequested,
@@ -215,10 +232,14 @@ class _PendingMealRow extends ConsumerWidget {
   });
 
   final PendingMeal meal;
+
+  /// The card's day: a meal from another day says which.
+  final DateTime day;
   final bool photosAvailable;
   final ValueChanged<String> onReviewRequested;
   final ValueChanged<String> onAddByHandRequested;
-  final Future<bool> Function()? onUnlockRequested;
+  final Future<bool> Function(FoodEstimateUnavailableFailure failure)?
+  onUnlockRequested;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -226,6 +247,11 @@ class _PendingMealRow extends ConsumerWidget {
       FoodEstimateKind.photo => FoodLogCopy.photo,
       FoodEstimateKind.described => FoodLogCopy.described,
     };
+    final at = meal.meal.createdAt;
+    // From before midnight: which day, since the card is today's.
+    final when = foodDay(at) == foodDay(day)
+        ? foodTimeLabel(at)
+        : foodDayTimeLabel(at, now: day);
     final pending = ref.read(pendingMealsProvider.notifier);
     final id = meal.id;
     final addByHand = OutlineButton(
@@ -240,9 +266,9 @@ class _PendingMealRow extends ConsumerWidget {
     );
 
     Future<void> retry() async {
-      if (meal.failure is FoodEstimateUnavailableFailure) {
+      if (meal.failure case final FoodEstimateUnavailableFailure failure) {
         final unlock = onUnlockRequested;
-        if (unlock != null && !await unlock()) return;
+        if (unlock != null && !await unlock(failure)) return;
       }
       await pending.retryMealEstimate(id);
     }
@@ -312,7 +338,7 @@ class _PendingMealRow extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
-        Text('${foodTimeLabel(meal.meal.createdAt)} · $how', style: _caption),
+        Text('$when · $how', style: _caption),
         ...body,
       ],
     );

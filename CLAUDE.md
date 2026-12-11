@@ -778,7 +778,11 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   total: estimating (the stages, a skeleton), ready ("About N cal · not counted until you
   check it", Review), nothing found (Add by hand, Discard) or failed (why, Try again, Add by
   hand, Discard). A failure is kept in memory only; one that happened while the app was in the
-  background (offline, server) leaves the meal estimating, and it's sent again on resume.
+  background (offline, server) leaves the meal estimating, and it's sent again on resume. A
+  meal from before midnight still waits on Today's card, with its day ("Yesterday, 11:30 PM").
+  If the store can't take a review or a discard, the meal still leaves Today and its review
+  won't open again (`hasLeft`, so it's never saved to Health twice); the write is retried on
+  each resume. An estimate the store can't keep shows as failed, with Try again.
 - **Ready, with items: a banner on screen, a notification off it.** In the app,
   `FoodEstimateReadyBanner` (laid over every screen by `ShadcnApp.router`'s `builder` in
   `main.dart`) says "Your lunch estimate is ready" with Review. Off screen, a local

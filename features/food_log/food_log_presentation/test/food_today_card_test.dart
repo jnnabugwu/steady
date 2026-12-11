@@ -18,6 +18,7 @@ void main() {
   late List<String> reviews;
   late List<String> byHand;
   late int unlocks;
+  late List<FoodEstimateUnavailableFailure> unlockedFor;
   late bool unlockAnswer;
 
   setUp(() {
@@ -27,6 +28,7 @@ void main() {
     reviews = [];
     byHand = [];
     unlocks = 0;
+    unlockedFor = [];
     unlockAnswer = true;
   });
 
@@ -48,8 +50,9 @@ void main() {
             onEntrySelected: opened.add,
             onReviewRequested: reviews.add,
             onAddByHandRequested: byHand.add,
-            onUnlockRequested: () async {
+            onUnlockRequested: (failure) async {
               unlocks++;
+              unlockedFor.add(failure);
               return unlockAnswer;
             },
           ),
@@ -349,7 +352,39 @@ void main() {
       await tapKey(tester, 'foodTodayPendingRetry-$id');
       await tester.pumpAndSettle();
       expect(unlocks, 1);
+      // The app reads the subscription again for this one (the proxy knew
+      // first), so it's told which refusal it was.
+      expect(unlockedFor.single, isA<FoodEstimateNotSubscribedFailure>());
       expect(fakes.estimator.sent, hasLength(1));
+    });
+
+    testWidgets('a meal from before midnight still waits on today’s card, '
+        'with its day', (tester) async {
+      final id = await waiting(
+        tester,
+        at: DateTime(2026, 12, 8, 23, 30),
+        estimate: const FoodEstimate(
+          items: [
+            EstimatedItem(
+              name: 'Noodles',
+              kcal: 450,
+              confidence: EstimateConfidence.medium,
+            ),
+          ],
+        ),
+      );
+      await pump(tester);
+      expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
+      expect(find.text('Yesterday, 11:30 PM · Described'), findsOneWidget);
+    });
+
+    testWidgets('waiting meals that can’t be read: the card says so', (
+      tester,
+    ) async {
+      fakes.pending.failure = const PendingEstimateStorageFailure('disk');
+      await pump(tester, compact: true, withButton: false);
+      expect(find.byKey(const Key('foodTodayPendingError')), findsOneWidget);
+      expect(find.text(FoodLogCopy.cantReadWaiting), findsOneWidget);
     });
 
     testWidgets('compact (Cal AI) with only a waiting meal still shows it', (

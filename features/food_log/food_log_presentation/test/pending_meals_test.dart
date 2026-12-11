@@ -146,17 +146,58 @@ void main() {
     });
 
     test(
-      'nothing to log: the row says so, with no banner or notification',
+      'nothing to log, on screen: the row says so, with no banner',
       () async {
         estimator.results.add(const Ok(FoodEstimate.nothingToLog));
         await start('hello');
         await settle();
         expect((await rows()).single.status, PendingMealStatus.nothingFound);
         expect(container.read(readyEstimateBannerProvider), isNull);
-        onScreen = false;
-        expect(notifications.posted, isEmpty);
       },
     );
+
+    test('nothing to log, off screen: no notification', () async {
+      onScreen = false;
+      estimator.results.add(const Ok(FoodEstimate.nothingToLog));
+      await start('hello');
+      await settle();
+      expect((await rows()).single.status, PendingMealStatus.nothingFound);
+      expect(notifications.posted, isEmpty);
+      expect(container.read(readyEstimateBannerProvider), isNull);
+    });
+
+    test('back, but the store can’t keep it: the row fails with Try again, '
+        'instead of estimating for ever', () async {
+      final gate = _GatedEstimator();
+      container.dispose();
+      container = build(using: gate);
+      final meal = await start();
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+      gate.answer.complete(const Ok(bowl));
+      await settle();
+
+      final row = (await rows()).single;
+      expect(row.status, PendingMealStatus.failed);
+      expect(
+        row.failure,
+        isA<FoodEstimateServerFailure>().having(
+          (f) => f.cause,
+          'cause',
+          isA<PendingEstimateStorageFailure>(),
+        ),
+      );
+      expect(
+        FoodLogCopy.pendingProblem(row.failure!),
+        FoodLogCopy.couldntKeepEstimate,
+      );
+      expect(container.read(readyEstimateBannerProvider), isNull);
+
+      // Once the store works, Try again sends the same request.
+      pending.writeFailure = null;
+      await meals().retryMealEstimate(meal.id);
+      expect(gate.requests.map((r) => r.requestId), [meal.id, meal.id]);
+      expect((await rows()).single.status, PendingMealStatus.ready);
+    });
   });
 
   group('when it fails', () {
@@ -298,6 +339,53 @@ void main() {
       expect(await rows(), isEmpty);
     },
   );
+
+  group('when the store can’t take a review or a discard', () {
+    test('reviewed: the meal still leaves Today and can’t be reviewed '
+        'again; resume writes it once the store works', () async {
+      onScreen = false;
+      estimator.results.add(const Ok(bowl));
+      final meal = await start();
+      await settle();
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+
+      expect(await meals().markMealReviewed(meal.id), isA<Err<Unit>>());
+      expect(await rows(), isEmpty);
+      expect(meals().hasLeft(meal.id), isTrue);
+      expect(notifications.delivered, isEmpty);
+      // Still in the store, but a resume neither shows nor sends it.
+      expect(pending.stored.single.id, meal.id);
+      await meals().resumePendingEstimates();
+      expect(await rows(), isEmpty);
+      expect(estimator.sent, hasLength(1));
+
+      pending.writeFailure = null;
+      await meals().resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+      expect(meals().hasLeft(meal.id), isFalse);
+    });
+
+    test('discarded: the same, and a still-estimating meal isn’t sent '
+        'again', () async {
+      pending.writeFailure = null;
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      onScreen = false;
+      final meal = await start();
+      await settle();
+      expect((await rows()).single.status, PendingMealStatus.estimating);
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+
+      expect(await meals().discardPendingMeal(meal.id), isA<Err<Unit>>());
+      expect(await rows(), isEmpty);
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(estimator.sent, hasLength(1));
+
+      pending.writeFailure = null;
+      await meals().resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+    });
+  });
 
   test('a store that can’t be read is the rows’ failure', () async {
     pending.failure = const PendingEstimateStorageFailure('disk');

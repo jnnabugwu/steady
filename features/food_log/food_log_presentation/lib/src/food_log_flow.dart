@@ -255,9 +255,13 @@ class FoodLogFlow extends _$FoodLogFlow {
     state = const FoodLogLoadingReview();
     final meals = await ref.read(pendingEstimateRepositoryProvider).pending();
     if (!ref.mounted) return;
+    // One reviewed or discarded this run counts as gone, even if the store
+    // hasn't taken it yet, so it's never saved twice.
+    final left = ref.read(pendingMealsProvider.notifier).hasLeft(mealId);
     final meal = switch (meals) {
-      Ok(:final value) => value.where((m) => m.id == mealId).firstOrNull,
-      Err() => null,
+      Ok(:final value) when !left =>
+        value.where((m) => m.id == mealId).firstOrNull,
+      _ => null,
     };
     final estimate = meal?.estimate;
     if (meal == null ||
@@ -345,6 +349,8 @@ class FoodLogFlow extends _$FoodLogFlow {
           _meal = null;
           if (pending.wasSpoken(meal.id)) method = FoodLogMethod.voice;
           // Saved to Health: the meal stops waiting, so it counts once.
+          // If the store can't take that, PendingMeals still hides it, won't
+          // open its review again, and writes it on the next resume.
           await pending.markMealReviewed(meal.id);
           if (!ref.mounted) return true;
         }
@@ -390,6 +396,8 @@ class FoodLogFlow extends _$FoodLogFlow {
     switch (saved) {
       case Ok(:final value):
         if (replaces != null) {
+          // As with a review: a failed discard still takes the meal off
+          // Today, and PendingMeals writes it again on the next resume.
           await ref
               .read(pendingMealsProvider.notifier)
               .discardPendingMeal(replaces);

@@ -297,12 +297,23 @@ abstract final class FoodLogCopy {
     FoodEstimateFailure failure, {
     bool photosAvailable = false,
   }) => switch (failure) {
+    FoodEstimateServerFailure(cause: PendingEstimateStorageFailure()) =>
+      couldntKeepEstimate,
     FoodEstimateOfflineFailure() || FoodEstimateServerFailure() =>
       'Couldn’t reach Steady just now. Try again, or add it by hand.',
     FoodEstimateRefusalFailure() =>
       'Couldn’t estimate that one. Add it by hand, or discard it.',
     _ => estimateProblem(failure, otherLimitReached: !photosAvailable),
   };
+
+  /// An estimate came back but this iPhone couldn't keep it.
+  static const couldntKeepEstimate =
+      'Couldn’t keep that estimate on this iPhone. Try again, or add it by '
+      'hand.';
+
+  /// The waiting meals couldn't be read (`pending_estimates.json`).
+  static const cantReadWaiting =
+      'Couldn’t read the meals waiting for an estimate.';
 
   /// A review opened for a meal that isn't waiting any more (reviewed,
   /// discarded, or more than a day old).
@@ -316,9 +327,9 @@ abstract final class FoodLogCopy {
 
   /// What the notification is for.
   static const notifyBody =
-      'Your estimate keeps going if you leave Steady. A notification can '
-      'say when it’s ready to check. Nothing is saved to Apple Health until '
-      'you do.';
+      'If you leave Steady, your estimate has a short time to finish, and '
+      'carries on when you’re back. A notification can say when it’s ready '
+      'to check. Nothing is saved to Apple Health until you do.';
 
   /// Goes on to iOS's sheet.
   static const notifyAllow = 'Continue';

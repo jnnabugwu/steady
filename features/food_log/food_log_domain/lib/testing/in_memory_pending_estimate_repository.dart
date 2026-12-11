@@ -22,6 +22,11 @@ class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
   /// When set, every call fails with it.
   Failure? failure;
 
+  /// When set, every write (`start`, `markReady`, `markReviewed`,
+  /// `discard`) fails with it while reads still work, like a file that can
+  /// be read but not replaced (a full disk).
+  Failure? writeFailure;
+
   List<PendingEstimate> _live() =>
       stored = livePendingEstimates(stored, now: _clock());
 
@@ -37,7 +42,7 @@ class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
     required String locale,
     String? text,
   }) async {
-    if (failure case final failure?) return Err(failure);
+    if (failure ?? writeFailure case final failure?) return Err(failure);
     final meal = PendingEstimate(
       id: _newId?.call() ?? _countingId(++_ids),
       createdAt: _clock().toUtc(),
@@ -69,7 +74,7 @@ class InMemoryPendingEstimateRepository implements PendingEstimateRepository {
     PendingEstimateState next, {
     FoodEstimate? estimate,
   }) {
-    if (failure case final failure?) return Err(failure);
+    if (failure ?? writeFailure case final failure?) return Err(failure);
     switch (movePendingEstimate(_live(), id, next, estimate: estimate)) {
       case Ok(:final value):
         stored = value.kept;

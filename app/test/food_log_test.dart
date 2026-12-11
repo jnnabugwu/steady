@@ -1,4 +1,5 @@
 import 'package:analytics/analytics.dart' show AnalyticsScreen;
+import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -241,6 +242,25 @@ void main() {
     await tapKey(tester, 'foodTodayPendingReview-$id');
     expect(location(container), '/food/review/$id');
     expect(find.byKey(const Key('foodLogSave')), findsOneWidget);
+  });
+
+  testWidgets('a meal the proxy refused as not subscribed: Try again reads '
+      'the subscription again and shows the paywall, even when the cached '
+      'status says subscribed', (tester) async {
+    final store = InMemorySubscriptionRepository();
+    await store.purchase(SubscriptionPlan.monthly);
+    estimator.results.add(const Err(FoodEstimateNotSubscribedFailure()));
+    await pumpApp(tester, subscription: store);
+    await openLogFood(tester);
+    await tester.enterText(find.byKey(const Key('foodLogWords')), 'soup');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogEstimate');
+    final id = estimator.sent.single.requestId;
+
+    await tapKey(tester, 'foodTodayPendingRetry-$id');
+    expect(find.byType(PaywallModule), findsOneWidget);
+    await tapKey(tester, 'paywallNotNow');
+    expect(estimator.sent, hasLength(1));
   });
 
   testWidgets('a cold start to a review that is gone says so, with Today '

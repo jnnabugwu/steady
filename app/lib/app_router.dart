@@ -77,7 +77,8 @@ import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:food_log_domain/food_log_domain.dart' show FoodWriteAccess;
+import 'package:food_log_domain/food_log_domain.dart'
+    show FoodEstimateNotSubscribedFailure, FoodWriteAccess;
 import 'package:food_log_presentation/food_log_presentation.dart'
     show
         AddSheet,
@@ -359,9 +360,26 @@ class HomeRoute extends GoRouteData with $HomeRoute {
             );
           },
           // Try again on a meal refused for no subscription or consent.
-          onUnlockRequested: () {
+          onUnlockRequested: (failure) async {
             _tapped(context, AnalyticsButton.unlockFoodEstimate);
-            return unlockFoodEstimate(context, from: CoachEntry.foodEstimate);
+            if (failure is FoodEstimateNotSubscribedFailure &&
+                container.read(subscriptionSupportAvailableProvider)) {
+              // The proxy knew of a lapse first: read the status again, so
+              // the Coach tab follows, then show the paywall whatever the
+              // cached status said.
+              await container
+                  .read(subscriptionStatusControllerProvider.notifier)
+                  .refreshSubscription();
+              if (!context.mounted) return false;
+              if (!await _openPaywall(context, from: CoachEntry.foodEstimate)) {
+                return false;
+              }
+              if (!context.mounted) return false;
+            }
+            return await unlockFoodEstimate(
+              context,
+              from: CoachEntry.foodEstimate,
+            );
           },
         ),
       ),

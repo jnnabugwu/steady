@@ -247,6 +247,30 @@ void main() {
       ]);
     });
 
+    test('saved to Health but the store can’t mark it reviewed: still '
+        'saved, gone from Today, and its review can’t open again, so it’s '
+        'never saved twice', () async {
+      await review([item('Eggs', 180)]);
+      final id = pending.stored.single.id;
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+
+      expect(await flow().saveMeal(askWrite: allow), isTrue);
+      expect(state(), isA<FoodLogSaved>());
+      expect(log.entries, hasLength(1));
+      expect(await container.read(pendingMealsProvider.future), isEmpty);
+
+      await flow().openPendingReview(id);
+      expect(state(), isA<FoodLogReviewGone>());
+      expect(log.entries, hasLength(1));
+
+      // The store catches up on the next resume.
+      pending.writeFailure = null;
+      await container
+          .read(pendingMealsProvider.notifier)
+          .resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+    });
+
     test('spoken words are logged as voice, unedited', () async {
       estimator.results.add(Ok(FoodEstimate(items: [item('Eggs', 180)])));
       await flow().estimateMeal('eggs', locale: 'en-US', spoken: true);
@@ -329,6 +353,33 @@ void main() {
       );
       expect(pending.stored, isEmpty);
       expect(log.entries, hasLength(1));
+    });
+
+    test('in place of a waiting meal the store can’t discard: saved, and the '
+        'meal is off Today until the store takes it', () async {
+      estimator.results.add(const Err(FoodEstimateRefusalFailure()));
+      await flow().estimateMeal('mystery', locale: 'en-US');
+      await settle();
+      final id = pending.stored.single.id;
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+      flow().startAddingByHand();
+      expect(
+        await flow().addFoodByHand(
+          const FoodItemDraft(kcal: 300),
+          eatenAt: now,
+          askWrite: allow,
+          replaces: id,
+        ),
+        isTrue,
+      );
+      expect(log.entries, hasLength(1));
+      expect(await container.read(pendingMealsProvider.future), isEmpty);
+
+      pending.writeFailure = null;
+      await container
+          .read(pendingMealsProvider.notifier)
+          .resumePendingEstimates();
+      expect(pending.stored, isEmpty);
     });
 
     test('a Health failure keeps the form with the failure', () async {

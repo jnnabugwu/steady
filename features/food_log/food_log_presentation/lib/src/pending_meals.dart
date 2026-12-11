@@ -104,6 +104,11 @@ class PendingMeals extends _$PendingMeals {
   final _sending = <String, Future<void>>{};
   final _spoken = <String>{};
 
+  /// Meals the person reviewed or discarded whose store write failed: no
+  /// longer shown or reviewable (so one can't be saved to Health twice),
+  /// and written again on the next resume until the store takes it.
+  final _leaving = <String, PendingEstimateState>{};
+
   @override
   Future<List<PendingMeal>> build() async {
     final result = await ref.watch(pendingEstimateRepositoryProvider).pending();
@@ -121,6 +126,10 @@ class PendingMeals extends _$PendingMeals {
   /// method). Known for this run of the app only; a meal from before a
   /// relaunch counts as typed.
   bool wasSpoken(String id) => _spoken.contains(id);
+
+  /// Whether the meal [id] was reviewed or discarded this run, though the
+  /// store hasn't taken it yet: it isn't shown, and can't be reviewed again.
+  bool hasLeft(String id) => _leaving.containsKey(id);
 
   /// Domain event: MealEstimateStarted. Saves a meal of [kind], with
   /// [text] ([spoken] if it was said) in [locale], on this iPhone, and
@@ -150,12 +159,15 @@ class PendingMeals extends _$PendingMeals {
   /// in flight and hasn't failed this run. Called at launch and on every
   /// return to the foreground.
   Future<void> resumePendingEstimates() async {
+    await _writeLeaving();
+    if (!ref.mounted) return;
     final meals = await _refresh();
     if (!ref.mounted || meals == null) return;
     for (final meal in meals) {
       if (meal.estimate == null &&
           !_sending.containsKey(meal.id) &&
-          !_failures.containsKey(meal.id)) {
+          !_failures.containsKey(meal.id) &&
+          !_leaving.containsKey(meal.id)) {
         unawaited(_send(meal));
       }
     }
@@ -171,32 +183,56 @@ class PendingMeals extends _$PendingMeals {
 
   /// Domain event: PendingMealDiscarded. The person threw the meal [id]
   /// away (or added it by hand instead): it leaves the store, and its
-  /// notification and banner go.
-  Future<Result<Unit>> discardPendingMeal(String id) async {
-    final result = await ref
-        .read(pendingEstimateRepositoryProvider)
-        .discard(id);
+  /// notification and banner go. If the store can't take it, the meal is
+  /// still gone from Today ([hasLeft]) and written again on resume; the
+  /// store's failure is returned.
+  Future<Result<Unit>> discardPendingMeal(String id) =>
+      _leave(id, PendingEstimateState.discarded);
+
+  /// Domain event: PendingMealReviewed. The meal [id] was checked and Log
+  /// it saved it to Apple Health: it leaves the store, and its notification
+  /// and banner go. Health is now the only place it counts. If the store
+  /// can't take it, the meal is still gone from Today and can't be reviewed
+  /// again ([hasLeft]), so it's never saved twice; it's written again on
+  /// resume, and the store's failure is returned.
+  Future<Result<Unit>> markMealReviewed(String id) =>
+      _leave(id, PendingEstimateState.reviewed);
+
+  Future<Result<Unit>> _leave(String id, PendingEstimateState next) async {
+    final result = await _write(id, next);
+    if (!ref.mounted) return result;
+    if (result is Err) _leaving[id] = next;
+    // The person has acted on it either way: its banner and notification
+    // go, and Today stops showing it.
     await _forget(id);
-    await _refresh();
+    if (!ref.mounted) return result;
+    if (result is Ok) {
+      await _refresh();
+    } else {
+      _show();
+    }
+    return result;
+  }
+
+  Future<Result<Unit>> _write(String id, PendingEstimateState next) async {
+    final repository = ref.read(pendingEstimateRepositoryProvider);
+    final result = next == PendingEstimateState.reviewed
+        ? await repository.markReviewed(id)
+        : await repository.discard(id);
     return switch (result) {
       Ok() => const Ok(unit),
       Err(:final failure) => Err(failure),
     };
   }
 
-  /// Domain event: PendingMealReviewed. The meal [id] was checked and Log
-  /// it saved it to Apple Health: it leaves the store, and its notification
-  /// and banner go. Health is now the only place it counts.
-  Future<Result<Unit>> markMealReviewed(String id) async {
-    final result = await ref
-        .read(pendingEstimateRepositoryProvider)
-        .markReviewed(id);
-    await _forget(id);
-    await _refresh();
-    return switch (result) {
-      Ok() => const Ok(unit),
-      Err(:final failure) => Err(failure),
-    };
+  /// Writes again every meal that left this run but the store didn't take.
+  Future<void> _writeLeaving() async {
+    for (final entry in [..._leaving.entries]) {
+      final id = entry.key;
+      final result = await _write(id, entry.value);
+      if (!ref.mounted) return;
+      if (result is Ok) _leaving.remove(id);
+    }
   }
 
   /// Sends [meal] under a background task, unless it's already in flight.
@@ -231,7 +267,22 @@ class PendingMeals extends _$PendingMeals {
               .read(pendingEstimateRepositoryProvider)
               .markReady(meal.id, estimate);
           if (!ref.mounted) return;
-          if (ready case Ok(value: final readyMeal)) await _announce(readyMeal);
+          switch (ready) {
+            case Ok(value: final readyMeal):
+              await _announce(readyMeal);
+            case Err(:final failure):
+              // Back, but this iPhone couldn't keep it: the row says so,
+              // with Try again (the same request, counted once).
+              _failures[meal.id] = FoodEstimateServerFailure(
+                message: FoodLogCopy.couldntKeepEstimate,
+                cause: failure is PendingEstimateStorageFailure
+                    ? failure
+                    : PendingEstimateStorageFailure(
+                        failure.message,
+                        cause: failure,
+                      ),
+              );
+          }
         case Err(:final failure):
           final typed = failure is FoodEstimateFailure
               ? failure
@@ -310,6 +361,7 @@ class PendingMeals extends _$PendingMeals {
         }
         _failures.removeWhere((id, _) => !live.contains(id));
         _spoken.removeWhere((id) => !live.contains(id));
+        _leaving.removeWhere((id, _) => !live.contains(id));
         state = AsyncData(_view(value));
         return value;
       case Err(:final failure):
@@ -327,11 +379,12 @@ class PendingMeals extends _$PendingMeals {
 
   List<PendingMeal> _view(List<PendingEstimate> meals) => [
     for (final meal in meals)
-      PendingMeal(
-        meal: meal,
-        failure: _failures[meal.id],
-        sending: _sending.containsKey(meal.id),
-      ),
+      if (!_leaving.containsKey(meal.id))
+        PendingMeal(
+          meal: meal,
+          failure: _failures[meal.id],
+          sending: _sending.containsKey(meal.id),
+        ),
   ];
 }
 
