@@ -54,7 +54,8 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 ///
 /// Read a label ([FoodLogStart.label], #239) is free: the camera and Vision
 /// on the iPhone, then the label step (per serving, then how many
-/// servings), then the same review. Nothing is sent.
+/// servings), then the same review. Nothing goes to Steady's server or
+/// Anthropic.
 ///
 /// [needsSubscription] shows the Subscription badge under Estimate,
 /// beside a line saying it's part of the subscription. Speaking and adding

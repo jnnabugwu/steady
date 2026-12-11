@@ -781,8 +781,9 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
 - `food_logged` (`method`: voice, typed, manual or label; `items`; `edited`) is recorded by
   `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
   `addLabel`, `addByHand`, `addCraving` and `addImport` (the + and its sheet).
-- **Read a label (#239) is free**: no model call, no estimate consent, no limit, nothing
-  sent. `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
+- **Read a label (#239) is free**: no model call, no estimate consent, no limit, and
+  nothing goes to Steady's server or Anthropic (only the anonymous `food_logged` event, if
+  usage sharing is on). `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
   closes the screen). `FoodLogFlow.readLabel` (LabelRead) → `FoodLogLabelRead`: the panel's
   per-serving numbers in `FoodItemForm`, anything unread blank and named, then the servings
   picker (halves, or the whole package) → `chooseLabelServings` (LabelServingsChosen) → the

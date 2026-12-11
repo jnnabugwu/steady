@@ -24,7 +24,9 @@ part of 'food_log_flow.dart';
 /// [addFoodByHand] write, and only what the person saw and could change.
 ///
 /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
-/// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
+/// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+/// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+/// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
 /// Auto-dispose: it belongs to the screen.
@@ -48,7 +50,9 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// [addFoodByHand] write, and only what the person saw and could change.
 ///
 /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
-/// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
+/// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+/// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+/// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
 /// Auto-dispose: it belongs to the screen.
@@ -70,7 +74,9 @@ final class FoodLogFlowProvider
   /// [addFoodByHand] write, and only what the person saw and could change.
   ///
   /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
-  /// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
+  /// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+  /// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+  /// on), and no estimate,
   /// consent or limit is involved. Its numbers go through the same review.
   ///
   /// Auto-dispose: it belongs to the screen.
@@ -101,7 +107,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'b8e83caa1374ecd5c8410acf5a5cd79a588a951e';
+String _$foodLogFlowHash() => r'ccffbd542cf757f4d724c779fdba51196d7a6617';
 
 /// Log food's flow (issue #202): describe a meal, estimate it, check every
 /// item, save to Apple Health; or add it by hand. One public method per
@@ -119,7 +125,9 @@ String _$foodLogFlowHash() => r'b8e83caa1374ecd5c8410acf5a5cd79a588a951e';
 /// [addFoodByHand] write, and only what the person saw and could change.
 ///
 /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
-/// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
+/// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+/// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+/// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
 /// Auto-dispose: it belongs to the screen.

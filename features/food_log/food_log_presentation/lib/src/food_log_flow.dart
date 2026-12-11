@@ -265,7 +265,9 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 /// [addFoodByHand] write, and only what the person saw and could change.
 ///
 /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
-/// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
+/// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+/// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+/// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
 /// Auto-dispose: it belongs to the screen.
@@ -285,6 +287,10 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// The label step to go back to from the review (#239), with the
   /// person's numbers and servings.
   FoodLogLabelRead? _labelStep;
+
+  /// Where Add by hand was opened from, when Back should return there
+  /// rather than to the words (a label that couldn't be read).
+  FoodLogState? _byHandFrom;
 
   @override
   FoodLogState build() {
@@ -380,7 +386,8 @@ class FoodLogFlow extends _$FoodLogFlow {
   }
 
   /// Back from the review or from Add by hand: to the words, or, for a
-  /// label's review, to the label step with the person's numbers and
+  /// label's review, to the label step (and from Add by hand opened on a
+  /// label that couldn't be read, back to that card) with the person's numbers and
   /// servings kept. An estimate is kept: Estimate with the same words shows
   /// it again without asking for another. Ignored while saving.
   void backToWords() {
@@ -389,6 +396,8 @@ class FoodLogFlow extends _$FoodLogFlow {
       case FoodLogReviewing(saving: false, source: FoodReviewSource.label)
           when _labelStep != null:
         state = _labelStep!;
+      case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
+        state = _byHandFrom!;
       case FoodLogReviewing(saving: false) ||
           FoodLogAddingByHand(saving: false):
         state = const FoodLogDescribing();
@@ -472,6 +481,8 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (state case FoodLogReviewing(saving: true)) return;
     if (state case FoodLogAddingByHand()) return;
     _generation++;
+    // From a label that couldn't be read, Back returns to its card.
+    _byHandFrom = state is FoodLogLabelUnread ? state : null;
     state = const FoodLogAddingByHand();
   }
 

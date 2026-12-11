@@ -144,6 +144,20 @@ void main() {
     },
   );
 
+  test('Back from adding by hand returns to the label’s card', () async {
+    // Opened from the words, Back goes to the words.
+    flow().startAddingByHand();
+    flow().backToWords();
+    expect(state(), isA<FoodLogDescribing>());
+
+    reader.results.add(const Err(FoodCameraDeniedFailure()));
+    await flow().readLabel();
+    final unread = state();
+    flow().startAddingByHand();
+    flow().backToWords();
+    expect(state(), same(unread));
+  });
+
   test('any other failure reads as the camera failing', () async {
     reader.results.add(const Err(ValidationFailure('odd')));
     await flow().readLabel();

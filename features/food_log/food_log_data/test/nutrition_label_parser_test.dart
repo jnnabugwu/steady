@@ -92,6 +92,17 @@ void main() {
       expect(label.proteinGrams, 1.5);
     });
 
+    test('keeps the "o" of "oz" in a serving size', () {
+      expect(
+        parseNutritionLabelLines(['Serving size 1oz (28g)']).servingSize,
+        '1oz (28g)',
+      );
+      expect(
+        parseNutritionLabelLines(['Serving size 1 oz (28g)']).servingSize,
+        '1 oz (28g)',
+      );
+    });
+
     test('leaves empty what it can’t read for sure: never a guess', () {
       final label = parseNutritionLabelLines([
         'Calories',
