@@ -512,6 +512,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Reading a Nutrition Facts label (#239): the camera and Vision on the
     // iPhone, over `steady/label_reader`. Free, and nothing is sent.
     labelReaderProvider.overrideWith((ref) => MethodChannelLabelReader()),
+    // Scanning a barcode (#238): VisionKit on the iPhone over
+    // `steady/barcode`, then Open Food Facts, straight from the iPhone with
+    // only the barcode's digits. Free.
+    barcodeScannerProvider.overrideWith((ref) => MethodChannelBarcodeScanner()),
+    productLookupProvider.overrideWith((ref) => OpenFoodFactsProductLookup()),
     // Describing a meal by voice (#202) uses the app's one recognizer.
     foodSpeechRecognizerProvider.overrideWith(
       (ref) => ref.watch(speechRecognizerProvider),

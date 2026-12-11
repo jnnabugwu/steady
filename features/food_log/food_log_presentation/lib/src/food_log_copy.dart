@@ -2,6 +2,7 @@ import 'package:failures/failures.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_estimate_limit_copy.dart';
 import 'package:food_log_presentation/src/food_format.dart';
+import 'package:food_log_presentation/src/food_log_flow.dart';
 
 /// The food screens' words, in one place (issue #202; the guardrails in
 /// docs/technical_decisions.md, "Voice food logging writes to Apple Health,
@@ -207,6 +208,143 @@ abstract final class FoodLogCopy {
     FoodCameraUnavailableFailure() => cameraUnavailable,
     FoodCameraFailedFailure() => cameraFailed,
   };
+
+  // Scan a barcode (#238).
+
+  /// The barcode screens' title, and the + sheet's row.
+  static const scanABarcode = 'Scan a barcode';
+
+  /// The amount step's title.
+  static const fromOpenFoodFacts = 'From Open Food Facts';
+
+  /// Above the amount.
+  static const howMuch = 'How much?';
+
+  /// What the bar reads while the scanner is up.
+  static const scanning = 'Scanning a barcode';
+
+  /// What the bar reads while the barcode is looked up.
+  static const lookingUp = 'Looking it up';
+
+  /// Above the bar while the barcode is looked up.
+  static const lookingUpText = 'Looking it up in Open Food Facts.';
+
+  /// The credit, on the amount step and the review (ODbL).
+  static const productCredit = 'Product data: Open Food Facts';
+
+  /// The barcode, under the product's name.
+  static String barcode(String code) => 'Barcode $code';
+
+  /// What one serving holds, as recorded.
+  static String perServingOf(String? servingSize) =>
+      servingSize == null ? 'Per serving' : 'Per serving ($servingSize)';
+
+  /// What 100 g (or mL) holds, as recorded.
+  static String per100(String unit) => 'Per 100 $unit';
+
+  /// The recorded values on one line: "200 cal · Protein 2 g · Carbs 22 g".
+  static String productValues(ProductNutrients values) => [
+    if (values.kcal case final kcal?) '${foodNumber(kcal.round())} cal',
+    if (values.proteinGrams case final g?) 'Protein ${_grams(g)} g',
+    if (values.carbsGrams case final g?) 'Carbs ${_grams(g)} g',
+    if (values.fatGrams case final g?) 'Fat ${_grams(g)} g',
+  ].join(' · ');
+
+  /// The macros Open Food Facts doesn't have, to add on the review.
+  static String productNotRecorded(ProductNutrients values) {
+    final missing = [
+      if (values.proteinGrams == null) 'protein',
+      if (values.carbsGrams == null) 'carbs',
+      if (values.fatGrams == null) 'fat',
+    ];
+    if (missing.isEmpty) return '';
+    final names = missing.length == 1
+        ? missing.single
+        : '${missing.sublist(0, missing.length - 1).join(', ')} and '
+              '${missing.last}';
+    return 'Open Food Facts doesn’t have its $names. You can add '
+        '${missing.length == 1 ? 'it' : 'them'} on the next screen.';
+  }
+
+  /// The weight field's label.
+  static String amountIn(String unit) => 'Amount ($unit)';
+
+  /// Sets the amount to the whole package.
+  static String wholeProduct(double quantity, String unit) =>
+      'Whole package (${foodNumber(quantity.round())} $unit)';
+
+  /// Opens the scanner again.
+  static const scanAgain = 'Scan again';
+
+  /// Reads the label instead.
+  static const readTheLabel = 'Read the label';
+
+  /// Describes it instead (an estimate).
+  static const describeIt = 'Describe it';
+
+  /// Under a scanned product's total on the review screen.
+  static const fromProductCheck =
+      'From Open Food Facts, whose data is added by its contributors. Check '
+      'the numbers against the package before you save.';
+
+  /// Open Food Facts doesn't have the barcode.
+  static const productNotFound =
+      'Open Food Facts doesn’t have this product yet. Read its Nutrition '
+      'Facts label instead, or describe it.';
+
+  /// Open Food Facts has it, without calories.
+  static const productNoValues =
+      'Open Food Facts has this product, but not its calories. Read its '
+      'Nutrition Facts label instead, or describe it.';
+
+  /// No connection.
+  static const productOffline =
+      'Couldn’t reach Open Food Facts. Check your connection and try again, '
+      'or read the label, which works offline.';
+
+  /// No answer in time.
+  static const productTimeout =
+      'Open Food Facts didn’t answer in time. Try again, or read the label.';
+
+  /// Open Food Facts' error.
+  static const productServer =
+      'Open Food Facts had a problem just now. Try again in a minute, or read '
+      'the label.';
+
+  /// The camera is off for Steady (scanning).
+  static const scanCameraOff =
+      'Steady can’t use the camera. Turn it on in Settings → Steady → Camera, '
+      'or describe it.';
+
+  /// This iPhone can't scan.
+  static const scanUnavailable =
+      'Barcode scanning isn’t available on this iPhone. You can read the '
+      'label or describe it.';
+
+  /// The scanner failed.
+  static const scanFailed =
+      'The scanner stopped before it read a barcode. Scan again, or read the '
+      'label.';
+
+  /// What the screen says when a barcode gave nothing to log.
+  static String productProblem(FoodLogProductMissing missing) =>
+      switch (missing.failure) {
+        null when missing.product == null => productNotFound,
+        null => productNoValues,
+        ProductLookupOfflineFailure() => productOffline,
+        ProductLookupTimeoutFailure() => productTimeout,
+        ProductLookupServerFailure() => productServer,
+        FoodCameraDeniedFailure() => scanCameraOff,
+        FoodCameraUnavailableFailure() => scanUnavailable,
+        _ => scanFailed,
+      };
+
+  static String _grams(double grams) {
+    final tenth = (grams * 10).round() / 10;
+    return tenth == tenth.roundToDouble()
+        ? foodNumber(tenth)
+        : tenth.toStringAsFixed(1);
+  }
 
   // Editing an item.
 

@@ -239,6 +239,7 @@ const _$FoodLogStartEnumMap = {
   FoodLogStart.describe: 'describe',
   FoodLogStart.byHand: 'by-hand',
   FoodLogStart.label: 'label',
+  FoodLogStart.barcode: 'barcode',
 };
 
 mixin $FoodEntryRoute on GoRouteData {

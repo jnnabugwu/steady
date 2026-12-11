@@ -27,6 +27,12 @@ part of 'food_log_flow.dart';
 /// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
+///
 /// Auto-dispose: it belongs to the screen.
 
 @ProviderFor(FoodLogFlow)
@@ -51,6 +57,12 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
+///
 /// Auto-dispose: it belongs to the screen.
 final class FoodLogFlowProvider
     extends $NotifierProvider<FoodLogFlow, FoodLogState> {
@@ -72,6 +84,12 @@ final class FoodLogFlowProvider
   /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
   /// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
   /// consent or limit is involved. Its numbers go through the same review.
+  ///
+  /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+  /// on the iPhone, then looks the code up in Open Food Facts
+  /// (`productLookupProvider`): only the barcode's digits are sent, there,
+  /// and no estimate, consent or limit is involved. The amount step, then the
+  /// same review.
   ///
   /// Auto-dispose: it belongs to the screen.
   FoodLogFlowProvider._()
@@ -101,7 +119,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'b8e83caa1374ecd5c8410acf5a5cd79a588a951e';
+String _$foodLogFlowHash() => r'd68f865e1b7d208ed80e3ab2a2335674a92e0699';
 
 /// Log food's flow (issue #202): describe a meal, estimate it, check every
 /// item, save to Apple Health; or add it by hand. One public method per
@@ -121,6 +139,12 @@ String _$foodLogFlowHash() => r'b8e83caa1374ecd5c8410acf5a5cd79a588a951e';
 /// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
 /// on the iPhone (`labelReaderProvider`); nothing is sent, and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
+///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): only the barcode's digits are sent, there,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
 ///
 /// Auto-dispose: it belongs to the screen.
 

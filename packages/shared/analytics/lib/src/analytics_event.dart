@@ -206,6 +206,9 @@ enum AnalyticsButton {
   /// The + sheet's Read a label (#239).
   addLabel,
 
+  /// The + sheet's Scan a barcode (#238).
+  addBarcode,
+
   /// The + sheet's "Having a craving?".
   addCraving,
 
@@ -253,8 +256,8 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Photos, barcodes and saved foods join this list
-/// with the features that bring them (#230, #237, #238).
+/// never what was eaten. Photos and saved foods join this list with the
+/// features that bring them (#230, #237).
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -267,6 +270,9 @@ enum FoodLogMethod {
 
   /// Read from a Nutrition Facts label on the iPhone (#239): no estimate.
   label,
+
+  /// A scanned barcode, looked up in Open Food Facts (#238): no estimate.
+  barcode,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.

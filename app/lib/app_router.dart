@@ -102,6 +102,7 @@ import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart'
     show CheckInReminderSettingsCard;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:steady/about_card.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
@@ -214,8 +215,9 @@ class AppShellRoute extends StatefulShellRouteData {
   );
 }
 
-/// The + sheet ([AddSheet], #229), over the shell: Describe it, Read a
-/// label (#239) and Add by hand (Log food), then "Having a craving?"
+/// The + sheet ([AddSheet], #229), over the shell: Describe it, Scan a
+/// barcode (#238), Read a label (#239) and Add by hand (Log food), then
+/// "Having a craving?"
 /// (iPhone only) and "Import a Cal AI PDF". Snap a photo has no row until
 /// it's built (#230). Each choice closes the sheet, then opens its screen
 /// from the shell.
@@ -227,6 +229,7 @@ Future<void> _openAddSheet(BuildContext context) async {
       builder: (context, ref, _) => AddSheet(
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
         onDescribeRequested: () => choose(AddSheetChoice.describe),
+        onBarcodeRequested: () => choose(AddSheetChoice.barcode),
         onLabelRequested: () => choose(AddSheetChoice.label),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
@@ -242,6 +245,9 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.describe:
       _tapped(context, AnalyticsButton.addDescribe);
       await const FoodLogRoute().push<void>(context);
+    case AddSheetChoice.barcode:
+      _tapped(context, AnalyticsButton.addBarcode);
+      await const FoodLogRoute(start: FoodLogStart.barcode).push<void>(context);
     case AddSheetChoice.label:
       _tapped(context, AnalyticsButton.addLabel);
       await const FoodLogRoute(start: FoodLogStart.label).push<void>(context);
@@ -541,6 +547,12 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
       ),
       const SampleDataCard(),
       const PrivacyCard(),
+      // Open Food Facts' credit (#238, ODbL), where barcodes are looked up.
+      if (ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(foodLogSupportAvailableProvider))
+        const AboutCard(),
       // Renders nothing without a PostHog key or a known install source.
       const UsageSharingCard(),
       ...developerSettingsSections(),

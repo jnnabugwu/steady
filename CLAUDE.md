@@ -178,20 +178,25 @@ steady/
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
 │   │   │                            # (copy, version) + its repository; NutritionLabel,
 │   │   │                            # LabelReader, FoodCameraFailure (#239);
+│   │   │                            # FoodProduct, FoodAmount, productFood,
+│   │   │                            # BarcodeScanner, ProductLookup (#238);
 │   │   │                            # lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
 │   │   │                            # and food_estimate_consent.json (device-only, §7);
 │   │   │                            # MethodChannelLabelReader + parseNutritionLabel (#239,
-│   │   │                            # steady/label_reader); lib/testing/ contracts
+│   │   │                            # steady/label_reader); MethodChannelBarcodeScanner
+│   │   │                            # (steady/barcode) + OpenFoodFactsProductLookup and
+│   │   │                            # its DTO (#238); lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
 │   │                                # FoodLogFlow Notifier), the + sheet (#229:
 │   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
 │   │                                # FoodEntryModule; the consent (#203:
 │   │                                # FoodEstimateConsentModule, its Notifier,
 │   │                                # FoodEstimatesSettingsCard) and the limit copy;
-│   │                                # Read a label's steps (#239: label_steps.dart)
+│   │                                # Read a label's steps (#239: label_steps.dart);
+│   │                                # Scan a barcode's (#238: product_steps.dart)
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -459,7 +464,7 @@ copy:
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
-| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
+| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
@@ -600,8 +605,8 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
-`AddSheet` through `showAddSheet`, over the shell): Describe it, Read a label (#239) and Add
-by hand (Log food), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo has
+`AddSheet` through `showAddSheet`, over the shell): Describe it, Scan a barcode (#238), Read a
+label (#239) and Add by hand (Log food), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo has
 no row until #230.
 Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
@@ -778,9 +783,10 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   in Health, Delete removes it (asked once more).
 - Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
   (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
-- `food_logged` (`method`: voice, typed, manual or label; `items`; `edited`) is recorded by
-  `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`, `addDescribe`,
-  `addLabel`, `addByHand`, `addCraving` and `addImport` (the + and its sheet).
+- `food_logged` (`method`: voice, typed, manual, label or barcode; `items`; `edited`) is
+  recorded by `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`,
+  `addDescribe`, `addBarcode`, `addLabel`, `addByHand`, `addCraving` and `addImport` (the +
+  and its sheet).
 - **Read a label (#239) is free**: no model call, no estimate consent, no limit, nothing
   sent. `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
   closes the screen). `FoodLogFlow.readLabel` (LabelRead) → `FoodLogLabelRead`: the panel's
@@ -791,6 +797,23 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   `parseNutritionLabel` (`food_log_data`, pure) leaves anything it can't read `null`, never
   a guess; its test set is real Vision output from Open Food Facts panel photos
   (`nutrition_label_eval_test.dart`, `scripts/label_reader_eval/`).
+- **Scan a barcode (#238) is free**: no model call, no estimate consent, no limit. Only the
+  barcode's digits leave the phone, straight to Open Food Facts (API v2,
+  `OpenFoodFactsProductLookup`: `GET /api/v2/product/<code>?fields=…`, a User-Agent naming
+  Steady and the repo, never a person's address; no account, no identifier; 10 s timeout;
+  offline, timeout and server errors are `ProductLookupFailure`s; a 404 is "not found").
+  `FoodLogRoute(start: FoodLogStart.barcode)` opens the scanner at once (closing it closes
+  the screen). `FoodLogFlow.scanBarcode` (BarcodeScanned) → `FoodLogScanning` (scanner, then
+  lookup) → `FoodLogProductFound`: the amount step (`ProductAmountStep`), by servings when a
+  serving's values are known (as recorded, or per 100 g × `serving_quantity`), else by
+  weight (g, or mL for a drink), plus the whole package when `product_quantity` is known →
+  `chooseProductAmount` (ProductAmountChosen) → the same review, `source: barcode`, with
+  "Product data: Open Food Facts" (ODbL; also Settings → About, `app/lib/about_card.dart`).
+  `FoodLogProductMissing` (not found, no calories, a lookup or scanner failure) offers Read
+  the label, Describe it, Scan again and, for a failed lookup, Try again
+  (`retryProductLookup`). `_prepared` values (made up with milk or water) are never used.
+  The lookup's tests replay real Open Food Facts replies recorded with the app's request
+  (`food_log_data/test/fixtures/open_food_facts/`).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
   empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
   it here too." and Today's card shows only meals logged here.
@@ -1139,6 +1162,13 @@ presents `UIImagePickerController` (camera, photo), and runs `VNRecognizeTextReq
 to disk or the library, and is dropped once read; only the text and its boxes go to Dart
 (`MethodChannelLabelReader`), which finds the numbers. `NSCameraUsageDescription` says so.
 
+**Scanning a barcode's native code** (#238) is `app/ios/Runner/BarcodeScannerChannel.swift`
+on `steady/barcode` (`scan`): `SteadyCamera` for the permission, then VisionKit's
+`DataScannerViewController` (EAN-13, which covers UPC-A, and UPC-E), closed on the first code;
+only its digits and symbology go to Dart (`MethodChannelBarcodeScanner`), which checks the
+check digit, expands UPC-E and pads UPC-A to 13 (`normalizeBarcode`). An iPhone that can't run
+the scanner answers `cameraUnavailable`. The lookup itself is Dart, over HTTPS.
+
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
 `steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
@@ -1253,8 +1283,10 @@ and the profiles are regenerated (#148), so it signs.
   `foodEstimateConsentRepositoryProvider` to `FileFoodEstimateConsentRepository` on
   `food_estimate_consent.json` (`foodEstimateConsentFile`); and
   `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
-  `pending_estimates.json` (`pendingEstimatesFile`); and `labelReaderProvider` to
-  `MethodChannelLabelReader` (#239). Unbound elsewhere, so the Mac gets nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
+  `pending_estimates.json` (`pendingEstimatesFile`); `labelReaderProvider` to
+  `MethodChannelLabelReader` (#239); and `barcodeScannerProvider` to
+  `MethodChannelBarcodeScanner` and `productLookupProvider` to `OpenFoodFactsProductLookup`
+  (#238). Unbound elsewhere, so the Mac gets nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
   mocked Health channel. `food_log_data`'s contracts run against its implementations and the
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
   written from #199's docs, and the estimator over a fake proxy written from

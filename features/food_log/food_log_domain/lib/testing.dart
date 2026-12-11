@@ -8,9 +8,11 @@
 /// construction. `FakeFoodEstimator` answers what a test scripts.
 /// `InMemoryFoodEstimateConsentRepository` holds the consent answer and
 /// records every call. `FakeLabelReader` answers what a test scripts, in
-/// place of the camera.
+/// place of the camera, and so do `FakeBarcodeScanner` and
+/// `FakeProductLookup` for a barcode (#238).
 library;
 
+export 'testing/fake_barcode_lookup.dart';
 export 'testing/fake_food_estimator.dart';
 export 'testing/fake_label_reader.dart';
 export 'testing/in_memory_food_estimate_consent_repository.dart';

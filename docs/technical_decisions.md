@@ -139,8 +139,8 @@ with a tester while they share their screen.
 
 ## Barcode, nutrition labels and saved foods ship in 1.2.0, free (2026-12-08)
 
-**Status: decided for 1.2.0; label reading built (#239), the rest not yet.** Amends "Steady
-is the food log, and photo estimates ship in 1.2.0" (2026-12-07, below), whose consequences
+**Status: decided for 1.2.0; label reading (#239) and barcode scanning (#238) built, saved
+foods not yet.** Amends "Steady is the food log, and photo estimates ship in 1.2.0" (2026-12-07, below), whose consequences
 listed these as "still proposed for 1.3.0". That placement was an agent's proposal in the roadmap (#225), never decided: Jordan
 (2026-12-08) put barcode in 1.2.0, then label reading and saved foods with it. Tracking
 issue: #205.

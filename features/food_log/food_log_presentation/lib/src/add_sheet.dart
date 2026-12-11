@@ -3,13 +3,16 @@ import 'package:ui_kit/ui_kit.dart';
 
 /// What the + sheet offers (#229), in its order (docs/technical_decisions.md,
 /// "Barcode, nutrition labels and saved foods ship in 1.2.0, free", item 4).
-/// Scan a barcode and saved foods join with #237 and #238.
+/// Saved foods join with #237.
 enum AddSheetChoice {
   /// Snap a photo (paid; #230).
   photo,
 
   /// Describe it (paid): Log food.
   describe,
+
+  /// Scan a barcode (free; #238): VisionKit, then Open Food Facts.
+  barcode,
 
   /// Read a label (free; #239): the camera and Vision on the iPhone.
   label,
@@ -30,7 +33,8 @@ enum AddSheetChoice {
 /// Callbacks only (CLAUDE.md §5). A `null` callback leaves its row out:
 /// [onPhotoRequested] until Snap a photo exists (#230), and
 /// [onCravingRequested] where craving support isn't bound, and
-/// [onLabelRequested] where reading a label isn't (#239). The paid rows
+/// [onLabelRequested] where reading a label isn't (#239), and
+/// [onBarcodeRequested] where scanning a barcode isn't (#238). The paid rows
 /// (Snap a photo, Describe it) carry the Subscription badge while
 /// [needsSubscription]; opening them is free (the paywall comes at
 /// Estimate). Built from `shadcn_flutter` and `ui_kit` only.
@@ -42,6 +46,7 @@ class AddSheet extends StatelessWidget {
     required this.onImportRequested,
     required this.onClosed,
     this.onPhotoRequested,
+    this.onBarcodeRequested,
     this.onLabelRequested,
     this.onCravingRequested,
     this.needsSubscription = false,
@@ -53,6 +58,9 @@ class AddSheet extends StatelessWidget {
 
   /// Describe it.
   final VoidCallback onDescribeRequested;
+
+  /// Scan a barcode, or `null` for no row.
+  final VoidCallback? onBarcodeRequested;
 
   /// Read a label, or `null` for no row.
   final VoidCallback? onLabelRequested;
@@ -76,6 +84,7 @@ class AddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = onPhotoRequested;
     final craving = onCravingRequested;
+    final barcode = onBarcodeRequested;
     final label = onLabelRequested;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
     // through the rows.
@@ -130,6 +139,14 @@ class AddSheet extends StatelessWidget {
               paid: needsSubscription,
               onPressed: onDescribeRequested,
             ),
+            if (barcode != null)
+              _Row(
+                key: const Key('addSheetBarcode'),
+                icon: LucideIcons.scanBarcode,
+                title: 'Scan a barcode',
+                detail: 'Look up a packaged food in Open Food Facts.',
+                onPressed: barcode,
+              ),
             if (label != null)
               _Row(
                 key: const Key('addSheetLabel'),
