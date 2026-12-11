@@ -335,53 +335,64 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
       // Today's food (#202): renders nothing where food logging isn't
-      // bound (the Mac). Its form follows screen 2's answer.
+      // bound (the Mac). Its form follows screen 2's answer, and the day's
+      // macros come from the same Health read as the tiles (#232).
       foodLog: (day) => Consumer(
-        builder: (context, ref, _) => FoodTodayCard(
-          day: day,
-          compact: ref.watch(todayFoodCardCompactProvider),
-          // No button of its own: logging opens from the + (#229).
-          onEntrySelected: (id) {
-            _tapped(context, AnalyticsButton.openFoodEntry);
-            unawaited(FoodEntryRoute(entryId: id).push<void>(context));
-          },
-          // Waiting meals (#231): Review, and Add by hand in their place.
-          onReviewRequested: (id) {
-            _tapped(context, AnalyticsButton.reviewFoodEstimate);
-            unawaited(FoodReviewRoute(mealId: id).push<void>(context));
-          },
-          onAddByHandRequested: (id) {
-            _tapped(context, AnalyticsButton.estimateByHand);
-            unawaited(
-              FoodLogRoute(
-                start: FoodLogStart.byHand,
-                replacing: id,
-              ).push<void>(context),
-            );
-          },
-          // Try again on a meal refused for no subscription or consent.
-          onUnlockRequested: (failure) async {
-            _tapped(context, AnalyticsButton.unlockFoodEstimate);
-            if (failure is FoodEstimateNotSubscribedFailure &&
-                container.read(subscriptionSupportAvailableProvider)) {
-              // The proxy knew of a lapse first: read the status again, so
-              // the Coach tab follows, then show the paywall whatever the
-              // cached status said.
-              await container
-                  .read(subscriptionStatusControllerProvider.notifier)
-                  .refreshSubscription();
-              if (!context.mounted) return false;
-              if (!await _openPaywall(context, from: CoachEntry.foodEstimate)) {
-                return false;
+        builder: (context, ref, _) {
+          final window = healthHistoryWindow(day);
+          final health = ref.watch(
+            healthDayTotalsProvider(window.start, window.end),
+          );
+          return FoodTodayCard(
+            day: day,
+            compact: ref.watch(todayFoodCardCompactProvider),
+            macrosEaten: macrosEatenOn(day, health.value),
+            // No button of its own: logging opens from the + (#229).
+            onEntrySelected: (id) {
+              _tapped(context, AnalyticsButton.openFoodEntry);
+              unawaited(FoodEntryRoute(entryId: id).push<void>(context));
+            },
+            // Waiting meals (#231): Review, and Add by hand in their place.
+            onReviewRequested: (id) {
+              _tapped(context, AnalyticsButton.reviewFoodEstimate);
+              unawaited(FoodReviewRoute(mealId: id).push<void>(context));
+            },
+            onAddByHandRequested: (id) {
+              _tapped(context, AnalyticsButton.estimateByHand);
+              unawaited(
+                FoodLogRoute(
+                  start: FoodLogStart.byHand,
+                  replacing: id,
+                ).push<void>(context),
+              );
+            },
+            // Try again on a meal refused for no subscription or consent.
+            onUnlockRequested: (failure) async {
+              _tapped(context, AnalyticsButton.unlockFoodEstimate);
+              if (failure is FoodEstimateNotSubscribedFailure &&
+                  container.read(subscriptionSupportAvailableProvider)) {
+                // The proxy knew of a lapse first: read the status again, so
+                // the Coach tab follows, then show the paywall whatever the
+                // cached status said.
+                await container
+                    .read(subscriptionStatusControllerProvider.notifier)
+                    .refreshSubscription();
+                if (!context.mounted) return false;
+                if (!await _openPaywall(
+                  context,
+                  from: CoachEntry.foodEstimate,
+                )) {
+                  return false;
+                }
+                if (!context.mounted) return false;
               }
-              if (!context.mounted) return false;
-            }
-            return await unlockFoodEstimate(
-              context,
-              from: CoachEntry.foodEstimate,
-            );
-          },
-        ),
+              return await unlockFoodEstimate(
+                context,
+                from: CoachEntry.foodEstimate,
+              );
+            },
+          );
+        },
       ),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);
@@ -405,6 +416,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         onOpen: (announcement) {
           _tapped(context, AnalyticsButton.openAnnouncement);
           switch (openAnnouncement(announcement)) {
+            case AnnouncementDestination.addSheet:
+              unawaited(_openAddSheet(context));
             case AnnouncementDestination.settings:
               const SettingsRoute().go(context);
             case null:
@@ -1165,12 +1178,15 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
   }
 }
 
-/// Re-reads what shows food logged in Steady: Today's food card, and the
+/// Re-reads what shows food logged in Steady: Today's food card, the
 /// live Health totals behind the calories tile and the week card (#199
-/// counts Steady's entries there), so both follow a save at once.
+/// counts Steady's entries there), so both follow a save at once, and who
+/// Today's announcements are for (the food-logging one is for people who
+/// haven't logged food yet, #235).
 void _refreshFoodReaders(ProviderContainer container) => container
   ..invalidate(foodEntriesForDayProvider)
-  ..invalidate(healthDayTotalsProvider);
+  ..invalidate(healthDayTotalsProvider)
+  ..invalidate(announcementCandidatesProvider);
 
 /// Where food logging isn't bound (the Mac), `/`; else `null`.
 String? _homeWhereNoFoodLog(BuildContext context) =>

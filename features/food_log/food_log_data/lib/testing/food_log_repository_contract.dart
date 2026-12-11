@@ -281,5 +281,37 @@ void runFoodLogRepositoryContractTests(FoodLogRepositoryBuilder build) {
       ]);
       expect(ok(await log.entriesFor(yesterday)), before);
     });
+
+    group('hasLoggedFood', () {
+      test('where Health is unavailable: unavailable', () async {
+        expect(
+          failureOf(
+            await repo(access: FoodWriteAccess.unavailable).hasLoggedFood(),
+          ),
+          isA<FoodLogHealthUnavailableFailure>(),
+        );
+      });
+
+      test('false before anything is saved, without asking', () async {
+        final log = repo(access: FoodWriteAccess.notAsked);
+        expect(ok(await log.hasLoggedFood()), isFalse);
+        expect(ok(await log.writeAccess()), FoodWriteAccess.notAsked);
+      });
+
+      test('true once a meal is saved, on any day', () async {
+        final log = repo();
+        ok(await log.saveMeal([toast], eatenAt: yesterday));
+        expect(ok(await log.hasLoggedFood()), isTrue);
+      });
+
+      test('false again once every entry is deleted', () async {
+        final log = repo();
+        final saved = ok(await log.saveMeal([eggs, toast], eatenAt: earlier));
+        ok(await log.deleteEntries({saved.first.entryId}));
+        expect(ok(await log.hasLoggedFood()), isTrue);
+        ok(await log.deleteEntries({saved.last.entryId}));
+        expect(ok(await log.hasLoggedFood()), isFalse);
+      });
+    });
   });
 }

@@ -7,6 +7,7 @@ import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_module.dart';
 import 'package:food_log_presentation/src/pending_meals.dart';
+import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -33,6 +34,13 @@ import 'package:ui_kit/ui_kit.dart';
 /// (why, then Try again, Add by hand and Discard). They count nowhere until
 /// reviewed: the tiles, the cairn and the coach read Apple Health only.
 ///
+/// [macrosEaten] is the day's protein, carbs and fat from Apple Health,
+/// Steady's own and other apps' (#232), which the app reads with the
+/// calories tile's Health totals: shown under the title as labelled chips,
+/// in both forms, whenever the day has any. So a Cal AI day with macros in
+/// Health shows the compact card with them even before anything is logged
+/// here.
+///
 /// Renders nothing where food logging isn't bound (the Mac). The calories
 /// tile above already counts the saved entries (#199). Never a target, a
 /// "remaining" or a comparison.
@@ -47,6 +55,7 @@ class FoodTodayCard extends ConsumerWidget {
     this.onLogFood,
     this.compact = false,
     this.photosAvailable = false,
+    this.macrosEaten,
     super.key,
   });
 
@@ -78,6 +87,10 @@ class FoodTodayCard extends ConsumerWidget {
   /// Whether Snap a photo exists in this build (#230), for the limit copy.
   final bool photosAvailable;
 
+  /// The day's macros eaten, from Apple Health (every source), or `null`
+  /// while unknown.
+  final FoodMacroTotals? macrosEaten;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(foodLogSupportAvailableProvider)) {
@@ -91,9 +104,14 @@ class FoodTodayCard extends ConsumerWidget {
     final pending = waiting.value ?? const [];
     final cantReadWaiting = waiting.hasError && !waiting.hasValue;
     final rows = _rowsOf(meals, pending);
+    final macros = switch (macrosEaten) {
+      final totals? when !foodMacrosAreEmpty(totals) => totals,
+      _ => null,
+    };
     if (compact &&
         onLogFood == null &&
         rows.isEmpty &&
+        macros == null &&
         !entries.isLoading &&
         !entries.hasError &&
         !cantReadWaiting) {
@@ -109,6 +127,7 @@ class FoodTodayCard extends ConsumerWidget {
         children: [
           if (!compact ||
               rows.isNotEmpty ||
+              macros != null ||
               entries.hasError ||
               cantReadWaiting)
             Semantics(
@@ -117,6 +136,12 @@ class FoodTodayCard extends ConsumerWidget {
                 FoodLogCopy.foodToday,
                 style: SteadyType.cardTitle,
               ),
+            ),
+          if (macros != null)
+            FoodMacroChips(
+              key: const Key('foodTodayMacros'),
+              totals: macros,
+              semanticsPrefix: FoodLogCopy.eatenToday,
             ),
           SteadyLoading(
             loading: entries.isLoading,

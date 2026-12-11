@@ -265,6 +265,94 @@ void main() {
       expect((await today(r)).caloriesEatenSteady, isNull);
     });
 
+    test(
+      'hasSteadyFoodEntries follows what Steady saved, on any day',
+      () async {
+        Future<bool> has(InMemoryHealthKitRepository r) async =>
+            (await r.hasSteadyFoodEntries() as Ok<bool>).value;
+        final r = repo();
+        expect(await has(r), isFalse);
+        await r.saveFoodEntries([entry('a', 200)]);
+        expect(await has(r), isTrue);
+        await r.deleteFoodEntries({'a'});
+        expect(await has(r), isFalse);
+        // Before food was ever asked about: none, not an error.
+        expect(await has(repo(food: HealthWriteStatus.notDetermined)), isFalse);
+        // Where Health isn't available: the channel's `unavailable` code.
+        final unavailable = await InMemoryHealthKitRepository(
+          status: HealthAuthorizationStatus.unavailable,
+        ).hasSteadyFoodEntries();
+        expect(
+          ((unavailable as Err<bool>).failure as PlatformChannelFailure).code,
+          HealthKitChannel.unavailableCode,
+        );
+      },
+    );
+
+    test('macros round-trip (#232): written, read back as the entry and '
+        "in the day's totals beside other apps', edited, deleted", () async {
+      final r = InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+        foodWritePermission: HealthWriteStatus.allowed,
+        clock: () => now,
+        days: [
+          HealthDayTotals(
+            date: day,
+            caloriesEatenOther: 600,
+            proteinGramsOther: 30,
+            carbsGramsOther: 70,
+          ),
+        ],
+      );
+      final latte = HealthFoodEntry(
+        entryId: 'latte',
+        mealId: 'meal',
+        kcal: 190,
+        at: DateTime(2026, 11, 26, 8),
+        proteinGrams: 10,
+        carbsGrams: 15,
+        fatGrams: 7.5,
+        estimated: true,
+      );
+      await r.saveFoodEntries([latte]);
+      expect(
+        (await r.steadyFoodEntries(day) as Ok<List<HealthFoodEntry>>).value,
+        [latte],
+      );
+      var totals = await today(r);
+      expect(
+        (totals.proteinGramsSteady, totals.carbsGramsSteady),
+        (10.0, 15.0),
+      );
+      expect(totals.fatGramsSteady, 7.5);
+      expect(
+        (totals.proteinGrams, totals.carbsGrams, totals.fatGrams),
+        (40.0, 85.0, 7.5),
+      );
+
+      // An edit without fat drops it: nothing of the old save is left.
+      await r.saveFoodEntries([
+        latte.copyWith(proteinGrams: 12, fatGrams: null),
+      ]);
+      totals = await today(r);
+      expect(totals.proteinGramsSteady, 12);
+      expect(totals.fatGramsSteady, isNull);
+      expect(totals.fatGrams, isNull);
+
+      await r.deleteFoodEntries({'latte'});
+      totals = await today(r);
+      expect(
+        (
+          totals.proteinGramsSteady,
+          totals.carbsGramsSteady,
+          totals.fatGramsSteady,
+        ),
+        (null, null, null),
+      );
+      // Other apps' macros are never touched.
+      expect((totals.proteinGrams, totals.carbsGrams), (30.0, 70.0));
+    });
+
     test('without permission, saving fails and saves nothing', () async {
       for (final status in [
         HealthWriteStatus.notDetermined,

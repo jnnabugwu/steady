@@ -376,6 +376,18 @@ Each: full-saturation for "logged" data, ~35% alpha for dimmed/future days.
 | Calories burned | `#A98FA8` (mauve) | `rgba(169,143,168,0.35)` |
 | Steps | `#7F9AC2` (blue) | `rgba(127,154,194,0.35)` |
 
+### Accent — macros eaten
+
+Protein, carbs and fat beside calories eaten's tan (#232; `SteadyColors.protein`, `carbs`,
+`fat`). Only ever a swatch beside a written-out label ("Protein 26 g"), so colour is never the
+only cue. Eaten, never "left": no targets, no rings, no red or green.
+
+| Macro | Value |
+| --- | --- |
+| Protein | `#D18F7E` (clay) |
+| Carbs | `#A9B59A` (sage) |
+| Fat | `#E3CB8C` (butter) |
+
 ### Logging status ladder
 
 Single-hue, no red/yellow/green (deliberate, per §1 non-goals).

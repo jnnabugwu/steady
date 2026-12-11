@@ -133,6 +133,15 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
     );
   }
 
+  @override
+  ResultFuture<bool> hasLoggedFood() async {
+    if (failure case final failure?) return Err(failure);
+    if (access == FoodWriteAccess.unavailable) {
+      return const Err(FoodLogHealthUnavailableFailure());
+    }
+    return Ok(entries.isNotEmpty);
+  }
+
   static String? _text(String? value) {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
