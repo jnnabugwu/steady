@@ -1,4 +1,6 @@
 import 'package:analytics/analytics.dart' show AnalyticsScreen;
+import 'package:announcements_domain/testing.dart';
+import 'package:announcements_presentation/announcements_presentation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:onboarding_domain/onboarding_domain.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
 import 'package:steady/onboarding.dart';
@@ -51,6 +54,7 @@ void main() {
     bool food = true,
     FoodTracking? tracking,
     InMemorySubscriptionRepository? subscription,
+    InMemoryAnnouncementRepository? announcements,
     String? coldStart,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -81,6 +85,11 @@ void main() {
         if (subscription != null) ...[
           subscriptionSupportAvailableProvider.overrideWithValue(true),
           subscriptionRepositoryProvider.overrideWithValue(subscription),
+        ],
+        // Today's announcements (#235), with the app's real list and rules.
+        if (announcements != null) ...[
+          announcementCandidatesProvider.overrideWith(steadyAnnouncements),
+          announcementRepositoryProvider.overrideWithValue(announcements),
         ],
         postHogAnalyticsProvider.overrideWithValue(postHog),
       ],
@@ -267,6 +276,77 @@ void main() {
     expect(location(container), '/');
     expect(find.byType(TodayScreen), findsOneWidget);
     expect(find.text('Latte'), findsNothing);
+  });
+
+  group("Today's food-logging announcement (#235)", () {
+    final title = find.text(foodLogAnnouncement.title);
+
+    testWidgets('"Try it" opens the + sheet, and it is seen once', (
+      tester,
+    ) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      expect(title, findsOneWidget);
+      expect(find.text(foodLogAnnouncement.body), findsOneWidget);
+
+      await tapKey(tester, 'announcementOpen');
+      expect(find.byType(AddSheet), findsOneWidget);
+      expect(seen.seenIds, {foodLogAnnouncement.id});
+      expect(client.sent('button_tapped'), [
+        {'button': 'openAnnouncement'},
+      ]);
+      expect(title, findsNothing);
+    });
+
+    testWidgets('"Not now" hides it, and nothing opens', (tester) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      await tapKey(tester, 'announcementDismiss');
+      expect(title, findsNothing);
+      expect(find.byType(AddSheet), findsNothing);
+      expect(seen.seenIds, {foodLogAnnouncement.id});
+    });
+
+    testWidgets('logging food from the + takes it away at once', (
+      tester,
+    ) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      expect(title, findsOneWidget);
+
+      await openLogFood(tester);
+      await tapKey(tester, 'foodLogByHandInstead');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Apple');
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '95');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'foodLogSave');
+
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+      // Not dismissed: it's no longer for this person.
+      expect(seen.seenIds, isEmpty);
+    });
+
+    testWidgets('someone who already logged food is never told', (
+      tester,
+    ) async {
+      health.foodWritePermission = HealthWriteStatus.allowed;
+      await HealthFoodLogRepository(health).saveMeal(const [
+        FoodItemDraft(name: 'Latte', kcal: 190),
+      ], eatenAt: DateTime.now().subtract(const Duration(minutes: 1)));
+      await pumpApp(tester, announcements: InMemoryAnnouncementRepository());
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+    });
+
+    testWidgets('seen on this device: not shown again', (tester) async {
+      await pumpApp(
+        tester,
+        announcements: InMemoryAnnouncementRepository({foodLogAnnouncement.id}),
+      );
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+    });
   });
 
   test('the food screens have their own usage screen names', () {

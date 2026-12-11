@@ -322,6 +322,14 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     );
   }
 
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (status == HealthAuthorizationStatus.unavailable) return _unavailable();
+    return Ok(foodEntries.isNotEmpty);
+  }
+
   /// What the native side answers where Health isn't available.
   Result<T> _unavailable<T>() => const Err(
     PlatformChannelFailure(

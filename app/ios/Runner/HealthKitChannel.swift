@@ -85,6 +85,9 @@ import HealthKit
 /// - `steadyFoodEntries({date})`, `yyyy-MM-dd`, returns the entries Steady
 ///   wrote that local day, in `saveFoodEntries`' shape, oldest first. An
 ///   entry whose dietary energy sample is gone is left out.
+/// - `hasSteadyFoodEntries` returns whether Health holds any dietary energy
+///   sample Steady wrote (by source) with an entry id, on any day: one
+///   sample at most is read. `false` before food was ever asked about.
 ///
 /// Errors are `FlutterError`s: code `unavailable` when Health isn't
 /// available on this device, `authorizationNotDetermined` when `dailyTotals`
@@ -149,6 +152,8 @@ private final class HealthKitHandler {
       deleteFoodEntries(call.arguments, result)
     case "steadyFoodEntries":
       steadyFoodEntries(call.arguments, result)
+    case "hasSteadyFoodEntries":
+      hasSteadyFoodEntries(result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -604,6 +609,35 @@ private final class HealthKitHandler {
         result(Self.foodEntryRows(samples))
       }
     }
+  }
+
+  private func hasSteadyFoodEntries(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    let predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+      HKQuery.predicateForObjects(withMetadataKey: FoodKey.entryId),
+      HKQuery.predicateForObjects(from: HKSource.default()),
+    ])
+    let query = HKSampleQuery(
+      sampleType: Self.dietaryEnergy, predicate: predicate, limit: 1, sortDescriptors: nil
+    ) { _, samples, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          if Self.isEmptyResult(error, notDeterminedIsEmpty: true) {
+            result(false)
+          } else {
+            result(
+              FlutterError(
+                code: "queryFailed", message: error.localizedDescription, details: nil))
+          }
+          return
+        }
+        result(!(samples ?? []).isEmpty)
+      }
+    }
+    store.execute(query)
   }
 
   /// One wire map per entry in [samples], keyed by its dietary energy

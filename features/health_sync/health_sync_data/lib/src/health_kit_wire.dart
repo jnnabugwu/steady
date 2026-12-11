@@ -92,6 +92,11 @@ abstract final class HealthKitChannel {
   /// entries Steady wrote that day, read back by source.
   static const steadyFoodEntriesMethod = 'steadyFoodEntries';
 
+  /// No arguments. Returns a bool: whether Health holds any food entry
+  /// Steady wrote, on any day (a dietary energy sample of its own with an
+  /// entry id). `false` before food was ever asked about.
+  static const hasSteadyFoodEntriesMethod = 'hasSteadyFoodEntries';
+
   /// The `FlutterError` code for a write when writing that type (body mass,
   /// or dietary energy) isn't allowed.
   static const writeDeniedCode = 'writeDenied';

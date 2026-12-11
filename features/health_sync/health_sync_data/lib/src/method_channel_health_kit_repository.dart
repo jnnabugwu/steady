@@ -203,6 +203,18 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
     );
   }
 
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() => _call(
+    'Could not read whether Steady has saved food to Apple Health',
+    () async {
+      final raw = await _channel.invokeMethod<Object?>(
+        HealthKitChannel.hasSteadyFoodEntriesMethod,
+      );
+      if (raw is! bool) throw FormatException('Expected a bool', raw);
+      return raw;
+    },
+  );
+
   /// Runs [body], mapping every exception to a [Failure] described by
   /// [what].
   Future<Result<T>> _call<T>(String what, Future<T> Function() body) async {
