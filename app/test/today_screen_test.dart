@@ -90,6 +90,43 @@ void main() {
     ]);
   });
 
+  group('macrosEatenOn (#232)', () {
+    final day = DateTime(2026, 12, 9, 14, 30);
+    final midnight = DateTime(2026, 12, 9);
+
+    test("sums Steady's and other apps' grams for the day", () {
+      expect(
+        macrosEatenOn(day, {
+          midnight: HealthDayTotals(
+            date: midnight,
+            proteinGramsOther: 20,
+            proteinGramsSteady: 15,
+            fatGramsSteady: 9,
+          ),
+        }),
+        (protein: 35.0, carbs: null, fat: 9.0),
+      );
+    });
+
+    test('null while Health is unread, for another day, or with none', () {
+      expect(macrosEatenOn(day, null), isNull);
+      expect(macrosEatenOn(day, const {}), isNull);
+      expect(
+        macrosEatenOn(day, {
+          midnight: HealthDayTotals(date: midnight, caloriesEatenOther: 500),
+        }),
+        isNull,
+      );
+      final yesterday = DateTime(2026, 12, 8);
+      expect(
+        macrosEatenOn(day, {
+          yesterday: HealthDayTotals(date: yesterday, proteinGramsOther: 20),
+        }),
+        isNull,
+      );
+    });
+  });
+
   test('todayDateLine names the weekday and date', () {
     expect(todayDateLine(now), 'Thursday, Oct 22');
   });

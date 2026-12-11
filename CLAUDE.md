@@ -616,7 +616,9 @@ wrapping itself in a bottom `SafeArea`.
 **Today (`/`).** `TodayScreen` (`app/lib/today_screen.dart`) only composes cards each
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
-`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles) and the
+`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles, with the
+day's protein, carbs and fat from Apple Health, every source, as labelled chips under its title;
+`macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
 AI PDF import is on Week's header, not Today's.
