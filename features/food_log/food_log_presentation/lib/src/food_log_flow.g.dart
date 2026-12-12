@@ -8,17 +8,16 @@ part of 'food_log_flow.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Log food's flow (issue #202): describe a meal, estimate it, check every
-/// item, save to Apple Health; or add it by hand. One public method per
+/// Log food's flow (issues #202, #231): describe a meal and send it for an
+/// estimate in the background, or add it by hand; and review a waiting
+/// meal's estimate and save it to Apple Health. One public method per
 /// domain event (CLAUDE.md §4).
 ///
-/// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
-/// whose `requestId` is the meal's id): trying
-/// again, or estimating the same words after Cancel, sends the same meal,
-/// so it's never counted twice. Words changed since make a new meal, and
-/// the old one is discarded. A meal leaves the record once it's saved, or
-/// when the flow closes without saving.
+/// **The person never waits on an estimate.** Estimate records the meal
+/// on the iPhone and hands it to [PendingMeals], which sends it in the
+/// background; the screen then closes ([FoodLogSent]) and the meal is a
+/// row on Today. Its Review opens this flow again on that meal
+/// ([openPendingReview]).
 ///
 /// Nothing reaches Apple Health without the review: only [saveMeal] and
 /// [addFoodByHand] write, and only what the person saw and could change.
@@ -29,22 +28,22 @@ part of 'food_log_flow.dart';
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
-/// Auto-dispose: it belongs to the screen.
+/// Auto-dispose: it belongs to the screen. Closing it without saving
+/// leaves a waiting meal waiting.
 
 @ProviderFor(FoodLogFlow)
 final foodLogFlowProvider = FoodLogFlowProvider._();
 
-/// Log food's flow (issue #202): describe a meal, estimate it, check every
-/// item, save to Apple Health; or add it by hand. One public method per
+/// Log food's flow (issues #202, #231): describe a meal and send it for an
+/// estimate in the background, or add it by hand; and review a waiting
+/// meal's estimate and save it to Apple Health. One public method per
 /// domain event (CLAUDE.md §4).
 ///
-/// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
-/// whose `requestId` is the meal's id): trying
-/// again, or estimating the same words after Cancel, sends the same meal,
-/// so it's never counted twice. Words changed since make a new meal, and
-/// the old one is discarded. A meal leaves the record once it's saved, or
-/// when the flow closes without saving.
+/// **The person never waits on an estimate.** Estimate records the meal
+/// on the iPhone and hands it to [PendingMeals], which sends it in the
+/// background; the screen then closes ([FoodLogSent]) and the meal is a
+/// row on Today. Its Review opens this flow again on that meal
+/// ([openPendingReview]).
 ///
 /// Nothing reaches Apple Health without the review: only [saveMeal] and
 /// [addFoodByHand] write, and only what the person saw and could change.
@@ -55,20 +54,20 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
-/// Auto-dispose: it belongs to the screen.
+/// Auto-dispose: it belongs to the screen. Closing it without saving
+/// leaves a waiting meal waiting.
 final class FoodLogFlowProvider
     extends $NotifierProvider<FoodLogFlow, FoodLogState> {
-  /// Log food's flow (issue #202): describe a meal, estimate it, check every
-  /// item, save to Apple Health; or add it by hand. One public method per
+  /// Log food's flow (issues #202, #231): describe a meal and send it for an
+  /// estimate in the background, or add it by hand; and review a waiting
+  /// meal's estimate and save it to Apple Health. One public method per
   /// domain event (CLAUDE.md §4).
   ///
-  /// **The meal is recorded before it's sent** (`PendingEstimate`, device
-  /// only), and its request comes from it (`PendingEstimate.estimateRequest`,
-  /// whose `requestId` is the meal's id): trying
-  /// again, or estimating the same words after Cancel, sends the same meal,
-  /// so it's never counted twice. Words changed since make a new meal, and
-  /// the old one is discarded. A meal leaves the record once it's saved, or
-  /// when the flow closes without saving.
+  /// **The person never waits on an estimate.** Estimate records the meal
+  /// on the iPhone and hands it to [PendingMeals], which sends it in the
+  /// background; the screen then closes ([FoodLogSent]) and the meal is a
+  /// row on Today. Its Review opens this flow again on that meal
+  /// ([openPendingReview]).
   ///
   /// Nothing reaches Apple Health without the review: only [saveMeal] and
   /// [addFoodByHand] write, and only what the person saw and could change.
@@ -79,7 +78,8 @@ final class FoodLogFlowProvider
   /// on), and no estimate,
   /// consent or limit is involved. Its numbers go through the same review.
   ///
-  /// Auto-dispose: it belongs to the screen.
+  /// Auto-dispose: it belongs to the screen. Closing it without saving
+  /// leaves a waiting meal waiting.
   FoodLogFlowProvider._()
     : super(
         from: null,
@@ -107,19 +107,18 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'ccffbd542cf757f4d724c779fdba51196d7a6617';
+String _$foodLogFlowHash() => r'9aa601f7c040218baf274db50c1e06887672e137';
 
-/// Log food's flow (issue #202): describe a meal, estimate it, check every
-/// item, save to Apple Health; or add it by hand. One public method per
+/// Log food's flow (issues #202, #231): describe a meal and send it for an
+/// estimate in the background, or add it by hand; and review a waiting
+/// meal's estimate and save it to Apple Health. One public method per
 /// domain event (CLAUDE.md §4).
 ///
-/// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
-/// whose `requestId` is the meal's id): trying
-/// again, or estimating the same words after Cancel, sends the same meal,
-/// so it's never counted twice. Words changed since make a new meal, and
-/// the old one is discarded. A meal leaves the record once it's saved, or
-/// when the flow closes without saving.
+/// **The person never waits on an estimate.** Estimate records the meal
+/// on the iPhone and hands it to [PendingMeals], which sends it in the
+/// background; the screen then closes ([FoodLogSent]) and the meal is a
+/// row on Today. Its Review opens this flow again on that meal
+/// ([openPendingReview]).
 ///
 /// Nothing reaches Apple Health without the review: only [saveMeal] and
 /// [addFoodByHand] write, and only what the person saw and could change.
@@ -130,7 +129,8 @@ String _$foodLogFlowHash() => r'ccffbd542cf757f4d724c779fdba51196d7a6617';
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
-/// Auto-dispose: it belongs to the screen.
+/// Auto-dispose: it belongs to the screen. Closing it without saving
+/// leaves a waiting meal waiting.
 
 abstract class _$FoodLogFlow extends $Notifier<FoodLogState> {
   FoodLogState build();

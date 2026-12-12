@@ -77,7 +77,8 @@ import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:food_log_domain/food_log_domain.dart' show FoodWriteAccess;
+import 'package:food_log_domain/food_log_domain.dart'
+    show FoodEstimateNotSubscribedFailure, FoodWriteAccess;
 import 'package:food_log_presentation/food_log_presentation.dart'
     show
         AddSheet,
@@ -88,8 +89,10 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         FoodLogModule,
         FoodLogStart,
         FoodTodayCard,
+        askEstimateNotificationsOnce,
         foodEntriesForDayProvider,
         foodEstimateConsentGivenProvider,
+        foodEstimateNotificationsProvider,
         foodLogSupportAvailableProvider,
         readFoodEstimateConsent,
         showAddSheet;
@@ -160,6 +163,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<CravingRoute>(path: 'craving'),
             TypedGoRoute<LogWeightRoute>(path: 'weight'),
             TypedGoRoute<FoodLogRoute>(path: 'food/log'),
+            TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
           ],
         ),
@@ -302,8 +306,9 @@ class SettingsBranch extends StatefulShellBranchData {
 /// "Log weight" on Today's weight card (iPhone only) opens [LogWeightRoute].
 ///
 /// Today's food card (iPhone only, #202) opens each entry
-/// ([FoodEntryRoute]); Log food ([FoodLogRoute]) opens from the + beside
-/// the tab bar ([_openAddSheet], #229).
+/// ([FoodEntryRoute]), a waiting meal's review ([FoodReviewRoute], #231)
+/// and Add by hand in place of one; Log food ([FoodLogRoute]) opens from
+/// the + beside the tab bar ([_openAddSheet], #229).
 ///
 /// "Connect Apple Health" under the metric tiles (offered only before
 /// Health's permission sheet has been shown) asks for Health
@@ -335,17 +340,64 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
       // Today's food (#202): renders nothing where food logging isn't
-      // bound (the Mac). Its form follows screen 2's answer.
+      // bound (the Mac). Its form follows screen 2's answer, and the day's
+      // macros come from the same Health read as the tiles (#232).
       foodLog: (day) => Consumer(
-        builder: (context, ref, _) => FoodTodayCard(
-          day: day,
-          compact: ref.watch(todayFoodCardCompactProvider),
-          // No button of its own: logging opens from the + (#229).
-          onEntrySelected: (id) {
-            _tapped(context, AnalyticsButton.openFoodEntry);
-            unawaited(FoodEntryRoute(entryId: id).push<void>(context));
-          },
-        ),
+        builder: (context, ref, _) {
+          final window = healthHistoryWindow(day);
+          final health = ref.watch(
+            healthDayTotalsProvider(window.start, window.end),
+          );
+          return FoodTodayCard(
+            day: day,
+            compact: ref.watch(todayFoodCardCompactProvider),
+            macrosEaten: macrosEatenOn(day, health.value),
+            // No button of its own: logging opens from the + (#229).
+            onEntrySelected: (id) {
+              _tapped(context, AnalyticsButton.openFoodEntry);
+              unawaited(FoodEntryRoute(entryId: id).push<void>(context));
+            },
+            // Waiting meals (#231): Review, and Add by hand in their place.
+            onReviewRequested: (id) {
+              _tapped(context, AnalyticsButton.reviewFoodEstimate);
+              unawaited(FoodReviewRoute(mealId: id).push<void>(context));
+            },
+            onAddByHandRequested: (id) {
+              _tapped(context, AnalyticsButton.estimateByHand);
+              unawaited(
+                FoodLogRoute(
+                  start: FoodLogStart.byHand,
+                  replacing: id,
+                ).push<void>(context),
+              );
+            },
+            // Try again on a meal refused for no subscription or consent.
+            onUnlockRequested: (failure) async {
+              _tapped(context, AnalyticsButton.unlockFoodEstimate);
+              if (failure is FoodEstimateNotSubscribedFailure &&
+                  container.read(subscriptionSupportAvailableProvider)) {
+                // The proxy knew of a lapse first: read the status again, so
+                // the Coach tab follows, then show the paywall whatever the
+                // cached status said.
+                await container
+                    .read(subscriptionStatusControllerProvider.notifier)
+                    .refreshSubscription();
+                if (!context.mounted) return false;
+                if (!await _openPaywall(
+                  context,
+                  from: CoachEntry.foodEstimate,
+                )) {
+                  return false;
+                }
+                if (!context.mounted) return false;
+              }
+              return await unlockFoodEstimate(
+                context,
+                from: CoachEntry.foodEstimate,
+              );
+            },
+          );
+        },
       ),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);
@@ -369,6 +421,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         onOpen: (announcement) {
           _tapped(context, AnalyticsButton.openAnnouncement);
           switch (openAnnouncement(announcement)) {
+            case AnnouncementDestination.addSheet:
+              unawaited(_openAddSheet(context));
             case AnnouncementDestination.settings:
               const SettingsRoute().go(context);
             case null:
@@ -1129,12 +1183,15 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
   }
 }
 
-/// Re-reads what shows food logged in Steady: Today's food card, and the
+/// Re-reads what shows food logged in Steady: Today's food card, the
 /// live Health totals behind the calories tile and the week card (#199
-/// counts Steady's entries there), so both follow a save at once.
+/// counts Steady's entries there), so both follow a save at once, and who
+/// Today's announcements are for (the food-logging one is for people who
+/// haven't logged food yet, #235).
 void _refreshFoodReaders(ProviderContainer container) => container
   ..invalidate(foodEntriesForDayProvider)
-  ..invalidate(healthDayTotalsProvider);
+  ..invalidate(healthDayTotalsProvider)
+  ..invalidate(announcementCandidatesProvider);
 
 /// Where food logging isn't bound (the Mac), `/`; else `null`.
 String? _homeWhereNoFoodLog(BuildContext context) =>
@@ -1166,24 +1223,33 @@ Future<Result<FoodWriteAccess>> _askFoodWrite(
 }
 
 /// `/food/log`: Log food ([FoodLogModule], #202), iPhone only: describe a
-/// meal (typed, or said on the iPhone), estimate it, check every item and
-/// save it to Apple Health; or add it by hand ([start] `byHand`), or read a
-/// Nutrition Facts label ([start] `label`, #239), both free.
+/// meal (typed, or said on the iPhone) and send it for an estimate, or add
+/// it by hand ([start] `byHand`), or read a Nutrition Facts label ([start]
+/// `label`, #239), both free.
 ///
 /// Nested under [HomeRoute], so Today is beneath it on a cold start, and
 /// presented on the root navigator over the shell, like [CravingRoute].
 /// Redirects home where food logging isn't bound (the Mac).
 ///
 /// Estimate goes through [unlockFoodEstimate] (the paywall while not
-/// subscribed, then the food-estimate consent). A save asks for Health's
-/// write permission the first time, then re-reads Today's food and Health
-/// totals and closes.
+/// subscribed, then the food-estimate consent). Then the screen closes and
+/// the estimate runs in the background, a row on Today (#231); the first
+/// time, Steady asks once whether it may say when it's ready
+/// ([_askEstimateNotifications]). Add by hand asks for Health's write
+/// permission the first time, then re-reads Today's food and Health
+/// totals and closes; with [replacing], that waiting meal is discarded
+/// once it's saved.
 class FoodLogRoute extends GoRouteData with $FoodLogRoute {
   /// Creates the route, opening at [start].
-  const FoodLogRoute({this.start = FoodLogStart.describe});
+  const FoodLogRoute({this.start = FoodLogStart.describe, this.replacing});
 
-  /// Where Log food opens.
+  /// Where Log food opens: describe or by hand (a review has its own
+  /// route, [FoodReviewRoute]).
   final FoodLogStart start;
+
+  /// The waiting meal Add by hand replaces (its row's Add by hand), or
+  /// `null`.
+  final String? replacing;
 
   /// Presents the flow over the shell rather than inside the Today tab.
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
@@ -1200,21 +1266,16 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
         context.canPop() ? context.pop() : const HomeRoute().go(context);
     return Consumer(
       builder: (context, ref, _) => FoodLogModule(
-        start: start,
+        start: start == FoodLogStart.review ? FoodLogStart.describe : start,
+        replacesMealId: replacing,
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
         // Logging the same meal in Cal AI too would count it twice.
         calAiNote: ref.watch(todayFoodCardCompactProvider),
         onUnlockRequested: () =>
             unlockFoodEstimate(context, from: CoachEntry.foodEstimate),
-        onSubscribeRequested: () async {
-          _tapped(context, AnalyticsButton.unlockFoodEstimate);
-          // The proxy knew of a lapse first: read the status again, so
-          // the badge and the Coach tab follow, then show the paywall.
-          await container
-              .read(subscriptionStatusControllerProvider.notifier)
-              .refreshSubscription();
-          if (!context.mounted) return false;
-          return await _openPaywall(context, from: CoachEntry.foodEstimate);
+        onEstimateStarted: (_) {
+          leave();
+          unawaited(_askEstimateNotifications(container));
         },
         onHealthWriteRequested: () => _askFoodWrite(container),
         onOpenSettings: () => unawaited(_openAccountSettings(container)),
@@ -1226,6 +1287,69 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
       ),
     );
   }
+}
+
+/// `/food/review/<mealId>`: the review of a meal whose estimate came back
+/// in the background (#231; [FoodLogModule] at [FoodLogStart.review]),
+/// iPhone only: check and change every item, then Save to Apple Health,
+/// which is the only way it counts anywhere. Opened from the meal's row on
+/// Today, the in-app banner ([openFoodEstimateReview]) or its notification.
+///
+/// Nested under [HomeRoute], so Today is beneath it on a cold start (a tap
+/// on the notification), and presented on the root navigator over the
+/// shell, like [FoodLogRoute]. Redirects home where food logging isn't
+/// bound (the Mac). Closing it leaves the meal waiting on Today.
+class FoodReviewRoute extends GoRouteData with $FoodReviewRoute {
+  /// Creates the route for the waiting meal [mealId].
+  const FoodReviewRoute({required this.mealId});
+
+  /// The waiting meal's id (`PendingEstimate.id`).
+  final String mealId;
+
+  /// Presents the review over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return FoodLogModule(
+      start: FoodLogStart.review,
+      mealId: mealId,
+      onUnlockRequested: () async => false,
+      onEstimateStarted: (_) {},
+      onHealthWriteRequested: () => _askFoodWrite(container),
+      onOpenSettings: () => unawaited(_openAccountSettings(container)),
+      onSaved: () {
+        _refreshFoodReaders(container);
+        leave();
+      },
+      onClosed: leave,
+    );
+  }
+}
+
+/// Opens the review of the waiting meal [mealId] over whatever is showing:
+/// the in-app banner's Review, and a tap on the meal's notification (#231).
+void openFoodEstimateReview(GoRouter router, String mealId) =>
+    unawaited(router.push<void>(FoodReviewRoute(mealId: mealId).location));
+
+/// After the first background estimate starts (#231): asks once whether
+/// Steady may say when an estimate is ready while it isn't on screen
+/// (`askEstimateNotificationsOnce`), over Today. Nothing where there are
+/// no notifications (the Mac, most tests), when they're already allowed
+/// (the check-in reminder's permission is the same one), or once asked.
+Future<void> _askEstimateNotifications(ProviderContainer container) async {
+  final notifications = container.read(foodEstimateNotificationsProvider);
+  final context = _rootNavigatorKey.currentState?.overlay?.context;
+  if (notifications == null || context == null) return;
+  await askEstimateNotificationsOnce(context, notifications);
 }
 
 /// `/food/entries/<id>`: one food entry saved by Steady

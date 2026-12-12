@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart'
-    show AnalyticsEvent, analyticsProvider;
+    show AnalyticsButton, AnalyticsEvent, analyticsProvider;
 import 'package:announcements_presentation/announcements_presentation.dart'
     show announcementCandidatesProvider;
 import 'package:checkin_presentation/checkin_presentation.dart';
@@ -19,6 +19,12 @@ import 'package:coach_presentation/coach_presentation.dart'
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_log_presentation/food_log_presentation.dart'
+    show
+        FoodEstimateReadyBanner,
+        foodEstimateNotificationsProvider,
+        foodLogSupportAvailableProvider,
+        pendingMealsProvider;
 import 'package:go_router/go_router.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
@@ -274,6 +280,15 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// never sent back into it during the session. Where onboarding isn't
 /// bound (macOS, most tests), nothing is read.
 ///
+/// It also keeps food estimates going in the background (#231, iPhone
+/// only): at launch and on every return to the foreground it sends again
+/// every meal still waiting for its estimate (one iOS stopped when it
+/// suspended Steady, or one from before a relaunch), and a tap on a ready
+/// estimate's notification, whether it launched Steady or arrived while
+/// running, opens that meal's review. An estimate that comes back while
+/// Steady is on screen gets the in-app banner ([FoodEstimateReadyBanner]),
+/// laid over every screen at the top.
+///
 /// It also tracks screens for usage sharing (`screen_tracking.dart`): the
 /// router's top route on every navigation, and the app going to the
 /// background and coming back, so time on each screen and the screen the
@@ -292,6 +307,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   Timer? _midnight;
   OnboardingLaunchCheck? _onboardingCheck;
   StreamSubscription<void>? _reminderAnswers;
+  StreamSubscription<void>? _estimatesOpened;
   late final ScreenTracker _screens = ScreenTracker(
     ref.read(analyticsProvider),
   );
@@ -312,6 +328,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         _refreshHealth();
         _rollOverDay();
         _syncReminders();
+        _resumeFoodEstimates();
         // Who an announcement is for can change while away (the reminder
         // turned on, onboarding finished). Only once something has read it.
         if (ref.exists(announcementCandidatesProvider)) {
@@ -337,6 +354,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _refreshHealth();
     _scheduleMidnight();
     _startCheckInReminders();
+    _startFoodEstimates();
     _showOnboardingIfDue();
     _router.routerDelegate.addListener(_trackScreen);
     // The first route is set by the first frame.
@@ -369,6 +387,40 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     startReminderSync(
       ref.read(reminderSyncProvider.notifier).syncCheckInReminders(),
     );
+  }
+
+  /// Resumes waiting food estimates now, and opens the review of any meal
+  /// whose notification was tapped, now (a tap that launched Steady) and
+  /// whenever one is tapped while running. Nothing where food logging
+  /// isn't bound (the Mac, tests that don't opt in).
+  void _startFoodEstimates() {
+    if (!ref.read(foodLogSupportAvailableProvider)) return;
+    _estimatesOpened = ref
+        .read(foodEstimateNotificationsProvider)
+        ?.mealsOpened
+        .listen((_) => unawaited(_openTappedEstimates()));
+    _resumeFoodEstimates();
+  }
+
+  void _resumeFoodEstimates() {
+    if (!ref.read(foodLogSupportAvailableProvider)) return;
+    unawaited(ref.read(pendingMealsProvider.notifier).resumePendingEstimates());
+    // After the frame, so the router has its location.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_openTappedEstimates()),
+    );
+  }
+
+  /// Opens the review of each meal whose notification was tapped (the last
+  /// one ends up on top).
+  Future<void> _openTappedEstimates() async {
+    final notifications = ref.read(foodEstimateNotificationsProvider);
+    if (notifications == null) return;
+    final opened = await notifications.takeOpenedMeals();
+    if (!mounted) return;
+    for (final mealId in opened.fold((_) => const <String>[], (ids) => ids)) {
+      openFoodEstimateReview(_router, mealId);
+    }
   }
 
   /// The once-per-launch onboarding decision (see the class comment). The
@@ -430,6 +482,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _midnight?.cancel();
     _onboardingCheck?.cancel();
     unawaited(_reminderAnswers?.cancel());
+    unawaited(_estimatesOpened?.cancel());
     _lifecycle.dispose();
     super.dispose();
   }
@@ -440,6 +493,30 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
       title: 'Steady',
       theme: steadyTheme,
       routerConfig: ref.watch(routerProvider),
+      // An estimate that came back while Steady is on screen (#231): the
+      // banner over every screen, at the top. Renders nothing otherwise.
+      builder: (context, child) => Stack(
+        children: [
+          ?child,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: FoodEstimateReadyBanner(
+              onReview: (mealId) {
+                ref
+                    .read(analyticsProvider)
+                    .record(
+                      AnalyticsEvent.buttonTapped(
+                        AnalyticsButton.reviewFoodEstimateBanner,
+                      ),
+                    );
+                openFoodEstimateReview(_router, mealId);
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

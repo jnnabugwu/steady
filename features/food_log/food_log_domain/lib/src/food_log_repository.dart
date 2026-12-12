@@ -46,4 +46,9 @@ abstract class FoodLogRepository {
   /// Health, oldest first. An entry the person deleted in the Health app is
   /// gone here too.
   ResultFuture<List<FoodEntry>> entriesFor(DateTime day);
+
+  /// Whether Steady has saved any food that's still in Health, on any day.
+  /// Entries the person deleted (here or in the Health app) don't count.
+  /// `false` before food was ever saved, without asking for anything.
+  ResultFuture<bool> hasLoggedFood();
 }

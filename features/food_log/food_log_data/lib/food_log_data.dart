@@ -16,6 +16,10 @@
 /// - `MethodChannelLabelReader`: reads a Nutrition Facts panel (#239) with
 ///   the camera and Vision on the iPhone (`steady/label_reader`), then
 ///   `parseNutritionLabel`, pure Dart. The photo never leaves the phone.
+/// - `MethodChannelFoodEstimateNotifications` and
+///   `MethodChannelBackgroundWork`: the ready notification and the
+///   background task an estimate runs under (#231), over the
+///   `steady/food_estimates` channel.
 ///
 /// `package:food_log_data/testing/...` has the contracts every
 /// `FoodLogRepository` and `PendingEstimateRepository` shares; this package
@@ -24,6 +28,7 @@ library;
 
 export 'src/file_food_estimate_consent_repository.dart';
 export 'src/file_pending_estimate_repository.dart';
+export 'src/food_estimate_channel.dart';
 export 'src/food_estimate_dto.dart';
 export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';

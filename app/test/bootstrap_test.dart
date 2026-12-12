@@ -102,9 +102,8 @@ void main() {
       same(ios.read(speechRecognizerProvider)),
     );
     expect(
-      ProviderContainer.test(
-        overrides: appProviderOverridesFor(isIOS: false),
-      ).read(foodSpeechRecognizerProvider),
+      ProviderContainer.test(overrides: appProviderOverridesFor(isIOS: false))
+          .read(foodSpeechRecognizerProvider),
       isNull,
     );
   });

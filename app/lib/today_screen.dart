@@ -27,7 +27,8 @@
 ///    `onboarding.dart`).
 /// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
 ///    the router puts food_log's `FoodTodayCard` there, the food logged in
-///    Steady today, grouped by meal; nothing on the Mac.
+///    Steady today, grouped by meal, under the day's protein, carbs and fat
+///    from Apple Health ([macrosEatenOn], #232); nothing on the Mac.
 /// 7. The coach nudge slot, [TodayScreen.coachNudge]: the app router puts
 ///    coach's `CoachNudgeCard` there, which offers the weekly check-in on
 ///    an iPhone from Friday to Sunday and renders nothing otherwise.
@@ -388,6 +389,28 @@ class _Header extends StatelessWidget {
     fontWeight: FontWeight.w500,
     color: SteadyColors.accentTealHover,
   );
+}
+
+/// [day]'s protein, carbs and fat eaten, from Apple Health's [health]
+/// totals (keyed by local midnight, as `healthDayTotalsProvider` gives
+/// them): Steady's own entries plus every other app's, as calories eaten
+/// counts both (#232). `null` while Health is unread ([health] `null`) or
+/// the day has none of the three. Shown on Today's food card; never
+/// compared against anything.
+({double? protein, double? carbs, double? fat})? macrosEatenOn(
+  DateTime day,
+  Map<DateTime, HealthDayTotals>? health,
+) {
+  final totals = health?[DateTime(day.year, day.month, day.day)];
+  if (totals == null) return null;
+  final macros = (
+    protein: totals.proteinGrams,
+    carbs: totals.carbsGrams,
+    fat: totals.fatGrams,
+  );
+  return macros.protein == null && macros.carbs == null && macros.fat == null
+      ? null
+      : macros;
 }
 
 /// The header's greeting for the time of day at [now]: "Good morning"

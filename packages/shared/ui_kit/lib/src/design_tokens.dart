@@ -123,6 +123,20 @@ abstract final class SteadyColors {
   /// [steps] at 0.35 alpha.
   static const stepsDimmed = Color(0x597F9AC2);
 
+  // Accent: macros eaten (#232), beside [caloriesEaten]'s tan. Only ever a
+  // swatch next to a written-out label ("Protein 26 g"), so colour is
+  // never the only cue, and never a judgement: no targets, no "left", no
+  // red or green.
+
+  /// Protein eaten (clay).
+  static const protein = Color(0xFFD18F7E);
+
+  /// Carbohydrates eaten (sage).
+  static const carbs = Color(0xFFA9B59A);
+
+  /// Fat eaten (butter).
+  static const fat = Color(0xFFE3CB8C);
+
   // Logging status ladder: deliberately single-hue, no red/yellow/green
   // (product non-goal: no shame visuals, see §1 of the product overview).
 

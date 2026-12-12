@@ -41,6 +41,12 @@ void main() {
       );
     });
 
+    test('the macro swatches are clay, sage and butter (#232)', () {
+      expect(SteadyColors.protein, const Color(0xFFD18F7E));
+      expect(SteadyColors.carbs, const Color(0xFFA9B59A));
+      expect(SteadyColors.fat, const Color(0xFFE3CB8C));
+    });
+
     test('the coach card tokens are the teal tint at 0.10 and 0.28', () {
       expect(SteadyColors.coachCardFill, SteadyColors.accentTealTint(0.10));
       expect(SteadyColors.coachCardBorder, SteadyColors.accentTealTint(0.28));

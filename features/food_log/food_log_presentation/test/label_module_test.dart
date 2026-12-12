@@ -28,7 +28,7 @@ void main() {
     FoodLogModule(
       start: FoodLogStart.label,
       onUnlockRequested: () async => fail('a label is never estimated'),
-      onSubscribeRequested: () async => fail('a label is free'),
+      onEstimateStarted: (_) => fail('a label is never estimated'),
       onHealthWriteRequested: () async {
         await fakes.log.requestWriteAccess();
         return await fakes.log.writeAccess();

@@ -48,6 +48,19 @@ class FoodFakes {
   /// Whether food logging is bound.
   bool supported = true;
 
+  /// Whether Steady is on screen (for a result's banner or notification).
+  bool onScreen = true;
+
+  /// The ready-estimate notification, like iOS's (allowed already).
+  final FakeFoodEstimateNotifications notifications =
+      FakeFoodEstimateNotifications(
+        reported: EstimateNotificationPermission.allowed,
+        sheetAlreadyShown: true,
+      );
+
+  /// The background task an estimate runs under.
+  final FakeFoodBackgroundWork background = FakeFoodBackgroundWork();
+
   /// The overrides for these fakes.
   List<Override> get overrides => [
     foodLogSupportAvailableProvider.overrideWithValue(supported),
@@ -56,6 +69,9 @@ class FoodFakes {
     pendingEstimateRepositoryProvider.overrideWithValue(pending),
     labelReaderProvider.overrideWithValue(labelReader),
     foodLogClockProvider.overrideWithValue(() => testNow),
+    foodAppOnScreenProvider.overrideWithValue(() => onScreen),
+    foodEstimateNotificationsProvider.overrideWithValue(notifications),
+    foodBackgroundWorkProvider.overrideWithValue(background),
     foodSpeechRecognizerProvider.overrideWithValue(speech),
     analyticsProvider.overrideWithValue(analytics),
   ];

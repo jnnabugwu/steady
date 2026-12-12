@@ -1,4 +1,8 @@
 import 'package:analytics/analytics.dart' show AnalyticsScreen;
+import 'package:failures/failures.dart';
+
+import 'package:announcements_domain/testing.dart';
+import 'package:announcements_presentation/announcements_presentation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +13,7 @@ import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:onboarding_domain/onboarding_domain.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
 import 'package:steady/onboarding.dart';
@@ -51,6 +56,7 @@ void main() {
     bool food = true,
     FoodTracking? tracking,
     InMemorySubscriptionRepository? subscription,
+    InMemoryAnnouncementRepository? announcements,
     String? coldStart,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -81,6 +87,11 @@ void main() {
         if (subscription != null) ...[
           subscriptionSupportAvailableProvider.overrideWithValue(true),
           subscriptionRepositoryProvider.overrideWithValue(subscription),
+        ],
+        // Today's announcements (#235), with the app's real list and rules.
+        if (announcements != null) ...[
+          announcementCandidatesProvider.overrideWith(steadyAnnouncements),
+          announcementRepositoryProvider.overrideWithValue(announcements),
         ],
         postHogAnalyticsProvider.overrideWithValue(postHog),
       ],
@@ -174,6 +185,37 @@ void main() {
     ]);
   });
 
+  testWidgets("Today's food card shows the day's macros from Apple Health, "
+      "other apps' and Steady's, and follows a save at once (#232)", (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    health.days[DateTime(now.year, now.month, now.day)] = HealthDayTotals(
+      date: DateTime(now.year, now.month, now.day),
+      caloriesEatenOther: 500,
+      proteinGramsOther: 20,
+      carbsGramsOther: 60,
+    );
+    await pumpApp(tester);
+    expect(find.byKey(const Key('foodTodayMacros')), findsOneWidget);
+    expect(find.text('Protein 20 g'), findsOneWidget);
+    expect(find.text('Carbs 60 g'), findsOneWidget);
+    expect(find.byKey(const Key('foodMacroFat')), findsNothing);
+
+    await openLogFood(tester);
+    await tapKey(tester, 'foodLogByHandInstead');
+    await tester.enterText(find.byKey(const Key('foodItemKcal')), '200');
+    await tester.enterText(find.byKey(const Key('foodItemProtein')), '15');
+    await tester.enterText(find.byKey(const Key('foodItemFat')), '9');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogSave');
+
+    expect(health.foodEntries.values.single.proteinGrams, 15);
+    expect(find.text('Protein 35 g'), findsOneWidget);
+    expect(find.text('Carbs 60 g'), findsOneWidget);
+    expect(find.text('Fat 9 g'), findsOneWidget);
+  });
+
   testWidgets('Health write turned off: the screen says where, nothing is '
       'saved', (tester) async {
     health.allowFoodWriteWhenAsked = false;
@@ -187,8 +229,9 @@ void main() {
     expect(health.foodEntries, isEmpty);
   });
 
-  testWidgets('describe and estimate, subscribed with consent: the review, '
-      'then Apple Health', (tester) async {
+  testWidgets('describe and estimate, subscribed with consent: back on Today '
+      'at once, a row that counts nothing, the banner, then the review and '
+      'Apple Health', (tester) async {
     final store = InMemorySubscriptionRepository();
     await store.purchase(SubscriptionPlan.monthly);
     final container = await pumpApp(tester, subscription: store);
@@ -197,11 +240,77 @@ void main() {
     await tester.pumpAndSettle();
     await tapKey(tester, 'foodLogEstimate');
     expect(find.byType(PaywallModule), findsNothing);
-    expect(find.text('Review'), findsOneWidget);
-    expect(estimator.sent.single.requestId, isNotEmpty);
+    expect(location(container), '/');
+    expect(logFood, findsNothing);
+
+    final id = estimator.sent.single.requestId;
+    expect(id, isNotEmpty);
+    expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
+    expect(find.byKey(Key('foodTodayPendingReady-$id')), findsOneWidget);
+    expect(find.byKey(const Key('foodReadyBanner')), findsOneWidget);
+    // Nothing pending is counted: Health has no entry yet, and Today's
+    // calories show no 180 until it's checked.
+    expect(health.foodEntries, isEmpty);
+    expect(find.text('180'), findsNothing);
+
+    await tapKey(tester, 'foodReadyBannerReview');
+    expect(location(container), '/food/review/$id');
+    expect(find.byKey(const Key('foodReadyBanner')), findsNothing);
+    expect(find.text('Scrambled eggs'), findsWidgets);
     await tapKey(tester, 'foodLogSave');
     expect(location(container), '/');
     expect(health.foodEntries.values.single.estimated, isTrue);
+    expect(find.byKey(Key('foodTodayPending-$id')), findsNothing);
+    expect(find.text('180'), findsWidgets);
+    final pending = await container
+        .read(pendingEstimateRepositoryProvider)
+        .pending();
+    expect(pending.fold((f) => throw f, (meals) => meals), isEmpty);
+  });
+
+  testWidgets('a pending estimate opens from its row after the banner is '
+      'closed', (tester) async {
+    final store = InMemorySubscriptionRepository();
+    await store.purchase(SubscriptionPlan.monthly);
+    final container = await pumpApp(tester, subscription: store);
+    await openLogFood(tester);
+    await tester.enterText(find.byKey(const Key('foodLogWords')), 'two eggs');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogEstimate');
+    final id = estimator.sent.single.requestId;
+    await tapKey(tester, 'foodReadyBannerClose');
+    expect(find.byKey(const Key('foodReadyBanner')), findsNothing);
+    await tapKey(tester, 'foodTodayPendingReview-$id');
+    expect(location(container), '/food/review/$id');
+    expect(find.byKey(const Key('foodLogSave')), findsOneWidget);
+  });
+
+  testWidgets('a meal the proxy refused as not subscribed: Try again reads '
+      'the subscription again and shows the paywall, even when the cached '
+      'status says subscribed', (tester) async {
+    final store = InMemorySubscriptionRepository();
+    await store.purchase(SubscriptionPlan.monthly);
+    estimator.results.add(const Err(FoodEstimateNotSubscribedFailure()));
+    await pumpApp(tester, subscription: store);
+    await openLogFood(tester);
+    await tester.enterText(find.byKey(const Key('foodLogWords')), 'soup');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'foodLogEstimate');
+    final id = estimator.sent.single.requestId;
+
+    await tapKey(tester, 'foodTodayPendingRetry-$id');
+    expect(find.byType(PaywallModule), findsOneWidget);
+    await tapKey(tester, 'paywallNotNow');
+    expect(estimator.sent, hasLength(1));
+  });
+
+  testWidgets('a cold start to a review that is gone says so, with Today '
+      'beneath', (tester) async {
+    final container = await pumpApp(tester, coldStart: '/food/review/gone');
+    expect(location(container), '/food/review/gone');
+    await tapKey(tester, 'foodLogReviewGoneClose');
+    expect(location(container), '/');
+    expect(find.byType(TodayScreen), findsOneWidget);
   });
 
   testWidgets('not subscribed: Estimate opens the paywall; "Not now" sends '
@@ -238,11 +347,86 @@ void main() {
     expect(find.text('Latte'), findsNothing);
   });
 
+  group("Today's food-logging announcement (#235)", () {
+    final title = find.text(foodLogAnnouncement.title);
+
+    testWidgets('"Try it" opens the + sheet, and it is seen once', (
+      tester,
+    ) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      expect(title, findsOneWidget);
+      expect(find.text(foodLogAnnouncement.body), findsOneWidget);
+
+      await tapKey(tester, 'announcementOpen');
+      expect(find.byType(AddSheet), findsOneWidget);
+      expect(seen.seenIds, {foodLogAnnouncement.id});
+      expect(client.sent('button_tapped'), [
+        {'button': 'openAnnouncement'},
+      ]);
+      expect(title, findsNothing);
+    });
+
+    testWidgets('"Not now" hides it, and nothing opens', (tester) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      await tapKey(tester, 'announcementDismiss');
+      expect(title, findsNothing);
+      expect(find.byType(AddSheet), findsNothing);
+      expect(seen.seenIds, {foodLogAnnouncement.id});
+    });
+
+    testWidgets('logging food from the + takes it away at once', (
+      tester,
+    ) async {
+      final seen = InMemoryAnnouncementRepository();
+      await pumpApp(tester, announcements: seen);
+      expect(title, findsOneWidget);
+
+      await openLogFood(tester);
+      await tapKey(tester, 'foodLogByHandInstead');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Apple');
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '95');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'foodLogSave');
+
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+      // Not dismissed: it's no longer for this person.
+      expect(seen.seenIds, isEmpty);
+    });
+
+    testWidgets('someone who already logged food is never told', (
+      tester,
+    ) async {
+      health.foodWritePermission = HealthWriteStatus.allowed;
+      await HealthFoodLogRepository(health).saveMeal(const [
+        FoodItemDraft(name: 'Latte', kcal: 190),
+      ], eatenAt: DateTime.now().subtract(const Duration(minutes: 1)));
+      await pumpApp(tester, announcements: InMemoryAnnouncementRepository());
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+    });
+
+    testWidgets('seen on this device: not shown again', (tester) async {
+      await pumpApp(
+        tester,
+        announcements: InMemoryAnnouncementRepository({foodLogAnnouncement.id}),
+      );
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(title, findsNothing);
+    });
+  });
+
   test('the food screens have their own usage screen names', () {
     expect(analyticsScreenFor('/food/log'), AnalyticsScreen.foodLog);
     expect(
       analyticsScreenFor('/food/entries/:entryId'),
       AnalyticsScreen.foodEntry,
+    );
+    expect(
+      analyticsScreenFor('/food/review/:mealId'),
+      AnalyticsScreen.foodReview,
     );
   });
 }

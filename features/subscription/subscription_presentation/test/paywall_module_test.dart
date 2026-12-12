@@ -205,9 +205,7 @@ void main() {
       // Under the coach's line, above what stays free.
       final includes = tester.getTopLeft(find.text(PaywallCopy.includes));
       final food = tester.getTopLeft(find.text(PaywallCopy.foodEstimates));
-      final free = tester.getTopLeft(
-        find.text(PaywallCopy.staysFreeWithFood),
-      );
+      final free = tester.getTopLeft(find.text(PaywallCopy.staysFreeWithFood));
       expect(food.dy, greaterThan(includes.dy));
       expect(free.dy, greaterThan(food.dy));
     });

@@ -67,9 +67,8 @@ class ManualReply {
 }
 
 /// Answers one reply request.
-typedef ReplyHandler = FutureOr<http.StreamedResponse> Function(
-  http.BaseRequest request,
-);
+typedef ReplyHandler =
+    FutureOr<http.StreamedResponse> Function(http.BaseRequest request);
 
 /// The proxy, in memory: fresh challenges `challenge-1`, `challenge-2`, …;
 /// registrations answered from [registerStatuses] (then 204); replies from

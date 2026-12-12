@@ -110,6 +110,12 @@
 /// block to `food_estimate_consent.json` ([foodEstimateConsentFile]),
 /// device-only next to `coach_consent.json`. Anywhere it isn't bound,
 /// consent reads as not given.
+/// Estimates run in the background (#231): their request under an iOS
+/// background task (`foodBackgroundWorkProvider`), and the notification
+/// that says one is ready while Steady isn't on screen
+/// (`foodEstimateNotificationsProvider`), both on the
+/// `steady/food_estimates` channel, bound in the same iOS-only block.
+/// Unbound, a request runs as is and nothing is posted.
 ///
 /// **Speech-to-text is iOS only, and on device** (#201,
 /// docs/technical_decisions.md, "Voice food logging writes to Apple
@@ -512,6 +518,16 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Reading a Nutrition Facts label (#239): the camera and Vision on the
     // iPhone, over `steady/label_reader`. Free, and nothing is sent.
     labelReaderProvider.overrideWith((ref) => MethodChannelLabelReader()),
+    // Estimates in the background (#231): the request runs under an iOS
+    // background task, and a result that comes back while Steady isn't on
+    // screen is a local notification. One channel, `steady/food_estimates`
+    // (`app/ios/Runner/FoodEstimateChannel.swift`).
+    foodEstimateNotificationsProvider.overrideWith(
+      (ref) => MethodChannelFoodEstimateNotifications(),
+    ),
+    foodBackgroundWorkProvider.overrideWithValue(
+      const MethodChannelBackgroundWork(),
+    ),
     // Describing a meal by voice (#202) uses the app's one recognizer.
     foodSpeechRecognizerProvider.overrideWith(
       (ref) => ref.watch(speechRecognizerProvider),
