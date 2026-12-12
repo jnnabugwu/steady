@@ -23,6 +23,7 @@ class FoodFakes {
     : log = HoldableFoodLog(clock: () => testNow),
       estimator = FakeFoodEstimator(),
       pending = InMemoryPendingEstimateRepository(clock: () => testNow),
+      labelReader = FakeLabelReader(),
       saved = InMemorySavedFoodRepository(clock: () => testNow),
       analytics = RecordingAnalytics();
 
@@ -34,6 +35,9 @@ class FoodFakes {
 
   /// Meals waiting for their estimate.
   final InMemoryPendingEstimateRepository pending;
+
+  /// The camera and Vision, reading a label (#239).
+  final FakeLabelReader labelReader;
 
   /// Saved foods (`saved_foods.json`).
   final InMemorySavedFoodRepository saved;
@@ -101,6 +105,7 @@ class FoodFakes {
     foodLogRepositoryProvider.overrideWithValue(log),
     foodEstimatorProvider.overrideWithValue(estimatorOverride ?? estimator),
     pendingEstimateRepositoryProvider.overrideWithValue(pending),
+    labelReaderProvider.overrideWithValue(labelReader),
     savedFoodRepositoryProvider.overrideWithValue(saved),
     foodLogClockProvider.overrideWithValue(() => testNow),
     foodAppOnScreenProvider.overrideWithValue(() => onScreen),
@@ -233,7 +238,7 @@ class FakeFoodCamera implements FoodCamera {
 
   @override
   Future<Result<Unit>> open() async {
-    if (fails) return const Err(FoodCameraFailure('no camera'));
+    if (fails) return const Err(FoodPhotoCameraFailure('no camera'));
     isOpen = true;
     return const Ok(unit);
   }
@@ -244,7 +249,7 @@ class FakeFoodCamera implements FoodCamera {
 
   @override
   Future<Result<Uint8List>> takePicture() async {
-    if (!isOpen) return const Err(FoodCameraFailure('not open'));
+    if (!isOpen) return const Err(FoodPhotoCameraFailure('not open'));
     taken++;
     return Ok(fakeJpeg(taken));
   }

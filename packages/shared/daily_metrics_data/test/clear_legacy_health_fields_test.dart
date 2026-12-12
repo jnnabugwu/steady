@@ -9,9 +9,10 @@ void main() {
   final cleanDay = DateTime(2026, 10, 22);
 
   Future<List<DailyMetric>> all(DailyMetricRepository repo) async =>
-      ((await repo.getRange(DateTime(0), DateTime(9999, 12, 31)))
-              as Ok<List<DailyMetric>>)
-          .value;
+      ((await repo.getRange(
+        DateTime(0),
+        DateTime(9999, 12, 31),
+      )) as Ok<List<DailyMetric>>).value;
 
   test('clears only Health fields, keeps the rest, drops empty rows', () async {
     final repo = InMemoryDailyMetricRepository();

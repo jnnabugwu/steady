@@ -110,6 +110,116 @@ abstract final class FoodLogCopy {
   /// What the bar reads while saving.
   static const savingLabel = 'Saving to Apple Health';
 
+  // Read a label (#239).
+
+  /// The label screens' title, and the + sheet's row.
+  static const readALabel = 'Read a label';
+
+  /// The label step's title.
+  static const fromTheLabel = 'From the label';
+
+  /// What the bar reads while the photo's text is read.
+  static const readingLabel = 'Reading the label';
+
+  /// Under the bar while reading.
+  static const readingLabelText =
+      'Reading the label on this iPhone. The photo isn’t kept or sent.';
+
+  /// Over the per-serving fields.
+  static const perServing = 'Per serving';
+
+  /// The serving size as read, or that it wasn't.
+  static String servingSize(String? size) =>
+      size == null ? 'Serving size not read' : 'Serving size: $size';
+
+  /// What wasn't read, for the person to type from the label.
+  static String unreadFields(List<NutritionLabelField> fields) {
+    final names = [
+      for (final field in fields)
+        switch (field) {
+          NutritionLabelField.calories => 'calories',
+          NutritionLabelField.fat => 'fat',
+          NutritionLabelField.carbs => 'carbs',
+          NutritionLabelField.protein => 'protein',
+        },
+    ];
+    String listOf(List<String> names) => names.length == 1
+        ? names.single
+        : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+    final it = names.length == 1 ? 'it' : 'them';
+    // Calories are needed; an unread macro can be left blank.
+    final macros = [
+      for (final name in names)
+        if (name != 'calories') name,
+    ];
+    final start = 'Couldn’t read the ${listOf(names)}. Type $it from the label';
+    if (macros.isEmpty) return '$start.';
+    if (macros.length == names.length) return '$start, or leave $it blank.';
+    return '$start. The ${listOf(macros)} can be left blank.';
+  }
+
+  /// The servings chosen come to more than Apple Health takes for one item.
+  static const tooMuchForOneItem =
+      'That’s more than Apple Health takes for one item (5,000 cal, or '
+      '1,000 g of protein, carbs or fat). Choose fewer servings.';
+
+  /// Over the servings picker.
+  static const howManyServings = 'How many servings?';
+
+  /// The servings picker's value.
+  static String servings(double servings) =>
+      '${formatServings(servings)} ${servings == 1 ? 'serving' : 'servings'}';
+
+  /// Sets the picker to the whole package.
+  static String wholePackage(double servings) =>
+      'Whole package (${formatServings(servings)})';
+
+  /// What VoiceOver reads for the picker's −.
+  static const fewerServings = 'Fewer servings';
+
+  /// What VoiceOver reads for the picker's +.
+  static const moreServings = 'More servings';
+
+  /// What it comes to, beside the picker.
+  static String servingsTotal(int kcal) => 'That’s ${foodNumber(kcal)} cal';
+
+  /// On to the review.
+  static const next = 'Next';
+
+  /// Opens the camera again.
+  static const readAgain = 'Read it again';
+
+  /// No panel was found in the photo.
+  static const labelNotFound =
+      'Steady couldn’t find a Nutrition Facts label in that photo. Try again '
+      'with the whole panel in view, flat and well lit, or add it by hand.';
+
+  /// The camera is off for Steady.
+  static const cameraOff =
+      'Steady can’t use the camera. Turn it on in Settings → Steady → Camera, '
+      'or add it by hand.';
+
+  /// No camera here.
+  static const cameraUnavailable =
+      'The camera isn’t available here. You can add it by hand.';
+
+  /// The camera or the reading failed.
+  static const cameraFailed =
+      'The camera stopped before it could read the label. Try again, or add '
+      'it by hand.';
+
+  /// Under a label's total on the review screen.
+  static const fromLabelCheck =
+      'Read from the label on this iPhone. Check the numbers before you save.';
+
+  /// What the screen says for a label that couldn't be read.
+  static String labelProblem(FoodCameraFailure? failure) => switch (failure) {
+    null => labelNotFound,
+    FoodCameraDeniedFailure() => cameraOff,
+    FoodCameraUnavailableFailure() => cameraUnavailable,
+    FoodCameraFailedFailure() => cameraFailed,
+  };
+
   // Editing an item.
 
   /// An item's name.
@@ -340,8 +450,8 @@ abstract final class FoodLogCopy {
   /// Goes on to iOS's camera sheet.
   static const useCamera = 'Use the camera';
 
-  /// The camera is off for Steady.
-  static const cameraOff =
+  /// The camera is off for Steady (Snap a photo).
+  static const photoCameraOff =
       'Steady can’t use the camera. Turn it on in Settings → Steady → '
       'Camera, or choose a photo instead.';
 

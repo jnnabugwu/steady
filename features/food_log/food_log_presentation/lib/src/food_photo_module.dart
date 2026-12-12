@@ -119,9 +119,9 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         await _closeCamera();
         if (!mounted) return;
         _flow.foodCameraFailed(
-          failure is FoodCameraFailure
+          failure is FoodPhotoCameraFailure
               ? failure
-              : FoodCameraFailure(failure.message, cause: failure),
+              : FoodPhotoCameraFailure(failure.message, cause: failure),
         );
     }
   }
@@ -146,9 +146,9 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         await _flow.useFoodPhoto(bytes);
       case Err(:final failure):
         _flow.foodCameraFailed(
-          failure is FoodCameraFailure
+          failure is FoodPhotoCameraFailure
               ? failure
-              : FoodCameraFailure(failure.message, cause: failure),
+              : FoodPhotoCameraFailure(failure.message, cause: failure),
         );
     }
   }
@@ -162,7 +162,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
       if (next is FoodPhotoCamera) {
         // Not again straight after it failed to start (that would try
         // forever): a return to Steady or a retake tries again.
-        if (next.problem is! FoodCameraFailure) unawaited(_openCamera());
+        if (next.problem is! FoodPhotoCameraFailure) unawaited(_openCamera());
       } else if (next is! FoodPhotoPreparing) {
         // The camera runs only while its preview shows (a retake opens it
         // again).
@@ -221,7 +221,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
             key: const Key('foodPhotoCameraOff'),
             body: restricted
                 ? FoodLogCopy.cameraRestricted
-                : FoodLogCopy.cameraOff,
+                : FoodLogCopy.photoCameraOff,
             problem: problem,
             primary: restricted
                 ? null
@@ -262,7 +262,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
 
   Widget _problemText(FoodPhotoFailure problem) => Text(
     switch (problem) {
-      FoodCameraFailure() => FoodLogCopy.cameraProblem,
+      FoodPhotoCameraFailure() => FoodLogCopy.cameraProblem,
       _ => FoodLogCopy.photoUnreadable,
     },
     key: const Key('foodPhotoProblem'),

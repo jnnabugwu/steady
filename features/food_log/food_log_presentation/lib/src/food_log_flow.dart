@@ -62,6 +62,10 @@ final class ReviewItem {
 ///
 /// loadingReview ──openPendingReview──► reviewing ──saveMeal──► saved
 ///                             └──────► reviewGone
+///
+/// readLabel ──► readingLabel ──► labelRead ──chooseLabelServings──► reviewing
+///                    │   (nothing read, or the camera failed)        │
+///                    └──► labelUnread ──readLabel──► …    back ◄─────┘
 /// ```
 sealed class FoodLogState {
   const FoodLogState();
@@ -108,15 +112,28 @@ final class FoodLogReviewGone extends FoodLogState {
   const FoodLogReviewGone();
 }
 
+/// Where the numbers on the review screen came from.
+enum FoodReviewSource {
+  /// An estimate (paid): "about" until changed.
+  estimate,
+
+  /// A Nutrition Facts label read on the iPhone (#239; free).
+  label,
+}
+
 /// The review screen: [items] to check and change, eaten at [eatenAt].
 final class FoodLogReviewing extends FoodLogState {
   /// Creates the state.
   const FoodLogReviewing({
     required this.items,
     required this.eatenAt,
+    this.source = FoodReviewSource.estimate,
     this.saving = false,
     this.saveFailure,
   });
+
+  /// Where the numbers came from.
+  final FoodReviewSource source;
 
   /// The rows, in the estimate's order, then any added.
   final List<ReviewItem> items;
@@ -205,9 +222,48 @@ final class FoodLogReviewing extends FoodLogState {
   }) => FoodLogReviewing(
     items: items ?? this.items,
     eatenAt: eatenAt ?? this.eatenAt,
+    source: source,
     saving: saving ?? this.saving,
     saveFailure: saveFailure,
   );
+}
+
+/// The camera is up, or the photo's text is being read (#239).
+final class FoodLogReadingLabel extends FoodLogState {
+  /// Creates the state.
+  const FoodLogReadingLabel();
+}
+
+/// What was read from a Nutrition Facts label, per serving ([label]), for
+/// the person to check, fill in where it couldn't be read, and say how many
+/// servings they ate (#239).
+final class FoodLogLabelRead extends FoodLogState {
+  /// Creates the state.
+  const FoodLogLabelRead({
+    required this.label,
+    this.perServing,
+    this.servings = 1,
+  });
+
+  /// What the label said. Its `null`s weren't read.
+  final NutritionLabel label;
+
+  /// The person's per-serving numbers, when they're back from the review;
+  /// `null` the first time, when the fields start from [label].
+  final FoodItemDraft? perServing;
+
+  /// How many servings, as last chosen.
+  final double servings;
+}
+
+/// The label couldn't be read: [failure] says why, or it's `null` when the
+/// photo had no panel Steady could find.
+final class FoodLogLabelUnread extends FoodLogState {
+  /// Creates the state.
+  const FoodLogLabelUnread({this.failure});
+
+  /// Why, or `null` for nothing found.
+  final FoodCameraFailure? failure;
 }
 
 /// Add by hand: the form is the screen's; this holds the save's progress.
@@ -250,12 +306,26 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 /// Nothing reaches Apple Health without the review: only [saveMeal] and
 /// [addFoodByHand] write, and only what the person saw and could change.
 ///
+/// **Reading a label is free** (#239): [readLabel] uses the camera and Vision
+/// on the iPhone (`labelReaderProvider`); nothing goes to Steady's server or
+/// Anthropic (only the anonymous `food_logged` event, if usage sharing is
+/// on), and no estimate,
+/// consent or limit is involved. Its numbers go through the same review.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 @riverpod
 class FoodLogFlow extends _$FoodLogFlow {
   /// The waiting meal being reviewed.
   PendingEstimate? _meal;
+
+  /// The label step to go back to from the review (#239), with the
+  /// person's numbers and servings.
+  FoodLogLabelRead? _labelStep;
+
+  /// Where Add by hand was opened from, when Back should return there
+  /// rather than to the words (a label that couldn't be read).
+  FoodLogState? _byHandFrom;
 
   @override
   FoodLogState build() => const FoodLogDescribing();
@@ -317,6 +387,68 @@ class FoodLogFlow extends _$FoodLogFlow {
     state = _reviewOf(estimate);
   }
 
+  /// Domain event: LabelRead. Opens the camera and reads the Nutrition
+  /// Facts panel the person photographs, on the iPhone (#239): the label
+  /// step, or why it couldn't be read. Free: nothing is sent.
+  ///
+  /// Returns `false` when the person closed the camera without a photo;
+  /// the screen goes back to where it was.
+  Future<bool> readLabel() async {
+    if (!ref.mounted) return false;
+    final before = state;
+    if (before is FoodLogReadingLabel || before is FoodLogStarting) {
+      return false;
+    }
+    if (before case FoodLogReviewing(saving: true)) return false;
+    if (before case FoodLogAddingByHand(saving: true)) return false;
+    state = const FoodLogReadingLabel();
+    final read = await ref.read(labelReaderProvider).readLabel();
+    if (!ref.mounted || state is! FoodLogReadingLabel) return false;
+    switch (read) {
+      case Ok(value: null):
+        state = before;
+        return false;
+      case Ok(value: final label?) when label.isEmpty:
+        state = const FoodLogLabelUnread();
+      case Ok(value: final label?):
+        _labelStep = null;
+        state = FoodLogLabelRead(label: label);
+      case Err(:final failure):
+        state = FoodLogLabelUnread(
+          failure: failure is FoodCameraFailure
+              ? failure
+              : FoodCameraFailedFailure(cause: failure),
+        );
+    }
+    return true;
+  }
+
+  /// Domain event: LabelServingsChosen. The person ate [servings] servings
+  /// of [perServing] (the label's numbers, as they checked and filled them
+  /// in): the review, with one item. Nothing is saved yet.
+  void chooseLabelServings(FoodItemDraft perServing, double servings) {
+    if (!ref.mounted) return;
+    final step = state;
+    if (step is! FoodLogLabelRead) return;
+    if (servings < minFoodServings || servings > maxFoodServings) return;
+    _labelStep = FoodLogLabelRead(
+      label: step.label,
+      perServing: perServing,
+      servings: servings,
+    );
+    final item = foodForServings(
+      perServing,
+      servings: servings,
+      servingSize: step.label.servingSize,
+    );
+    _reviewedCount = 1;
+    state = FoodLogReviewing(
+      items: [ReviewItem(draft: item)],
+      eatenAt: ref.read(foodLogClockProvider)(),
+      source: FoodReviewSource.label,
+    );
+  }
+
   /// The not-recorded card's Edit: back to the words without the card.
   void dismissProblem() {
     if (!ref.mounted || state is! FoodLogDescribing) return;
@@ -328,14 +460,27 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (!ref.mounted) return;
     if (state case FoodLogReviewing(saving: true)) return;
     if (state case FoodLogAddingByHand()) return;
+    // From a label that couldn't be read, Back returns to its card.
+    _byHandFrom = state is FoodLogLabelUnread ? state : null;
     state = const FoodLogAddingByHand();
   }
 
-  /// Back to the words from Add by hand. Ignored while saving.
+  /// Back from Add by hand: to the words, or, opened on a label that
+  /// couldn't be read, to that card. Back from a label's review: to the
+  /// label step with the person's numbers and servings kept (#239). Ignored
+  /// while saving.
   void backToWords() {
     if (!ref.mounted) return;
-    if (state case FoodLogAddingByHand(saving: false)) {
-      state = const FoodLogDescribing();
+    switch (state) {
+      case FoodLogReviewing(saving: false, source: FoodReviewSource.label)
+          when _labelStep != null:
+        state = _labelStep!;
+      case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
+        state = _byHandFrom!;
+      case FoodLogAddingByHand(saving: false):
+        state = const FoodLogDescribing();
+      case _:
+        break;
     }
   }
 
@@ -409,7 +554,9 @@ class FoodLogFlow extends _$FoodLogFlow {
           if (!ref.mounted) return true;
         }
         _logged(
-          method,
+          review.source == FoodReviewSource.label
+              ? FoodLogMethod.label
+              : method,
           value.length,
           edited:
               review.items.any((item) => item.edited) ||

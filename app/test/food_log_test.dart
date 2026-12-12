@@ -640,7 +640,7 @@ class _FakeCamera implements FoodCamera {
 
   @override
   Future<Result<Uint8List>> takePicture() async {
-    if (!isOpen) return const Err(FoodCameraFailure('not open'));
+    if (!isOpen) return const Err(FoodPhotoCameraFailure('not open'));
     return Ok(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]));
   }
 

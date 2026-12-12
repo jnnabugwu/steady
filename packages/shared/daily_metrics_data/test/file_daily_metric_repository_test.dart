@@ -81,17 +81,16 @@ void main() {
       await a.delete(DateTime(2026, 8, 24));
 
       final b = FileDailyMetricRepository(file);
-      final rows =
-          ((await b.getRange(DateTime(2026, 8), DateTime(2026, 8, 31)))
-                  as Ok<List<DailyMetric>>)
-              .value;
+      final rows = ((await b.getRange(
+        DateTime(2026, 8),
+        DateTime(2026, 8, 31),
+      )) as Ok<List<DailyMetric>>).value;
       expect(rows.map((m) => m.steps), [2]);
     });
 
     test('dates are stored as yyyy-MM-dd in a version 1 envelope', () async {
-      await FileDailyMetricRepository(
-        file,
-      ).upsert(DateTime(2026, 3, 5, 23, 59), steps: 1);
+      await FileDailyMetricRepository(file)
+          .upsert(DateTime(2026, 3, 5, 23, 59), steps: 1);
       final text = file.readAsStringSync();
       expect(text, contains('"version":1'));
       expect(text, contains('"date":"2026-03-05"'));
@@ -112,9 +111,8 @@ void main() {
 
     test('creates missing parent directories on first write', () async {
       final nested = File('${tempDir.path}/a/b/c/daily_metrics.json');
-      final result = await FileDailyMetricRepository(
-        nested,
-      ).upsert(DateTime(2026, 8, 24), steps: 10);
+      final result = await FileDailyMetricRepository(nested)
+          .upsert(DateTime(2026, 8, 24), steps: 10);
       expect(result, isA<Ok<DailyMetric>>());
       expect(nested.existsSync(), isTrue);
     });
@@ -128,12 +126,9 @@ void main() {
         '{"date":"2026-08-24","steps":8000}]}',
       );
 
-      final row =
-          ((await FileDailyMetricRepository(
-                    file,
-                  ).getByDate(DateTime(2026, 8, 24)))
-                  as Ok)
-              .value;
+      final row = ((await FileDailyMetricRepository(
+        file,
+      ).getByDate(DateTime(2026, 8, 24))) as Ok).value;
 
       expect(
         row,
@@ -165,9 +160,9 @@ void main() {
         await repo.upsert(day, caloriesEaten: 2000, steps: 8000);
         await repo.clearFields(day, {DailyMetricField.steps});
 
-        final reread =
-            ((await FileDailyMetricRepository(file).getByDate(day)) as Ok)
-                .value;
+        final reread = ((await FileDailyMetricRepository(
+          file,
+        ).getByDate(day)) as Ok).value;
         expect(reread, DailyMetric(date: day, caloriesEaten: 2000));
 
         await repo.clearFields(day, {DailyMetricField.caloriesEaten});
@@ -290,10 +285,10 @@ void main() {
       expect(results, everyElement(isA<Ok<DailyMetric>>()));
 
       final reloaded = FileDailyMetricRepository(file);
-      final rows =
-          ((await reloaded.getRange(start, DateTime(2026, 12, 31)))
-                  as Ok<List<DailyMetric>>)
-              .value;
+      final rows = ((await reloaded.getRange(
+        start,
+        DateTime(2026, 12, 31),
+      )) as Ok<List<DailyMetric>>).value;
       expect(rows.map((m) => m.steps), [for (var i = 0; i < 50; i++) i]);
     });
 

@@ -16,6 +16,7 @@
 		A1B2C3D40000000000000005 /* AppAttestChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* AppAttestChannel.swift */; };
 		A1B2C3D40000000000000007 /* CheckInReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */; };
 		A1B2C3D40000000000000009 /* SpeechChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* SpeechChannel.swift */; };
+		A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002392 /* LabelReaderChannel.swift */; };
 		F00DE5710000000000000001 /* FoodEstimateChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000002 /* FoodEstimateChannel.swift */; };
 		F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000004 /* FoodPhotoChannel.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
@@ -60,6 +61,7 @@
 		A1B2C3D40000000000000006 /* AppAttestChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttestChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInReminderChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000A /* SpeechChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000002392 /* LabelReaderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelReaderChannel.swift; sourceTree = "<group>"; };
 		F00DE5710000000000000002 /* FoodEstimateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodEstimateChannel.swift; sourceTree = "<group>"; };
 		F00DE5710000000000000004 /* FoodPhotoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodPhotoChannel.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
@@ -139,6 +141,7 @@
 				A1B2C3D40000000000000006 /* AppAttestChannel.swift */,
 				A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */,
 				A1B2C3D4000000000000000A /* SpeechChannel.swift */,
+				A1B2C3D40000000000002392 /* LabelReaderChannel.swift */,
 				F00DE5710000000000000002 /* FoodEstimateChannel.swift */,
 				F00DE5710000000000000004 /* FoodPhotoChannel.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
@@ -306,6 +309,7 @@
 				A1B2C3D40000000000000005 /* AppAttestChannel.swift in Sources */,
 				A1B2C3D40000000000000007 /* CheckInReminderChannel.swift in Sources */,
 				A1B2C3D40000000000000009 /* SpeechChannel.swift in Sources */,
+				A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */,
 				F00DE5710000000000000001 /* FoodEstimateChannel.swift in Sources */,
 				F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */,
 			);

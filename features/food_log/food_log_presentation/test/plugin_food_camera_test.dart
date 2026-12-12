@@ -38,7 +38,7 @@ void main() {
         isA<Err<Unit>>().having(
           (e) => e.failure,
           'failure',
-          isA<FoodCameraFailure>(),
+          isA<FoodPhotoCameraFailure>(),
         ),
       );
     },

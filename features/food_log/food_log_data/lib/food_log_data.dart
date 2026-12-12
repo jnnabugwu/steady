@@ -13,6 +13,9 @@
 /// - `FileFoodEstimateConsentRepository`: whether the person agreed to what
 ///   an estimate sends, in `food_estimate_consent.json` on this iPhone only,
 ///   like the coach's consent.
+/// - `MethodChannelLabelReader`: reads a Nutrition Facts panel (#239) with
+///   the camera and Vision on the iPhone (`steady/label_reader`), then
+///   `parseNutritionLabel`, pure Dart. The photo never leaves the phone.
 /// - `MethodChannelFoodEstimateNotifications` and
 ///   `MethodChannelBackgroundWork`: the ready notification and the
 ///   background task an estimate runs under (#231), over the
@@ -44,6 +47,8 @@ export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';
 export 'src/hosted_food_estimator.dart';
 export 'src/image_food_photo_shrinker.dart';
+export 'src/method_channel_label_reader.dart';
+export 'src/nutrition_label_parser.dart';
 export 'src/pending_estimates_json.dart'
     show
         decodePendingEstimatesFile,

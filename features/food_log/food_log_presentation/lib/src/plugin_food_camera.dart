@@ -28,7 +28,7 @@ class PluginFoodCamera implements FoodCamera {
           .firstOrNull;
       final camera = back ?? cameras.firstOrNull;
       if (camera == null) {
-        return const Err(FoodCameraFailure('This iPhone has no camera'));
+        return const Err(FoodPhotoCameraFailure('This iPhone has no camera'));
       }
       final controller = CameraController(
         camera,
@@ -48,7 +48,7 @@ class PluginFoodCamera implements FoodCamera {
       return const Ok(unit);
     } on CameraException catch (e) {
       return Err(
-        FoodCameraFailure(
+        FoodPhotoCameraFailure(
           'The camera couldn’t start: ${e.description ?? e.code}',
           cause: e,
         ),
@@ -68,14 +68,14 @@ class PluginFoodCamera implements FoodCamera {
   Future<Result<Uint8List>> takePicture() async {
     final controller = _controller;
     if (controller == null || !controller.value.isInitialized) {
-      return const Err(FoodCameraFailure('The camera isn’t ready'));
+      return const Err(FoodPhotoCameraFailure('The camera isn’t ready'));
     }
     final XFile file;
     try {
       file = await controller.takePicture();
     } on CameraException catch (e) {
       return Err(
-        FoodCameraFailure(
+        FoodPhotoCameraFailure(
           'The picture couldn’t be taken: ${e.description ?? e.code}',
           cause: e,
         ),
@@ -88,7 +88,7 @@ class PluginFoodCamera implements FoodCamera {
       read = Ok(await file.readAsBytes());
     } on FileSystemException catch (e) {
       read = Err(
-        FoodCameraFailure(
+        FoodPhotoCameraFailure(
           'The picture couldn’t be read: ${e.message}',
           cause: e,
         ),
@@ -109,7 +109,7 @@ class PluginFoodCamera implements FoodCamera {
 }
 
 /// Deletes the camera's temporary picture at [path]. One that's already
-/// gone counts as deleted; any other failure is a [FoodCameraFailure], so
+/// gone counts as deleted; any other failure is a [FoodPhotoCameraFailure], so
 /// a picture left on disk is never reported as cleaned up.
 @visibleForTesting
 Future<Result<Unit>> deleteTemporaryPicture(String path) async {
@@ -120,7 +120,7 @@ Future<Result<Unit>> deleteTemporaryPicture(String path) async {
     return const Ok(unit);
   } on FileSystemException catch (e) {
     return Err(
-      FoodCameraFailure(
+      FoodPhotoCameraFailure(
         'The picture’s temporary file couldn’t be deleted: ${e.message}',
         cause: e,
       ),

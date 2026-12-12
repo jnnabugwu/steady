@@ -185,7 +185,7 @@ class FoodPhotoFlow extends _$FoodPhotoFlow {
 
   /// Domain event: FoodCameraFailed. The camera couldn't start or take the
   /// picture: the camera screen says so (Photos still works).
-  void foodCameraFailed(FoodCameraFailure failure) {
+  void foodCameraFailed(FoodPhotoCameraFailure failure) {
     if (!ref.mounted || state is! FoodPhotoCamera) return;
     state = FoodPhotoCamera(problem: failure);
   }

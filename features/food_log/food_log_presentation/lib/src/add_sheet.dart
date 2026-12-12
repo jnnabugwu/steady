@@ -3,13 +3,16 @@ import 'package:ui_kit/ui_kit.dart';
 
 /// What the + sheet offers (#229), in its order (docs/technical_decisions.md,
 /// "Barcode, nutrition labels and saved foods ship in 1.2.0, free", item 4).
-/// Scan a barcode, Read a label and saved foods join with #237–#239.
+/// Scan a barcode and saved foods join with #237 and #238.
 enum AddSheetChoice {
   /// Snap a photo (paid; #230).
   photo,
 
   /// Describe it (paid): Log food.
   describe,
+
+  /// Read a label (free; #239): the camera and Vision on the iPhone.
+  label,
 
   /// Add by hand (free).
   byHand,
@@ -29,7 +32,8 @@ enum AddSheetChoice {
 ///
 /// Callbacks only (CLAUDE.md §5). A `null` callback leaves its row out:
 /// [onPhotoRequested] until Snap a photo exists (#230), and
-/// [onCravingRequested] where craving support isn't bound. The paid rows
+/// [onCravingRequested] where craving support isn't bound, and
+/// [onLabelRequested] where reading a label isn't (#239). The paid rows
 /// (Snap a photo, Describe it) carry the Subscription badge while
 /// [needsSubscription]; opening them is free (the paywall comes at
 /// Estimate). Built from `shadcn_flutter` and `ui_kit` only.
@@ -41,6 +45,7 @@ class AddSheet extends StatelessWidget {
     required this.onImportRequested,
     required this.onClosed,
     this.onPhotoRequested,
+    this.onLabelRequested,
     this.onCravingRequested,
     this.needsSubscription = false,
     this.savedFoods,
@@ -55,6 +60,9 @@ class AddSheet extends StatelessWidget {
 
   /// Describe it.
   final VoidCallback onDescribeRequested;
+
+  /// Read a label, or `null` for no row.
+  final VoidCallback? onLabelRequested;
 
   /// Add by hand.
   final VoidCallback onAddByHandRequested;
@@ -75,6 +83,7 @@ class AddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = onPhotoRequested;
     final craving = onCravingRequested;
+    final label = onLabelRequested;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
     // through the rows.
     return DecoratedBox(
@@ -128,6 +137,14 @@ class AddSheet extends StatelessWidget {
               paid: needsSubscription,
               onPressed: onDescribeRequested,
             ),
+            if (label != null)
+              _Row(
+                key: const Key('addSheetLabel'),
+                icon: LucideIcons.scanText,
+                title: 'Read a label',
+                detail: 'Point the camera at the Nutrition Facts.',
+                onPressed: label,
+              ),
             _Row(
               key: const Key('addSheetByHand'),
               icon: LucideIcons.pencil,

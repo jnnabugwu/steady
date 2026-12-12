@@ -11,14 +11,14 @@ import 'package:flutter/widgets.dart';
 /// (`FoodPhotoSource`): the plugin itself won't ask when iOS reports
 /// denied, so the screen asks first.
 abstract class FoodCamera {
-  /// Starts the back camera. `FoodCameraFailure` when it can't.
+  /// Starts the back camera. `FoodPhotoCameraFailure` when it can't.
   Future<Result<Unit>> open();
 
   /// The live preview, once [open] succeeded.
   Widget preview();
 
   /// Takes a picture: the image file's bytes as the camera wrote them (a
-  /// JPEG, with its EXIF), to be shrunk. `FoodCameraFailure` when it can't.
+  /// JPEG, with its EXIF), to be shrunk. `FoodPhotoCameraFailure` when it can't.
   Future<Result<Uint8List>> takePicture();
 
   /// Stops the camera. Safe to call more than once.

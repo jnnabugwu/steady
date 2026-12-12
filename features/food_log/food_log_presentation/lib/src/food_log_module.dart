@@ -8,6 +8,7 @@ import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_item_form.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
+import 'package:food_log_presentation/src/label_steps.dart';
 import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
@@ -23,6 +24,10 @@ enum FoodLogStart {
 
   /// Add by hand: a name (optional), calories, and the macros (optional).
   byHand,
+
+  /// Read a label (#239): the camera opens at once, and closing it without
+  /// a photo closes the screen.
+  label,
 
   /// The review of a waiting meal's estimate (#231): its row's Review, the
   /// banner, or its notification. Needs [FoodLogModule.mealId].
@@ -53,6 +58,12 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 ///   permission, asked the first time.
 /// - [onOpenSettings] when Steady may not write to Health.
 /// - [onSaved] once food is in Apple Health; [onClosed] from ✕.
+/// - [onOpenSettings] also when Steady may not use the camera (#239).
+///
+/// Read a label ([FoodLogStart.label], #239) is free: the camera and Vision
+/// on the iPhone, then the label step (per serving, then how many
+/// servings), then the same review. Nothing goes to Steady's server or
+/// Anthropic.
 ///
 /// [needsSubscription] shows the Subscription badge under Estimate,
 /// beside a line saying it's part of the subscription. Speaking and adding
@@ -159,6 +170,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_flow.openPendingReview(widget.mealId!));
         });
+      case FoodLogStart.label:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_readLabel());
+        });
       case FoodLogStart.describe:
         break;
     }
@@ -192,6 +207,18 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     await _flow.estimateMeal(_words.text, locale: _locale, spoken: _spoken);
   }
 
+  /// The camera, then the label step. Closing the camera without a photo
+  /// goes back where it was: out of the screen, when it opened at the
+  /// camera.
+  Future<void> _readLabel() async {
+    final read = await _flow.readLabel();
+    if (!mounted || read) return;
+    if (widget.start == FoodLogStart.label &&
+        ref.read(foodLogFlowProvider) is FoodLogDescribing) {
+      widget.onClosed();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(foodLogFlowProvider, (previous, next) {
@@ -218,12 +245,22 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       FoodLogLoadingReview() ||
       FoodLogReviewGone() => FoodLogCopy.review,
       FoodLogAddingByHand() => FoodLogCopy.addByHand,
+      FoodLogReadingLabel() || FoodLogLabelUnread() => FoodLogCopy.readALabel,
+      FoodLogLabelRead() => FoodLogCopy.fromTheLabel,
+      // Opened at the camera: nothing of Log food's words shows under it.
+      FoodLogDescribing() when widget.start == FoodLogStart.label =>
+        FoodLogCopy.readALabel,
       _ => FoodLogCopy.title,
     };
-    // Back to the words from Add by hand when it was reached from them; ✕
-    // everywhere else (a review closes: the meal keeps waiting on Today).
+    // Back to the words from Add by hand when it was reached from them, or
+    // to the label's card or step from Add by hand or a label's review
+    // (#239); ✕ everywhere else (an estimate's review closes: the meal
+    // keeps waiting on Today).
     final back = switch (state) {
-      FoodLogAddingByHand() when widget.start == FoodLogStart.describe =>
+      FoodLogReviewing(source: FoodReviewSource.label) => _flow.backToWords,
+      FoodLogAddingByHand()
+          when widget.start == FoodLogStart.describe ||
+              widget.start == FoodLogStart.label =>
         _flow.backToWords,
       _ => null as VoidCallback?,
     };
@@ -269,6 +306,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: FoodLogModule.maxWidth),
             child: switch (state) {
+              // Opened at the camera: the reading's bar until it's back.
+              FoodLogDescribing() when widget.start == FoodLogStart.label =>
+                const LabelReading(),
               FoodLogDescribing(:final notRecorded) => _describe(
                 notRecorded: notRecorded,
               ),
@@ -277,6 +317,19 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
               FoodLogReviewGone() => _reviewGone(),
               final FoodLogReviewing review => _review(review),
               final FoodLogAddingByHand byHand => _addByHand(byHand),
+              FoodLogReadingLabel() => const LabelReading(),
+              final FoodLogLabelRead step => LabelServingsStep(
+                key: ValueKey(step),
+                step: step,
+                onNext: _flow.chooseLabelServings,
+                onReadAgain: () => unawaited(_readLabel()),
+              ),
+              FoodLogLabelUnread(:final failure) => LabelUnreadCard(
+                failure: failure,
+                onTryAgain: () => unawaited(_readLabel()),
+                onAddByHand: _flow.startAddingByHand,
+                onOpenSettings: widget.onOpenSettings,
+              ),
               // Saved, or sent to estimate: the app closes the screen
               // (onSaved, onEstimateStarted); until it does, nothing
               // changes under the person's finger.
@@ -506,7 +559,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           ),
         const SizedBox(height: 14),
         Text(
-          foodTotalLabel(review.totalKcal),
+          foodTotalLabel(
+            review.totalKcal,
+            about: review.source == FoodReviewSource.estimate,
+          ),
           key: const Key('foodLogTotal'),
           style: SteadyType.cardTitle,
         ),
@@ -519,7 +575,14 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           ),
         ],
         const SizedBox(height: 10),
-        const Text(FoodLogCopy.estimatesCanBeOff, style: _caption),
+        Text(
+          switch (review.source) {
+            FoodReviewSource.estimate => FoodLogCopy.estimatesCanBeOff,
+            FoodReviewSource.label => FoodLogCopy.fromLabelCheck,
+          },
+          key: const Key('foodLogReviewNote'),
+          style: _caption,
+        ),
         if (review.toSave.isEmpty) ...[
           const SizedBox(height: 10),
           const Text(

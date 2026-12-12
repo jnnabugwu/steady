@@ -123,9 +123,9 @@ final class FoodPhotoStorageFailure extends FoodPhotoFailure {
 }
 
 /// The camera couldn't start or take the picture.
-final class FoodCameraFailure extends FoodPhotoFailure {
+final class FoodPhotoCameraFailure extends FoodPhotoFailure {
   /// Creates the failure.
-  const FoodCameraFailure(super.message, {super.cause});
+  const FoodPhotoCameraFailure(super.message, {super.cause});
 }
 
 /// A photo meal whose photo is gone (deleted, or more than a day old): it

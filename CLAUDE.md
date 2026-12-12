@@ -185,6 +185,7 @@ steady/
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
 │   │   │                            # (copy, version) + its repository; SavedFood +
 │   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237);
+│   │   │                            # NutritionLabel, LabelReader, FoodCameraFailure (#239);
 │   │   │                            # FoodEstimateNotifications, FoodBackgroundWork (#231);
 │   │   │                            # FoodPhotoSource, FoodPhotoShrinker, FoodPhotoStore,
 │   │   │                            # the photo's size (#230); lib/testing.dart fakes
@@ -193,10 +194,11 @@ steady/
 │   │   │                            # (health_sync's food writes), pending_estimates.json
 │   │   │                            # food_estimate_consent.json and saved_foods.json
 │   │   │                            # (FileSavedFoodRepository) (device-only, §7);
-│   │   │                            # the steady/food_estimates channel (#231, §8);
-│   │   │                            # the photo's shrink (`image`, on an isolate), its
-│   │   │                            # file in caches and the steady/food_photo channel
-│   │   │                            # (#230, §7, §8); lib/testing/ contracts
+│   │   │                            # MethodChannelLabelReader + parseNutritionLabel (#239,
+│   │   │                            # steady/label_reader); the steady/food_estimates
+│   │   │                            # channel (#231, §8); the photo's shrink (`image`, on an
+│   │   │                            # isolate), its file in caches and the steady/food_photo
+│   │   │                            # channel (#230, §7, §8); lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
 │   │                                # FoodLogFlow Notifier), the + sheet (#229:
 │   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
@@ -206,6 +208,7 @@ steady/
 │   │                                # saved and recent foods (#237: SavedFoodsSection in
 │   │                                # the + sheet, QuickLogController, the undo banner,
 │   │                                # SavedFoodsModule, SavedFoodsSettingsCard);
+│   │                                # Read a label's steps (#239: label_steps.dart);
 │   │                                # background estimates (#231: PendingMeals, the
 │   │                                # ready banner, the notification prompt); Snap a
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
@@ -477,7 +480,7 @@ copy:
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
-| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider` and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
+| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
@@ -618,9 +621,9 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
-`AddSheet` through `showAddSheet`, over the shell): Describe it and Add by hand (Log food),
-saved and recent foods (#237, `AddSheet.savedFoods`, below), "Having a craving?" (iPhone)
-and "Import a Cal AI PDF". Snap a photo (#230) is its first row where
+`AddSheet` through `showAddSheet`, over the shell): Describe it, Read a label (#239) and Add
+by hand (Log food), saved and recent foods (#237, `AddSheet.savedFoods`, below), "Having a
+craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo (#230) is its first row where
 `foodPhotosAvailableProvider` is `true`.
 Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
@@ -860,13 +863,24 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   Saved foods (`SavedFoodsSettingsCard`), open `SavedFoodsRoute` (`/food/saved`, under
   `HomeRoute`, on the root navigator; redirects home where food logging isn't bound). Editing
   a saved food never changes past Health entries.
-- `food_logged` (`method`: voice, typed, photo, manual, saved or recent; `items`; `edited`) is
-  recorded by `FoodLogFlow` and `QuickLogController`; the buttons are `openFoodEntry` (the
-  card) and `addSheet`, `addPhoto`, `addDescribe`, `addByHand`, `addCraving` and `addImport`
-  (the + and its sheet), `foodPhotoLibrary` and `foodPhotoDescribeInstead` (the photo
-  screen), plus `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner),
-  `estimateByHand` and `unlockFoodEstimate` (a row's Try again when the estimate needs the
-  subscription).
+- `food_logged` (`method`: voice, typed, photo, manual, label, saved or recent; `items`;
+  `edited`) is recorded by `FoodLogFlow` and `QuickLogController`; the buttons are
+  `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addLabel`,
+  `addByHand`, `addCraving` and `addImport` (the + and its sheet), `foodPhotoLibrary` and
+  `foodPhotoDescribeInstead` (the photo screen), plus `reviewFoodEstimate` (a row),
+  `reviewFoodEstimateBanner` (the banner), `estimateByHand` and `unlockFoodEstimate` (a row's
+  Try again when the estimate needs the subscription).
+- **Read a label (#239) is free**: no model call, no estimate consent, no limit, and
+  nothing goes to Steady's server or Anthropic (only the anonymous `food_logged` event, if
+  usage sharing is on). `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
+  closes the screen). `FoodLogFlow.readLabel` (LabelRead) → `FoodLogLabelRead`: the panel's
+  per-serving numbers in `FoodItemForm`, anything unread blank and named, then the servings
+  picker (halves, or the whole package) → `chooseLabelServings` (LabelServingsChosen) → the
+  same review, `source: label` (no "about", "Read from the label on this iPhone. Check the
+  numbers before you save."); Back returns to the label step with the person's numbers.
+  `parseNutritionLabel` (`food_log_data`, pure) leaves anything it can't read `null`, never
+  a guess; its test set is real Vision output from Open Food Facts panel photos
+  (`nutrition_label_eval_test.dart`, `scripts/label_reader_eval/`).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
   empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
   it here too." and Today's card shows only meals logged here.
@@ -1252,6 +1266,14 @@ released with `.notifyOthersOnDeactivation`; a call, Siri, a route change or goi
 background ends a session as `interrupted`. The 3 s silence and 60 s limits are Dart's
 (`MethodChannelSpeechRecognizer` in `speech_data`), where they're tested.
 
+**Reading a label's native code** (#239) is `app/ios/Runner/LabelReaderChannel.swift` on
+`steady/label_reader` (`read`), runner-adjacent like HealthKit: it asks for the camera
+wherever it isn't `authorized` (iOS 27 can say "denied" before asking; `SteadyCamera`),
+presents `UIImagePickerController` (camera, photo), and runs `VNRecognizeTextRequest`
+(accurate, language correction, en-US) on the photo in memory. The photo is never written
+to disk or the library, and is dropped once read; only the text and its boxes go to Dart
+(`MethodChannelLabelReader`), which finds the numbers. `NSCameraUsageDescription` says so.
+
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
 `steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
@@ -1371,6 +1393,7 @@ and the profiles are regenerated (#148), so it signs.
   `exportSavedFoodRepositoryProvider` watches; `foodEstimateNotificationsProvider`
   to `MethodChannelFoodEstimateNotifications` and `foodBackgroundWorkProvider` to
   `MethodChannelBackgroundWork` (#231; unbound, nothing is notified and work runs as is);
+  `labelReaderProvider` to `MethodChannelLabelReader` (#239);
   `foodPhotoSourceProvider` to `MethodChannelFoodPhotoSource`, `foodPhotoShrinkerProvider` to
   `ImageFoodPhotoShrinker`, `foodPhotoStoreProvider` to `FileFoodPhotoStore` in
   `foodPhotosDirectory` and `foodCameraFactoryProvider` to `PluginFoodCamera.new` (#230;

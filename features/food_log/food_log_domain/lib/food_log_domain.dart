@@ -22,6 +22,10 @@
 ///   `FoodEstimateConsentRepository`, device-only
 ///   (`food_estimate_consent.json`). One consent covers photos and
 ///   descriptions; nothing is estimated without it (App Store 5.1.2).
+/// - Free ways to log (no model call, no consent, no limit): reading a
+///   Nutrition Facts panel on the iPhone (`LabelReader`, giving a
+///   `NutritionLabel`; #239), then `foodForServings`. Camera problems are
+///   `FoodCameraFailure`s.
 ///
 /// - Saved and recent foods (#237): `SavedFood` and `SavedFoodRepository`,
 ///   device-only (`saved_foods.json`); `RecentFood`, read back from Health
@@ -31,6 +35,7 @@
 /// `package:food_log_domain/testing.dart` has in-memory stand-ins.
 library;
 
+export 'src/food_camera.dart';
 export 'src/food_entry.dart';
 export 'src/food_estimate.dart';
 export 'src/food_estimate_consent.dart';
@@ -41,6 +46,7 @@ export 'src/food_estimator.dart';
 export 'src/food_log_failures.dart';
 export 'src/food_log_repository.dart';
 export 'src/food_photo.dart';
+export 'src/nutrition_label.dart';
 export 'src/food_portion.dart';
 export 'src/pending_estimate.dart';
 export 'src/pending_estimate_repository.dart';

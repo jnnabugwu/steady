@@ -216,6 +216,9 @@ enum AnalyticsButton {
   /// The + sheet's Add by hand.
   addByHand,
 
+  /// The + sheet's Read a label (#239).
+  addLabel,
+
   /// The + sheet's "Having a craving?".
   addCraving,
 
@@ -283,8 +286,8 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Barcodes and labels join this list with the
-/// features that bring them (#238, #239).
+/// never what was eaten. Barcodes join this list with the feature that
+/// brings them (#238).
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -297,6 +300,9 @@ enum FoodLogMethod {
 
   /// Photographed (or chosen from Photos), then estimated (#230).
   photo,
+
+  /// Read from a Nutrition Facts label on the iPhone (#239): no estimate.
+  label,
 
   /// A saved food, logged again in one tap from the + sheet (#237).
   saved,

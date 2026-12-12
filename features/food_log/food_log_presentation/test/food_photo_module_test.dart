@@ -101,7 +101,7 @@ void main() {
     );
     await pump(tester);
     expect(find.byKey(const Key('foodPhotoCameraOff')), findsOneWidget);
-    expect(find.text(FoodLogCopy.cameraOff), findsOneWidget);
+    expect(find.text(FoodLogCopy.photoCameraOff), findsOneWidget);
     expect(fakes.cameras, isEmpty);
 
     await tapKey(tester, 'foodPhotoOpenSettings');

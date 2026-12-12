@@ -540,6 +540,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),
+    // Reading a Nutrition Facts label (#239): the camera and Vision on the
+    // iPhone, over `steady/label_reader`. Free, and nothing is sent.
+    labelReaderProvider.overrideWith((ref) => MethodChannelLabelReader()),
     // Saved foods (#237): a device-only file, read by the + sheet, the
     // saved foods screen and Settings, and by the export through the same
     // instance, so the same file.
