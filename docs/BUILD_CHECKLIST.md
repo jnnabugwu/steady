@@ -464,8 +464,17 @@ Design: `docs/design/onboarding.md`.
   review screen's chips with each one's swatch, and the day's macros on `FoodTodayCard`, read
   from Apple Health (Steady's own and other apps') with the tiles' Health totals. Goldens for
   both (macOS only).
-- [ ] Snap a photo (#230), saved and recent foods (#237), barcode (#238), labels (#239), the
-  Live Activity (#234).
+- [x] Snap a photo (#230): + → Snap a photo (after the paywall and consent) opens
+  `FoodPhotoModule` at `/food/photo`: Steady's own line before iOS's camera sheet (asked
+  whenever it isn't allowed and Steady hasn't asked), the `camera` plugin's back camera, the
+  system photo picker (no library permission), the shrink to 1.15 MP with EXIF and GPS
+  dropped, an optional line, Estimate in the background. The photo waits in caches, excluded
+  from backup, until its estimate is back (`steady/food_photo`, `FoodPhotoChannel.swift`).
+- [ ] Not yet checked on a physical iPhone: the camera sheet and the camera (portrait and
+  landscape shots come out upright), leaving and returning with the camera open, a HEIC and
+  a Live Photo from the picker, the photo file gone after the estimate, and a photo estimate
+  answered by the proxy.
+- [ ] Saved and recent foods (#237), barcode (#238), labels (#239), the Live Activity (#234).
 
 ## Feature: subscription (iPhone only, the coach's paywall, #179)
 

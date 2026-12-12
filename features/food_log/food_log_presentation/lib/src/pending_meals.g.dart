@@ -108,7 +108,7 @@ final class PendingMealsProvider
   PendingMeals create() => PendingMeals();
 }
 
-String _$pendingMealsHash() => r'9154e1b916a9130d4f9808f6cda1da606913087f';
+String _$pendingMealsHash() => r'cdebeabe8ec0799964eef96e9d40122b05ca6f08';
 
 /// The meals waiting in Today's food (#231; docs/technical_decisions.md,
 /// "Steady is the food log", item 11): saved at once on this iPhone

@@ -43,8 +43,8 @@ abstract final class FoodEstimateConsent {
   ];
 
   static const String _photoLine =
-      'A photo stays on this iPhone only until its estimate comes back, then '
-      "it's deleted. Steady's server keeps no copy.";
+      'A photo stays on this iPhone only while its estimate is waiting, a '
+      "day at most, then it's deleted. Steady's server keeps no copy.";
 
   /// How long Anthropic keeps it: the same terms as the coach's
   /// (`docs/PRIVACY.md`, "Coach"; CLAUDE.md §7), in full, with the policy

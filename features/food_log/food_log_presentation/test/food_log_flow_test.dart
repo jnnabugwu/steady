@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
@@ -15,6 +16,7 @@ void main() {
   late FakeFoodEstimator estimator;
   late InMemoryPendingEstimateRepository pending;
   late RecordingAnalytics analytics;
+  late InMemoryFoodPhotoStore photos;
   late ProviderContainer container;
   late int asked;
 
@@ -27,6 +29,7 @@ void main() {
   }
 
   setUp(() {
+    photos = InMemoryFoodPhotoStore(clock: () => now);
     log = InMemoryFoodLogRepository(clock: () => now);
     estimator = FakeFoodEstimator();
     pending = InMemoryPendingEstimateRepository(clock: () => now);
@@ -40,6 +43,7 @@ void main() {
               pendingEstimateRepositoryProvider.overrideWithValue(pending),
               foodLogClockProvider.overrideWithValue(() => now),
               foodAppOnScreenProvider.overrideWithValue(() => true),
+              foodPhotoStoreProvider.overrideWithValue(photos),
               analyticsProvider.overrideWithValue(analytics),
             ],
           )
@@ -60,6 +64,7 @@ void main() {
         pendingEstimateRepositoryProvider.overrideWithValue(pending),
         foodLogClockProvider.overrideWithValue(() => now),
         foodAppOnScreenProvider.overrideWithValue(() => true),
+        foodPhotoStoreProvider.overrideWithValue(photos),
         analyticsProvider.overrideWithValue(analytics),
       ],
     )..listen(foodLogFlowProvider, (_, _) {});
@@ -269,6 +274,28 @@ void main() {
           .read(pendingMealsProvider.notifier)
           .resumePendingEstimates();
       expect(pending.stored, isEmpty);
+    });
+
+    test('a photo meal is logged as photo', () async {
+      estimator.results.add(Ok(FoodEstimate(items: [item('Salad', 320)])));
+      final started = await container
+          .read(pendingMealsProvider.notifier)
+          .estimateMealInBackground(
+            kind: FoodEstimateKind.photo,
+            locale: 'en-US',
+            jpeg: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xDB]),
+          );
+      final id = (started as Ok<PendingEstimate>).value.id;
+      await settle();
+      await flow().openPendingReview(id);
+      expect(await flow().saveMeal(askWrite: allow), isTrue);
+      expect(analytics.events, [
+        AnalyticsEvent.foodLogged(
+          method: FoodLogMethod.photo,
+          items: 1,
+          edited: false,
+        ),
+      ]);
     });
 
     test('spoken words are logged as voice, unedited', () async {

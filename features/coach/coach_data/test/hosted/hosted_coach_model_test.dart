@@ -96,25 +96,23 @@ void main() {
     });
 
     test('weekly: app turns stay in place, by topic', () {
-      final body =
-          jsonDecode(
-                utf8.decode(
-                  encodeCoachRequest(
-                    const CoachRequest(
-                      kind: CoachRequestKind.weekly,
-                      weekContext: 'week',
-                      turns: [
-                        CoachTurn.app(WeeklyTopic.logging),
-                        CoachTurn.coach('How did the week feel?'),
-                        CoachTurn.person('Fine.'),
-                        CoachTurn.coach('Good to hear.'),
-                        CoachTurn.app(WeeklyTopic.nextWeek),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-              as Map<String, Object?>;
+      final body = jsonDecode(
+        utf8.decode(
+          encodeCoachRequest(
+            const CoachRequest(
+              kind: CoachRequestKind.weekly,
+              weekContext: 'week',
+              turns: [
+                CoachTurn.app(WeeklyTopic.logging),
+                CoachTurn.coach('How did the week feel?'),
+                CoachTurn.person('Fine.'),
+                CoachTurn.coach('Good to hear.'),
+                CoachTurn.app(WeeklyTopic.nextWeek),
+              ],
+            ),
+          ),
+        ),
+      ) as Map<String, Object?>;
       expect(body['kind'], 'weekly');
       expect(body['turns'], [
         {'role': 'app', 'topic': 'logging'},
@@ -126,23 +124,21 @@ void main() {
     });
 
     test('summary: no week context and no app turns', () {
-      final body =
-          jsonDecode(
-                utf8.decode(
-                  encodeCoachRequest(
-                    const CoachRequest(
-                      kind: CoachRequestKind.summary,
-                      weekContext: 'ignored',
-                      turns: [
-                        CoachTurn.app(WeeklyTopic.logging),
-                        CoachTurn.coach('How did it feel?'),
-                        CoachTurn.person('Busy.'),
-                      ],
-                    ),
-                  ),
-                ),
-              )
-              as Map<String, Object?>;
+      final body = jsonDecode(
+        utf8.decode(
+          encodeCoachRequest(
+            const CoachRequest(
+              kind: CoachRequestKind.summary,
+              weekContext: 'ignored',
+              turns: [
+                CoachTurn.app(WeeklyTopic.logging),
+                CoachTurn.coach('How did it feel?'),
+                CoachTurn.person('Busy.'),
+              ],
+            ),
+          ),
+        ),
+      ) as Map<String, Object?>;
       expect(body.keys, ['kind', 'turns']);
       expect(body['kind'], 'summary');
       expect(body['turns'], [
