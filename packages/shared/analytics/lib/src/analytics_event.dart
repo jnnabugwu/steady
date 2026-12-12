@@ -114,6 +114,9 @@ enum AnalyticsScreen {
   /// `/food/entries/:entryId`, one food entry (never what it is).
   foodEntry,
 
+  /// `/food/photo`, Snap a photo (#230).
+  foodPhoto,
+
   /// `/food/saved`, the saved foods screen (#237; never what they are).
   savedFoods,
 
@@ -204,6 +207,9 @@ enum AnalyticsButton {
   /// The + beside the tab bar, opening the + sheet.
   addSheet,
 
+  /// The + sheet's Snap a photo (#230).
+  addPhoto,
+
   /// The + sheet's Describe it.
   addDescribe,
 
@@ -239,6 +245,12 @@ enum AnalyticsButton {
   /// Add by hand on a waiting meal's row on Today, in place of its
   /// estimate (#231).
   estimateByHand,
+
+  /// Photos on the Snap a photo screen: the system photo picker (#230).
+  foodPhotoLibrary,
+
+  /// "Describe it instead" on the Snap a photo screen (#230).
+  foodPhotoDescribeInstead,
 }
 
 /// Where the person was on their way into the coach or a food estimate
@@ -274,8 +286,8 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Photos and barcodes join this list with the
-/// features that bring them (#230, #238).
+/// never what was eaten. Barcodes join this list with the feature that
+/// brings them (#238).
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -285,6 +297,9 @@ enum FoodLogMethod {
 
   /// Added by hand: no estimate.
   manual,
+
+  /// Photographed (or chosen from Photos), then estimated (#230).
+  photo,
 
   /// Read from a Nutrition Facts label on the iPhone (#239): no estimate.
   label,

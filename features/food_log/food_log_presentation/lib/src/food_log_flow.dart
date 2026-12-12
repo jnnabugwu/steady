@@ -538,7 +538,11 @@ class FoodLogFlow extends _$FoodLogFlow {
         var method = FoodLogMethod.typed;
         if (_meal case final meal?) {
           _meal = null;
-          if (pending.wasSpoken(meal.id)) method = FoodLogMethod.voice;
+          if (meal.kind == FoodEstimateKind.photo) {
+            method = FoodLogMethod.photo;
+          } else if (pending.wasSpoken(meal.id)) {
+            method = FoodLogMethod.voice;
+          }
           // Saved to Health: the meal stops waiting, so it counts once.
           // If the store can't take that, PendingMeals still hides it, won't
           // open its review again, and writes it on the next resume.

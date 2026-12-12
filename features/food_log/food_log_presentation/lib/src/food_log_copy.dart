@@ -415,12 +415,87 @@ abstract final class FoodLogCopy {
   }) => switch (failure) {
     FoodEstimateServerFailure(cause: PendingEstimateStorageFailure()) =>
       couldntKeepEstimate,
+    FoodEstimateBadRequestFailure(cause: FoodPhotoGoneFailure()) =>
+      photoGoneRow,
     FoodEstimateOfflineFailure() || FoodEstimateServerFailure() =>
       'Couldn’t reach Steady just now. Try again, or add it by hand.',
     FoodEstimateRefusalFailure() =>
       'Couldn’t estimate that one. Add it by hand, or discard it.',
     _ => estimateProblem(failure, otherLimitReached: !photosAvailable),
   };
+
+  /// A photo meal whose photo is gone, so it can't be sent again.
+  static const photoGoneRow =
+      'The photo isn’t on this iPhone any more. Add it by hand, or discard '
+      'it.';
+
+  // Snap a photo (#230).
+
+  /// The screen's title, and the + sheet's row.
+  static const snapAPhoto = 'Snap a photo';
+
+  /// The camera's one mode in 1.2.0.
+  static const foodMode = 'Food';
+
+  /// Before iOS's camera sheet.
+  static const cameraIntroTitle = 'Take a photo of your meal';
+
+  /// What the photo is for, and how long it's kept: while its estimate
+  /// waits (a failed one keeps it for Try again), a day at most.
+  static const cameraIntroBody =
+      'Steady estimates the meal from the photo. The photo stays on this '
+      'iPhone only while its estimate is waiting, a day at most, then it’s '
+      'deleted. It’s never saved to your photos.';
+
+  /// Goes on to iOS's camera sheet.
+  static const useCamera = 'Use the camera';
+
+  /// The camera is off for Steady (Snap a photo).
+  static const photoCameraOff =
+      'Steady can’t use the camera. Turn it on in Settings → Steady → '
+      'Camera, or choose a photo instead.';
+
+  /// The camera isn't allowed on this iPhone at all.
+  static const cameraRestricted =
+      'The camera isn’t available on this iPhone. You can choose a photo '
+      'instead.';
+
+  /// The camera couldn't start or take the picture.
+  static const cameraProblem =
+      'The camera isn’t working just now. Choose a photo instead, or close '
+      'this and try again.';
+
+  /// The picture couldn't be read.
+  static const photoUnreadable =
+      'That picture couldn’t be read. Try another one.';
+
+  /// The system photo picker.
+  static const choosePhoto = 'Photos';
+
+  /// Back to Log food's words.
+  static const describeInstead = 'Describe it instead';
+
+  /// The shutter, for VoiceOver.
+  static const takePhoto = 'Take photo';
+
+  /// What the bar reads while the photo is shrunk.
+  static const preparingPhoto = 'Getting the photo ready';
+
+  /// The optional line with a photo.
+  static const photoNote = 'Anything to add? (optional)';
+
+  /// Its example.
+  static const photoNoteHint = 'I ate half';
+
+  /// Back to the camera.
+  static const retake = 'Retake';
+
+  /// The meal or its photo couldn't be kept on this iPhone.
+  static const photoNotRecorded =
+      'Couldn’t keep the photo on this iPhone. Try again.';
+
+  /// A thumbnail of the photo, for VoiceOver.
+  static const photoOfMeal = 'Your photo of the meal';
 
   /// An estimate came back but this iPhone couldn't keep it.
   static const couldntKeepEstimate =

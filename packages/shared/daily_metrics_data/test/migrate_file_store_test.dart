@@ -70,9 +70,8 @@ void main() {
   });
 
   test('merges: fields the file lacks keep their target values', () async {
-    await FileDailyMetricRepository(
-      file,
-    ).upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
+    await FileDailyMetricRepository(file)
+        .upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
     final target = InMemoryDailyMetricRepository();
     await target.upsert(
       DateTime(2026, 8, 24),
@@ -183,9 +182,8 @@ void main() {
   });
 
   test('runs once: a second launch finds nothing to migrate', () async {
-    await FileDailyMetricRepository(
-      file,
-    ).upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
+    await FileDailyMetricRepository(file)
+        .upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
     final target = InMemoryDailyMetricRepository();
 
     await migrateFileStore(file, target);
@@ -206,9 +204,8 @@ void main() {
   });
 
   test('a failing target is Err and the file stays for a retry', () async {
-    await FileDailyMetricRepository(
-      file,
-    ).upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
+    await FileDailyMetricRepository(file)
+        .upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
 
     final result = await migrateFileStore(file, _FailingRepository());
 
@@ -219,9 +216,8 @@ void main() {
 
   test('a target that cannot be read is Err, writes nothing, and the file '
       'stays for a retry', () async {
-    await FileDailyMetricRepository(
-      file,
-    ).upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
+    await FileDailyMetricRepository(file)
+        .upsert(DateTime(2026, 8, 24), caloriesEaten: 1850);
     final target = _UnreadableRepository();
 
     final result = await migrateFileStore(file, target);

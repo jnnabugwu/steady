@@ -125,9 +125,8 @@ class FileAppAttestKeyStore implements AppAttestKeyStore {
   static String? _decode(List<int> contents) {
     try {
       final decoded = jsonDecode(utf8.decode(contents));
-      if (decoded case {
-        _keyIdField: final String keyId,
-      } when isAppAttestKeyId(keyId)) {
+      if (decoded case {_keyIdField: final String keyId}
+          when isAppAttestKeyId(keyId)) {
         return keyId;
       }
       return null;

@@ -88,6 +88,7 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         FoodEstimatesSettingsCard,
         FoodLogModule,
         FoodLogStart,
+        FoodPhotoModule,
         FoodTodayCard,
         QuickLogged,
         SavedFoodsModule,
@@ -98,6 +99,7 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodEstimateConsentGivenProvider,
         foodEstimateNotificationsProvider,
         foodLogSupportAvailableProvider,
+        foodPhotosAvailableProvider,
         readFoodEstimateConsent,
         showAddSheet,
         showFoodLoggedBanner;
@@ -168,6 +170,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<CravingRoute>(path: 'craving'),
             TypedGoRoute<LogWeightRoute>(path: 'weight'),
             TypedGoRoute<FoodLogRoute>(path: 'food/log'),
+            TypedGoRoute<FoodPhotoRoute>(path: 'food/photo'),
             TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
             TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
@@ -224,11 +227,11 @@ class AppShellRoute extends StatefulShellRouteData {
   );
 }
 
-/// The + sheet ([AddSheet], #229), over the shell: Describe it, Read a
-/// label (#239) and Add by hand (Log food), then "Having a craving?"
-/// (iPhone only) and "Import a Cal AI PDF". Snap a photo has no row until
-/// it's built (#230). Each choice closes the sheet, then opens its screen
-/// from the shell.
+/// The + sheet ([AddSheet], #229), over the shell: Snap a photo (#230,
+/// where photos are bound), Describe it, Read a label (#239) and Add by
+/// hand (Log food), then "Having a craving?" (iPhone only) and "Import a
+/// Cal AI PDF". Each choice closes the sheet, then opens its screen from
+/// the shell.
 ///
 /// Saved and recent foods (#237, [SavedFoodsSection]) log in one tap from
 /// the sheet itself: it closes, Today's food and Health totals are read
@@ -256,6 +259,9 @@ Future<void> _openAddSheet(BuildContext context) async {
           onOpenSettings: () => unawaited(_openAccountSettings(container)),
         ),
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
+        onPhotoRequested: ref.watch(foodPhotosAvailableProvider)
+            ? () => choose(AddSheetChoice.photo)
+            : null,
         onDescribeRequested: () => choose(AddSheetChoice.describe),
         onLabelRequested: () => choose(AddSheetChoice.label),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
@@ -299,7 +305,14 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.importPdf:
       _tapped(context, AnalyticsButton.addImport);
       await WeekRoute._import(context, container);
-    case AddSheetChoice.photo || null:
+    case AddSheetChoice.photo:
+      _tapped(context, AnalyticsButton.addPhoto);
+      // Paid, and needs consent, like Estimate: both before the camera.
+      if (await unlockFoodEstimate(context, from: CoachEntry.foodEstimate) &&
+          context.mounted) {
+        await const FoodPhotoRoute().push<void>(context);
+      }
+    case null:
       break;
   }
 }
@@ -393,6 +406,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
             day: day,
             compact: ref.watch(todayFoodCardCompactProvider),
             macrosEaten: macrosEatenOn(day, health.value),
+            photosAvailable: ref.watch(foodPhotosAvailableProvider),
             // No button of its own: logging opens from the + (#229).
             onEntrySelected: (id) {
               _tapped(context, AnalyticsButton.openFoodEntry);
@@ -1334,6 +1348,54 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
         },
         onClosed: leave,
       ),
+    );
+  }
+}
+
+/// `/food/photo`: Snap a photo (#230; [FoodPhotoModule]), iPhone only:
+/// the camera in Food mode, Photos and "Describe it instead", then the
+/// photo with an optional line and Estimate, which sends it in the
+/// background and returns to Today. Opened from the + sheet after the
+/// paywall and consent ([unlockFoodEstimate]). Nested under [HomeRoute] and
+/// presented on the root navigator over the shell, like [FoodLogRoute];
+/// redirects home where photos aren't bound (the Mac).
+class FoodPhotoRoute extends GoRouteData with $FoodPhotoRoute {
+  /// Creates the route.
+  const FoodPhotoRoute();
+
+  /// Presents the camera over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(foodPhotosAvailableProvider)
+      ? null
+      : const HomeRoute().location;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return FoodPhotoModule(
+      onEstimateStarted: (_) {
+        leave();
+        unawaited(_askEstimateNotifications(container));
+      },
+      onDescribeInstead: () {
+        _tapped(context, AnalyticsButton.foodPhotoDescribeInstead);
+        if (context.canPop()) {
+          context.pushReplacement(const FoodLogRoute().location);
+        } else {
+          const FoodLogRoute().go(context);
+        }
+      },
+      onOpenSettings: () => unawaited(_openAccountSettings(container)),
+      onClosed: leave,
     );
   }
 }

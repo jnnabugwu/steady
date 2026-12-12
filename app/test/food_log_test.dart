@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:analytics/analytics.dart' show AnalyticsScreen;
 import 'package:announcements_domain/testing.dart';
 import 'package:announcements_presentation/announcements_presentation.dart';
@@ -40,8 +42,14 @@ void main() {
   late InMemoryFoodEstimateConsentRepository consent;
   late InMemorySavedFoodRepository saved;
   late FakePostHogClient client;
+  late FakeFoodPhotoSource photoSource;
+  late InMemoryFoodPhotoStore photoStore;
+  late List<_FakeCamera> cameras;
 
   setUp(() async {
+    photoSource = FakeFoodPhotoSource(reported: CameraPermission.allowed);
+    photoStore = InMemoryFoodPhotoStore();
+    cameras = [];
     health = InMemoryHealthKitRepository(
       status: HealthAuthorizationStatus.requested,
     );
@@ -55,6 +63,7 @@ void main() {
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     bool food = true,
+    bool photos = false,
     FoodTracking? tracking,
     InMemorySubscriptionRepository? subscription,
     InMemoryAnnouncementRepository? announcements,
@@ -82,6 +91,14 @@ void main() {
             InMemoryPendingEstimateRepository(),
           ),
           foodEstimateConsentRepositoryProvider.overrideWithValue(consent),
+          if (photos) ...[
+            foodPhotoSourceProvider.overrideWithValue(photoSource),
+            foodPhotoShrinkerProvider.overrideWithValue(_PassThroughShrinker()),
+            foodPhotoStoreProvider.overrideWithValue(photoStore),
+            foodCameraFactoryProvider.overrideWithValue(
+              () => (cameras..add(_FakeCamera())).last,
+            ),
+          ],
           savedFoodRepositoryProvider.overrideWithValue(saved),
         ],
         if (tracking != null)
@@ -359,6 +376,89 @@ void main() {
     expect(find.text('Latte'), findsNothing);
   });
 
+  group('Snap a photo (#230)', () {
+    testWidgets('the + sheet has no photo row where photos are not bound, '
+        'and /food/photo goes home', (tester) async {
+      final container = await pumpApp(tester, coldStart: '/food/photo');
+      expect(location(container), '/');
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
+    });
+
+    testWidgets('subscribed with consent: + → Snap a photo opens the camera '
+        'over the shell; the shutter and Estimate go back to Today with a '
+        'waiting photo row, and the photo is kept until its estimate is '
+        'back', (tester) async {
+      final store = InMemorySubscriptionRepository();
+      await store.purchase(SubscriptionPlan.monthly);
+      final container = await pumpApp(
+        tester,
+        photos: true,
+        subscription: store,
+      );
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhoto');
+      expect(location(container), '/food/photo');
+      expect(find.byType(FoodPhotoModule), findsOneWidget);
+      expect(tabBar, findsNothing);
+      expect(cameras.single.isOpen, isTrue);
+
+      await tapKey(tester, 'foodPhotoShutter');
+      expect(cameras.single.isOpen, isFalse);
+      await tapKey(tester, 'foodPhotoEstimate');
+      expect(location(container), '/');
+      final sent = estimator.sent.single;
+      expect(sent, isA<PhotoFoodEstimateRequest>());
+      // The estimate came back (the fake answers at once), so the photo is
+      // gone from the phone.
+      expect(photoStore.photos, isEmpty);
+      expect(photoStore.deleted, [sent.requestId]);
+      expect(find.byKey(Key('foodTodayPending-${sent.requestId}')), findsOne);
+      expect(client.sent('button_tapped').map((e) => e['button']), [
+        'addSheet',
+        'addPhoto',
+      ]);
+    });
+
+    testWidgets('not subscribed: Snap a photo opens the paywall first, and '
+        '"Not now" never opens the camera', (tester) async {
+      await pumpApp(
+        tester,
+        photos: true,
+        subscription: InMemorySubscriptionRepository(),
+      );
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhoto');
+      expect(find.byType(PaywallModule), findsOneWidget);
+      await tapKey(tester, 'paywallNotNow');
+      expect(find.byType(FoodPhotoModule), findsNothing);
+      expect(cameras, isEmpty);
+      expect(photoSource.sheetsShown, 0);
+    });
+
+    testWidgets('Describe it instead replaces the camera with Log food', (
+      tester,
+    ) async {
+      final store = InMemorySubscriptionRepository();
+      await store.purchase(SubscriptionPlan.monthly);
+      final container = await pumpApp(
+        tester,
+        photos: true,
+        subscription: store,
+      );
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhoto');
+      await tapKey(tester, 'foodPhotoDescribe');
+      expect(location(container), '/food/log');
+      expect(logFood, findsOneWidget);
+      expect(cameras.single.isOpen, isFalse);
+    });
+  });
+
   group('saved and recent foods (#237)', () {
     testWidgets('by hand with "Save for next time": the food is kept, and '
         'the + sheet logs it again in one tap, with Undo', (tester) async {
@@ -504,6 +604,7 @@ void main() {
   });
 
   test('the food screens have their own usage screen names', () {
+    expect(analyticsScreenFor('/food/photo'), AnalyticsScreen.foodPhoto);
     expect(analyticsScreenFor('/food/log'), AnalyticsScreen.foodLog);
     expect(
       analyticsScreenFor('/food/entries/:entryId'),
@@ -515,4 +616,34 @@ void main() {
       AnalyticsScreen.foodReview,
     );
   });
+}
+
+/// Passes a JPEG through as the shrink would leave it (the real shrink runs
+/// on an isolate and has its own tests in food_log_data).
+class _PassThroughShrinker implements FoodPhotoShrinker {
+  @override
+  ResultFuture<Uint8List> shrink(Uint8List original) async => Ok(original);
+}
+
+/// A camera like the plugin's: a preview while open, a JPEG per shot.
+class _FakeCamera implements FoodCamera {
+  bool isOpen = false;
+
+  @override
+  Future<Result<Unit>> open() async {
+    isOpen = true;
+    return const Ok(unit);
+  }
+
+  @override
+  Widget preview() => const ColoredBox(color: Color(0xFF335544));
+
+  @override
+  Future<Result<Uint8List>> takePicture() async {
+    if (!isOpen) return const Err(FoodPhotoCameraFailure('not open'));
+    return Ok(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xD9]));
+  }
+
+  @override
+  Future<void> close() async => isOpen = false;
 }

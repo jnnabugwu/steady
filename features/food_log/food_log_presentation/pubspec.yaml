@@ -11,6 +11,7 @@ environment:
 dependencies:
   analytics:
     path: ../../../packages/shared/analytics
+  camera: ^0.12.2
   failures:
     path: ../../../packages/shared/failures
   flutter:

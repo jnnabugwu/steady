@@ -915,3 +915,297 @@ final class FoodAppOnScreenProvider
 }
 
 String _$foodAppOnScreenHash() => r'a510edf45529a1dc2a49f29bb10398cea4833312';
+
+/// Snap a photo (#230): the camera permission and the system photo picker.
+/// Bound on iOS only (`steady/food_photo`); `null` means no photos here.
+///
+/// `keepAlive`: stateless and cheap (D6).
+
+@ProviderFor(foodPhotoSource)
+final foodPhotoSourceProvider = FoodPhotoSourceProvider._();
+
+/// Snap a photo (#230): the camera permission and the system photo picker.
+/// Bound on iOS only (`steady/food_photo`); `null` means no photos here.
+///
+/// `keepAlive`: stateless and cheap (D6).
+
+final class FoodPhotoSourceProvider
+    extends
+        $FunctionalProvider<
+          FoodPhotoSource?,
+          FoodPhotoSource?,
+          FoodPhotoSource?
+        >
+    with $Provider<FoodPhotoSource?> {
+  /// Snap a photo (#230): the camera permission and the system photo picker.
+  /// Bound on iOS only (`steady/food_photo`); `null` means no photos here.
+  ///
+  /// `keepAlive`: stateless and cheap (D6).
+  FoodPhotoSourceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodPhotoSourceProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodPhotoSourceHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodPhotoSource?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodPhotoSource? create(Ref ref) {
+    return foodPhotoSource(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodPhotoSource? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodPhotoSource?>(value),
+    );
+  }
+}
+
+String _$foodPhotoSourceHash() => r'a25402a8a1f6afd0037820732985776f0f47c47b';
+
+/// Shrinks a meal photo before it's kept or sent (#230). Bound on iOS only.
+///
+/// `keepAlive`: stateless and cheap (D6).
+
+@ProviderFor(foodPhotoShrinker)
+final foodPhotoShrinkerProvider = FoodPhotoShrinkerProvider._();
+
+/// Shrinks a meal photo before it's kept or sent (#230). Bound on iOS only.
+///
+/// `keepAlive`: stateless and cheap (D6).
+
+final class FoodPhotoShrinkerProvider
+    extends
+        $FunctionalProvider<
+          FoodPhotoShrinker?,
+          FoodPhotoShrinker?,
+          FoodPhotoShrinker?
+        >
+    with $Provider<FoodPhotoShrinker?> {
+  /// Shrinks a meal photo before it's kept or sent (#230). Bound on iOS only.
+  ///
+  /// `keepAlive`: stateless and cheap (D6).
+  FoodPhotoShrinkerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodPhotoShrinkerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodPhotoShrinkerHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodPhotoShrinker?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FoodPhotoShrinker? create(Ref ref) {
+    return foodPhotoShrinker(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodPhotoShrinker? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodPhotoShrinker?>(value),
+    );
+  }
+}
+
+String _$foodPhotoShrinkerHash() => r'486a919b5c29ae4f64bc31161d5ae4b4a49ed273';
+
+/// Where a meal's photo waits for its estimate (#230): the app's caches.
+/// Bound on iOS only.
+///
+/// `keepAlive`: cheap, and one store for the app (D6).
+
+@ProviderFor(foodPhotoStore)
+final foodPhotoStoreProvider = FoodPhotoStoreProvider._();
+
+/// Where a meal's photo waits for its estimate (#230): the app's caches.
+/// Bound on iOS only.
+///
+/// `keepAlive`: cheap, and one store for the app (D6).
+
+final class FoodPhotoStoreProvider
+    extends
+        $FunctionalProvider<FoodPhotoStore?, FoodPhotoStore?, FoodPhotoStore?>
+    with $Provider<FoodPhotoStore?> {
+  /// Where a meal's photo waits for its estimate (#230): the app's caches.
+  /// Bound on iOS only.
+  ///
+  /// `keepAlive`: cheap, and one store for the app (D6).
+  FoodPhotoStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodPhotoStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodPhotoStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodPhotoStore?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodPhotoStore? create(Ref ref) {
+    return foodPhotoStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodPhotoStore? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodPhotoStore?>(value),
+    );
+  }
+}
+
+String _$foodPhotoStoreHash() => r'b9bb2641258fcb0247c02db37eb2455363a81352';
+
+/// Makes the camera for the Snap a photo screen (#230), one per opening.
+/// Bound on iOS only to the `camera` plugin (`PluginFoodCamera`); tests
+/// give a fake.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodCameraFactory)
+final foodCameraFactoryProvider = FoodCameraFactoryProvider._();
+
+/// Makes the camera for the Snap a photo screen (#230), one per opening.
+/// Bound on iOS only to the `camera` plugin (`PluginFoodCamera`); tests
+/// give a fake.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodCameraFactoryProvider
+    extends
+        $FunctionalProvider<
+          FoodCamera Function()?,
+          FoodCamera Function()?,
+          FoodCamera Function()?
+        >
+    with $Provider<FoodCamera Function()?> {
+  /// Makes the camera for the Snap a photo screen (#230), one per opening.
+  /// Bound on iOS only to the `camera` plugin (`PluginFoodCamera`); tests
+  /// give a fake.
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodCameraFactoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodCameraFactoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodCameraFactoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodCamera Function()?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FoodCamera Function()? create(Ref ref) {
+    return foodCameraFactory(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodCamera Function()? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodCamera Function()?>(value),
+    );
+  }
+}
+
+String _$foodCameraFactoryHash() => r'4bbfb8301ebfed543551fb1eaae9f652fbb5f581';
+
+/// Whether Snap a photo exists here (#230): food logging, and everything a
+/// photo needs, bound (the iPhone).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodPhotosAvailable)
+final foodPhotosAvailableProvider = FoodPhotosAvailableProvider._();
+
+/// Whether Snap a photo exists here (#230): food logging, and everything a
+/// photo needs, bound (the iPhone).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodPhotosAvailableProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether Snap a photo exists here (#230): food logging, and everything a
+  /// photo needs, bound (the iPhone).
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodPhotosAvailableProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodPhotosAvailableProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodPhotosAvailableHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return foodPhotosAvailable(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$foodPhotosAvailableHash() =>
+    r'e3436b42b98420f7d85d7a16e44739b22539bd05';
