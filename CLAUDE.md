@@ -1480,9 +1480,8 @@ Steady's own thin proxy on Vercel (decided 2026-10-30, "The coach uses a hosted 
   TestFlight build.
 - **Entered (2026-12-12):** the App Privacy answers in App Store Connect
   (`docs/testflight.md` §6: collected; not linked, not tracking; App Functionality for the
-  coach's and food's data, Analytics for usage events). Only **Identifiers → User ID**
-  (RevenueCat's random ID) is still to add there. Until that day the published label still
-  said 1.0's "Data Not Collected". Change §6 and the label together whenever what leaves the
+  coach's and food's data, Analytics for usage events). Until that day the published label
+  still said 1.0's "Data Not Collected". Change §6 and the label together whenever what leaves the
   phone changes. Tracking issue: "Hosted coach (Claude Opus 5.5 via Vercel proxy)" (#155).
 
 **Why the iPhone:** the coach's context lives there. Steps and burned energy come from

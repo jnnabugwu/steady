@@ -47,7 +47,8 @@ tell which build it was.
 ## 1.1.0 — Released 2026-12-04
 
 The coach moves to a hosted model and becomes paid. First launch gets onboarding. The App
-Privacy label changes with it (`docs/testflight.md` §6).
+Privacy answers for it (`docs/testflight.md` §6) weren't entered in App Store Connect until
+2026-12-12: until then the label still said 1.0's "Data Not Collected".
 
 - **The hosted coach** (#155): Claude Opus 5.5 through Steady's own proxy
   (`jnnabugwu/steady-backend`), on any supported iPhone with a network connection, not only
@@ -76,9 +77,7 @@ Privacy label changes with it (`docs/testflight.md` §6).
   Never a Health value, a craving or coach text.
 - **Weight trend fix** (#207): a gap between weigh-ins counts for its length.
 
-## 1.1.1 — In TestFlight (build 11)
-
-Not released yet.
+## 1.1.1 — Released
 
 - **A check-in reminder you answer from the lock screen** (#211, #212, #213): an opt-in
   evening notification. Press and hold it to answer Logged fully, Partial or Skipped
@@ -90,10 +89,7 @@ Not released yet.
 - **The reminder's time picker** opens as a centered dialog, clear of the tab bar (#220).
 - **Onboarding's "where did you hear about Steady?"** has "Jordan, who made Steady" as an
   answer (#223).
-- **Pending, PR #224:** a Settings gear replaces Today's import button. Importing a Cal AI
-  PDF stays on the Week tab.
-
-## 1.1.2 — Planned
+## 1.1.2 — Released
 
 - **Usage events say where people stop:** which screen, for how long, which screen the app
   was closed on, button taps by name, each onboarding screen reached, and whether the paywall,
@@ -105,7 +101,19 @@ Not released yet.
   picture of the week (the check-in stones, and if switched on: calories eaten, burned and
   steps, and the week's weight change as a percentage, never the weight). It goes to the
   share sheet, where Instagram Stories is. The switches start on; any can be turned off
-  before sharing.
+  before sharing (#244, #264).
+- **Log weight** (#265): a ruler on Today (iPhone), saved to Apple Health as a body-mass
+  reading. The first thing Steady writes to Health; write access is asked on the first save.
+- **A Settings gear replaces Today's import button** (#224). Importing a Cal AI PDF stays on
+  the Week tab.
+
+## 1.1.3 — Released 2026-12-11
+
+A hotfix for Log weight.
+
+- **Log weight asks to write even when Health says denied** (#274). iOS 27 reports a write
+  as denied before its sheet was ever shown, so Log weight said Steady wasn't allowed without
+  ever asking. It now asks whenever the write isn't allowed.
 
 ---
 

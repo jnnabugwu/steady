@@ -152,8 +152,8 @@ TestFlight → Test Information:
 
 App Store Connect → App Privacy. Answers that match `docs/PRIVACY.md`. **Decided
 2026-11-17, amended for the paywall (User ID, Purchase History) and 1.2.0 (Photos or Videos).
-Entered and published in App Store Connect on 2026-12-12**, every row below except **User ID**,
-which is still to add (left out by mistake: this table didn't list it until then). Until
+Entered and published in App Store Connect on 2026-12-12**, every row below (User ID a few
+minutes after the rest: this table hadn't listed it until then). Until
 2026-12-12 the published label was 1.0's "Data Not Collected", while 1.1.x on the App Store
 already sent coach data, usage events and purchases. The App Privacy section can be edited at
 any time, without a new build: change it here first, then in App Store Connect, whenever what
@@ -187,7 +187,7 @@ The answers (all **not linked to the user's identity** and **not used for tracki
 | **Usage Data → Product Interaction** | Yes: **Analytics**, not linked, not tracking | The anonymous usage events (a check-in saved, an import finished, and so on). |
 | **Usage Data → Other Usage Data** | Yes: **Analytics**, not linked, not tracking | PostHog's lifecycle events (installed, opened, backgrounded). Declared in the SDK's privacy manifest. |
 | **Diagnostics → Crash Data** | Yes: **Analytics**, not linked, not tracking | Declared in the SDK's privacy manifest (PLCrashReporter), so the label matches it even though Steady doesn't turn PostHog's crash reporting on. |
-| **Identifiers → User ID** | Yes: App Functionality, not linked, not tracking | RevenueCat's random per-install ID. RevenueCat's guidance says it needn't be declared; Apple's "User ID" includes any assigned user ID, so Steady declares it (`docs/technical_decisions.md`, "The coach is paid; everything on the phone is free"). **Not yet in App Store Connect (2026-12-12).** |
+| **Identifiers → User ID** | Yes: App Functionality, not linked, not tracking | RevenueCat's random per-install ID. RevenueCat's guidance says it needn't be declared; Apple's "User ID" includes any assigned user ID, so Steady declares it (`docs/technical_decisions.md`, "The coach is paid; everything on the phone is free"). |
 | **Purchases → Purchase History** | Yes: App Functionality, not linked, not tracking | RevenueCat's SDK (purchase records) and Steady's proxy (the signed transaction and its original transaction id, kept with App Attest key hashes up to 30 days unused). Its "not linked" is a judgment call: see below the table. |
 | **User Content → Photos or Videos** | Yes: App Functionality, not linked, not tracking | From 1.2.0: a meal photo, shrunk and with EXIF and GPS dropped, sent through the proxy to Anthropic for an estimate (`docs/PRIVACY.md`, "Food estimates"). A described meal's text is under Health, with the rest of the food data. |
 | **Contact Info, Location, Financial Info, etc.** | No | Nothing else leaves the phone. |

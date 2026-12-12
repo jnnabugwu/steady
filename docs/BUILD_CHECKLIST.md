@@ -313,8 +313,7 @@ Foundation Models path is removed. CLAUDE.md §7, §11, §12. Tracking issue: "H
       retention; `NSHealthShareUsageDescription`; the App Review notes, App Store
       description and age-rating notes (`docs/testflight.md` §5, §8).
 - [x] Jordan: enter the App Privacy answers in App Store Connect (`docs/testflight.md` §6),
-      with PostHog's, the paywall's and 1.2.0's. Published 2026-12-12; Identifiers → User ID
-      (RevenueCat) still to add.
+      with PostHog's, the paywall's and 1.2.0's. Published 2026-12-12.
 - [x] On hardware: a TestFlight-config build streams a reply from the production proxy on a
       physical iPhone (#151), verified in an internal TestFlight build.
 - [x] Guardrail evaluation set (#154) in steady-backend's `evals/`: 35 cases (calorie
