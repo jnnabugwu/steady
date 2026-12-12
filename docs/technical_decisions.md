@@ -210,8 +210,8 @@ estimate limit, and don't need the estimate consent.
 - **1.2.0 grows** by three features and two Apple frameworks (VisionKit, Vision). Each has its
   own ticket under #205.
 - **Privacy:** barcode lookups go to a third party (Open Food Facts) from the phone.
-  `docs/PRIVACY.md` says so (done with #238, "Scanning a barcode"); the App Privacy answers
-  are still to be checked for it, in #204.
+  `docs/PRIVACY.md` says so (done with #238, "Scanning a barcode"). The App Privacy answers
+  gain no data type for it (decided 2026-12-12, #204; `docs/testflight.md` §6).
   `NSCameraUsageDescription` covers photos, barcodes and labels. Saved foods stay on the
   phone, so they add nothing to the App Privacy label.
 - **Cost:** none of the three calls the model. Re-logging a saved food is free logging that

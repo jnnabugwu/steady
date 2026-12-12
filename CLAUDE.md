@@ -64,9 +64,9 @@
   owns the system prompt. Hosted only: the Foundation Models path is gone. The proxy is
   deployed (Production), the app side (`HostedCoachModel`), the App Attest client (#150) and
   consent (#153) are built, the guardrail eval passes (#154), and it's been verified on a
-  physical iPhone in an internal TestFlight build. Steady 1.0 on the App Store doesn't
-  include it yet; its App Privacy answers go into App Store Connect before the first build
-  with it goes to App Review (§11). The Mac has no coach. Decision record:
+  physical iPhone in an internal TestFlight build, and it's on the App Store, paid, since
+  1.1.0. Its App Privacy answers were entered in App Store Connect on 2026-12-12 (§11). The
+  Mac has no coach. Decision record:
   `docs/technical_decisions.md`, "The coach uses a hosted model".
 - **`pdfrx_engine`** — pure-Dart PDF text extraction, used directly in `pdf_import_data`
   for parsing Cal AI exports. **No backend for parsing.** Validated against real exports:
@@ -1478,12 +1478,11 @@ Steady's own thin proxy on Vercel (decided 2026-10-30, "The coach uses a hosted 
   after any change to the instructions, the effort level or the model.
 - **Verified:** App Attest and a streamed reply on a physical iPhone, in an internal
   TestFlight build.
-- **Not yet:** the App Privacy answers entered in App Store Connect. They're decided
-  (`docs/testflight.md` §6: collected; Health, Fitness, Other User Content and Device ID; App
-  Functionality, not linked, not tracking) and are Jordan's to enter **before the first build
-  with the hosted coach goes to App Review**. Steady 1.0, live on the App Store, doesn't include
-  the hosted coach. Describe this as open until it's done. Tracking issue: "Hosted coach (Claude
-  Opus 5.5 via Vercel proxy)" (#155).
+- **Entered (2026-12-12):** the App Privacy answers in App Store Connect
+  (`docs/testflight.md` §6: collected; not linked, not tracking; App Functionality for the
+  coach's and food's data, Analytics for usage events). Until that day the published label
+  still said 1.0's "Data Not Collected". Change §6 and the label together whenever what leaves the
+  phone changes. Tracking issue: "Hosted coach (Claude Opus 5.5 via Vercel proxy)" (#155).
 
 **Why the iPhone:** the coach's context lives there. Steps and burned energy come from
 HealthKit, which works only there and can't sync through iCloud (§1, §7), and craving
