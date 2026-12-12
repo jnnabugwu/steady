@@ -22,4 +22,9 @@ void main() {
       'The fat and carbs can be left blank.',
     );
   });
+
+  test('wholeProduct keeps a tenth: the size that’s saved', () {
+    expect(FoodLogCopy.wholeProduct(56.7, 'g'), 'Whole package (56.7 g)');
+    expect(FoodLogCopy.wholeProduct(1500, 'mL'), 'Whole package (1,500 mL)');
+  });
 }

@@ -1,0 +1,11 @@
+{
+ "about": "A real reply from Open Food Facts, recorded on 2026-12-11 with the request OpenFoodFactsProductLookup makes. The body is as received, only re-indented.",
+ "credit": "Open Food Facts contributors, https://world.openfoodfacts.org. Data: Open Database License (ODbL).",
+ "request": "https://world.openfoodfacts.org/api/v2/product/0049000550924?fields=code,product_name,product_name_en,brands,nutriments,serving_size,serving_quantity,serving_quantity_unit,product_quantity,product_quantity_unit",
+ "status": 404,
+ "body": {
+  "code": "0049000550924",
+  "status": 0,
+  "status_verbose": "product not found"
+ }
+}

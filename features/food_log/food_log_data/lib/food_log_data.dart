@@ -16,6 +16,11 @@
 /// - `MethodChannelLabelReader`: reads a Nutrition Facts panel (#239) with
 ///   the camera and Vision on the iPhone (`steady/label_reader`), then
 ///   `parseNutritionLabel`, pure Dart. The photo never leaves the phone.
+/// - `MethodChannelBarcodeScanner`: scans a product's barcode (#238) with
+///   VisionKit on the iPhone (`steady/barcode`); only the digits come back.
+/// - `OpenFoodFactsProductLookup`: looks the barcode up in Open Food Facts
+///   (API v2), straight from the iPhone, read through
+///   `OpenFoodFactsReplyDto` (freezed + json_serializable).
 /// - `MethodChannelFoodEstimateNotifications` and
 ///   `MethodChannelBackgroundWork`: the ready notification and the
 ///   background task an estimate runs under (#231), over the
@@ -47,8 +52,11 @@ export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';
 export 'src/hosted_food_estimator.dart';
 export 'src/image_food_photo_shrinker.dart';
+export 'src/method_channel_barcode_scanner.dart';
 export 'src/method_channel_label_reader.dart';
 export 'src/nutrition_label_parser.dart';
+export 'src/open_food_facts_dto.dart';
+export 'src/open_food_facts_product_lookup.dart';
 export 'src/pending_estimates_json.dart'
     show
         decodePendingEstimatesFile,

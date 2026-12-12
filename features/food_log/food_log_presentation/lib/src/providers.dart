@@ -61,6 +61,35 @@ FoodEstimator foodEstimator(Ref ref) => throw UnimplementedError(
 LabelReader labelReader(Ref ref) =>
     throw UnimplementedError('Override labelReaderProvider in app/ (iOS only)');
 
+/// Scans a product's barcode with VisionKit on the iPhone (#238):
+/// `MethodChannelBarcodeScanner` on `steady/barcode`. Only the digits come
+/// back.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeBarcodeScanner`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+BarcodeScanner barcodeScanner(Ref ref) => throw UnimplementedError(
+  'Override barcodeScannerProvider in app/ (iOS only)',
+);
+
+/// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeProductLookup`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+ProductLookup productLookup(Ref ref) => throw UnimplementedError(
+  'Override productLookupProvider in app/ (iOS only)',
+);
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

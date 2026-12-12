@@ -8,15 +8,16 @@
 /// like them by construction. `FakeFoodEstimator` answers what a test scripts.
 /// `InMemoryFoodEstimateConsentRepository` holds the consent answer and
 /// records every call. `FakeLabelReader` answers what a test scripts, in
-/// place of the camera.
-/// records every call. `FakeFoodEstimateNotifications` behaves like iOS's
-/// notification center (one permission sheet per install, no posting
-/// without permission); `FakeFoodBackgroundWork` records each task.
+/// place of the camera, and so do `FakeBarcodeScanner` and
+/// `FakeProductLookup` for a barcode (#238). `FakeFoodEstimateNotifications`
+/// behaves like iOS's notification center (one permission sheet per install,
+/// no posting without permission); `FakeFoodBackgroundWork` records each task.
 /// `FakeFoodPhotoSource` behaves like iOS's camera permission (one sheet
 /// per install, which may say denied before it's shown) and picker;
 /// `InMemoryFoodPhotoStore` keeps photos with a clock.
 library;
 
+export 'testing/fake_barcode_lookup.dart';
 export 'testing/fake_food_estimate_notifications.dart';
 export 'testing/fake_food_estimator.dart';
 export 'testing/fake_food_photo_source.dart';

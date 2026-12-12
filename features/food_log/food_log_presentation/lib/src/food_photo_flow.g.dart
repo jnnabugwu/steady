@@ -68,7 +68,7 @@ final class FoodPhotoFlowProvider
   }
 }
 
-String _$foodPhotoFlowHash() => r'b085db9fca2f05618045b5d2e48188497a8b55ef';
+String _$foodPhotoFlowHash() => r'ba3d3736dcf8239a0d60701f74c7fb3856edf000';
 
 /// Snap a photo's flow (#230): the camera permission (asked on the first
 /// open, after a line saying the photo is deleted once it's estimated, and

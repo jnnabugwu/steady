@@ -301,6 +301,149 @@ final class LabelReaderProvider
 
 String _$labelReaderHash() => r'e9093a8b07884d51d3b654343080db0b89e48029';
 
+/// Scans a product's barcode with VisionKit on the iPhone (#238):
+/// `MethodChannelBarcodeScanner` on `steady/barcode`. Only the digits come
+/// back.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeBarcodeScanner`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(barcodeScanner)
+final barcodeScannerProvider = BarcodeScannerProvider._();
+
+/// Scans a product's barcode with VisionKit on the iPhone (#238):
+/// `MethodChannelBarcodeScanner` on `steady/barcode`. Only the digits come
+/// back.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeBarcodeScanner`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class BarcodeScannerProvider
+    extends $FunctionalProvider<BarcodeScanner, BarcodeScanner, BarcodeScanner>
+    with $Provider<BarcodeScanner> {
+  /// Scans a product's barcode with VisionKit on the iPhone (#238):
+  /// `MethodChannelBarcodeScanner` on `steady/barcode`. Only the digits come
+  /// back.
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`FakeBarcodeScanner`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  BarcodeScannerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'barcodeScannerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$barcodeScannerHash();
+
+  @$internal
+  @override
+  $ProviderElement<BarcodeScanner> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  BarcodeScanner create(Ref ref) {
+    return barcodeScanner(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(BarcodeScanner value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<BarcodeScanner>(value),
+    );
+  }
+}
+
+String _$barcodeScannerHash() => r'd8a78eccb726a41f64df75ec53ae57c76071e140';
+
+/// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeProductLookup`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(productLookup)
+final productLookupProvider = ProductLookupProvider._();
+
+/// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
+/// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+/// request's usual metadata (a User-Agent naming Steady, and the IP address
+/// any server sees), with no account or identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeProductLookup`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class ProductLookupProvider
+    extends $FunctionalProvider<ProductLookup, ProductLookup, ProductLookup>
+    with $Provider<ProductLookup> {
+  /// Looks a barcode up in Open Food Facts, straight from the iPhone (#238):
+  /// `OpenFoodFactsProductLookup`. It sends the barcode's number plus the
+  /// request's usual metadata (a User-Agent naming Steady, and the IP address
+  /// any server sees), with no account or identifier.
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`FakeProductLookup`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  ProductLookupProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'productLookupProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$productLookupHash();
+
+  @$internal
+  @override
+  $ProviderElement<ProductLookup> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  ProductLookup create(Ref ref) {
+    return productLookup(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ProductLookup value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ProductLookup>(value),
+    );
+  }
+}
+
+String _$productLookupHash() => r'84fab392875edc7aeb39ce6d279d2cdad5f8c65a';
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

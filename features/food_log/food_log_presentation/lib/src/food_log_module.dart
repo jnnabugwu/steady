@@ -12,6 +12,7 @@ import 'package:food_log_presentation/src/label_steps.dart';
 import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
+import 'package:food_log_presentation/src/product_steps.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:food_log_presentation/src/save_food_field.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -28,6 +29,10 @@ enum FoodLogStart {
   /// Read a label (#239): the camera opens at once, and closing it without
   /// a photo closes the screen.
   label,
+
+  /// Scan a barcode (#238): the scanner opens at once, and closing it
+  /// without a scan closes the screen.
+  barcode,
 
   /// The review of a waiting meal's estimate (#231): its row's Review, the
   /// banner, or its notification. Needs [FoodLogModule.mealId].
@@ -64,6 +69,14 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 /// on the iPhone, then the label step (per serving, then how many
 /// servings), then the same review. Nothing goes to Steady's server or
 /// Anthropic.
+///
+/// Scan a barcode ([FoodLogStart.barcode], #238) is free too: VisionKit on
+/// the iPhone, then Open Food Facts (the barcode's number plus the
+/// request's usual metadata: a User-Agent naming Steady, and the IP address
+/// any server sees; no account or identifier),
+/// the amount step, and the same review, credited "Product data: Open Food
+/// Facts". A barcode with nothing to log offers Read the label and
+/// Describe it.
 ///
 /// [needsSubscription] shows the Subscription badge under Estimate,
 /// beside a line saying it's part of the subscription. Speaking and adding
@@ -148,6 +161,11 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   FoodItemDraft? _editDraft;
   static const _newItem = -1;
 
+  /// Whether the person chose Describe it after a barcode (#238): until
+  /// then, a screen opened at the scanner shows the scanner's bar, not the
+  /// words.
+  var _describing = false;
+
   /// Add by hand's fields.
   FoodItemDraft? _byHand;
   DateTime? _byHandAt;
@@ -174,6 +192,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_readLabel());
         });
+      case FoodLogStart.barcode:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_scanBarcode());
+        });
       case FoodLogStart.describe:
         break;
     }
@@ -187,6 +209,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   }
 
   FoodLogFlow get _flow => ref.read(foodLogFlowProvider.notifier);
+
+  /// Opened at the scanner, and the person hasn't chosen to describe it.
+  bool get _openedAtScanner =>
+      widget.start == FoodLogStart.barcode && !_describing;
 
   DateTime get _now => ref.read(foodLogClockProvider)();
 
@@ -219,6 +245,24 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     }
   }
 
+  /// The scanner, then the lookup and the amount step. Closing the scanner
+  /// without a scan goes back where it was: out of the screen, when it
+  /// opened at the scanner.
+  Future<void> _scanBarcode() async {
+    final scanned = await _flow.scanBarcode();
+    if (!mounted || scanned) return;
+    if (widget.start == FoodLogStart.barcode &&
+        !_describing &&
+        ref.read(foodLogFlowProvider) is FoodLogDescribing) {
+      widget.onClosed();
+    }
+  }
+
+  void _describeInstead() {
+    setState(() => _describing = true);
+    _flow.describeInstead();
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(foodLogFlowProvider, (previous, next) {
@@ -247,20 +291,25 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       FoodLogAddingByHand() => FoodLogCopy.addByHand,
       FoodLogReadingLabel() || FoodLogLabelUnread() => FoodLogCopy.readALabel,
       FoodLogLabelRead() => FoodLogCopy.fromTheLabel,
+      FoodLogScanning() || FoodLogProductMissing() => FoodLogCopy.scanABarcode,
+      FoodLogProductFound() => FoodLogCopy.fromOpenFoodFacts,
       // Opened at the camera: nothing of Log food's words shows under it.
       FoodLogDescribing() when widget.start == FoodLogStart.label =>
         FoodLogCopy.readALabel,
+      FoodLogDescribing() when _openedAtScanner => FoodLogCopy.scanABarcode,
       _ => FoodLogCopy.title,
     };
     // Back to the words from Add by hand when it was reached from them, or
-    // to the label's card or step from Add by hand or a label's review
-    // (#239); ✕ everywhere else (an estimate's review closes: the meal
-    // keeps waiting on Today).
+    // to the label's card or step (#239) or the barcode's amount step
+    // (#238) from Add by hand or their review; ✕ everywhere else (an
+    // estimate's review closes: the meal keeps waiting on Today).
     final back = switch (state) {
-      FoodLogReviewing(source: FoodReviewSource.label) => _flow.backToWords,
+      FoodLogReviewing(source: FoodReviewSource.label) ||
+      FoodLogReviewing(source: FoodReviewSource.barcode) => _flow.backToWords,
       FoodLogAddingByHand()
           when widget.start == FoodLogStart.describe ||
-              widget.start == FoodLogStart.label =>
+              widget.start == FoodLogStart.label ||
+              widget.start == FoodLogStart.barcode =>
         _flow.backToWords,
       _ => null as VoidCallback?,
     };
@@ -309,6 +358,8 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
               // Opened at the camera: the reading's bar until it's back.
               FoodLogDescribing() when widget.start == FoodLogStart.label =>
                 const LabelReading(),
+              FoodLogDescribing() when _openedAtScanner =>
+                const ProductLookingUp(lookingUp: false),
               FoodLogDescribing(:final notRecorded) => _describe(
                 notRecorded: notRecorded,
               ),
@@ -328,6 +379,23 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 failure: failure,
                 onTryAgain: () => unawaited(_readLabel()),
                 onAddByHand: _flow.startAddingByHand,
+                onOpenSettings: widget.onOpenSettings,
+              ),
+              FoodLogScanning(:final barcode) => ProductLookingUp(
+                lookingUp: barcode != null,
+              ),
+              final FoodLogProductFound step => ProductAmountStep(
+                key: ValueKey(step),
+                step: step,
+                onNext: _flow.chooseProductAmount,
+                onScanAgain: () => unawaited(_scanBarcode()),
+              ),
+              final FoodLogProductMissing missing => ProductMissingCard(
+                missing: missing,
+                onReadLabel: () => unawaited(_readLabel()),
+                onDescribe: _describeInstead,
+                onScanAgain: () => unawaited(_scanBarcode()),
+                onTryAgain: () => unawaited(_flow.retryProductLookup()),
                 onOpenSettings: widget.onOpenSettings,
               ),
               // Saved, or sent to estimate: the app closes the screen
@@ -579,10 +647,20 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           switch (review.source) {
             FoodReviewSource.estimate => FoodLogCopy.estimatesCanBeOff,
             FoodReviewSource.label => FoodLogCopy.fromLabelCheck,
+            FoodReviewSource.barcode => FoodLogCopy.fromProductCheck,
           },
           key: const Key('foodLogReviewNote'),
           style: _caption,
         ),
+        // The credit Open Food Facts' licence (ODbL) asks for (#238).
+        if (review.source == FoodReviewSource.barcode) ...[
+          const SizedBox(height: 6),
+          const Text(
+            FoodLogCopy.productCredit,
+            key: Key('foodLogProductCredit'),
+            style: _caption,
+          ),
+        ],
         if (review.toSave.isEmpty) ...[
           const SizedBox(height: 10),
           const Text(

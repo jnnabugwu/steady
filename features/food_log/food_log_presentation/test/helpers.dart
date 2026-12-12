@@ -24,6 +24,8 @@ class FoodFakes {
       estimator = FakeFoodEstimator(),
       pending = InMemoryPendingEstimateRepository(clock: () => testNow),
       labelReader = FakeLabelReader(),
+      barcodeScanner = FakeBarcodeScanner(),
+      productLookup = FakeProductLookup(products: {nutella.code: nutella}),
       saved = InMemorySavedFoodRepository(clock: () => testNow),
       analytics = RecordingAnalytics();
 
@@ -38,6 +40,12 @@ class FoodFakes {
 
   /// The camera and Vision, reading a label (#239).
   final FakeLabelReader labelReader;
+
+  /// VisionKit's barcode scanner (#238); scans [nutella] unless told.
+  final FakeBarcodeScanner barcodeScanner;
+
+  /// Open Food Facts (#238), with [nutella] in it.
+  final FakeProductLookup productLookup;
 
   /// Saved foods (`saved_foods.json`).
   final InMemorySavedFoodRepository saved;
@@ -106,6 +114,8 @@ class FoodFakes {
     foodEstimatorProvider.overrideWithValue(estimatorOverride ?? estimator),
     pendingEstimateRepositoryProvider.overrideWithValue(pending),
     labelReaderProvider.overrideWithValue(labelReader),
+    barcodeScannerProvider.overrideWithValue(barcodeScanner),
+    productLookupProvider.overrideWithValue(productLookup),
     savedFoodRepositoryProvider.overrideWithValue(saved),
     foodLogClockProvider.overrideWithValue(() => testNow),
     foodAppOnScreenProvider.overrideWithValue(() => onScreen),
@@ -115,6 +125,30 @@ class FoodFakes {
     analyticsProvider.overrideWithValue(analytics),
   ];
 }
+
+/// A product as Open Food Facts records it (values from its real reply,
+/// `food_log_data/test/fixtures/open_food_facts/0009800895250.json`), with
+/// a package size added so the whole-package choice shows.
+const nutella = FoodProduct(
+  code: '0009800895250',
+  name: 'Hazelnut Spread With Cocoa',
+  brand: 'Nutella',
+  perServing: ProductNutrients(
+    kcal: 200,
+    proteinGrams: 2,
+    carbsGrams: 22,
+    fatGrams: 11,
+  ),
+  per100: ProductNutrients(
+    kcal: 540.54,
+    proteinGrams: 5.41,
+    carbsGrams: 59.46,
+    fatGrams: 29.73,
+  ),
+  servingSize: '2 tbsp (37 g)',
+  servingQuantity: 37,
+  packageQuantity: 370,
+);
 
 /// Pumps [child] at iPhone size in Steady's theme, with [fakes].
 Future<void> pumpFood(

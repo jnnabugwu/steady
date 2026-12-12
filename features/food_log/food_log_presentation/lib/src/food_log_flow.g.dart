@@ -28,6 +28,14 @@ part of 'food_log_flow.dart';
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 
@@ -54,6 +62,14 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 final class FoodLogFlowProvider
@@ -77,6 +93,14 @@ final class FoodLogFlowProvider
   /// Anthropic (only the anonymous `food_logged` event, if usage sharing is
   /// on), and no estimate,
   /// consent or limit is involved. Its numbers go through the same review.
+  ///
+  /// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+  /// on the iPhone, then looks the code up in Open Food Facts
+  /// (`productLookupProvider`): Open Food Facts gets the barcode's number
+  /// plus the request's usual metadata (a User-Agent naming Steady, and the
+  /// IP address any server sees), no account or identifier,
+  /// and no estimate, consent or limit is involved. The amount step, then the
+  /// same review.
   ///
   /// Auto-dispose: it belongs to the screen. Closing it without saving
   /// leaves a waiting meal waiting.
@@ -107,7 +131,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'ccb5bad27ee9aeb53d45767b3efa09773e937d9c';
+String _$foodLogFlowHash() => r'0fde859afba349ddf0e92db9fd0d399b2f9ada4e';
 
 /// Log food's flow (issues #202, #231): describe a meal and send it for an
 /// estimate in the background, or add it by hand; and review a waiting
@@ -128,6 +152,14 @@ String _$foodLogFlowHash() => r'ccb5bad27ee9aeb53d45767b3efa09773e937d9c';
 /// Anthropic (only the anonymous `food_logged` event, if usage sharing is
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
+///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
 ///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.

@@ -28,6 +28,7 @@ import UIKit
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
     SteadyLabelReaderChannel.register(with: engineBridge.pluginRegistry)
+    SteadyBarcodeChannel.register(with: engineBridge.pluginRegistry)
     SteadyFoodEstimates.register(with: engineBridge.pluginRegistry)
     SteadyFoodPhoto.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {

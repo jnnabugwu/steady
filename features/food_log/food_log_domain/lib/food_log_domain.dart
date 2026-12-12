@@ -24,8 +24,11 @@
 ///   descriptions; nothing is estimated without it (App Store 5.1.2).
 /// - Free ways to log (no model call, no consent, no limit): reading a
 ///   Nutrition Facts panel on the iPhone (`LabelReader`, giving a
-///   `NutritionLabel`; #239), then `foodForServings`. Camera problems are
-///   `FoodCameraFailure`s.
+///   `NutritionLabel`; #239), then `foodForServings`; and scanning a barcode
+///   (`BarcodeScanner`) and looking it up in Open Food Facts
+///   (`ProductLookup`, giving a `FoodProduct`; #238), then `productFood`.
+///   Camera problems are `FoodCameraFailure`s; lookups fail with a
+///   `ProductLookupFailure`.
 ///
 /// - Saved and recent foods (#237): `SavedFood` and `SavedFoodRepository`,
 ///   device-only (`saved_foods.json`); `RecentFood`, read back from Health
@@ -46,11 +49,13 @@ export 'src/food_estimator.dart';
 export 'src/food_log_failures.dart';
 export 'src/food_log_repository.dart';
 export 'src/food_photo.dart';
-export 'src/nutrition_label.dart';
 export 'src/food_portion.dart';
+export 'src/food_product.dart';
+export 'src/nutrition_label.dart';
 export 'src/pending_estimate.dart';
 export 'src/pending_estimate_repository.dart';
 export 'src/pending_estimate_rules.dart';
+export 'src/product_lookup.dart';
 export 'src/recent_foods.dart';
 export 'src/saved_food.dart';
 export 'src/saved_food_repository.dart';

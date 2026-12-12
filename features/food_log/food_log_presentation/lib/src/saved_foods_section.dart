@@ -312,7 +312,7 @@ class _PortionPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: FoodLogCopy.howMuch,
+    label: FoodLogCopy.portionLabel,
     container: true,
     child: Row(
       spacing: 8,

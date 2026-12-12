@@ -66,6 +66,14 @@ final class ReviewItem {
 /// readLabel ──► readingLabel ──► labelRead ──chooseLabelServings──► reviewing
 ///                    │   (nothing read, or the camera failed)        │
 ///                    └──► labelUnread ──readLabel──► …    back ◄─────┘
+///
+/// scanBarcode ──► scanning ──► scanning(barcode) ──► productFound
+///                    │               │                     │
+///                    │               │     chooseProductAmount ──► reviewing
+///                    │               │                back ◄──────────┘
+///                    └───────────────┴──► productMissing (camera, not
+///                       found, no calories, lookup failed): readLabel,
+///                       describeInstead, scanBarcode, retryProductLookup
 /// ```
 sealed class FoodLogState {
   const FoodLogState();
@@ -119,6 +127,9 @@ enum FoodReviewSource {
 
   /// A Nutrition Facts label read on the iPhone (#239; free).
   label,
+
+  /// A scanned product from Open Food Facts (#238; free).
+  barcode,
 }
 
 /// The review screen: [items] to check and change, eaten at [eatenAt].
@@ -266,6 +277,51 @@ final class FoodLogLabelUnread extends FoodLogState {
   final FoodCameraFailure? failure;
 }
 
+/// The barcode scanner is up ([barcode] `null`), or [barcode] is being
+/// looked up in Open Food Facts (#238).
+final class FoodLogScanning extends FoodLogState {
+  /// Creates the state.
+  const FoodLogScanning({this.barcode});
+
+  /// The scanned barcode being looked up, or `null` while scanning.
+  final String? barcode;
+}
+
+/// A scanned product with calories recorded: the amount step (#238).
+/// [amount] is the last one chosen, when back from the review.
+final class FoodLogProductFound extends FoodLogState {
+  /// Creates the state.
+  const FoodLogProductFound({required this.product, this.amount});
+
+  /// The product, as Open Food Facts has it.
+  final FoodProduct product;
+
+  /// The amount last chosen, or `null` the first time.
+  final FoodAmount? amount;
+}
+
+/// A barcode gave nothing to log (#238): why, with the other ways to log
+/// it (Read the label, Describe it).
+///
+/// - [failure] is a [FoodCameraFailure]: the scanner didn't work.
+/// - [failure] is a [ProductLookupFailure]: the lookup failed ([barcode]
+///   can be looked up again).
+/// - No [failure] and no [product]: Open Food Facts doesn't have it.
+/// - No [failure], a [product]: it's there, but without calories.
+final class FoodLogProductMissing extends FoodLogState {
+  /// Creates the state.
+  const FoodLogProductMissing({this.barcode, this.product, this.failure});
+
+  /// The scanned barcode, or `null` when the scan failed.
+  final String? barcode;
+
+  /// The product found without calories, or `null`.
+  final FoodProduct? product;
+
+  /// Why, or `null` for not found or no calories.
+  final Failure? failure;
+}
+
 /// Add by hand: the form is the screen's; this holds the save's progress.
 final class FoodLogAddingByHand extends FoodLogState {
   /// Creates the state.
@@ -312,6 +368,14 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 /// on), and no estimate,
 /// consent or limit is involved. Its numbers go through the same review.
 ///
+/// **Scanning a barcode is free too** (#238): [scanBarcode] uses VisionKit
+/// on the iPhone, then looks the code up in Open Food Facts
+/// (`productLookupProvider`): Open Food Facts gets the barcode's number
+/// plus the request's usual metadata (a User-Agent naming Steady, and the
+/// IP address any server sees), no account or identifier,
+/// and no estimate, consent or limit is involved. The amount step, then the
+/// same review.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 @riverpod
@@ -323,9 +387,17 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// person's numbers and servings.
   FoodLogLabelRead? _labelStep;
 
+  /// The amount step to go back to from the review (#238), with the amount
+  /// chosen.
+  FoodLogProductFound? _productStep;
+
   /// Where Add by hand was opened from, when Back should return there
   /// rather than to the words (a label that couldn't be read).
   FoodLogState? _byHandFrom;
+
+  /// Bumped whenever the person moves on, so a scan or lookup still in
+  /// flight from before is dropped when it answers.
+  var _generation = 0;
 
   @override
   FoodLogState build() => const FoodLogDescribing();
@@ -396,7 +468,9 @@ class FoodLogFlow extends _$FoodLogFlow {
   Future<bool> readLabel() async {
     if (!ref.mounted) return false;
     final before = state;
-    if (before is FoodLogReadingLabel || before is FoodLogStarting) {
+    if (before is FoodLogReadingLabel ||
+        before is FoodLogScanning ||
+        before is FoodLogStarting) {
       return false;
     }
     if (before case FoodLogReviewing(saving: true)) return false;
@@ -449,6 +523,109 @@ class FoodLogFlow extends _$FoodLogFlow {
     );
   }
 
+  /// Domain event: BarcodeScanned. Opens the scanner (#238), then looks the
+  /// barcode up in Open Food Facts: the amount step, or why there's nothing
+  /// to log, with the other ways to log it. Free: Open Food Facts gets the
+  /// barcode's number plus the request's usual metadata (User-Agent, IP
+  /// address), and no account or identifier.
+  ///
+  /// Returns `false` when the person closed the scanner without scanning;
+  /// the screen goes back to where it was.
+  Future<bool> scanBarcode() async {
+    if (!ref.mounted) return false;
+    final before = state;
+    if (before is FoodLogScanning ||
+        before is FoodLogReadingLabel ||
+        before is FoodLogStarting) {
+      return false;
+    }
+    if (before case FoodLogReviewing(saving: true)) return false;
+    if (before case FoodLogAddingByHand(saving: true)) return false;
+    final generation = ++_generation;
+    state = const FoodLogScanning();
+    final scanned = await ref.read(barcodeScannerProvider).scanBarcode();
+    if (!ref.mounted ||
+        generation != _generation ||
+        state is! FoodLogScanning) {
+      return false;
+    }
+    switch (scanned) {
+      case Ok(value: null):
+        state = before;
+        return false;
+      case Ok(value: final barcode?):
+        await _lookUp(barcode);
+      case Err(:final failure):
+        state = FoodLogProductMissing(
+          failure: failure is FoodCameraFailure
+              ? failure
+              : FoodCameraFailedFailure(cause: failure),
+        );
+    }
+    return true;
+  }
+
+  /// Domain event: ProductLookedUp, again: after a lookup failed (offline,
+  /// a timeout, Open Food Facts' error), the same barcode once more.
+  Future<void> retryProductLookup() async {
+    if (!ref.mounted) return;
+    if (state case FoodLogProductMissing(
+      :final barcode?,
+      failure: ProductLookupFailure(),
+    )) {
+      await _lookUp(barcode);
+    }
+  }
+
+  Future<void> _lookUp(String barcode) async {
+    final generation = ++_generation;
+    state = FoodLogScanning(barcode: barcode);
+    final found = await ref.read(productLookupProvider).lookUp(barcode);
+    if (!ref.mounted ||
+        generation != _generation ||
+        state is! FoodLogScanning) {
+      return;
+    }
+    switch (found) {
+      case Ok(value: final product?) when productHasSavableAmount(product):
+        _productStep = null;
+        state = FoodLogProductFound(product: product);
+      case Ok(:final value):
+        state = FoodLogProductMissing(barcode: barcode, product: value);
+      case Err(:final failure):
+        state = FoodLogProductMissing(
+          barcode: barcode,
+          failure: failure is ProductLookupFailure
+              ? failure
+              : ProductLookupServerFailure(cause: failure),
+        );
+    }
+  }
+
+  /// Domain event: ProductAmountChosen. The person ate [amount] of the
+  /// scanned product: the review, with one item. Nothing is saved yet.
+  void chooseProductAmount(FoodAmount amount) {
+    if (!ref.mounted) return;
+    final step = state;
+    if (step is! FoodLogProductFound) return;
+    final item = productFood(step.product, amount);
+    if (item == null) return;
+    _productStep = FoodLogProductFound(product: step.product, amount: amount);
+    _reviewedCount = 1;
+    state = FoodLogReviewing(
+      items: [ReviewItem(draft: item)],
+      eatenAt: ref.read(foodLogClockProvider)(),
+      source: FoodReviewSource.barcode,
+    );
+  }
+
+  /// "Describe it" when a barcode gave nothing to log: the words, empty.
+  void describeInstead() {
+    if (!ref.mounted || state is! FoodLogProductMissing) return;
+    _generation++;
+    state = const FoodLogDescribing();
+  }
+
   /// The not-recorded card's Edit: back to the words without the card.
   void dismissProblem() {
     if (!ref.mounted || state is! FoodLogDescribing) return;
@@ -460,6 +637,7 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (!ref.mounted) return;
     if (state case FoodLogReviewing(saving: true)) return;
     if (state case FoodLogAddingByHand()) return;
+    _generation++;
     // From a label that couldn't be read, Back returns to its card.
     _byHandFrom = state is FoodLogLabelUnread ? state : null;
     state = const FoodLogAddingByHand();
@@ -467,14 +645,17 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Back from Add by hand: to the words, or, opened on a label that
   /// couldn't be read, to that card. Back from a label's review: to the
-  /// label step with the person's numbers and servings kept (#239). Ignored
-  /// while saving.
+  /// label step with the person's numbers and servings kept (#239); from a
+  /// barcode's review, to its amount step (#238). Ignored while saving.
   void backToWords() {
     if (!ref.mounted) return;
     switch (state) {
       case FoodLogReviewing(saving: false, source: FoodReviewSource.label)
           when _labelStep != null:
         state = _labelStep!;
+      case FoodLogReviewing(saving: false, source: FoodReviewSource.barcode)
+          when _productStep != null:
+        state = _productStep!;
       case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
         state = _byHandFrom!;
       case FoodLogAddingByHand(saving: false):
@@ -554,9 +735,11 @@ class FoodLogFlow extends _$FoodLogFlow {
           if (!ref.mounted) return true;
         }
         _logged(
-          review.source == FoodReviewSource.label
-              ? FoodLogMethod.label
-              : method,
+          switch (review.source) {
+            FoodReviewSource.estimate => method,
+            FoodReviewSource.label => FoodLogMethod.label,
+            FoodReviewSource.barcode => FoodLogMethod.barcode,
+          },
           value.length,
           edited:
               review.items.any((item) => item.edited) ||

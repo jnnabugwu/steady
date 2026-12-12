@@ -101,8 +101,9 @@ void main() {
     repository.failWith = null;
 
     // Who it's for is read again (as on resume).
-    ProviderScope.containerOf(tester.element(find.byType(AnnouncementBox)))
-        .invalidate(announcementCandidatesProvider);
+    ProviderScope.containerOf(
+      tester.element(find.byType(AnnouncementBox)),
+    ).invalidate(announcementCandidatesProvider);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('announcementBox')), findsNothing);
   });

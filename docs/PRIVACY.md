@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 8 December 2026.
+Effective 11 December 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -20,6 +20,10 @@ check-in. This policy describes what the app does with your data.
   yes/no answers, labels or counts (such as seconds spent on a screen), so the developer can
   see what's used. Never a Health value or a calorie amount, what a craving was about, or
   anything you write (see "Anonymous usage events").
+- From version 1.2.0, scanning a barcode on iPhone sends the barcode's number to Open Food
+  Facts, a free, open food database, to look the product up, with what any web request
+  carries (the app's name and your IP address) and no account or ID. See "Scanning a
+  barcode".
 - The coach is a subscription. If you subscribe, the purchase goes through Apple and
   RevenueCat, a purchase service, under a random ID with no sign-in, and Steady's coach server
   checks Apple's signed record of it. Neither RevenueCat nor Steady's server gets your name,
@@ -230,6 +234,27 @@ camera's.
   Steady couldn't read, and choose how many servings; only what you save goes to Apple Health
   (see "Apple Health").
 
+## Scanning a barcode
+
+From version 1.2.0, on iPhone, Steady can scan a packaged food's barcode (+ → Scan a barcode)
+and look it up in [Open Food Facts](https://world.openfoodfacts.org), a free, open database of
+food products that its contributors build. It's free, it isn't a food estimate, and it needs no
+permission beyond the camera's.
+
+- **The scan happens on your iPhone.** Apple's barcode scanner reads the camera's picture on
+  the iPhone. No photo is taken or kept.
+- **What's sent, and to whom:** the barcode's number (such as 0009800895250), straight from
+  your iPhone to Open Food Facts, to look the product up. No account, no name, no ID for you or
+  your iPhone, and nothing about you or what you've logged. The request names the
+  app (Steady and its GitHub address), as Open Food Facts asks apps to. Like any website, Open
+  Food Facts receives your IP address with the request; how it handles it is in its
+  [privacy policy](https://world.openfoodfacts.org/privacy). It doesn't go through Steady's
+  server, and Steady doesn't keep the barcode.
+- **Nothing is saved to Apple Health until you check it.** You choose how much you ate and see
+  every number, which you can change, before anything is saved (see "Apple Health").
+- Product data is © Open Food Facts contributors, under the Open Database License. Steady
+  credits it on the review screen and in Settings → About.
+
 ## Subscription
 
 On iPhone, the coach (coach chat and the weekly coach check-in) is an auto-renewable
@@ -342,9 +367,9 @@ any time.
   other app); and which of its switches were on (yes or no, never the numbers on it). From
   version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
-  photographed, added by hand, read from a label, saved food or recent food), how many items were saved, and
-  whether you changed any item before saving (never what you ate, its name, an amount,
-  calories or any other nutrition number). Each event also carries the app version, the iPhone model, the iOS
+  photographed, added by hand, read from a label, scanned from a barcode, saved food or
+  recent food), how many items were saved, and whether you changed any item before saving
+  (never what you ate, its name, an amount, calories or any other nutrition number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, what you
   ate, your
@@ -362,15 +387,17 @@ any time.
   conversations, if you turn it on, which go through Steady's coach server, which keeps none
   of it, to Anthropic, only for the coach's replies (see "Coach"); from version 1.2.0, food
   estimates, if you allow them, by the same route, only to estimate the meal (see "Food
-  estimates"); if you subscribe, your
+  estimates"); from version 1.2.0, a barcode you scan, its number (with the app's name and
+  your IP address, as any web request carries), to Open Food Facts, only to look the product up (see "Scanning a barcode"); if you subscribe, your
   purchase records, through RevenueCat, and Apple's signed record of the subscription, which
   Steady's coach server checks, keeping only the purchase ID, key hashes and counts described
   in "Subscription"; and the anonymous usage events, which the developer sees in PostHog (see
   "Anonymous usage events").
 - No advertising or tracking. The third parties that receive anything are Anthropic, for the
-  coach's replies and food estimates with your permission, RevenueCat, for purchases, and PostHog, for the
-  anonymous usage events described above.
-- No selling of your data, and no sharing of it beyond those three.
+  coach's replies and food estimates with your permission, RevenueCat, for purchases, PostHog, for the
+  anonymous usage events described above, and Open Food Facts, for a barcode you scan (its
+  number, with the app's name and your IP address, as any web request carries).
+- No selling of your data, and no sharing of it beyond those four.
 
 Apple may pass crash reports to the developer if you've turned on sharing with app
 developers in your device's analytics settings, and feedback you send through TestFlight goes

@@ -139,8 +139,8 @@ with a tester while they share their screen.
 
 ## Barcode, nutrition labels and saved foods ship in 1.2.0, free (2026-12-08)
 
-**Status: decided for 1.2.0; label reading built (#239), the rest not yet.** Amends "Steady
-is the food log, and photo estimates ship in 1.2.0" (2026-12-07, below), whose consequences
+**Status: decided for 1.2.0; label reading (#239) and barcode scanning (#238) built, saved
+foods not yet.** Amends "Steady is the food log, and photo estimates ship in 1.2.0" (2026-12-07, below), whose consequences
 listed these as "still proposed for 1.3.0". That placement was an agent's proposal in the roadmap (#225), never decided: Jordan
 (2026-12-08) put barcode in 1.2.0, then label reading and saved foods with it. Tracking
 issue: #205.
@@ -170,9 +170,9 @@ estimate limit, and don't need the estimate consent.
    - **Credit:** Open Food Facts' data is under the ODbL, so the review screen says "Product
      data: Open Food Facts" where its values appear, and Settings → About credits "© Open
      Food Facts contributors".
-   - **Before building:** the coverage check from the food eval plan (steady-backend#12):
-     scan about 50 everyday US products and count how many come back with complete nutrition
-     values. If coverage is poor, label reading carries more of the load.
+   - **Coverage check (done, on #238):** 50 everyday US products looked up
+     (the food eval plan, steady-backend#12): 49 found, 43 complete per serving, 47 per
+     100 g; with the app's mapping, 48 loggable (44 by servings, 4 by weight).
 2. **Read a nutrition label** (free).
    - **Flow:** + → Read a label → the camera → Apple's Vision text recognition reads the
      Nutrition Facts panel on the iPhone → calories, protein, carbs and fat per serving, and
@@ -209,9 +209,9 @@ estimate limit, and don't need the estimate consent.
 
 - **1.2.0 grows** by three features and two Apple frameworks (VisionKit, Vision). Each has its
   own ticket under #205.
-- **Privacy (to do before the barcode flow ships):** barcode lookups go to a third party
-  (Open Food Facts) from the phone. `docs/PRIVACY.md` doesn't say so yet; it has to, and the
-  App Privacy answers are checked for it, in #204.
+- **Privacy:** barcode lookups go to a third party (Open Food Facts) from the phone.
+  `docs/PRIVACY.md` says so (done with #238, "Scanning a barcode"); the App Privacy answers
+  are still to be checked for it, in #204.
   `NSCameraUsageDescription` covers photos, barcodes and labels. Saved foods stay on the
   phone, so they add nothing to the App Privacy label.
 - **Cost:** none of the three calls the model. Re-logging a saved food is free logging that
