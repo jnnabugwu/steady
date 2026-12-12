@@ -19,6 +19,11 @@
 ///   (`food_estimate_consent.json`). One consent covers photos and
 ///   descriptions; nothing is estimated without it (App Store 5.1.2).
 ///
+/// - Saved and recent foods (#237): `SavedFood` and `SavedFoodRepository`,
+///   device-only (`saved_foods.json`); `RecentFood`, read back from Health
+///   by `ReadRecentFoods` and never stored; logged again in one tap at a
+///   `FoodPortion` (`foodPortionOf`).
+///
 /// `package:food_log_domain/testing.dart` has in-memory stand-ins.
 library;
 
@@ -31,6 +36,10 @@ export 'src/food_estimate_request.dart';
 export 'src/food_estimator.dart';
 export 'src/food_log_failures.dart';
 export 'src/food_log_repository.dart';
+export 'src/food_portion.dart';
 export 'src/pending_estimate.dart';
 export 'src/pending_estimate_repository.dart';
 export 'src/pending_estimate_rules.dart';
+export 'src/recent_foods.dart';
+export 'src/saved_food.dart';
+export 'src/saved_food_repository.dart';

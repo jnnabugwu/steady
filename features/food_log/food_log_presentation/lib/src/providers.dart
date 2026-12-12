@@ -64,6 +64,21 @@ PendingEstimateRepository pendingEstimateRepository(Ref ref) =>
       'Override pendingEstimateRepositoryProvider in app/ (iOS only)',
     );
 
+/// The foods the person saved to log again in one tap (#237), kept on this
+/// iPhone only (`FileSavedFoodRepository`, `saved_foods.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemorySavedFoodRepository`). Reading it without an override throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+@Riverpod(keepAlive: true)
+SavedFoodRepository savedFoodRepository(Ref ref) => throw UnimplementedError(
+  'Override savedFoodRepositoryProvider in app/ (iOS only)',
+);
+
 /// Where the person's agreement to what an estimate sends is kept
 /// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
 /// reads as "not given" (`foodEstimateConsentGivenProvider`).

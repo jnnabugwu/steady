@@ -123,4 +123,29 @@ void main() {
     expect(await choice, isNull);
     expect(find.byKey(const Key('addSheet')), findsNothing);
   });
+
+  testWidgets('saved and recent foods sit after Add by hand, before the '
+      'craving and import rows (#237)', (tester) async {
+    await pumpFood(
+      tester,
+      FoodFakes(),
+      Scaffold(
+        child: Align(
+          alignment: Alignment.bottomCenter,
+          child: AddSheet(
+            onDescribeRequested: () {},
+            onAddByHandRequested: () {},
+            onCravingRequested: () {},
+            onImportRequested: () {},
+            onClosed: () {},
+            savedFoods: const SizedBox(key: Key('savedFoodsSlot'), height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    expect(top('addSheetByHand'), lessThan(top('savedFoodsSlot')));
+    expect(top('savedFoodsSlot'), lessThan(top('addSheetCraving')));
+  });
 }

@@ -19,6 +19,10 @@ dependencies:
     path: ../../../packages/shared/failures
   flutter:
     sdk: flutter
+  # Saved foods (iPhone, #237), through the domain interface only; never
+  # food_log_data (CLAUDE.md §3).
+  food_log_domain:
+    path: ../../food_log/food_log_domain
   freezed_annotation: ^3.1.0
 
 dev_dependencies:

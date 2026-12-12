@@ -153,6 +153,12 @@ class FakeHealthKitRepository implements HealthKitRepository {
       throw UnimplementedError();
 
   @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntriesBetween(
+    DateTime start,
+    DateTime end,
+  ) => throw UnimplementedError();
+
+  @override
   ResultFuture<bool> hasSteadyFoodEntries() => throw UnimplementedError();
 }
 

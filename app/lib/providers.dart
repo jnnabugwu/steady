@@ -109,7 +109,9 @@
 /// `foodEstimateConsentRepositoryProvider`, bound in the same iOS-only
 /// block to `food_estimate_consent.json` ([foodEstimateConsentFile]),
 /// device-only next to `coach_consent.json`. Anywhere it isn't bound,
-/// consent reads as not given.
+/// consent reads as not given. Saved foods (#237) are bound in the same
+/// block to `saved_foods.json` ([savedFoodsFile]), device-only too, and
+/// the export reads them through that one instance.
 /// Estimates run in the background (#231): their request under an iOS
 /// background task (`foodBackgroundWorkProvider`), and the notification
 /// that says one is ready while Steady isn't on screen
@@ -370,6 +372,14 @@ Future<File> pendingEstimatesFile() async => File(
   '${(await getApplicationSupportDirectory()).path}/pending_estimates.json',
 );
 
+/// The device-only file of saved foods (#237): `saved_foods.json` in the
+/// application support directory, next to `onboarding.json`. Each food's
+/// name, amount, calories and macros, never a photo. Never synced (a list
+/// of what someone eats is health information, App Store 5.1.3(ii)); in
+/// the person's own device backup. Looked up on first use.
+Future<File> savedFoodsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/saved_foods.json');
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
 /// onboarding, the check-in reminder, food logging and speech-to-text,
@@ -514,6 +524,15 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
+    ),
+    // Saved foods (#237): a device-only file, read by the + sheet, the
+    // saved foods screen and Settings, and by the export through the same
+    // instance, so the same file.
+    savedFoodRepositoryProvider.overrideWith(
+      (ref) => FileSavedFoodRepository.locatedBy(savedFoodsFile),
+    ),
+    exportSavedFoodRepositoryProvider.overrideWith(
+      (ref) => ref.watch(savedFoodRepositoryProvider),
     ),
     // Estimates in the background (#231): the request runs under an iOS
     // background task, and a result that comes back while Steady isn't on

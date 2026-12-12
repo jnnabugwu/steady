@@ -18,7 +18,8 @@ mixin _$EstimatedItem {
 /// The food, in a few words ("Scrambled eggs"). Never blank.
  String get name;/// Calories, 0 to 5,000. Zero is possible (black coffee, water); it's
 /// shown, but Health takes at least 1 per entry, so the review screen
-/// asks for a number before saving it.
+/// leaves it out of the save ("No calories, so it isn't saved.")
+/// unless the person types a number. Never rounded up.
  int get kcal;/// How sure the estimate is.
  EstimateConfidence get confidence;/// How much, in everyday measures ("2 large"), or `null` when the
 /// estimate gave none.
@@ -236,7 +237,8 @@ class _EstimatedItem extends EstimatedItem {
 @override final  String name;
 /// Calories, 0 to 5,000. Zero is possible (black coffee, water); it's
 /// shown, but Health takes at least 1 per entry, so the review screen
-/// asks for a number before saving it.
+/// leaves it out of the save ("No calories, so it isn't saved.")
+/// unless the person types a number. Never rounded up.
 @override final  int kcal;
 /// How sure the estimate is.
 @override final  EstimateConfidence confidence;
