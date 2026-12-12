@@ -28,7 +28,10 @@
 ///   (`BarcodeScanner`) and looking it up in Open Food Facts
 ///   (`ProductLookup`, giving a `FoodProduct`; #238), then `productFood`.
 ///   Camera problems are `FoodCameraFailure`s; lookups fail with a
-///   `ProductLookupFailure`.
+///   `ProductLookupFailure`. Searching Open Food Facts by name
+///   (`FoodSearch`, giving `FoodSearchHit`s, #285) leads to the same
+///   lookup; saved and recent foods are matched on the phone
+///   (`foodNameMatches`).
 ///
 /// - Saved and recent foods (#237): `SavedFood` and `SavedFoodRepository`,
 ///   device-only (`saved_foods.json`); `RecentFood`, read back from Health
@@ -51,6 +54,7 @@ export 'src/food_log_repository.dart';
 export 'src/food_photo.dart';
 export 'src/food_portion.dart';
 export 'src/food_product.dart';
+export 'src/food_search.dart';
 export 'src/nutrition_label.dart';
 export 'src/pending_estimate.dart';
 export 'src/pending_estimate_repository.dart';
