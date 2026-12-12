@@ -105,12 +105,10 @@ void main() {
 
     test('ignores outcomes entirely', () {
       final summary = summarizeCravingWeek([
-        _event(
-          DateTime(2026, 10, 20, 18),
-        ).copyWith(outcome: CravingOutcome.passed),
-        _event(
-          DateTime(2026, 10, 21, 18),
-        ).copyWith(outcome: CravingOutcome.havingIt),
+        _event(DateTime(2026, 10, 20, 18))
+            .copyWith(outcome: CravingOutcome.passed),
+        _event(DateTime(2026, 10, 21, 18))
+            .copyWith(outcome: CravingOutcome.havingIt),
       ], now: now);
       expect(
         summary,
@@ -139,12 +137,10 @@ void main() {
     });
 
     test('value equality includes reasons', () {
-      final a = _event(
-        DateTime(2026),
-      ).copyWith(reasons: {CravingReason.bored, CravingReason.tired});
-      final b = _event(
-        DateTime(2026),
-      ).copyWith(reasons: {CravingReason.tired, CravingReason.bored});
+      final a = _event(DateTime(2026))
+          .copyWith(reasons: {CravingReason.bored, CravingReason.tired});
+      final b = _event(DateTime(2026))
+          .copyWith(reasons: {CravingReason.tired, CravingReason.bored});
       expect(a, b);
       expect(a, isNot(_event(DateTime(2026))));
     });

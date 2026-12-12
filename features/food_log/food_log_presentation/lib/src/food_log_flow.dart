@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_entries.dart';
-import 'package:food_log_presentation/src/pending_meals.dart';
-
 import 'package:food_log_presentation/src/food_macros.dart';
+import 'package:food_log_presentation/src/pending_meals.dart';
 import 'package:food_log_presentation/src/providers.dart';
+import 'package:food_log_presentation/src/saved_foods.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'food_log_flow.g.dart';
@@ -154,6 +155,44 @@ final class FoodLogReviewing extends FoodLogState {
       carbs: sum((item) => item.carbsGrams),
       fat: sum((item) => item.fatGrams),
     );
+  }
+
+  /// Whether [toSave] can be kept as one saved food (the Save switch,
+  /// #237): its added-up calories and macros are what one Health entry
+  /// takes ([validateFoodItem]), and its amount fits a saved food
+  /// ([savedFoodAmountFits]; see [saveAmountTooLong]).
+  bool get canKeepAsOneFood {
+    final items = toSave;
+    if (items.isEmpty) return false;
+    final food = combinedFoodDraft(items);
+    return !saveAmountTooLong &&
+        validateFoodItem(
+              kcal: food.kcal,
+              proteinGrams: food.proteinGrams,
+              carbsGrams: food.carbsGrams,
+              fatGrams: food.fatGrams,
+            ) ==
+            null;
+  }
+
+  /// Whether [toSave]'s amount is what stops it being kept as a saved food:
+  /// longer than [savedFoodMaxTextChars]. The amount is only kept for one
+  /// item, and the review lets the person shorten it.
+  bool get saveAmountTooLong {
+    final items = toSave;
+    return items.isNotEmpty &&
+        !savedFoodAmountFits(combinedFoodDraft(items).amount);
+  }
+
+  /// The name the Save switch suggests (#237): the item's name for one
+  /// item, the names joined for several ("Eggs, toast, latte"), cut to what
+  /// a saved food's name takes.
+  String get suggestedSaveName {
+    final names = [
+      for (final item in toSave)
+        if (item.name?.trim() case final name? when name.isNotEmpty) name,
+    ];
+    return capSavedFoodText(names.join(', '));
   }
 
   /// A copy with the given fields changed. [saveFailure] is cleared unless
@@ -333,8 +372,13 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Domain event: MealSaved. Saves the reviewed items that have calories
   /// to Apple Health as one meal, after [askWrite] (the permission sheet,
-  /// the first time). Returns whether it was saved.
-  Future<bool> saveMeal({required FoodWriteAccessRequest askWrite}) async {
+  /// the first time). With [saveAs] (the Save switch on, #237), the meal is
+  /// also kept as one saved food by that name ([combinedFoodDraft]), once
+  /// it's in Health. Returns whether it was saved.
+  Future<bool> saveMeal({
+    required FoodWriteAccessRequest askWrite,
+    String? saveAs,
+  }) async {
     if (!ref.mounted) return false;
     final review = state;
     if (review is! FoodLogReviewing || review.saving) return false;
@@ -360,6 +404,10 @@ class FoodLogFlow extends _$FoodLogFlow {
           await pending.markMealReviewed(meal.id);
           if (!ref.mounted) return true;
         }
+        if (saveAs != null) {
+          await _keepAsSavedFood(items, saveAs);
+          if (!ref.mounted) return true;
+        }
         _logged(
           method,
           value.length,
@@ -380,13 +428,15 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// Domain event: FoodAddedByHand. Saves [item], typed by the person,
   /// eaten at [eatenAt], to Apple Health after [askWrite]. Free: nothing is
   /// estimated, and nothing goes to the estimate service or Anthropic (only
-  /// the anonymous `food_logged` usage event, if sharing is on). When it
+  /// the anonymous `food_logged` usage event, if sharing is on). With
+  /// [saveAs] it's also kept as a saved food by that name (#237). When it
   /// [replaces] a waiting meal (its row's Add by hand), that meal is
   /// discarded once this is saved. Returns whether it was saved.
   Future<bool> addFoodByHand(
     FoodItemDraft item, {
     required DateTime eatenAt,
     required FoodWriteAccessRequest askWrite,
+    String? saveAs,
     String? replaces,
   }) async {
     if (!ref.mounted) return false;
@@ -407,6 +457,10 @@ class FoodLogFlow extends _$FoodLogFlow {
           await ref
               .read(pendingMealsProvider.notifier)
               .discardPendingMeal(replaces);
+          if (!ref.mounted) return true;
+        }
+        if (saveAs != null) {
+          await _keepAsSavedFood([item.copyWith(estimated: false)], saveAs);
           if (!ref.mounted) return true;
         }
         _logged(FoodLogMethod.manual, value.length, edited: false);
@@ -469,6 +523,31 @@ class FoodLogFlow extends _$FoodLogFlow {
         .saveMeal(items, eatenAt: eatenAt);
     if (saved is Ok && ref.mounted) ref.invalidate(foodEntriesForDayProvider);
     return saved;
+  }
+
+  /// Keeps [items], just saved to Health, as one saved food named [name]
+  /// (#237). The food is in Health either way, so a failure here doesn't
+  /// undo that: it's reported (`FlutterError.reportError`) and the screen
+  /// closes as usual. The Save switch is only offered for names, amounts
+  /// and numbers that pass [validateSavedFood] (see
+  /// `FoodLogReviewing.canKeepAsOneFood`; names are capped at
+  /// [savedFoodMaxTextChars]), so what's left is a file-system error.
+  Future<void> _keepAsSavedFood(List<FoodItemDraft> items, String name) async {
+    final food = combinedFoodDraft(items, name: name);
+    final kept = await ref.read(savedFoodRepositoryProvider).addSavedFood(food);
+    if (!ref.mounted) return;
+    switch (kept) {
+      case Ok():
+        ref.invalidate(savedFoodsProvider);
+      case Err(:final failure):
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: failure,
+            library: 'food_log_presentation',
+            context: ErrorDescription('while keeping a saved food'),
+          ),
+        );
+    }
   }
 
   void _logged(FoodLogMethod method, int items, {required bool edited}) => ref

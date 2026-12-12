@@ -92,9 +92,10 @@ void main() {
     });
 
     test('the line holds one slot per day, the baseline first, gaps empty', () {
-      final change =
-          weeklyWeightChange(weighIns({9: 100, 4: 99.5, 0: 99}), today)
-              as WeightChanged;
+      final change = weeklyWeightChange(
+        weighIns({9: 100, 4: 99.5, 0: 99}),
+        today,
+      ) as WeightChanged;
       expect(change.readingsKg, [100, null, null, 99.5, null, null, null, 99]);
     });
 

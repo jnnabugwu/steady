@@ -12,11 +12,10 @@ import 'package:share_plus/share_plus.dart';
 ///
 /// [sharePositionOrigin] is the global rect of the button that triggered
 /// the export, where the share sheet's popover anchors on macOS and iPad.
-typedef ExportFileSharer =
-    ResultFuture<ExportShareOutcome> Function(
-      ExportFile file, {
-      Rect? sharePositionOrigin,
-    });
+typedef ExportFileSharer = ResultFuture<ExportShareOutcome> Function(
+  ExportFile file, {
+  Rect? sharePositionOrigin,
+});
 
 /// The production [ExportFileSharer]: shares [file] through `share_plus`
 /// (the system share sheet, which includes Save to Files).

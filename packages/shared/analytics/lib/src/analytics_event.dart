@@ -117,6 +117,9 @@ enum AnalyticsScreen {
   /// `/food/photo`, Snap a photo (#230).
   foodPhoto,
 
+  /// `/food/saved`, the saved foods screen (#237; never what they are).
+  savedFoods,
+
   /// `/food/review/:mealId`, an estimate made in the background, to check
   /// before it's saved (never what's in it).
   foodReview,
@@ -222,6 +225,10 @@ enum AnalyticsButton {
   /// A food entry on Today's food card.
   openFoodEntry,
 
+  /// "Edit" on the + sheet's saved foods, or Settings' "Edit saved foods"
+  /// (#237).
+  editSavedFoods,
+
   /// Try again on a waiting meal's row on Today (#231) refused for no
   /// subscription or no consent: the paywall, then consent, first.
   unlockFoodEstimate,
@@ -276,8 +283,8 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Barcodes, labels and saved foods join this list
-/// with the features that bring them (#237–#239).
+/// never what was eaten. Barcodes and labels join this list with the
+/// features that bring them (#238, #239).
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -290,6 +297,12 @@ enum FoodLogMethod {
 
   /// Photographed (or chosen from Photos), then estimated (#230).
   photo,
+
+  /// A saved food, logged again in one tap from the + sheet (#237).
+  saved,
+
+  /// A recent food, logged again in one tap from the + sheet (#237).
+  recent,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.

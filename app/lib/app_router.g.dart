@@ -66,6 +66,12 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $FoodEntryRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'food/saved',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: SavedFoodsRoute.$parentNavigatorKey,
+              factory: $SavedFoodsRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -311,6 +317,27 @@ mixin $FoodEntryRoute on GoRouteData {
   String get location => GoRouteData.$location(
     '/food/entries/${Uri.encodeComponent(_self.entryId)}',
   );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $SavedFoodsRoute on GoRouteData {
+  static SavedFoodsRoute _fromState(GoRouterState state) =>
+      const SavedFoodsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/food/saved');
 
   @override
   void go(BuildContext context) => context.go(location);

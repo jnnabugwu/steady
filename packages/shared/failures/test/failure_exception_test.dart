@@ -10,9 +10,7 @@ void main() {
     test('can be thrown and caught as a Failure', () {
       expect(
         () => throw const NotFoundFailure('missing'),
-        throwsA(
-          isA<Failure>().having((f) => f.message, 'message', 'missing'),
-        ),
+        throwsA(isA<Failure>().having((f) => f.message, 'message', 'missing')),
       );
     });
   });

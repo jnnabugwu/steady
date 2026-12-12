@@ -179,9 +179,8 @@ void main() {
             'cravings': [entry],
           });
           file.writeAsStringSync(contents);
-          final result = await FileCravingRepository(
-            file,
-          ).getBetween(start, end);
+          final result = await FileCravingRepository(file)
+              .getBetween(start, end);
           expect(result, isA<Err<List<CravingEvent>>>(), reason: '$entry');
           expect(file.readAsStringSync(), contents);
         }

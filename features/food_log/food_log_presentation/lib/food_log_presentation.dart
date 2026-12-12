@@ -12,6 +12,11 @@
 ///   `foodEstimateConsentGivenProvider` Notifier and Settings'
 ///   `FoodEstimatesSettingsCard`) and the limit-reached copy
 ///   (`foodEstimateLimitReachedCopy`).
+/// - Saved and recent foods (#237): the Save switch (`SaveFoodField`) on
+///   the review screen and Add by hand; the + sheet's `SavedFoodsSection`
+///   (one tap at an amount, `QuickLogController`) and its undo banner
+///   (`showFoodLoggedBanner`); the saved foods screen (`SavedFoodsModule`)
+///   and Settings' `SavedFoodsSettingsCard`.
 /// - Estimates in the background (#231): `pendingMealsProvider`
 ///   (`PendingMeals`: `estimateMealInBackground`, `resumePendingEstimates`,
 ///   `retryMealEstimate`, `discardPendingMeal`, `markMealReviewed`), their
@@ -42,6 +47,7 @@ export 'src/food_item_form.dart';
 export 'src/food_log_copy.dart';
 export 'src/food_log_flow.dart';
 export 'src/food_log_module.dart';
+export 'src/food_logged_banner.dart';
 export 'src/food_macros.dart';
 export 'src/food_photo_flow.dart';
 export 'src/food_photo_module.dart';
@@ -50,3 +56,8 @@ export 'src/meal_time.dart';
 export 'src/pending_meals.dart';
 export 'src/plugin_food_camera.dart';
 export 'src/providers.dart';
+export 'src/save_food_field.dart';
+export 'src/saved_foods.dart';
+export 'src/saved_foods_module.dart';
+export 'src/saved_foods_section.dart';
+export 'src/saved_foods_settings_card.dart';

@@ -643,6 +643,49 @@ void main() {
       expect(entries, [latte, banana]);
     });
 
+    test(
+      'steadyFoodEntriesBetween asks for the local days and decodes',
+      () async {
+        answer(
+          (_) => [
+            {
+              'entryId': '7B2E',
+              'mealId': 'A93D',
+              'kcal': 105,
+              'at': banana.at.millisecondsSinceEpoch,
+            },
+          ],
+        );
+        final entries = okValue(
+          await food.steadyFoodEntriesBetween(
+            DateTime(2026, 10, 28, 9),
+            DateTime(2026, 11, 26, 14),
+          ),
+        );
+        expect(calls.single.method, 'steadyFoodEntriesBetween');
+        expect(calls.single.arguments, {
+          'start': '2026-10-28',
+          'end': '2026-11-26',
+        });
+        expect(entries, [banana]);
+      },
+    );
+
+    test('steadyFoodEntriesBetween refuses a start after the end, '
+        'without calling Health', () async {
+      answer((_) => <Object?>[]);
+      expect(
+        errFailure(
+          await food.steadyFoodEntriesBetween(
+            DateTime(2026, 11, 27),
+            DateTime(2026, 11, 26, 23),
+          ),
+        ),
+        isA<ValidationFailure>(),
+      );
+      expect(calls, isEmpty);
+    });
+
     for (final bad in <Object?>[
       'nope',
       [
@@ -695,7 +738,9 @@ void main() {
           'authorizationStatus' => 'requested',
           'foodWriteStatus' || 'weightWriteStatus' => 'notDetermined',
           'preferredWeightUnit' => 'kg',
-          'dailyTotals' || 'steadyFoodEntries' => <Object?>[],
+          'dailyTotals' ||
+          'steadyFoodEntries' ||
+          'steadyFoodEntriesBetween' => <Object?>[],
           'hasSteadyFoodEntries' => false,
           _ => null,
         },
@@ -710,6 +755,7 @@ void main() {
       await food.foodWriteStatus();
       await food.requestFoodWriteAccess();
       await food.steadyFoodEntries(now);
+      await food.steadyFoodEntriesBetween(DateTime(2026, 11), now);
       await food.hasSteadyFoodEntries();
       await food.deleteFoodEntries({'6F1C'});
       expect(

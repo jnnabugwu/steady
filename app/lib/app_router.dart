@@ -90,6 +90,10 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         FoodLogStart,
         FoodPhotoModule,
         FoodTodayCard,
+        QuickLogged,
+        SavedFoodsModule,
+        SavedFoodsSection,
+        SavedFoodsSettingsCard,
         askEstimateNotificationsOnce,
         foodEntriesForDayProvider,
         foodEstimateConsentGivenProvider,
@@ -97,7 +101,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodLogSupportAvailableProvider,
         foodPhotosAvailableProvider,
         readFoodEstimateConsent,
-        showAddSheet;
+        showAddSheet,
+        showFoodLoggedBanner;
 import 'package:go_router/go_router.dart';
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
@@ -168,6 +173,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<FoodPhotoRoute>(path: 'food/photo'),
             TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
+            TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
           ],
         ),
       ],
@@ -225,12 +231,32 @@ class AppShellRoute extends StatefulShellRouteData {
 /// hand (Log food), then "Having a craving?" (iPhone only) and "Import a
 /// Cal AI PDF". Snap a photo has no row until it's built (#230). Each
 /// choice closes the sheet, then opens its screen from the shell.
+///
+/// Saved and recent foods (#237, [SavedFoodsSection]) log in one tap from
+/// the sheet itself: it closes, Today's food and Health totals are read
+/// again, and the undo banner shows above the tab bar
+/// ([showFoodLoggedBanner]). Its "Edit" closes the sheet and opens
+/// [SavedFoodsRoute].
 Future<void> _openAddSheet(BuildContext context) async {
   final container = ProviderScope.containerOf(context, listen: false);
+  QuickLogged? logged;
+  var editSavedFoods = false;
   final choice = await showAddSheet(
     context,
     builder: (context, choose) => Consumer(
       builder: (context, ref, _) => AddSheet(
+        savedFoods: SavedFoodsSection(
+          onLogged: (food) {
+            logged = food;
+            choose(null);
+          },
+          onEditRequested: () {
+            editSavedFoods = true;
+            choose(null);
+          },
+          onHealthWriteRequested: () => _askFoodWrite(container),
+          onOpenSettings: () => unawaited(_openAccountSettings(container)),
+        ),
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
         onPhotoRequested: ref.watch(foodPhotosAvailableProvider)
             ? () => choose(AddSheetChoice.photo)
@@ -246,6 +272,21 @@ Future<void> _openAddSheet(BuildContext context) async {
     ),
   );
   if (!context.mounted) return;
+  if (logged case final food?) {
+    _refreshFoodReaders(container);
+    showFoodLoggedBanner(
+      context,
+      food,
+      bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
+      onUndone: () => _refreshFoodReaders(container),
+    );
+    return;
+  }
+  if (editSavedFoods) {
+    _tapped(context, AnalyticsButton.editSavedFoods);
+    await const SavedFoodsRoute().push<void>(context);
+    return;
+  }
   switch (choice) {
     case AddSheetChoice.describe:
       _tapped(context, AnalyticsButton.addDescribe);
@@ -600,6 +641,14 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
           unawaited(
             unlockFoodEstimate(context, from: CoachEntry.settingsFoodEstimates),
           );
+        },
+      ),
+      // Saved foods (#237): how many, edit them, delete them all. Renders
+      // nothing where food logging isn't bound.
+      SavedFoodsSettingsCard(
+        onEditRequested: () {
+          _tapped(context, AnalyticsButton.editSavedFoods);
+          unawaited(const SavedFoodsRoute().push<void>(context));
         },
       ),
       const SampleDataCard(),
@@ -1439,6 +1488,34 @@ class FoodEntryRoute extends GoRouteData with $FoodEntryRoute {
       onOpenSettings: () => unawaited(_openAccountSettings(container)),
     );
   }
+}
+
+/// `/food/saved`: the saved foods screen ([SavedFoodsModule], #237),
+/// iPhone only: rename, change or delete each saved food (never anything
+/// already in Apple Health). Opened from the + sheet's "Edit" and from
+/// Settings' "Edit saved foods".
+///
+/// Nested under [HomeRoute], so Today is beneath it on a cold start, and
+/// presented on the root navigator over the shell, like [FoodLogRoute], so
+/// it opens the same way from Settings. Redirects home where food logging
+/// isn't bound (the Mac).
+class SavedFoodsRoute extends GoRouteData with $SavedFoodsRoute {
+  /// Creates the route.
+  const SavedFoodsRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => SavedFoodsModule(
+    onBack: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+  );
 }
 
 /// Opens the Settings app (`openSettingsURLString`, through the account

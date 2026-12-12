@@ -165,6 +165,83 @@ final class ExportCoachRepositoryProvider
 String _$exportCoachRepositoryHash() =>
     r'30196d3851a8cc059679cf0174f630f30322e271';
 
+/// The `SavedFoodRepository` the export reads saved foods from (#237), or
+/// `null` where this device has no food logging (the Mac).
+///
+/// Typed against `food_log_domain` only, never `food_log_data` (CLAUDE.md
+/// §3). `null` by default; `app/lib/providers.dart` binds it on iOS only,
+/// to food logging's own `savedFoodRepositoryProvider`. While it's `null`
+/// the export has no `savedFoods`.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(exportSavedFoodRepository)
+final exportSavedFoodRepositoryProvider = ExportSavedFoodRepositoryProvider._();
+
+/// The `SavedFoodRepository` the export reads saved foods from (#237), or
+/// `null` where this device has no food logging (the Mac).
+///
+/// Typed against `food_log_domain` only, never `food_log_data` (CLAUDE.md
+/// §3). `null` by default; `app/lib/providers.dart` binds it on iOS only,
+/// to food logging's own `savedFoodRepositoryProvider`. While it's `null`
+/// the export has no `savedFoods`.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class ExportSavedFoodRepositoryProvider
+    extends
+        $FunctionalProvider<
+          SavedFoodRepository?,
+          SavedFoodRepository?,
+          SavedFoodRepository?
+        >
+    with $Provider<SavedFoodRepository?> {
+  /// The `SavedFoodRepository` the export reads saved foods from (#237), or
+  /// `null` where this device has no food logging (the Mac).
+  ///
+  /// Typed against `food_log_domain` only, never `food_log_data` (CLAUDE.md
+  /// §3). `null` by default; `app/lib/providers.dart` binds it on iOS only,
+  /// to food logging's own `savedFoodRepositoryProvider`. While it's `null`
+  /// the export has no `savedFoods`.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  ExportSavedFoodRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exportSavedFoodRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exportSavedFoodRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<SavedFoodRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  SavedFoodRepository? create(Ref ref) {
+    return exportSavedFoodRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SavedFoodRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SavedFoodRepository?>(value),
+    );
+  }
+}
+
+String _$exportSavedFoodRepositoryHash() =>
+    r'356f16006f40ff195fe3cd04d4881dff0e007669';
+
 /// Hands the finished export file to the system share sheet.
 ///
 /// Defaults to the real `share_plus` implementation, which needs no

@@ -323,6 +323,36 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   }
 
   @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntriesBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    final first = healthLocalDay(start);
+    final last = healthLocalDay(end);
+    if (!isSupportedHealthDate(first) || !isSupportedHealthDate(last)) {
+      return const Err(
+        ValidationFailure('start and end must be in the years 0000 to 9999'),
+      );
+    }
+    if (first.isAfter(last)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return Ok(
+      [
+        for (final e in foodEntries.values)
+          if (!healthLocalDay(e.at).isBefore(first) &&
+              !healthLocalDay(e.at).isAfter(last))
+            e,
+      ]..sort((a, b) {
+        final byTime = a.at.compareTo(b.at);
+        return byTime != 0 ? byTime : a.entryId.compareTo(b.entryId);
+      }),
+    );
+  }
+
+  @override
   ResultFuture<bool> hasSteadyFoodEntries() async {
     final failure = this.failure;
     if (failure != null) return Err(failure);

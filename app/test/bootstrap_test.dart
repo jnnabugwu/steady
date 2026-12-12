@@ -639,8 +639,39 @@ void main() {
         expect(() => mac.read(foodLogRepositoryProvider), unbound);
         expect(() => mac.read(foodEstimatorProvider), unbound);
         expect(() => mac.read(pendingEstimateRepositoryProvider), unbound);
+        expect(() => mac.read(savedFoodRepositoryProvider), unbound);
+        expect(mac.read(exportSavedFoodRepositoryProvider), isNull);
         expect(mac.read(foodEstimateConsentRepositoryProvider), isNull);
       }
+    });
+
+    test('iOS binds saved foods (#237) to the device-only saved_foods.json '
+        'in app support, which a relaunch reads; the export reads the same '
+        'store', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final store = ios.read(savedFoodRepositoryProvider);
+      expect(store, isA<FileSavedFoodRepository>());
+      expect(ios.read(exportSavedFoodRepositoryProvider), same(store));
+      expect(
+        await store.addSavedFood(const FoodItemDraft(name: 'Oats', kcal: 150)),
+        isA<Ok<SavedFood>>(),
+      );
+      expect(File('${support.path}/saved_foods.json').existsSync(), isTrue);
+
+      final relaunch = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final relaunched = relaunch.read(savedFoodRepositoryProvider);
+      expect(
+        await relaunched.savedFoods(),
+        isA<Ok<List<SavedFood>>>().having(
+          (ok) => ok.value.single.name,
+          'name',
+          'Oats',
+        ),
+      );
     });
   });
 

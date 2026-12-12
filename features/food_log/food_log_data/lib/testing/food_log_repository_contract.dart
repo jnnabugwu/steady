@@ -282,6 +282,27 @@ void runFoodLogRepositoryContractTests(FoodLogRepositoryBuilder build) {
       expect(ok(await log.entriesFor(yesterday)), before);
     });
 
+    test('entriesBetween reads every local day in the range, oldest first, '
+        'in one read', () async {
+      final log = repo();
+      final late = ok(await log.saveMeal([toast], eatenAt: now));
+      final before = ok(await log.saveMeal([eggs], eatenAt: yesterday));
+      expect(ok(await log.entriesBetween(DateTime(2026, 11, 9), now)), [
+        ...before,
+        ...late,
+      ]);
+      // Inclusive at both ends, by local day whatever the time.
+      expect(
+        ok(await log.entriesBetween(DateTime(2026, 12, 8, 23), now)),
+        late,
+      );
+      expect(ok(await log.entriesBetween(yesterday, yesterday)), before);
+      expect(
+        failureOf(await log.entriesBetween(now, yesterday)),
+        isA<ValidationFailure>(),
+      );
+    });
+
     group('hasLoggedFood', () {
       test('where Health is unavailable: unavailable', () async {
         expect(

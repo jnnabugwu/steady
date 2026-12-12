@@ -111,8 +111,9 @@ void main() {
     answer((_) async => fail('called native'));
 
     final failure = failureOf(
-      await const DailyMetricsStoreDeveloperTools(debugBuild: false)
-          .initializeCloudKitSchema(),
+      await const DailyMetricsStoreDeveloperTools(
+        debugBuild: false,
+      ).initializeCloudKitSchema(),
     );
 
     expect((failure as PlatformChannelFailure).code, 'not_available');
