@@ -12,7 +12,8 @@ import 'package:food_log_presentation/src/food_camera.dart';
 /// 1.15 MP anyway), JPEG, no audio, so the microphone is never asked for.
 /// The picture's temporary file is deleted as soon as it's read.
 ///
-/// Platform only: no unit test reaches it. Its permission is asked first
+/// Platform only: no unit test reaches it, except
+/// [deleteTemporaryPicture]. Its permission is asked first
 /// through `FoodPhotoSource`, because the plugin doesn't ask when iOS
 /// reports denied.
 class PluginFoodCamera implements FoodCamera {
@@ -35,9 +36,15 @@ class PluginFoodCamera implements FoodCamera {
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
+      // Kept only once it's ready: one that failed to start is let go.
+      try {
+        await controller.initialize();
+        await controller.setFlashMode(FlashMode.off);
+      } on Object {
+        await controller.dispose();
+        rethrow;
+      }
       _controller = controller;
-      await controller.initialize();
-      await controller.setFlashMode(FlashMode.off);
       return const Ok(unit);
     } on CameraException catch (e) {
       return Err(
@@ -63,17 +70,9 @@ class PluginFoodCamera implements FoodCamera {
     if (controller == null || !controller.value.isInitialized) {
       return const Err(FoodCameraFailure('The camera isn’t ready'));
     }
+    final XFile file;
     try {
-      final file = await controller.takePicture();
-      final bytes = await file.readAsBytes();
-      // Nothing lingers: the shrunk copy is what's kept, and only until the
-      // estimate is back.
-      try {
-        await File(file.path).delete();
-      } on FileSystemException {
-        // Already gone.
-      }
-      return Ok(bytes);
+      file = await controller.takePicture();
     } on CameraException catch (e) {
       return Err(
         FoodCameraFailure(
@@ -82,6 +81,23 @@ class PluginFoodCamera implements FoodCamera {
         ),
       );
     }
+    // Nothing lingers: the shrunk copy is what's kept, and only while its
+    // estimate waits. The temporary file goes whether or not it was read.
+    Result<Uint8List> read;
+    try {
+      read = Ok(await file.readAsBytes());
+    } on FileSystemException catch (e) {
+      read = Err(
+        FoodCameraFailure(
+          'The picture couldn’t be read: ${e.message}',
+          cause: e,
+        ),
+      );
+    } finally {
+      final deleted = await deleteTemporaryPicture(file.path);
+      if (deleted case Err(:final failure)) read = Err(failure);
+    }
+    return read;
   }
 
   @override
@@ -89,5 +105,25 @@ class PluginFoodCamera implements FoodCamera {
     final controller = _controller;
     _controller = null;
     await controller?.dispose();
+  }
+}
+
+/// Deletes the camera's temporary picture at [path]. One that's already
+/// gone counts as deleted; any other failure is a [FoodCameraFailure], so
+/// a picture left on disk is never reported as cleaned up.
+@visibleForTesting
+Future<Result<Unit>> deleteTemporaryPicture(String path) async {
+  try {
+    await File(path).delete();
+    return const Ok(unit);
+  } on PathNotFoundException {
+    return const Ok(unit);
+  } on FileSystemException catch (e) {
+    return Err(
+      FoodCameraFailure(
+        'The picture’s temporary file couldn’t be deleted: ${e.message}',
+        cause: e,
+      ),
+    );
   }
 }

@@ -124,9 +124,9 @@ and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimat
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
   through the same review screen as a description.
   - Paid: up to 5 photo estimates a day, counted apart from the 15 described meals.
-  - The photo stays on the phone only until its estimate comes back, then it's deleted. It
-    never goes in the photo library, and the proxy keeps no copy. It's shrunk on the phone
-    and location data is stripped before it's sent.
+  - The photo stays on the phone only while its estimate is waiting (a day at most), then
+    it's deleted. It never goes in the photo library, and the proxy keeps no copy. It's
+    shrunk on the phone and location data is stripped before it's sent.
   - Opus 5.5 for every estimate (decided 2026-12-08, after the food eval): about 1.2¢ per
     photo and 0.4¢ per described meal, so the daily limit stays.
 - **Estimates run in the background.** After the photo or description, the person is back

@@ -163,8 +163,14 @@ class PendingMeals extends _$PendingMeals {
       final kept = await photos.keep(meal.id, jpeg);
       if (!ref.mounted) return started;
       if (kept case Err(:final failure)) {
-        // No photo, no estimate: the meal doesn't wait for one.
-        await repository.discard(meal.id);
+        // No photo, no estimate: the meal doesn't wait for one. If the
+        // store can't take the discard either, the meal is hidden and
+        // written again on resume, like any other that left.
+        final discarded = await _write(meal.id, PendingEstimateState.discarded);
+        if (!ref.mounted) return Err(failure);
+        if (discarded is Err) {
+          _leaving[meal.id] = PendingEstimateState.discarded;
+        }
         started = Err(failure);
       }
     }

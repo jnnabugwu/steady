@@ -37,8 +37,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('first time: the line saying the photo is deleted once it’s '
-      'estimated, before iOS’s sheet; Continue opens the camera in Food '
+  testWidgets('first time: the line saying how long the photo is kept, '
+      'before iOS’s sheet; Continue opens the camera in Food '
       'mode', (tester) async {
     await pump(tester);
     expect(find.byKey(const Key('foodPhotoAsk')), findsOneWidget);
@@ -122,6 +122,17 @@ void main() {
     await pump(tester);
     expect(find.text(FoodLogCopy.cameraProblem), findsOneWidget);
     expect(find.byKey(const Key('foodPhotoLibrary')), findsOneWidget);
+    // The failed camera is let go, and not retried on its own.
+    expect(fakes.cameras, hasLength(1));
+    expect(fakes.cameras.single.closed, 1);
+
+    // Back in Steady, a new one opens.
+    fakes.cameraFails = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(fakes.cameras, hasLength(2));
+    expect(fakes.cameras.last.isOpen, isTrue);
+    expect(find.byKey(const Key('fakeCameraPreview')), findsOneWidget);
   });
 
   testWidgets('"Describe it instead" and ✕ go to the app; closing lets the '

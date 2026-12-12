@@ -170,7 +170,8 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
 
 - **Your voice stays on your iPhone.** Speech is turned into text on the iPhone; the audio is
   never stored or sent.
-- **A photo stays on your iPhone only until its estimate comes back**, then it's deleted.
+- **A photo stays on your iPhone only while its estimate is waiting**, a day at most, then
+  it's deleted. If an estimate fails, the photo is kept for Try again until it's answered.
   Steady never saves it to your photo library, and it's shrunk (to about 1 megapixel) and
   stripped of its location and camera details before it's kept or sent. While it waits, it's
   a file in Steady's temporary storage on that iPhone, left out of your device backup and

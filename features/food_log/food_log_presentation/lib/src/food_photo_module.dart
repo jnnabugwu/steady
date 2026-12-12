@@ -114,6 +114,10 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
       case Ok():
         setState(() => _cameraReady = true);
       case Err(:final failure):
+        // Let go of it, so Try again (or a return to Steady) opens a new
+        // one.
+        await _closeCamera();
+        if (!mounted) return;
         _flow.foodCameraFailed(
           failure is FoodCameraFailure
               ? failure
@@ -156,7 +160,9 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         widget.onEstimateStarted(next.mealId);
       }
       if (next is FoodPhotoCamera) {
-        unawaited(_openCamera());
+        // Not again straight after it failed to start (that would try
+        // forever): a return to Steady or a retake tries again.
+        if (next.problem is! FoodCameraFailure) unawaited(_openCamera());
       } else if (next is! FoodPhotoPreparing) {
         // The camera runs only while its preview shows (a retake opens it
         // again).

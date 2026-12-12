@@ -508,6 +508,41 @@ void main() {
       expect(estimator.sent, isEmpty);
       expect(pending.stored, isEmpty);
     });
+
+    test('a photo that can’t be kept, and a discard the store can’t take: '
+        'the meal stays hidden and is discarded on resume', () async {
+      container.dispose();
+      photos = _KeepFailsStore(
+        clock: () => now,
+        onKeep: () => pending.writeFailure =
+            const PendingEstimateStorageFailure('disk full'),
+      );
+      container = build();
+      await rows();
+      final started = await meals().estimateMealInBackground(
+        kind: FoodEstimateKind.photo,
+        locale: 'en-US',
+        jpeg: photo,
+      );
+      expect(started, isA<Err<PendingEstimate>>());
+      expect(estimator.sent, isEmpty);
+      final id = pending.stored.single.id;
+      expect(meals().hasLeft(id), isTrue);
+
+      // Still in the store, but never shown, and never sent on resume.
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(await rows(), isEmpty);
+      expect(pending.stored, hasLength(1));
+      expect(estimator.sent, isEmpty);
+
+      pending.writeFailure = null;
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(pending.stored, isEmpty);
+      expect(await rows(), isEmpty);
+      expect(estimator.sent, isEmpty);
+    });
   });
 
   test('a store that can’t be read is the rows’ failure', () async {
@@ -528,5 +563,19 @@ class _GatedEstimator implements FoodEstimator {
   ResultFuture<FoodEstimate> estimate(FoodEstimateRequest request) {
     requests.add(request);
     return answer.future;
+  }
+}
+
+/// A photo store that can't keep a photo, and calls [onKeep] first (to
+/// make the meal store fail its next write too).
+class _KeepFailsStore extends InMemoryFoodPhotoStore {
+  _KeepFailsStore({required this.onKeep, super.clock});
+
+  final void Function() onKeep;
+
+  @override
+  ResultFuture<Unit> keep(String mealId, Uint8List jpeg) async {
+    onKeep();
+    return const Err(FoodPhotoStorageFailure('disk full'));
   }
 }

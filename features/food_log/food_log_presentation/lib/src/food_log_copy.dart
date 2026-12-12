@@ -330,11 +330,12 @@ abstract final class FoodLogCopy {
   /// Before iOS's camera sheet.
   static const cameraIntroTitle = 'Take a photo of your meal';
 
-  /// What the photo is for, and that it's deleted once estimated.
+  /// What the photo is for, and how long it's kept: while its estimate
+  /// waits (a failed one keeps it for Try again), a day at most.
   static const cameraIntroBody =
       'Steady estimates the meal from the photo. The photo stays on this '
-      'iPhone only until its estimate comes back, then it’s deleted. It’s '
-      'never saved to your photos.';
+      'iPhone only while its estimate is waiting, a day at most, then it’s '
+      'deleted. It’s never saved to your photos.';
 
   /// Goes on to iOS's camera sheet.
   static const useCamera = 'Use the camera';
