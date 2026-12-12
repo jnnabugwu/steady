@@ -254,7 +254,8 @@ void main() {
       expect(location(container), '/settings');
     });
 
-    testWidgets('the + sheet: Describe it and Add by hand open Log food; '
+    testWidgets('the + sheet: Describe it, Search foods and Add by hand open '
+        'Log food; '
         'the craving and import rows are there', (tester) async {
       final container = await pumpApp(
         tester,
@@ -277,6 +278,16 @@ void main() {
       await tapKey(tester, 'glassTabBarAdd');
       await tapKey(tester, 'addSheetByHand');
       expect(find.byKey(const Key('foodLogByHand')), findsOneWidget);
+
+      await tapKey(tester, 'foodLogClose');
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetSearch');
+      expect(location(container), '/food/log');
+      expect(
+        container.read(routerProvider).state.uri.queryParameters['start'],
+        'search',
+      );
+      expect(find.byKey(const Key('foodSearchScreen')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
       await tapKey(tester, 'glassTabBarAdd');

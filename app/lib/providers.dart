@@ -551,6 +551,7 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // identifier. Free.
     barcodeScannerProvider.overrideWith((ref) => MethodChannelBarcodeScanner()),
     productLookupProvider.overrideWith((ref) => OpenFoodFactsProductLookup()),
+    foodSearchProvider.overrideWith((ref) => OpenFoodFactsFoodSearch()),
     // Saved foods (#237): a device-only file, read by the + sheet, the
     // saved foods screen and Settings, and by the export through the same
     // instance, so the same file.
