@@ -121,6 +121,10 @@ Decision records: `docs/technical_decisions.md`, "Voice food logging writes to A
 and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimates ship in
 1.2.0" (2026-12-07, #226). Tracking issue: #205.
 
+**Where it stands (2026-12-12):** everything below is built and merged except the Live
+Activity (#234), which waits on its checkpoint (#233). Before review: the privacy checkpoint
+(#204), checks on a physical iPhone, and the release work (#236).
+
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
   through the same review screen as a description.
   - Paid: up to 5 photo estimates a day, counted apart from the 15 described meals.

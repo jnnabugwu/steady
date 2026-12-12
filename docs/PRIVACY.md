@@ -10,7 +10,7 @@ check-in. This policy describes what the app does with your data.
 - Steady has no accounts of its own. Your Apple ID and iCloud are the only account.
 - Your data stays on your devices and in your own private iCloud storage. The developer
   can't see it.
-- There are two exceptions. The first is the coach, and only if you turn it on. Then what a conversation needs
+- There are a few exceptions, each described below. The first is the coach, and only if you turn it on. Then what a conversation needs
   goes through one small Steady server, which keeps none of it, to Anthropic, the company
   that makes the Claude model the coach uses, only to write the coach's replies. See
   "Coach" below. From version 1.2.0, food estimates work the same way, and only if you allow

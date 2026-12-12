@@ -474,7 +474,28 @@ Design: `docs/design/onboarding.md`.
   landscape shots come out upright), leaving and returning with the camera open, a HEIC and
   a Live Photo from the picker, the photo file gone after the estimate, and a photo estimate
   answered by the proxy.
-- [ ] Saved and recent foods (#237), barcode (#238), labels (#239), the Live Activity (#234).
+- [x] Saved and recent foods (#237): "Save for next time" on the review and Add by hand
+  (`SaveFoodField`; a meal of several items saves as one food), `saved_foods.json`
+  (device-only), the + sheet's `SavedFoodsSection` (saved A–Z, then up to 8 recents read from
+  Steady's own Health samples of the last 30 days), one tap logs at ½, 1, 1½ or 2 with an undo
+  banner, `SavedFoodsRoute` at `/food/saved` and Settings → Saved foods. The export's
+  `schemaVersion` 3 adds `savedFoods`.
+- [x] Read a label (#239), free: + → Read a label, the native camera and Vision
+  (`steady/label_reader`, `LabelReaderChannel.swift`), `parseNutritionLabel` (anything
+  unread left blank, never guessed; tested on real Vision output), the servings picker, then
+  the review. Nothing leaves the phone.
+- [x] Scan a barcode (#238), free: + → Scan a barcode, VisionKit's `DataScannerViewController`
+  (`steady/barcode`, `BarcodeScannerChannel.swift`), `OpenFoodFactsProductLookup` (API v2,
+  10 s timeout; tests replay recorded replies), the amount step (servings, weight or the whole
+  package), then the review with "Product data: Open Food Facts" (ODbL, also in Settings →
+  About).
+- [ ] Not yet checked on a physical iPhone: one-tap logging of a saved and a recent food and
+  its Undo; reading a real Nutrition Facts panel; scanning a few packaged foods (found, not
+  found, offline); the camera prompt's text for all three uses.
+- [x] The proxy's food endpoint (steady-backend#22) is in Production (deployed 2026-12-10),
+  with the default limits (5 photo, 15 described estimates a day) and `COACH_ENABLED` as its
+  off switch.
+- [ ] The Live Activity (#234), waiting on its checkpoint (#233).
 
 ## Feature: subscription (iPhone only, the coach's paywall, #179)
 
