@@ -1,0 +1,357 @@
+{
+ "about": "A real reply from Open Food Facts Search-a-licious, recorded on 2026-12-12 with the request OpenFoodFactsFoodSearch makes. The body is as received, only re-indented.",
+ "credit": "Open Food Facts contributors, https://world.openfoodfacts.org. Data: Open Database License (ODbL).",
+ "request": "https://search.openfoodfacts.org/search?q=banana&langs=en&page_size=20&boost_phrase=true&fields=code%2Cproduct_name%2Cbrands%2Cserving_size%2Cnutriments",
+ "status": 200,
+ "body": {
+  "hits": [
+   {
+    "code": "0074904040110",
+    "brands": [
+     "xx:Chiquita"
+    ],
+    "serving_size": "126 gram",
+    "nutriments": {
+     "energy-kcal_100g": 89.0,
+     "energy-kj_100g": 439.82,
+     "fat_100g": 0.33,
+     "saturated-fat_100g": 0.112,
+     "carbohydrates_100g": 22.84,
+     "sugars_100g": 12.23,
+     "proteins_100g": 1.09,
+     "fiber_100g": 2.6,
+     "salt_100g": 0.0025,
+     "sodium_100g": 0.001
+    },
+    "product_name": "Banana",
+    "_score": 8.008459
+   },
+   {
+    "code": "03341148",
+    "brands": [
+     "xx:Tesco"
+    ],
+    "serving_size": "1 Banana (150 g)",
+    "nutriments": {
+     "energy-kcal_100g": 90.0,
+     "energy-kj_100g": 382.0,
+     "fat_100g": 0.13333,
+     "carbohydrates_100g": 20.33333,
+     "sugars_100g": 18.13333,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4,
+     "salt_100g": 0.0,
+     "sodium_100g": 0.0,
+     "alcohol_100g": 0.0
+    },
+    "product_name": "Organic bananas",
+    "_score": 8.008459
+   },
+   {
+    "code": "2000000121021",
+    "brands": [
+     "xx:chiquita"
+    ],
+    "product_name": "Banana Chiquita classe extra",
+    "_score": 8.008459
+   },
+   {
+    "code": "2000000139764",
+    "brands": [
+     "xx:asda"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 90.0,
+     "energy-kj_100g": 380.0,
+     "fat_100g": 0.5,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 20.0,
+     "sugars_100g": 18.0,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4,
+     "salt_100g": 0.01,
+     "sodium_100g": 0.004
+    },
+    "product_name": "ASDA Grower's Selection Bananas",
+    "_score": 8.008459
+   },
+   {
+    "code": "5057172014873",
+    "brands": [
+     "xx:asda",
+     "xx:Garden Gang"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 84.0,
+     "energy-kj_100g": 359.0,
+     "fat_100g": 0.1,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 20.0,
+     "sugars_100g": 18.0,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4,
+     "salt_100g": 0.01,
+     "sodium_100g": 0.004
+    },
+    "product_name": "Bananas",
+    "_score": 8.008459
+   },
+   {
+    "code": "5057172029457",
+    "brands": [
+     "xx:asda"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 84.0,
+     "energy-kj_100g": 359.0,
+     "fat_100g": 0.1,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 20.0,
+     "sugars_100g": 18.0,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4,
+     "salt_100g": 0.01,
+     "sodium_100g": 0.004
+    },
+    "product_name": "Organic Fairtrade Bananas",
+    "_score": 8.008459
+   },
+   {
+    "code": "0873983005054",
+    "brands": [
+     "xx:HI-CHEW"
+    ],
+    "serving_size": "1 piece (5.2 g)",
+    "nutriments": {
+     "energy-kcal_100g": 419.354838709677,
+     "energy-kj_100g": 1747.7,
+     "fat_100g": 9.1,
+     "saturated-fat_100g": 7.2,
+     "carbohydrates_100g": 81.7,
+     "sugars_100g": 61.5,
+     "proteins_100g": 1.3,
+     "salt_100g": 0.01,
+     "sodium_100g": 0.004
+    },
+    "product_name": "HI-CHEW Tropical Mix",
+    "_score": 7.8418674
+   },
+   {
+    "code": "20753030",
+    "brands": [
+     "xx:Oaklands"
+    ],
+    "serving_size": "1 serving (100 g)",
+    "nutriments": {
+     "energy-kcal_100g": 81.0,
+     "energy-kj_100g": 380.4,
+     "fat_100g": 0.1,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 20.3,
+     "sugars_100g": 18.1,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4
+    },
+    "product_name": "Banane",
+    "_score": 7.8418674
+   },
+   {
+    "code": "00517706",
+    "brands": [
+     "xx:M&S Food"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 81.0,
+     "energy-kj_100g": 348.0,
+     "fat_100g": 0.1,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 20.3,
+     "sugars_100g": 18.1,
+     "proteins_100g": 1.2,
+     "fiber_100g": 1.4,
+     "salt_100g": 0.1,
+     "sodium_100g": 0.04
+    },
+    "product_name": "Rainforest Alliance Bananas",
+    "_score": 7.7583585
+   },
+   {
+    "code": "2000000125305",
+    "brands": [
+     "xx:Houston Food Bank",
+     "xx:USDA"
+    ],
+    "serving_size": "1 cup mashed (225g)",
+    "nutriments": {
+     "energy-kcal_100g": 88.9,
+     "fat_100g": 0.311,
+     "saturated-fat_100g": 0.133,
+     "carbohydrates_100g": 22.8,
+     "sugars_100g": 12.2,
+     "proteins_100g": 1.11,
+     "fiber_100g": 2.62,
+     "salt_100g": 0.00256,
+     "sodium_100g": 0.00102
+    },
+    "product_name": "Bananas",
+    "_score": 7.7583585
+   },
+   {
+    "code": "2529299000990",
+    "product_name": "Organic Fairtrade Bananas",
+    "_score": 7.7583585
+   },
+   {
+    "code": "01129441",
+    "brands": [
+     "xx:fairtrade"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 89.0,
+     "energy-kj_100g": 441.6,
+     "fat_100g": 0.3,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 23.0,
+     "sugars_100g": 12.0,
+     "proteins_100g": 1.1,
+     "fiber_100g": 2.6,
+     "salt_100g": 0.001,
+     "sodium_100g": 0.0004
+    },
+    "product_name": "Banana",
+    "_score": 7.680878
+   },
+   {
+    "code": "0717524111128",
+    "brands": [
+     "xx:del-monte"
+    ],
+    "product_name": "Banana",
+    "_score": 7.680878
+   },
+   {
+    "code": "5010251953760",
+    "brands": [
+     "xx:Morrisons"
+    ],
+    "serving_size": "80g",
+    "product_name": "Bananas",
+    "_score": 7.680878
+   },
+   {
+    "code": "0067312006663",
+    "serving_size": "3 WAFERS (30 g)",
+    "nutriments": {
+     "energy-kcal_100g": 500.0,
+     "fat_100g": 23.33,
+     "saturated-fat_100g": 5.0,
+     "carbohydrates_100g": 73.33,
+     "sugars_100g": 53.33,
+     "proteins_100g": 3.33,
+     "fiber_100g": 0.0,
+     "salt_100g": 0.25,
+     "sodium_100g": 0.1
+    },
+    "product_name": "Banana wafers, banana",
+    "_score": 7.591359
+   },
+   {
+    "code": "0072030018423",
+    "brands": [
+     "xx:entenmann-s"
+    ],
+    "serving_size": "1 POUCH (47 g)",
+    "nutriments": {
+     "energy-kcal_100g": 383.0,
+     "fat_100g": 14.89,
+     "saturated-fat_100g": 3.19,
+     "carbohydrates_100g": 57.45,
+     "sugars_100g": 36.17,
+     "proteins_100g": 2.13,
+     "fiber_100g": 2.1,
+     "salt_100g": 0.85,
+     "sodium_100g": 0.34
+    },
+    "product_name": "Banana muffins, banana",
+    "_score": 7.591359
+   },
+   {
+    "code": "00750608",
+    "brands": [
+     "xx:trader-joe-s"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 545.45454545455,
+     "fat_100g": 33.333333333333,
+     "saturated-fat_100g": 18.181818181818,
+     "carbohydrates_100g": 54.545454545455,
+     "sugars_100g": 51.515151515152,
+     "proteins_100g": 6.0606060606061,
+     "fiber_100g": 3.030303030303,
+     "salt_100g": 0.22727272727273,
+     "sodium_100g": 0.090909090909092
+    },
+    "product_name": "Bananas Bananas! Candy",
+    "_score": 7.591359
+   },
+   {
+    "code": "09490864",
+    "brands": [
+     "xx:Bath & body Works"
+    ],
+    "product_name": "Banana, bananas, passionfruit, and banana flour",
+    "_score": 7.591146
+   },
+   {
+    "code": "0036800446267",
+    "serving_size": "1/3 cup (30 g)",
+    "nutriments": {
+     "energy-kcal_100g": 500.0,
+     "fat_100g": 26.67,
+     "saturated-fat_100g": 23.33,
+     "carbohydrates_100g": 66.67,
+     "sugars_100g": 23.33,
+     "proteins_100g": 3.33,
+     "fiber_100g": 6.7,
+     "salt_100g": 0.0,
+     "sodium_100g": 0.0
+    },
+    "product_name": "Banana chips, banana",
+    "_score": 7.576958
+   },
+   {
+    "code": "0070640321209",
+    "brands": [
+     "xx:Blue Bunny",
+     "xx:Wells Enterprises  Inc."
+    ],
+    "serving_size": "1 POP (52 g)",
+    "nutriments": {
+     "energy-kcal_100g": 67.0,
+     "fat_100g": 0.0,
+     "saturated-fat_100g": 0.0,
+     "carbohydrates_100g": 17.31,
+     "sugars_100g": 13.46,
+     "proteins_100g": 0.0,
+     "fiber_100g": 0.0,
+     "salt_100g": 0.025,
+     "sodium_100g": 0.01
+    },
+    "product_name": "Banana pops, banana",
+    "_score": 7.576958
+   }
+  ],
+  "aggregations": null,
+  "facets": {},
+  "charts": {},
+  "page": 1,
+  "page_size": 20,
+  "page_count": 500,
+  "debug": null,
+  "took": 8,
+  "timed_out": false,
+  "count": 10000,
+  "is_count_exact": false,
+  "warnings": null
+ }
+}

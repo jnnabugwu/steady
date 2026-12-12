@@ -1,0 +1,21 @@
+{
+ "about": "A real reply from Open Food Facts Search-a-licious, recorded on 2026-12-12 with the request OpenFoodFactsFoodSearch makes. The body is as received, only re-indented.",
+ "credit": "Open Food Facts contributors, https://world.openfoodfacts.org. Data: Open Database License (ODbL).",
+ "request": "https://search.openfoodfacts.org/search?q=qxzvbnm%20wqrtplk&langs=en&page_size=20&boost_phrase=true&fields=code%2Cproduct_name%2Cbrands%2Cserving_size%2Cnutriments",
+ "status": 200,
+ "body": {
+  "hits": [],
+  "aggregations": null,
+  "facets": {},
+  "charts": {},
+  "page": 1,
+  "page_size": 20,
+  "page_count": 0,
+  "debug": null,
+  "took": 4,
+  "timed_out": false,
+  "count": 0,
+  "is_count_exact": true,
+  "warnings": null
+ }
+}
