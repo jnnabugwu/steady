@@ -74,6 +74,11 @@ final class ReviewItem {
 ///                    └───────────────┴──► productMissing (camera, not
 ///                       found, no calories, lookup failed): readLabel,
 ///                       describeInstead, scanBarcode, retryProductLookup
+///
+/// search ──searchFoods──► search(searching) ──► search(hits, or why not)
+///   ▲                                               │
+///   │                        chooseSearchedProduct ─┴─► scanning(barcode)
+///   └──────── back ◄─── productFound / productMissing ◄──┘
 /// ```
 sealed class FoodLogState {
   const FoodLogState();
@@ -322,6 +327,32 @@ final class FoodLogProductMissing extends FoodLogState {
   final Failure? failure;
 }
 
+/// Search foods (#285). Saved and recent foods are matched as the person
+/// types (the screen's); this holds the Open Food Facts search, sent only
+/// on submit: [query] once submitted, [searching] while it's out, then
+/// [hits] (maybe none) or [failure].
+final class FoodLogSearch extends FoodLogState {
+  /// Creates the state.
+  const FoodLogSearch({
+    this.query,
+    this.searching = false,
+    this.hits,
+    this.failure,
+  });
+
+  /// What was last searched for, or `null` before any search.
+  final String? query;
+
+  /// Whether Open Food Facts is being searched.
+  final bool searching;
+
+  /// What it found with calories, best first, or `null` before an answer.
+  final List<FoodSearchHit>? hits;
+
+  /// Why the search didn't work, or `null`.
+  final ProductLookupFailure? failure;
+}
+
 /// Add by hand: the form is the screen's; this holds the save's progress.
 final class FoodLogAddingByHand extends FoodLogState {
   /// Creates the state.
@@ -376,6 +407,12 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
+/// **Searching by name is free too** (#285): [searchFoods] sends the typed
+/// text to Open Food Facts (`foodSearchProvider`), only when the person
+/// submits it, with the same metadata as a barcode; a result chosen
+/// ([chooseSearchedProduct]) is looked up by its barcode, then the same
+/// amount step and review. Back from those returns to the results.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 @riverpod
@@ -390,6 +427,9 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// The amount step to go back to from the review (#238), with the amount
   /// chosen.
   FoodLogProductFound? _productStep;
+
+  /// The search to go back to from a product chosen from it (#285).
+  FoodLogSearch? _searchStep;
 
   /// Where Add by hand was opened from, when Back should return there
   /// rather than to the words (a label that couldn't be read).
@@ -542,6 +582,7 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (before case FoodLogReviewing(saving: true)) return false;
     if (before case FoodLogAddingByHand(saving: true)) return false;
     final generation = ++_generation;
+    _searchStep = null;
     state = const FoodLogScanning();
     final scanned = await ref.read(barcodeScannerProvider).scanBarcode();
     if (!ref.mounted ||
@@ -619,9 +660,57 @@ class FoodLogFlow extends _$FoodLogFlow {
     );
   }
 
-  /// "Describe it" when a barcode gave nothing to log: the words, empty.
+  /// Domain event: FoodsSearched. Searches Open Food Facts for [text]
+  /// (#285), in [language] and English: the results, or why there are
+  /// none. Only when the person submits it (Open Food Facts allows about 10
+  /// searches a minute, and asks apps not to search as people type). Free:
+  /// Open Food Facts gets the text plus the request's usual metadata
+  /// (User-Agent, IP address), and no account or identifier. Text under 2
+  /// or over 100 characters isn't sent ([foodSearchQuery]).
+  Future<void> searchFoods(String text, {String? language}) async {
+    if (!ref.mounted) return;
+    final before = state;
+    if (before is! FoodLogDescribing && before is! FoodLogSearch) return;
+    if (before case FoodLogSearch(searching: true)) return;
+    final query = foodSearchQuery(text);
+    if (query == null) return;
+    final generation = ++_generation;
+    state = FoodLogSearch(query: query, searching: true);
+    final found = await ref
+        .read(foodSearchProvider)
+        .search(query, language: language);
+    if (!ref.mounted || generation != _generation || state is! FoodLogSearch) {
+      return;
+    }
+    state = switch (found) {
+      Ok(:final value) => FoodLogSearch(query: query, hits: value),
+      Err(:final failure) => FoodLogSearch(
+        query: query,
+        failure: failure is ProductLookupFailure
+            ? failure
+            : ProductLookupServerFailure(cause: failure),
+      ),
+    };
+  }
+
+  /// Domain event: SearchedProductChosen. The person picked [hit] from the
+  /// search's results (#285): it's looked up by its barcode, as if scanned,
+  /// for the amount step (or why there's nothing to log). Back returns to
+  /// the results.
+  Future<void> chooseSearchedProduct(FoodSearchHit hit) async {
+    if (!ref.mounted) return;
+    final search = state;
+    if (search is! FoodLogSearch || search.searching) return;
+    _searchStep = search;
+    await _lookUp(hit.code);
+  }
+
+  /// "Describe it" when a barcode, or a search (#285), gave nothing to
+  /// log: the words, empty.
   void describeInstead() {
-    if (!ref.mounted || state is! FoodLogProductMissing) return;
+    if (!ref.mounted) return;
+    if (state is! FoodLogProductMissing && state is! FoodLogSearch) return;
+    _searchStep = null;
     _generation++;
     state = const FoodLogDescribing();
   }
@@ -638,15 +727,22 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (state case FoodLogReviewing(saving: true)) return;
     if (state case FoodLogAddingByHand()) return;
     _generation++;
-    // From a label that couldn't be read, Back returns to its card.
-    _byHandFrom = state is FoodLogLabelUnread ? state : null;
+    // From a label that couldn't be read, or a search (#285), Back returns
+    // there.
+    _byHandFrom = switch (state) {
+      FoodLogLabelUnread() => state,
+      FoodLogSearch(searching: false) => state,
+      FoodLogSearch() => const FoodLogSearch(),
+      _ => null,
+    };
     state = const FoodLogAddingByHand();
   }
 
   /// Back from Add by hand: to the words, or, opened on a label that
   /// couldn't be read, to that card. Back from a label's review: to the
   /// label step with the person's numbers and servings kept (#239); from a
-  /// barcode's review, to its amount step (#238). Ignored while saving.
+  /// barcode's review, to its amount step (#238); from a product chosen
+  /// from a search, to the results (#285). Ignored while saving.
   void backToWords() {
     if (!ref.mounted) return;
     switch (state) {
@@ -656,6 +752,12 @@ class FoodLogFlow extends _$FoodLogFlow {
       case FoodLogReviewing(saving: false, source: FoodReviewSource.barcode)
           when _productStep != null:
         state = _productStep!;
+      case FoodLogProductFound() ||
+              FoodLogProductMissing() ||
+              FoodLogScanning(barcode: _?)
+          when _searchStep != null:
+        _generation++;
+        state = _searchStep!;
       case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
         state = _byHandFrom!;
       case FoodLogAddingByHand(saving: false):
@@ -738,7 +840,10 @@ class FoodLogFlow extends _$FoodLogFlow {
           switch (review.source) {
             FoodReviewSource.estimate => method,
             FoodReviewSource.label => FoodLogMethod.label,
-            FoodReviewSource.barcode => FoodLogMethod.barcode,
+            FoodReviewSource.barcode =>
+              _searchStep == null
+                  ? FoodLogMethod.barcode
+                  : FoodLogMethod.search,
           },
           value.length,
           edited:

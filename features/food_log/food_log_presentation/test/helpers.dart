@@ -26,6 +26,7 @@ class FoodFakes {
       labelReader = FakeLabelReader(),
       barcodeScanner = FakeBarcodeScanner(),
       productLookup = FakeProductLookup(products: {nutella.code: nutella}),
+      foodSearch = FakeFoodSearch(results: {'nutella': nutellaHits}),
       saved = InMemorySavedFoodRepository(clock: () => testNow),
       analytics = RecordingAnalytics();
 
@@ -46,6 +47,10 @@ class FoodFakes {
 
   /// Open Food Facts (#238), with [nutella] in it.
   final FakeProductLookup productLookup;
+
+  /// Open Food Facts' search by name (#285): "nutella" finds
+  /// [nutellaHits].
+  final FakeFoodSearch foodSearch;
 
   /// Saved foods (`saved_foods.json`).
   final InMemorySavedFoodRepository saved;
@@ -116,6 +121,7 @@ class FoodFakes {
     labelReaderProvider.overrideWithValue(labelReader),
     barcodeScannerProvider.overrideWithValue(barcodeScanner),
     productLookupProvider.overrideWithValue(productLookup),
+    foodSearchProvider.overrideWithValue(foodSearch),
     savedFoodRepositoryProvider.overrideWithValue(saved),
     foodLogClockProvider.overrideWithValue(() => testNow),
     foodAppOnScreenProvider.overrideWithValue(() => onScreen),
@@ -294,3 +300,22 @@ class FakeFoodCamera implements FoodCamera {
     closed++;
   }
 }
+
+/// What searching "nutella" finds (#285): [nutella], recorded per serving,
+/// and a product with only its values per 100 g.
+const nutellaHits = [
+  FoodSearchHit(
+    code: '0009800895250',
+    name: 'Hazelnut Spread With Cocoa',
+    brand: 'Nutella',
+    kcalPer100: 540.54,
+    kcalPerServing: 200,
+    servingSize: '2 tbsp (37 g)',
+  ),
+  FoodSearchHit(
+    code: '3017620422003',
+    name: 'Nutella',
+    brand: 'Ferrero',
+    kcalPer100: 539,
+  ),
+];

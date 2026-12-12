@@ -8,13 +8,16 @@ import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_item_form.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
-import 'package:food_log_presentation/src/label_steps.dart';
 import 'package:food_log_presentation/src/food_macros.dart';
+import 'package:food_log_presentation/src/food_search_step.dart';
+import 'package:food_log_presentation/src/label_steps.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
 import 'package:food_log_presentation/src/product_steps.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:food_log_presentation/src/save_food_field.dart';
+import 'package:food_log_presentation/src/saved_foods.dart';
+import 'package:food_log_presentation/src/saved_foods_section.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -33,6 +36,10 @@ enum FoodLogStart {
   /// Scan a barcode (#238): the scanner opens at once, and closing it
   /// without a scan closes the screen.
   barcode,
+
+  /// Search foods (#285): saved and recent foods as the person types, and
+  /// Open Food Facts when they search.
+  search,
 
   /// The review of a waiting meal's estimate (#231): its row's Review, the
   /// banner, or its notification. Needs [FoodLogModule.mealId].
@@ -78,6 +85,13 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 /// Facts". A barcode with nothing to log offers Read the label and
 /// Describe it.
 ///
+/// Search foods ([FoodLogStart.search], #285) is free too: the saved and
+/// recent foods that match, as the person types (logged in one tap, then
+/// [onQuickLogged]), and Open Food Facts' products once they search (the
+/// typed text, with the same metadata as a barcode). A product picked goes
+/// through the barcode's lookup, amount step and review; Back returns to
+/// the results.
+///
 /// [needsSubscription] shows the Subscription badge under Estimate,
 /// beside a line saying it's part of the subscription. Speaking and adding
 /// by hand are free.
@@ -99,6 +113,7 @@ class FoodLogModule extends ConsumerStatefulWidget {
     this.replacesMealId,
     this.needsSubscription = false,
     this.calAiNote = false,
+    this.onQuickLogged,
     super.key,
   }) : assert(
          start != FoodLogStart.review || mealId != null,
@@ -142,6 +157,11 @@ class FoodLogModule extends ConsumerStatefulWidget {
   /// Called from ✕ (and Back from Add by hand when it opened there).
   final VoidCallback onClosed;
 
+  /// Called once a saved or recent food found by Search foods (#285) is in
+  /// Apple Health, with what was logged (the app closes the screen and
+  /// shows the undo banner). `null` leaves those foods out of the search.
+  final ValueChanged<QuickLogged>? onQuickLogged;
+
   /// Keeps the screen phone-width on a wide window.
   static const double maxWidth = 480;
 
@@ -152,6 +172,8 @@ class FoodLogModule extends ConsumerStatefulWidget {
 class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   final _words = TextEditingController();
   final _wordsFocus = FocusNode();
+  final _searchText = TextEditingController();
+  final _searchFocus = FocusNode();
   var _spoken = false;
   var _listening = false;
   var _unlocking = false;
@@ -179,6 +201,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   @override
   void initState() {
     super.initState();
+    // Search foods: the matching saved and recent foods follow the text.
+    _searchText.addListener(() {
+      if (mounted) setState(() {});
+    });
     switch (widget.start) {
       case FoodLogStart.byHand:
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -196,7 +222,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) unawaited(_scanBarcode());
         });
-      case FoodLogStart.describe:
+      case FoodLogStart.describe || FoodLogStart.search:
         break;
     }
   }
@@ -205,6 +231,8 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   void dispose() {
     _words.dispose();
     _wordsFocus.dispose();
+    _searchText.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -213,6 +241,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   /// Opened at the scanner, and the person hasn't chosen to describe it.
   bool get _openedAtScanner =>
       widget.start == FoodLogStart.barcode && !_describing;
+
+  /// Opened at Search foods, and the person hasn't chosen to describe it.
+  bool get _openedAtSearch =>
+      widget.start == FoodLogStart.search && !_describing;
 
   DateTime get _now => ref.read(foodLogClockProvider)();
 
@@ -258,6 +290,14 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     }
   }
 
+  /// Searches Open Food Facts for the field's text, in the person's
+  /// language and English.
+  Future<void> _search() async {
+    _searchFocus.unfocus();
+    final language = View.of(context).platformDispatcher.locale.languageCode;
+    await _flow.searchFoods(_searchText.text, language: language);
+  }
+
   void _describeInstead() {
     setState(() => _describing = true);
     _flow.describeInstead();
@@ -291,12 +331,16 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       FoodLogAddingByHand() => FoodLogCopy.addByHand,
       FoodLogReadingLabel() || FoodLogLabelUnread() => FoodLogCopy.readALabel,
       FoodLogLabelRead() => FoodLogCopy.fromTheLabel,
+      FoodLogSearch() => FoodLogCopy.searchFoods,
+      FoodLogScanning() ||
+      FoodLogProductMissing() when _openedAtSearch => FoodLogCopy.searchFoods,
       FoodLogScanning() || FoodLogProductMissing() => FoodLogCopy.scanABarcode,
       FoodLogProductFound() => FoodLogCopy.fromOpenFoodFacts,
       // Opened at the camera: nothing of Log food's words shows under it.
       FoodLogDescribing() when widget.start == FoodLogStart.label =>
         FoodLogCopy.readALabel,
       FoodLogDescribing() when _openedAtScanner => FoodLogCopy.scanABarcode,
+      FoodLogDescribing() when _openedAtSearch => FoodLogCopy.searchFoods,
       _ => FoodLogCopy.title,
     };
     // Back to the words from Add by hand when it was reached from them, or
@@ -306,10 +350,15 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     final back = switch (state) {
       FoodLogReviewing(source: FoodReviewSource.label) ||
       FoodLogReviewing(source: FoodReviewSource.barcode) => _flow.backToWords,
+      // A product picked from Search foods: back to the results (#285).
+      FoodLogProductFound() ||
+      FoodLogProductMissing() ||
+      FoodLogScanning(barcode: _?) when _openedAtSearch => _flow.backToWords,
       FoodLogAddingByHand()
           when widget.start == FoodLogStart.describe ||
               widget.start == FoodLogStart.label ||
-              widget.start == FoodLogStart.barcode =>
+              widget.start == FoodLogStart.barcode ||
+              widget.start == FoodLogStart.search =>
         _flow.backToWords,
       _ => null as VoidCallback?,
     };
@@ -360,6 +409,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 const LabelReading(),
               FoodLogDescribing() when _openedAtScanner =>
                 const ProductLookingUp(lookingUp: false),
+              FoodLogDescribing() when _openedAtSearch => _searchStep(
+                const FoodLogSearch(),
+              ),
+              final FoodLogSearch search => _searchStep(search),
               FoodLogDescribing(:final notRecorded) => _describe(
                 notRecorded: notRecorded,
               ),
@@ -388,13 +441,17 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 key: ValueKey(step),
                 step: step,
                 onNext: _flow.chooseProductAmount,
-                onScanAgain: () => unawaited(_scanBarcode()),
+                onScanAgain: _openedAtSearch
+                    ? null
+                    : () => unawaited(_scanBarcode()),
               ),
               final FoodLogProductMissing missing => ProductMissingCard(
                 missing: missing,
                 onReadLabel: () => unawaited(_readLabel()),
                 onDescribe: _describeInstead,
-                onScanAgain: () => unawaited(_scanBarcode()),
+                onScanAgain: _openedAtSearch
+                    ? null
+                    : () => unawaited(_scanBarcode()),
                 onTryAgain: () => unawaited(_flow.retryProductLookup()),
                 onOpenSettings: widget.onOpenSettings,
               ),
@@ -406,6 +463,36 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           ),
         ),
       ),
+    );
+  }
+
+  // Search foods (#285).
+
+  Widget _searchStep(FoodLogSearch search) {
+    final onQuickLogged = widget.onQuickLogged;
+    final query = foodSearchQuery(_searchText.text);
+    return FoodSearchStep(
+      controller: _searchText,
+      focusNode: _searchFocus,
+      search: search,
+      savedFoods: onQuickLogged == null || query == null
+          ? null
+          : SavedFoodsSection(
+              key: const Key('foodSearchSavedFoods'),
+              query: query,
+              onLogged: onQuickLogged,
+              // No Edit while searching (SavedFoodsSection.query).
+              onEditRequested: () {},
+              onHealthWriteRequested: widget.onHealthWriteRequested,
+              onOpenSettings: widget.onOpenSettings,
+            ),
+      onSearch: () => unawaited(_search()),
+      onChoose: (hit) {
+        _searchFocus.unfocus();
+        unawaited(_flow.chooseSearchedProduct(hit));
+      },
+      onAddByHand: _flow.startAddingByHand,
+      onDescribe: _describeInstead,
     );
   }
 

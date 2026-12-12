@@ -36,6 +36,12 @@ part of 'food_log_flow.dart';
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
+/// **Searching by name is free too** (#285): [searchFoods] sends the typed
+/// text to Open Food Facts (`foodSearchProvider`), only when the person
+/// submits it, with the same metadata as a barcode; a result chosen
+/// ([chooseSearchedProduct]) is looked up by its barcode, then the same
+/// amount step and review. Back from those returns to the results.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 
@@ -70,6 +76,12 @@ final foodLogFlowProvider = FoodLogFlowProvider._();
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
+/// **Searching by name is free too** (#285): [searchFoods] sends the typed
+/// text to Open Food Facts (`foodSearchProvider`), only when the person
+/// submits it, with the same metadata as a barcode; a result chosen
+/// ([chooseSearchedProduct]) is looked up by its barcode, then the same
+/// amount step and review. Back from those returns to the results.
+///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
 final class FoodLogFlowProvider
@@ -102,6 +114,12 @@ final class FoodLogFlowProvider
   /// and no estimate, consent or limit is involved. The amount step, then the
   /// same review.
   ///
+  /// **Searching by name is free too** (#285): [searchFoods] sends the typed
+  /// text to Open Food Facts (`foodSearchProvider`), only when the person
+  /// submits it, with the same metadata as a barcode; a result chosen
+  /// ([chooseSearchedProduct]) is looked up by its barcode, then the same
+  /// amount step and review. Back from those returns to the results.
+  ///
   /// Auto-dispose: it belongs to the screen. Closing it without saving
   /// leaves a waiting meal waiting.
   FoodLogFlowProvider._()
@@ -131,7 +149,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'0fde859afba349ddf0e92db9fd0d399b2f9ada4e';
+String _$foodLogFlowHash() => r'f499f144b4a591a529beb9e9f2af38fd218381fe';
 
 /// Log food's flow (issues #202, #231): describe a meal and send it for an
 /// estimate in the background, or add it by hand; and review a waiting
@@ -160,6 +178,12 @@ String _$foodLogFlowHash() => r'0fde859afba349ddf0e92db9fd0d399b2f9ada4e';
 /// IP address any server sees), no account or identifier,
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
+///
+/// **Searching by name is free too** (#285): [searchFoods] sends the typed
+/// text to Open Food Facts (`foodSearchProvider`), only when the person
+/// submits it, with the same metadata as a barcode; a result chosen
+/// ([chooseSearchedProduct]) is looked up by its barcode, then the same
+/// amount step and review. Back from those returns to the results.
 ///
 /// Auto-dispose: it belongs to the screen. Closing it without saving
 /// leaves a waiting meal waiting.
