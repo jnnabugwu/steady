@@ -121,8 +121,8 @@ Decision records: `docs/technical_decisions.md`, "Voice food logging writes to A
 and is paid" (2026-11-26), amended by "Steady is the food log, and photo estimates ship in
 1.2.0" (2026-12-07, #226). Tracking issue: #205.
 
-**Where it stands (2026-12-12):** everything below is built and merged except the Live
-Activity (#234), which waits on its checkpoint (#233). Before review: the privacy checkpoint
+**Where it stands (2026-12-12):** everything below is built and merged. The Live Activity
+was moved to a later release (2026-12-12, #233). Before review: the privacy checkpoint
 (#204), checks on a physical iPhone, and the release work (#236).
 
 - **Snap a photo of a meal** (decided 2026-12-07). Steady estimates the plate, and it goes
@@ -139,9 +139,6 @@ Activity (#234), which waits on its checkpoint (#233). Before review: the privac
   Apple Health. Nothing counts until it's reviewed.
 - **Protein, carbs and fat** beside calories: estimated per item, shown on the review screen
   and Today's food card, and written to Apple Health. Eaten, never "left".
-- **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity): calories
-  and the three macros eaten, only what's recorded: an estimate's progress shows in the app,
-  never on the Lock Screen. Opt-in, offered after the first logged meal. Apple's limits are checked before it's built.
 - **Log a meal by describing it.** Say or type it ("two scrambled eggs, sourdough toast
   with butter and a latte"). Steady estimates the items and calories, the person checks
   and changes any of them, and only then is anything saved.
@@ -176,8 +173,8 @@ Activity (#234), which waits on its checkpoint (#233). Before review: the privac
     `NSHealthUpdateUsageDescription` and `docs/PRIVACY.md` say so (#199).
   - The App Privacy answers need confirming for the food text sent for an estimate, and
     gain Photos or Videos for the photos.
-  - `NSCameraUsageDescription` is new, and the notification and Live Activity show food
-    numbers outside the app.
+  - `NSCameraUsageDescription` is new, and the ready notification shows food numbers
+    outside the app.
 
 - **Free ways to log, decided 2026-12-08** (recorded in "Barcode, nutrition labels and saved
   foods ship in 1.2.0, free"). None calls the model, so none is counted against the daily estimate limits:
@@ -193,6 +190,10 @@ Activity (#234), which waits on its checkpoint (#233). Before review: the privac
 
 ## Later, not scheduled
 
+- **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity, #234):
+  designed for 1.2.0, then moved out after its checkpoint (#233, 2026-12-12): an activity
+  lasts at most 8 hours, Apple's guidelines ask for a start and an end, and the Flutter
+  package stores a copy of the day's totals. A Lock Screen widget is worth weighing too.
 - **Notes (RAG) feeding the coach** (#85): designed, not built (product doc §8).
 - **Groups:** tracking with friends instead of alone, an idea from
   `docs/research/feedback_2026-11-25_designer_call.md`. Anything that shows one person's

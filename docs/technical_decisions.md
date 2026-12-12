@@ -239,7 +239,7 @@ estimate limit, and don't need the estimate consent.
 ## Steady is the food log, and photo estimates ship in 1.2.0 (2026-12-07)
 
 **Status: decided for 1.2.0, not built.** A major upgrade, still numbered 1.2.0 (Jordan,
-2026-12-07): Steady becomes a food log with photos, macros and a Live Activity. Amends "Voice food logging writes to Apple Health,
+2026-12-07): Steady becomes a food log with photos, macros and a Live Activity (deferred from 1.2.0 on 2026-12-12, item 13). Amends "Voice food logging writes to Apple Health,
 and is paid" (2026-11-26, below), which still holds except where this says otherwise.
 Tracking issue: #205. Mockups: <https://claude.ai/artifact/N6vGfLvXUG82oia4cbxLwK>. No food
 logging code until the design is settled.
@@ -360,6 +360,13 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
       is never the only cue.
 13. **A Live Activity: today's food on the Lock Screen and in the Dynamic Island**
     (Jordan, 2026-12-07, after Cal AI's). Boards 12 and 13 of the mockups.
+    - **Deferred: not in 1.2.0** (Jordan, 2026-12-12, after the checkpoint, #233). The
+      research found an activity runs at most 8 hours (then up to 4 on the Lock Screen), the
+      HIG asks for tasks with a start and an end, whether the numbers are hidden on a locked
+      phone is unverified, and the `live_activities` package keeps the day's totals in App
+      Group `UserDefaults` (a copy of Health values, against "Steady keeps no copy") and has
+      open bugs (#179, a cold-start tap loses its link; #152, iOS 26 updates). 1.2.0 ships
+      without it; #234 waits for a later release. The design below stands until then.
     - **What it shows: only what's recorded** (Jordan, 2026-12-07): calories eaten and
       protein, carbs and fat eaten today, as saved in Apple Health. No estimate progress and
       no "estimating" or "ready" state: an estimate's progress shows in the app only (item
@@ -535,7 +542,7 @@ the app, so it removes a step instead of adding one.
 
 **Status: decided for 1.2.0, not built.** Tracking issue: #205. Nothing here
 changes 1.1.0. **Amended 2026-12-07** by "Steady is the food log, and photo estimates ship in
-1.2.0" (above): photos, macros and a Live Activity are in 1.2.0, logging opens from a +
+1.2.0" (above): photos and macros are in 1.2.0 (the Live Activity was deferred on 2026-12-12, item 13 there), logging opens from a +
 beside a three-tab bar, and the consent covers photos. **Amended 2026-12-08** after the
 food eval (#197): Opus 5.5 for every estimate (item 8), and 5 photo plus 15 described
 estimates a day in place of 20 shared (item 6).

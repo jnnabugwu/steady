@@ -495,7 +495,7 @@ Design: `docs/design/onboarding.md`.
 - [x] The proxy's food endpoint (steady-backend#22) is in Production (deployed 2026-12-10),
   with the default limits (5 photo, 15 described estimates a day) and `COACH_ENABLED` as its
   off switch.
-- [ ] The Live Activity (#234), waiting on its checkpoint (#233).
+- [ ] The Live Activity (#234): not in 1.2.0 (decided 2026-12-12, #233); a later release.
 
 ## Feature: subscription (iPhone only, the coach's paywall, #179)
 
