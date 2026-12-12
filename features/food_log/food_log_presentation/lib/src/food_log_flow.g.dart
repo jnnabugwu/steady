@@ -107,7 +107,7 @@ final class FoodLogFlowProvider
   }
 }
 
-String _$foodLogFlowHash() => r'9aa601f7c040218baf274db50c1e06887672e137';
+String _$foodLogFlowHash() => r'ccb5bad27ee9aeb53d45767b3efa09773e937d9c';
 
 /// Log food's flow (issues #202, #231): describe a meal and send it for an
 /// estimate in the background, or add it by hand; and review a waiting

@@ -7,6 +7,8 @@ import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_domain/testing.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -33,12 +35,15 @@ void main() {
     WidgetTester tester, {
     List<Widget> sections = const [],
     CoachRepository? coach,
+    SavedFoodRepository? savedFoods,
   }) => tester.pumpWidget(
     ProviderScope(
       overrides: [
         exportDailyMetricRepositoryProvider.overrideWithValue(repository),
         if (coach != null)
           exportCoachRepositoryProvider.overrideWithValue(coach),
+        if (savedFoods != null)
+          exportSavedFoodRepositoryProvider.overrideWithValue(savedFoods),
         exportFileSharerProvider.overrideWithValue(sharer.call),
         exportClockProvider.overrideWithValue(() => now),
       ],
@@ -112,6 +117,23 @@ void main() {
       'Steady keeps your daily metrics and check-ins in your iCloud account, '
       'and coach conversations only on this iPhone. Save a copy so you keep '
       'them even if you lose access to that account or this iPhone.',
+    );
+  });
+
+  testWidgets('with saved foods (iPhone), says they are in the JSON', (
+    tester,
+  ) async {
+    await pumpModule(
+      tester,
+      coach: FakeCoachRepository(),
+      savedFoods: InMemorySavedFoodRepository(),
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
+      endsWith(
+        'but not the conversation itself. Your saved foods are in the JSON '
+        'file too.',
+      ),
     );
   });
 

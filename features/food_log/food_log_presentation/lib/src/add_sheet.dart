@@ -27,6 +27,9 @@ enum AddSheetChoice {
 /// The + sheet (#229): the ways to log food, then "Having a craving?" and
 /// "Import a Cal AI PDF", which moved in from Today and Week.
 ///
+/// [savedFoods] is the "Saved and recent" section after Add by hand
+/// (`SavedFoodsSection`, #237), or `null` for none.
+///
 /// Callbacks only (CLAUDE.md §5). A `null` callback leaves its row out:
 /// [onPhotoRequested] until Snap a photo exists (#230), and
 /// [onCravingRequested] where craving support isn't bound, and
@@ -45,8 +48,12 @@ class AddSheet extends StatelessWidget {
     this.onLabelRequested,
     this.onCravingRequested,
     this.needsSubscription = false,
+    this.savedFoods,
     super.key,
   });
+
+  /// Saved and recent foods, logged in one tap (#237), or `null`.
+  final Widget? savedFoods;
 
   /// Snap a photo, or `null` for no row.
   final VoidCallback? onPhotoRequested;
@@ -145,6 +152,7 @@ class AddSheet extends StatelessWidget {
               detail: 'Type in the calories yourself.',
               onPressed: onAddByHandRequested,
             ),
+            ?savedFoods,
             const Padding(
               padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
               child: Divider(),

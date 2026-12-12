@@ -4,6 +4,7 @@ import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/data_export_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_domain/food_log_domain.dart';
 
 void main() {
   // 2026-10-22 09:30 local: the local calendar date names the file.
@@ -119,8 +120,8 @@ void main() {
       final json = decode(bundle(const []));
 
       expect(json.keys, ['schemaVersion', 'exportedAt', 'dailyMetrics']);
-      expect(json['schemaVersion'], 2);
-      expect(ExportBundle.schemaVersion, 2);
+      expect(json['schemaVersion'], 3);
+      expect(ExportBundle.schemaVersion, 3);
       expect(json['exportedAt'], exportedAt.toUtc().toIso8601String());
       expect(json['exportedAt'], endsWith('Z'));
       expect(json['dailyMetrics'], isEmpty);
@@ -244,7 +245,7 @@ void main() {
       final json = decode(unreadable);
       expect(json.containsKey('coachSessions'), isTrue);
       expect(json['coachSessions'], isNull);
-      expect(json['schemaVersion'], 2);
+      expect(json['schemaVersion'], 3);
       expect(json['dailyMetrics'], decode(bundle([fullDay]))['dailyMetrics']);
 
       final states = [
@@ -307,6 +308,91 @@ void main() {
       final file = bundle([fullDay]).toFile(ExportFormat.csv);
 
       expect(utf8.decode(file.bytes), file.contents);
+    });
+  });
+
+  group('saved foods (#237)', () {
+    final exportedAt = DateTime.utc(2026, 12, 9, 18);
+    ExportBundle withFoods(List<SavedFood>? foods) => ExportBundle(
+      exportedAt: exportedAt,
+      dailyMetrics: const [],
+      savedFoods: foods,
+    );
+    Map<String, Object?> decode(ExportBundle b) =>
+        jsonDecode(b.encodeJson()) as Map<String, Object?>;
+
+    final latte = SavedFood(
+      id: 'never-exported',
+      name: 'Latte',
+      amount: '12 oz',
+      kcal: 190,
+      proteinGrams: 10,
+      fatGrams: 7.5,
+      savedAt: DateTime.utc(2026, 12, 2, 8),
+    );
+    final apple = SavedFood(
+      id: 'a',
+      name: 'apple',
+      kcal: 95,
+      estimated: true,
+      savedAt: DateTime.utc(2026, 12, 3),
+    );
+
+    test('JSON: each one as saved, by name, with no id', () {
+      final json = decode(withFoods([latte, apple]));
+      expect(json.keys, [
+        'schemaVersion',
+        'exportedAt',
+        'dailyMetrics',
+        'savedFoods',
+      ]);
+      expect(json['schemaVersion'], 3);
+      expect(ExportBundle.savedFoodColumns, [
+        'name',
+        'amount',
+        'kcal',
+        'proteinGrams',
+        'carbsGrams',
+        'fatGrams',
+        'estimated',
+        'savedAt',
+      ]);
+      expect(json['savedFoods'], [
+        {
+          'name': 'apple',
+          'amount': null,
+          'kcal': 95,
+          'proteinGrams': null,
+          'carbsGrams': null,
+          'fatGrams': null,
+          'estimated': true,
+          'savedAt': '2026-12-03T00:00:00.000Z',
+        },
+        {
+          'name': 'Latte',
+          'amount': '12 oz',
+          'kcal': 190,
+          'proteinGrams': 10.0,
+          'carbsGrams': null,
+          'fatGrams': 7.5,
+          'estimated': false,
+          'savedAt': '2026-12-02T08:00:00.000Z',
+        },
+      ]);
+      expect(withFoods([latte]).encodeJson(), isNot(contains('never-')));
+    });
+
+    test(
+      'JSON: none saved is [], no food logging (null) leaves the key out',
+      () {
+        expect(decode(withFoods(const []))['savedFoods'], isEmpty);
+        expect(decode(withFoods(null)).containsKey('savedFoods'), isFalse);
+      },
+    );
+
+    test('the CSV is unchanged', () {
+      expect(withFoods([latte]).encodeCsv(), withFoods(null).encodeCsv());
+      expect(withFoods([latte]).encodeCsv(), isNot(contains('Latte')));
     });
   });
 }

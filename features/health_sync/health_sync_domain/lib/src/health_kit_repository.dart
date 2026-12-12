@@ -144,6 +144,18 @@ abstract class HealthKitRepository {
   /// dietary energy sample was deleted there is left out.
   ResultFuture<List<HealthFoodEntry>> steadyFoodEntries(DateTime day);
 
+  /// The food entries Steady wrote from [start]'s local calendar day to
+  /// [end]'s, inclusive, read back from Health like [steadyFoodEntries]
+  /// (only Steady's own samples), oldest first. One query for the range,
+  /// for the + sheet's recent foods (#237).
+  ///
+  /// `Err(ValidationFailure)` if [start]'s day is after [end]'s, or either
+  /// is outside the years 0000 to 9999.
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntriesBetween(
+    DateTime start,
+    DateTime end,
+  );
+
   /// Whether Health holds any food entry Steady wrote, on any day: a
   /// dietary energy sample of Steady's own (by source) with an entry id.
   /// One the person deleted in the Health app doesn't count. Before food

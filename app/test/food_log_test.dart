@@ -1,8 +1,7 @@
 import 'package:analytics/analytics.dart' show AnalyticsScreen;
-import 'package:failures/failures.dart';
-
 import 'package:announcements_domain/testing.dart';
 import 'package:announcements_presentation/announcements_presentation.dart';
+import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +38,7 @@ void main() {
   late InMemoryHealthKitRepository health;
   late FakeFoodEstimator estimator;
   late InMemoryFoodEstimateConsentRepository consent;
+  late InMemorySavedFoodRepository saved;
   late FakePostHogClient client;
 
   setUp(() async {
@@ -48,6 +48,7 @@ void main() {
     estimator = FakeFoodEstimator();
     consent = InMemoryFoodEstimateConsentRepository();
     await consent.giveConsent(FoodEstimateConsent.currentVersion);
+    saved = InMemorySavedFoodRepository();
     client = FakePostHogClient();
   });
 
@@ -81,6 +82,7 @@ void main() {
             InMemoryPendingEstimateRepository(),
           ),
           foodEstimateConsentRepositoryProvider.overrideWithValue(consent),
+          savedFoodRepositoryProvider.overrideWithValue(saved),
         ],
         if (tracking != null)
           onboardingFoodTrackingProvider.overrideWith((ref) async => tracking),
@@ -143,6 +145,16 @@ void main() {
         coldStart: '/food/entries/abc',
       );
       expect(location(container), '/');
+    });
+
+    testWidgets('/food/saved goes home too', (tester) async {
+      final container = await pumpApp(
+        tester,
+        food: false,
+        coldStart: '/food/saved',
+      );
+      expect(location(container), '/');
+      expect(find.byType(SavedFoodsModule), findsNothing);
     });
   });
 
@@ -347,6 +359,79 @@ void main() {
     expect(find.text('Latte'), findsNothing);
   });
 
+  group('saved and recent foods (#237)', () {
+    testWidgets('by hand with "Save for next time": the food is kept, and '
+        'the + sheet logs it again in one tap, with Undo', (tester) async {
+      final container = await pumpApp(tester);
+      await openLogFood(tester);
+      await tapKey(tester, 'foodLogByHandInstead');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Oats');
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '150');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'foodLogSaveFood');
+      await tapKey(tester, 'foodLogSave');
+      expect(saved.foods.values.single.name, 'Oats');
+      expect(health.foodEntries, hasLength(1));
+
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      final id = saved.foods.values.single.id;
+      await tapKey(tester, 'foodPortion-two');
+      await tapKey(tester, 'savedFood-$id');
+
+      expect(location(container), '/');
+      expect(health.foodEntries, hasLength(2));
+      expect(health.foodEntries.values.map((e) => e.kcal), contains(300));
+      expect(find.byKey(const Key('foodLoggedBanner')), findsOneWidget);
+      expect(client.sent('food_logged').last, {
+        'method': 'saved',
+        'items': 1,
+        'edited': false,
+      });
+
+      await tester.tap(find.byKey(const Key('foodLoggedUndo')));
+      await tester.pumpAndSettle();
+      expect(health.foodEntries, hasLength(1));
+      expect(health.foodEntries.values.single.kcal, 150);
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('foodLoggedBanner')), findsNothing);
+    });
+
+    testWidgets('a food logged before shows under recents and logs again '
+        'as recent', (tester) async {
+      health.foodWritePermission = HealthWriteStatus.allowed;
+      await HealthFoodLogRepository(health).saveMeal(const [
+        FoodItemDraft(name: 'Latte', kcal: 190),
+      ], eatenAt: DateTime.now().subtract(const Duration(hours: 1)));
+      await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'recentFood-0');
+      expect(health.foodEntries, hasLength(2));
+      expect(client.sent('food_logged').last['method'], 'recent');
+    });
+
+    testWidgets("the sheet's Edit and Settings' Edit open the saved foods "
+        'screen', (tester) async {
+      await saved.addSavedFood(const FoodItemDraft(name: 'Oats', kcal: 150));
+      final container = await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'savedFoodsEdit');
+      expect(location(container), '/food/saved');
+      expect(find.byType(SavedFoodsModule), findsOneWidget);
+      expect(tabBar, findsNothing);
+      await tapKey(tester, 'savedFoodsBack');
+      expect(location(container), '/');
+
+      container.read(routerProvider).go('/settings');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'savedFoodsEditButton');
+      expect(find.byType(SavedFoodsModule), findsOneWidget);
+    });
+  });
+
   group("Today's food-logging announcement (#235)", () {
     final title = find.text(foodLogAnnouncement.title);
 
@@ -424,6 +509,7 @@ void main() {
       analyticsScreenFor('/food/entries/:entryId'),
       AnalyticsScreen.foodEntry,
     );
+    expect(analyticsScreenFor('/food/saved'), AnalyticsScreen.savedFoods);
     expect(
       analyticsScreenFor('/food/review/:mealId'),
       AnalyticsScreen.foodReview,

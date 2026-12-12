@@ -1,6 +1,7 @@
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/src/share_export_file.dart';
+import 'package:food_log_domain/food_log_domain.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'providers.g.dart';
@@ -32,6 +33,18 @@ DailyMetricRepository exportDailyMetricRepository(Ref ref) =>
 /// `keepAlive`: cheap and stateless (D6).
 @Riverpod(keepAlive: true)
 CoachRepository? exportCoachRepository(Ref ref) => null;
+
+/// The `SavedFoodRepository` the export reads saved foods from (#237), or
+/// `null` where this device has no food logging (the Mac).
+///
+/// Typed against `food_log_domain` only, never `food_log_data` (CLAUDE.md
+/// §3). `null` by default; `app/lib/providers.dart` binds it on iOS only,
+/// to food logging's own `savedFoodRepositoryProvider`. While it's `null`
+/// the export has no `savedFoods`.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+SavedFoodRepository? exportSavedFoodRepository(Ref ref) => null;
 
 /// Hands the finished export file to the system share sheet.
 ///

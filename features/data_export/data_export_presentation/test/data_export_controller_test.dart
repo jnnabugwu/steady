@@ -108,7 +108,7 @@ void main() {
       final file = sharer.sharedFiles.single;
       expect(file.fileName, 'steady-export-2026-10-22.json');
       expect(file.mimeType, 'application/json');
-      expect(file.contents, contains('"schemaVersion": 2'));
+      expect(file.contents, contains('"schemaVersion": 3'));
       // No coach bound (the Mac): no coach sessions key at all.
       final json = jsonDecode(file.contents) as Map<String, Object?>;
       expect(json.containsKey('coachSessions'), isFalse);
@@ -320,9 +320,9 @@ void main() {
       coach.onList = () => const Ok([]);
       await export(ExportFormat.json);
 
-      final json =
-          jsonDecode(sharer.sharedFiles.single.contents)
-              as Map<String, Object?>;
+      final json = jsonDecode(
+        sharer.sharedFiles.single.contents,
+      ) as Map<String, Object?>;
       expect(json['coachSessions'], isEmpty);
       expect(
         withCoach.read(dataExportControllerProvider).value?.coachHistoryLeftOut,
@@ -340,9 +340,9 @@ void main() {
           'and the receipt says the coach was left out', () async {
         await export(ExportFormat.json);
 
-        final json =
-            jsonDecode(sharer.sharedFiles.single.contents)
-                as Map<String, Object?>;
+        final json = jsonDecode(
+          sharer.sharedFiles.single.contents,
+        ) as Map<String, Object?>;
         expect(json['dailyMetrics'], hasLength(rows.length));
         expect(json.containsKey('coachSessions'), isTrue);
         expect(json['coachSessions'], isNull);

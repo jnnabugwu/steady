@@ -45,6 +45,8 @@ class DataExportModule extends ConsumerWidget {
     final export = ref.watch(dataExportControllerProvider);
     // The coach (and so its sessions in the export) is iPhone only.
     final hasCoach = ref.watch(exportCoachRepositoryProvider) != null;
+    // So are saved foods (#237), in the JSON only.
+    final hasSavedFoods = ref.watch(exportSavedFoodRepositoryProvider) != null;
 
     return Scaffold(
       headers: [_Header(onBack: onBack)],
@@ -107,12 +109,18 @@ class DataExportModule extends ConsumerWidget {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            hasCoach
-                                ? 'Includes daily metrics and check-ins. The '
-                                      'JSON file also includes each coach '
-                                      "session's date, type and summary, but "
-                                      'not the conversation itself.'
-                                : 'Includes daily metrics and check-ins.',
+                            (hasCoach
+                                    ? 'Includes daily metrics and check-ins. '
+                                          'The JSON file also includes each '
+                                          "coach session's date, type and "
+                                          'summary, but not the conversation '
+                                          'itself.'
+                                    : 'Includes daily metrics and '
+                                          'check-ins.') +
+                                (hasSavedFoods
+                                    ? ' Your saved foods are in the JSON '
+                                          'file too.'
+                                    : ''),
                             key: const Key('exportContentsLine'),
                             style: SteadyType.body.copyWith(
                               fontSize: 13,

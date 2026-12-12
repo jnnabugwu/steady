@@ -45,6 +45,14 @@ only, like craving check-ins: not in iCloud storage, and not synced to your othe
 iOS includes it in an iCloud Backup of the phone like any other app data. It's deleted when
 you save the meal to Apple Health or throw it away, and after 24 hours at the latest.
 
+From version 1.2.0, on iPhone, the foods you save to log again (each one's name, amount,
+calories, protein, carbs and fat, whether its numbers were an estimate, and when you saved it)
+are kept **on that iPhone** only, in the same way: not in iCloud storage, not synced to your
+other devices, and included in an iCloud Backup of the phone like any other app data. Editing
+or deleting a saved food never changes food already in Apple Health. You can delete them all
+in Settings → Saved foods. The recent foods shown next to them aren't saved anywhere: Steady
+reads them from the food it wrote to Apple Health in the last 30 days.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of
@@ -323,10 +331,11 @@ any time.
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
   other app); and which of its switches were on (yes or no, never the numbers on it). From
-  version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
-  (spoken, typed, added by hand or read from a label), how many items were saved, and whether you changed any
-  item before saving (never what you ate, an amount, calories or any other nutrition
-  number). Each event also carries the app version, the iPhone model, the iOS
+  version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
+  from a saved or recent food in the + sheet, how you logged it (spoken, typed, added by
+  hand, read from a label, saved food or recent food), how many items were saved, and
+  whether you changed any item before saving (never what you ate, its name, an amount,
+  calories or any other nutrition number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, what you
   ate, your
@@ -368,10 +377,11 @@ and you can turn any of them off before you share.
 
 ## Your data, your control
 
-- **Export:** in Steady's Settings you can export your data as CSV or JSON.
+- **Export:** in Steady's Settings you can export your data as CSV or JSON. From version
+  1.2.0, on iPhone, the JSON file also has your saved foods (the CSV doesn't).
 - **Delete:** deleting the app removes its data from that device. Craving check-ins can also
-  be deleted on their own in Settings → Cravings, and coach conversations in Settings →
-  Coach. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
+  be deleted on their own in Settings → Cravings, coach conversations in Settings →
+  Coach, and (from version 1.2.0) saved foods in Settings → Saved foods. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
 - **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.
