@@ -488,6 +488,14 @@ Design: `docs/design/onboarding.md`.
   10 s timeout; tests replay recorded replies), the amount step (servings, weight or the whole
   package), then the review with "Product data: Open Food Facts" (ODbL, also in Settings →
   About).
+- [x] Search foods (#285), free, ships in 1.2.0 (decided 2026-12-12): + → Search foods, saved
+  and recent foods matched on the phone as the person types, then Open Food Facts'
+  Search-a-licious only on submit (`OpenFoodFactsFoodSearch`, 10 s timeout; tests replay
+  recorded replies); a product picked goes through the barcode's lookup, amount step and
+  review. The + sheet's rows scroll when taller than the screen.
+- [ ] Search foods not yet checked on a physical iPhone: a branded and a generic search,
+  nothing found, offline, a saved food logged from the search with its Undo, the keyboard's
+  Search key, and the + sheet scrolling on a small iPhone.
 - [ ] Not yet checked on a physical iPhone: one-tap logging of a saved and a recent food and
   its Undo; reading a real Nutrition Facts panel; scanning a few packaged foods (found, not
   found, offline); the camera prompt's text for all three uses.

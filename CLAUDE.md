@@ -190,7 +190,8 @@ steady/
 │   │   │                            # FoodPhotoSource, FoodPhotoShrinker, FoodPhotoStore,
 │   │   │                            # the photo's size (#230); FoodProduct, FoodAmount,
 │   │   │                            # productFood, BarcodeScanner, ProductLookup (#238);
-│   │   │                            # lib/testing.dart fakes
+│   │   │                            # FoodSearch, FoodSearchHit, foodSearchQuery,
+│   │   │                            # foodNameMatches (#285); lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
@@ -202,7 +203,9 @@ steady/
 │   │   │                            # isolate), its file in caches and the steady/food_photo
 │   │   │                            # channel (#230, §7, §8); MethodChannelBarcodeScanner
 │   │   │                            # (steady/barcode) + OpenFoodFactsProductLookup and
-│   │   │                            # its DTO (#238); lib/testing/ contracts
+│   │   │                            # its DTO (#238); OpenFoodFactsFoodSearch
+│   │   │                            # (Search-a-licious) and its DTO (#285);
+│   │   │                            # lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
 │   │                                # FoodLogFlow Notifier), the + sheet (#229:
 │   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
@@ -214,6 +217,7 @@ steady/
 │   │                                # SavedFoodsModule, SavedFoodsSettingsCard);
 │   │                                # Read a label's steps (#239: label_steps.dart);
 │   │                                # Scan a barcode's (#238: product_steps.dart);
+│   │                                # Search foods (#285: food_search_step.dart);
 │   │                                # background estimates (#231: PendingMeals, the
 │   │                                # ready banner, the notification prompt); Snap a
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
@@ -485,7 +489,7 @@ copy:
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
-| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
+| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238), `foodSearchProvider` (#285) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
@@ -626,7 +630,8 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
-`AddSheet` through `showAddSheet`, over the shell): Describe it, Scan a barcode (#238), Read a
+`AddSheet` through `showAddSheet`, over the shell; its rows scroll when taller than the
+screen): Describe it, Search foods (#285), Scan a barcode (#238), Read a
 label (#239) and Add by hand (Log food), saved and recent foods (#237, `AddSheet.savedFoods`,
 below), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo (#230) is its
 first row where `foodPhotosAvailableProvider` is `true`.
@@ -868,9 +873,9 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   Saved foods (`SavedFoodsSettingsCard`), open `SavedFoodsRoute` (`/food/saved`, under
   `HomeRoute`, on the root navigator; redirects home where food logging isn't bound). Editing
   a saved food never changes past Health entries.
-- `food_logged` (`method`: voice, typed, photo, manual, label, barcode, saved or recent;
+- `food_logged` (`method`: voice, typed, photo, manual, label, barcode, search, saved or recent;
   `items`; `edited`) is recorded by `FoodLogFlow` and `QuickLogController`; the buttons are
-  `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addBarcode`,
+  `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addSearch`, `addBarcode`,
   `addLabel`, `addByHand`, `addCraving` and `addImport` (the + and its sheet),
   `foodPhotoLibrary` and `foodPhotoDescribeInstead` (the photo screen), plus
   `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner), `estimateByHand` and
@@ -906,6 +911,23 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   (`retryProductLookup`). `_prepared` values (made up with milk or water) are never used.
   The lookup's tests replay real Open Food Facts replies recorded with the app's request
   (`food_log_data/test/fixtures/open_food_facts/`).
+- **Search foods (#285) is free**, like a barcode: no model call, no estimate consent, no
+  limit. `FoodLogRoute(start: FoodLogStart.search)` opens `FoodSearchStep`: as the person types,
+  the saved and recent foods whose names match (`foodNameMatches`, on the phone;
+  `SavedFoodsSection(query:)`, one tap to log, then `onQuickLogged`: the screen closes with the
+  undo banner). **Open Food Facts is searched only on submit** (`FoodLogFlow.searchFoods`,
+  FoodsSearched): it allows about 10 searches a minute per address and says not to search as
+  people type. `OpenFoodFactsFoodSearch` sends the text, English plus the device's language,
+  20 hits and only the fields a row needs to Search-a-licious (`GET
+  https://search.openfoodfacts.org/search`), under the barcode lookup's User-Agent; hits with no
+  barcode or no calories are left out, brands lose their `xx:` tag, and errors are the
+  barcode's `ProductLookupFailure`s. Each row shows its brand and calories (a search for
+  "banana" also finds candy). A product picked (`chooseSearchedProduct`,
+  SearchedProductChosen) is looked up by its barcode (`productLookupProvider`, one product read
+  per tap), then the barcode's amount step and review, with no Scan again; Back returns to the
+  results. `food_logged`'s method is `search`. Its tests replay real replies
+  (`food_log_data/test/fixtures/open_food_facts/search/`). Ships in 1.2.0 (decided
+  2026-12-12).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
   empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
   it here too." and Today's card shows only meals logged here.
@@ -1427,7 +1449,7 @@ and the profiles are regenerated (#148), so it signs.
   `MethodChannelBackgroundWork` (#231; unbound, nothing is notified and work runs as is);
   `labelReaderProvider` to `MethodChannelLabelReader` (#239); `barcodeScannerProvider` to
   `MethodChannelBarcodeScanner` and `productLookupProvider` to `OpenFoodFactsProductLookup`
-  (#238);
+  (#238); `foodSearchProvider` to `OpenFoodFactsFoodSearch` (#285);
   `foodPhotoSourceProvider` to `MethodChannelFoodPhotoSource`, `foodPhotoShrinkerProvider` to
   `ImageFoodPhotoShrinker`, `foodPhotoStoreProvider` to `FileFoodPhotoStore` in
   `foodPhotosDirectory` and `foodCameraFactoryProvider` to `PluginFoodCamera.new` (#230;
