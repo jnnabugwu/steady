@@ -81,6 +81,28 @@ String foodEntrySummary(FoodEntry entry) {
   return amount == null || amount.trim().isEmpty ? kcal : '$amount · $kcal';
 }
 
+/// What a meal taken or described at [at] is called in "Your lunch
+/// estimate is ready": by the local hour, breakfast (5–10), lunch (11–15)
+/// or dinner (17–21), else "meal". A name for the time, never a judgement.
+String foodMealWord(DateTime at) => switch (at.toLocal().hour) {
+  >= 5 && < 11 => 'breakfast',
+  >= 11 && < 16 => 'lunch',
+  >= 17 && < 22 => 'dinner',
+  _ => 'meal',
+};
+
+/// An estimate's items in a few words: "Scrambled eggs", "Eggs and toast",
+/// or "Burrito bowl and 2 more". Empty for none.
+String foodItemsSummary(List<EstimatedItem> items) => switch (items) {
+  [] => '',
+  [final only] => only.name,
+  [final first, final second] => '${first.name} and ${_lower(second.name)}',
+  [final first, ...final rest] => '${first.name} and ${rest.length} more',
+};
+
+String _lower(String name) =>
+    name.isEmpty ? name : name[0].toLowerCase() + name.substring(1);
+
 const _months = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',

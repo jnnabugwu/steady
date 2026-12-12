@@ -9,10 +9,12 @@ import 'package:food_log_presentation/src/food_item_form.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
 import 'package:food_log_presentation/src/label_steps.dart';
+import 'package:food_log_presentation/src/food_macros.dart';
 import 'package:food_log_presentation/src/meal_dictation.dart';
 import 'package:food_log_presentation/src/meal_time.dart';
 import 'package:food_log_presentation/src/product_steps.dart';
 import 'package:food_log_presentation/src/providers.dart';
+import 'package:food_log_presentation/src/save_food_field.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -31,16 +33,23 @@ enum FoodLogStart {
   /// Scan a barcode (#238): the scanner opens at once, and closing it
   /// without a scan closes the screen.
   barcode,
+
+  /// The review of a waiting meal's estimate (#231): its row's Review, the
+  /// banner, or its notification. Needs [FoodLogModule.mealId].
+  review,
 }
 
 /// The estimate's stages for the bar: the meal recorded on the iPhone, then
 /// the wait on the estimate (which eases, never reaching the end until it's
-/// back). Real stages only (`docs/ux_practices.md`).
+/// back). Real stages only (`docs/ux_practices.md`). A waiting meal's row on
+/// Today shows the second.
 const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 
-/// Log food (issue #202): describe a meal (typed, or said on the iPhone),
-/// let Steady estimate it, check and change every item, and save it to
-/// Apple Health; or add it by hand, free.
+/// Log food (issues #202, #231): describe a meal (typed, or said on the
+/// iPhone) and send it for an estimate, which runs in the background while
+/// the person is back on Today ([onEstimateStarted]); or add it by hand,
+/// free. Opened at [FoodLogStart.review] for a waiting meal ([mealId]), it's
+/// the review: check and change every item, and save it to Apple Health.
 ///
 /// Knows nothing about routing or the subscription's screens (CLAUDE.md
 /// §5); the app wires each callback:
@@ -48,9 +57,8 @@ const foodEstimateStages = SteadyStagedProgress([0.15, 1]);
 /// - [onUnlockRequested] before every estimate: the paywall while not
 ///   subscribed, then the food-estimate consent (`unlockFoodEstimate`).
 ///   `true` to go on.
-/// - [onSubscribeRequested] when the proxy said there's no subscription
-///   that counts (a lapse the store hadn't shown): read the status again,
-///   then the paywall. `true` once subscribed; the estimate runs again.
+/// - [onEstimateStarted] once the meal is recorded and its estimate is
+///   running: back to Today, where it's a row.
 /// - [onHealthWriteRequested] before every save: Apple Health's write
 ///   permission, asked the first time.
 /// - [onOpenSettings] when Steady may not write to Health.
@@ -81,28 +89,35 @@ class FoodLogModule extends ConsumerStatefulWidget {
   /// Creates Log food, opening at [start].
   const FoodLogModule({
     required this.onUnlockRequested,
-    required this.onSubscribeRequested,
+    required this.onEstimateStarted,
     required this.onHealthWriteRequested,
     required this.onOpenSettings,
     required this.onSaved,
     required this.onClosed,
     this.start = FoodLogStart.describe,
+    this.mealId,
+    this.replacesMealId,
     this.needsSubscription = false,
-    this.photosAvailable = false,
     this.calAiNote = false,
     super.key,
-  });
+  }) : assert(
+         start != FoodLogStart.review || mealId != null,
+         'A review needs the waiting meal',
+       );
 
   /// Where it opens.
   final FoodLogStart start;
 
+  /// The waiting meal to review, for [FoodLogStart.review].
+  final String? mealId;
+
+  /// The waiting meal that Add by hand replaces (its row's Add by hand):
+  /// discarded once the food is saved.
+  final String? replacesMealId;
+
   /// Whether this Apple Account has no active subscription, as the store
   /// last said.
   final bool needsSubscription;
-
-  /// Whether Snap a photo exists in this build (#230). Until it does, the
-  /// described-limit copy doesn't offer it ("Adding by hand still works.").
-  final bool photosAvailable;
 
   /// Whether to say "Already in Cal AI? No need to log it here too." under
   /// the question: for people who answered Cal AI on onboarding screen 2,
@@ -112,9 +127,8 @@ class FoodLogModule extends ConsumerStatefulWidget {
   /// The paywall (while not subscribed), then consent. `true` to estimate.
   final Future<bool> Function() onUnlockRequested;
 
-  /// The paywall after the proxy found no subscription. `true` once
-  /// subscribed.
-  final Future<bool> Function() onSubscribeRequested;
+  /// The meal (by id) is recorded and estimating in the background.
+  final ValueChanged<String> onEstimateStarted;
 
   /// Apple Health's write permission, asked the first time.
   final FoodWriteAccessRequest onHealthWriteRequested;
@@ -156,23 +170,34 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
   FoodItemDraft? _byHand;
   DateTime? _byHandAt;
 
+  /// The Save switch (#237): the name to keep the food as, or `null` while
+  /// it's off. Empty while it's on with no name, which holds the save.
+  String? _saveAs;
+
+  bool get _saveAsBlank => _saveAs?.isEmpty ?? false;
+
   @override
   void initState() {
     super.initState();
-    if (widget.start == FoodLogStart.byHand) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) ref.read(foodLogFlowProvider.notifier).startAddingByHand();
-      });
-    }
-    if (widget.start == FoodLogStart.label) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_readLabel());
-      });
-    }
-    if (widget.start == FoodLogStart.barcode) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_scanBarcode());
-      });
+    switch (widget.start) {
+      case FoodLogStart.byHand:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _flow.startAddingByHand();
+        });
+      case FoodLogStart.review:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_flow.openPendingReview(widget.mealId!));
+        });
+      case FoodLogStart.label:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_readLabel());
+        });
+      case FoodLogStart.barcode:
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) unawaited(_scanBarcode());
+        });
+      case FoodLogStart.describe:
+        break;
     }
   }
 
@@ -238,25 +263,21 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     _flow.describeInstead();
   }
 
-  Future<void> _subscribeThenEstimate() async {
-    if (_unlocking) return;
-    setState(() => _unlocking = true);
-    final subscribed = await widget.onSubscribeRequested();
-    if (!mounted) return;
-    setState(() => _unlocking = false);
-    if (subscribed) await _estimate();
-  }
-
   @override
   Widget build(BuildContext context) {
     ref.listen(foodLogFlowProvider, (previous, next) {
       if (next is FoodLogSaved && previous is! FoodLogSaved) widget.onSaved();
+      if (next is FoodLogSent && previous is! FoodLogSent) {
+        widget.onEstimateStarted(next.mealId);
+      }
       if (next is FoodLogAddingByHand && previous is! FoodLogAddingByHand) {
         _byHand = null;
         _byHandAt = _now;
+        _saveAs = null;
       }
       if (next is FoodLogReviewing && previous is! FoodLogReviewing) {
         _editing = null;
+        _saveAs = null;
       }
       // Leaving the words disposes the mic, which cancels any listening.
       if (next is! FoodLogDescribing) _listening = false;
@@ -264,7 +285,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     final state = ref.watch(foodLogFlowProvider);
 
     final title = switch (state) {
-      FoodLogReviewing() => FoodLogCopy.review,
+      FoodLogReviewing() ||
+      FoodLogLoadingReview() ||
+      FoodLogReviewGone() => FoodLogCopy.review,
       FoodLogAddingByHand() => FoodLogCopy.addByHand,
       FoodLogReadingLabel() || FoodLogLabelUnread() => FoodLogCopy.readALabel,
       FoodLogLabelRead() => FoodLogCopy.fromTheLabel,
@@ -276,11 +299,17 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       FoodLogDescribing() when _openedAtScanner => FoodLogCopy.scanABarcode,
       _ => FoodLogCopy.title,
     };
-    // Back to the words from the review, or from Add by hand when it was
-    // reached from them; ✕ everywhere else.
+    // Back to the words from Add by hand when it was reached from them, or
+    // to the label's card or step (#239) or the barcode's amount step
+    // (#238) from Add by hand or their review; ✕ everywhere else (an
+    // estimate's review closes: the meal keeps waiting on Today).
     final back = switch (state) {
-      FoodLogReviewing() => _flow.backToWords,
-      FoodLogAddingByHand() when widget.start != FoodLogStart.byHand =>
+      FoodLogReviewing(source: FoodReviewSource.label) ||
+      FoodLogReviewing(source: FoodReviewSource.barcode) => _flow.backToWords,
+      FoodLogAddingByHand()
+          when widget.start == FoodLogStart.describe ||
+              widget.start == FoodLogStart.label ||
+              widget.start == FoodLogStart.barcode =>
         _flow.backToWords,
       _ => null as VoidCallback?,
     };
@@ -331,8 +360,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 const LabelReading(),
               FoodLogDescribing() when _openedAtScanner =>
                 const ProductLookingUp(lookingUp: false),
-              FoodLogDescribing(:final problem) => _describe(problem),
-              FoodLogEstimating() => _estimating(),
+              FoodLogDescribing(:final notRecorded) => _describe(
+                notRecorded: notRecorded,
+              ),
+              FoodLogStarting() => _describe(starting: true),
+              FoodLogLoadingReview() => _loadingReview(),
+              FoodLogReviewGone() => _reviewGone(),
               final FoodLogReviewing review => _review(review),
               final FoodLogAddingByHand byHand => _addByHand(byHand),
               FoodLogReadingLabel() => const LabelReading(),
@@ -365,9 +398,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 onTryAgain: () => unawaited(_flow.retryProductLookup()),
                 onOpenSettings: widget.onOpenSettings,
               ),
-              // Saved: the app closes the screen (onSaved); until it does,
-              // nothing changes under the person's finger.
-              FoodLogSaved() => const SizedBox.shrink(),
+              // Saved, or sent to estimate: the app closes the screen
+              // (onSaved, onEstimateStarted); until it does, nothing
+              // changes under the person's finger.
+              FoodLogSaved() || FoodLogSent() => const SizedBox.shrink(),
             },
           ),
         ),
@@ -377,7 +411,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
 
   // Describe.
 
-  Widget _describe(FoodLogEstimateProblem? problem) {
+  Widget _describe({bool notRecorded = false, bool starting = false}) {
     final recognizer = ref.watch(foodSpeechRecognizerProvider);
     final hasWords = _words.text.trim().isNotEmpty;
     return ListView(
@@ -418,7 +452,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           MealDictation(
             recognizer: recognizer,
             currentText: () => _words.text,
-            enabled: !_unlocking,
+            enabled: !_unlocking && !starting,
             onText: (text) => setState(() {
               _words.value = TextEditingValue(
                 text: text,
@@ -430,19 +464,20 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 setState(() => _listening = listening),
           ),
         ],
-        if (problem != null) ...[
-          const SizedBox(height: 18),
-          _problemCard(problem),
-        ],
+        if (notRecorded) ...[const SizedBox(height: 18), _notRecordedCard()],
         const SizedBox(height: 24),
-        SizedBox(
-          height: 52,
-          child: PrimaryButton(
-            key: const Key('foodLogEstimate'),
-            onPressed: hasWords && !_listening && !_unlocking
-                ? () => unawaited(_estimate())
-                : null,
-            child: const Center(child: Text(FoodLogCopy.estimate)),
+        SteadyLoading(
+          loading: starting,
+          label: FoodLogCopy.estimatingLabel,
+          child: SizedBox(
+            height: 52,
+            child: PrimaryButton(
+              key: const Key('foodLogEstimate'),
+              onPressed: hasWords && !_listening && !_unlocking && !starting
+                  ? () => unawaited(_estimate())
+                  : null,
+              child: const Center(child: Text(FoodLogCopy.estimate)),
+            ),
           ),
         ),
         if (widget.needsSubscription) ...[
@@ -471,7 +506,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             constraints: const BoxConstraints(minHeight: 44),
             child: GhostButton(
               key: const Key('foodLogByHandInstead'),
-              onPressed: _listening || _unlocking
+              onPressed: _listening || _unlocking || starting
                   ? null
                   : _flow.startAddingByHand,
               child: const Text(FoodLogCopy.addByHandInstead),
@@ -482,116 +517,71 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     );
   }
 
-  Widget _problemCard(FoodLogEstimateProblem problem) {
-    final failure = problem.failure;
-    final byHand = OutlineButton(
-      key: const Key('foodLogProblemByHand'),
-      onPressed: _unlocking ? null : _flow.startAddingByHand,
-      child: const Text(FoodLogCopy.addByHand),
-    );
-    final retry = PrimaryButton(
-      key: const Key('foodLogProblemRetry'),
-      onPressed: () => unawaited(_estimate()),
-      child: const Text(FoodLogCopy.tryAgain),
-    );
-    final actions = <Widget>[
-      ...switch (failure) {
-        _ when problem.notRecorded => [retry],
-        null ||
-        FoodEstimateRefusalFailure() ||
-        FoodEstimateBadRequestFailure() => [
-          PrimaryButton(
-            key: const Key('foodLogProblemEdit'),
-            onPressed: () {
-              _flow.dismissProblem();
-              _wordsFocus.requestFocus();
-            },
-            child: const Text(FoodLogCopy.editWords),
-          ),
-        ],
-        FoodEstimateOfflineFailure() || FoodEstimateServerFailure() => [retry],
-        FoodEstimateNotSubscribedFailure() => [
-          PrimaryButton(
-            key: const Key('foodLogProblemSeePlans'),
-            onPressed: () => unawaited(_subscribeThenEstimate()),
-            child: const Text(FoodLogCopy.seePlans),
-          ),
-        ],
-        FoodEstimateConsentNotGivenFailure() => [
-          PrimaryButton(
-            key: const Key('foodLogProblemTurnOn'),
-            onPressed: () => unawaited(_estimate()),
-            child: const Text(FoodLogCopy.turnOn),
-          ),
-        ],
-        _ => const <Widget>[],
-      },
-      byHand,
-    ];
-    return GlassCard(
-      key: const Key('foodLogProblem'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Text(
-            problem.notRecorded
-                ? FoodLogCopy.notRecorded
-                : FoodLogCopy.estimateProblem(
-                    failure,
-                    otherLimitReached: !widget.photosAvailable,
-                  ),
-            key: const Key('foodLogProblemText'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
-          ),
-          Wrap(spacing: 10, runSpacing: 10, children: actions),
-        ],
-      ),
-    );
-  }
-
-  // Estimating.
-
-  Widget _estimating() {
-    return ListView(
-      key: const Key('foodLogEstimating'),
-      padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+  /// The meal couldn't be recorded on the iPhone, so nothing was sent.
+  Widget _notRecordedCard() => GlassCard(
+    key: const Key('foodLogProblem'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
       children: [
-        const Center(
-          child: SteadyTortoise(
-            size: 96,
-            animateStones: false,
-            semanticsLabel: 'A tortoise, waiting calmly',
-          ),
-        ),
-        const SizedBox(height: 18),
         Text(
-          FoodLogCopy.estimating,
-          textAlign: TextAlign.center,
+          FoodLogCopy.notRecorded,
+          key: const Key('foodLogProblemText'),
           style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
         ),
-        const SizedBox(height: 22),
-        const SteadyLoading(
-          loading: true,
-          label: FoodLogCopy.estimatingLabel,
-          stages: foodEstimateStages,
-          stage: 1,
-          skeleton: _ReviewSkeleton(),
-        ),
-        const SizedBox(height: 24),
-        Center(
-          child: SizedBox(
-            height: 48,
-            child: OutlineButton(
-              key: const Key('foodLogCancel'),
-              onPressed: _flow.cancelEstimate,
-              child: const Text(FoodLogCopy.cancel),
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            PrimaryButton(
+              key: const Key('foodLogProblemRetry'),
+              onPressed: _unlocking ? null : () => unawaited(_estimate()),
+              child: const Text(FoodLogCopy.tryAgain),
             ),
-          ),
+            OutlineButton(
+              key: const Key('foodLogProblemByHand'),
+              onPressed: _unlocking ? null : _flow.startAddingByHand,
+              child: const Text(FoodLogCopy.addByHand),
+            ),
+          ],
         ),
       ],
-    );
-  }
+    ),
+  );
+
+  // A waiting meal's review.
+
+  Widget _loadingReview() => ListView(
+    key: const Key('foodLogLoadingReview'),
+    padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+    children: const [
+      SteadyLoading(
+        loading: true,
+        label: FoodLogCopy.loadingReviewLabel,
+        skeleton: _ReviewSkeleton(),
+      ),
+    ],
+  );
+
+  Widget _reviewGone() => ListView(
+    key: const Key('foodLogReviewGone'),
+    padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+    children: [
+      Text(
+        FoodLogCopy.reviewGone,
+        style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+      ),
+      const SizedBox(height: 20),
+      SizedBox(
+        height: 48,
+        child: OutlineButton(
+          key: const Key('foodLogReviewGoneClose'),
+          onPressed: widget.onClosed,
+          child: const Center(child: Text(FoodLogCopy.backToToday)),
+        ),
+      ),
+    ],
+  );
 
   // Review.
 
@@ -644,18 +634,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           key: const Key('foodLogTotal'),
           style: SteadyType.cardTitle,
         ),
-        if (foodMacrosLine(
-              protein: macros.protein,
-              carbs: macros.carbs,
-              fat: macros.fat,
-            )
-            case final line?) ...[
+        if (!foodMacrosAreEmpty(macros)) ...[
           const SizedBox(height: 8),
-          Wrap(
+          FoodMacroChips(
             key: const Key('foodLogMacroTotals'),
-            spacing: 8,
-            runSpacing: 8,
-            children: [for (final part in line.split(' · ')) _MacroChip(part)],
+            totals: macros,
+            semanticsPrefix: FoodLogCopy.mealMacros,
           ),
         ],
         const SizedBox(height: 10),
@@ -685,6 +669,20 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             style: SteadyType.body,
           ),
         ],
+        if (review.toSave.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          SaveFoodField(
+            // The name follows the items until the person types one.
+            suggestedName: review.suggestedSaveName,
+            enabled: !review.saving,
+            unavailableReason: review.canKeepAsOneFood
+                ? null
+                : review.saveAmountTooLong
+                ? FoodLogCopy.amountTooLongToSave
+                : FoodLogCopy.tooMuchToSave,
+            onChanged: (name) => setState(() => _saveAs = name),
+          ),
+        ],
         if (review.saveFailure case final failure?) ...[
           const SizedBox(height: 16),
           _saveProblem(failure),
@@ -692,9 +690,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         const SizedBox(height: 20),
         _saveButton(
           saving: review.saving,
-          onPressed: canSave && _editing == null
+          onPressed: canSave && _editing == null && !_saveAsBlank
               ? () => unawaited(
-                  _flow.saveMeal(askWrite: widget.onHealthWriteRequested),
+                  _flow.saveMeal(
+                    askWrite: widget.onHealthWriteRequested,
+                    saveAs: review.canKeepAsOneFood ? _saveAs : null,
+                  ),
                 )
               : null,
         ),
@@ -859,6 +860,12 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           enabled: !state.saving,
           onChanged: (time) => setState(() => _byHandAt = time),
         ),
+        const SizedBox(height: 16),
+        SaveFoodField(
+          suggestedName: capSavedFoodText(_byHand?.name ?? ''),
+          enabled: !state.saving,
+          onChanged: (name) => setState(() => _saveAs = name),
+        ),
         if (state.saveFailure case final failure?) ...[
           const SizedBox(height: 16),
           _saveProblem(failure),
@@ -866,13 +873,15 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         const SizedBox(height: 24),
         _saveButton(
           saving: state.saving,
-          onPressed: _byHand == null || state.saving
+          onPressed: _byHand == null || state.saving || _saveAsBlank
               ? null
               : () => unawaited(
                   _flow.addFoodByHand(
                     _byHand!,
                     eatenAt: at,
                     askWrite: widget.onHealthWriteRequested,
+                    saveAs: _saveAs,
+                    replaces: widget.replacesMealId,
                   ),
                 ),
         ),
@@ -924,34 +933,6 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     color: SteadyColors.textMuted,
-  );
-}
-
-/// A total ("Protein 26 g") in a quiet glass chip: labelled, never coloured
-/// to judge.
-class _MacroChip extends StatelessWidget {
-  const _MacroChip(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: SteadyColors.glassControlFill,
-      borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: SteadyColors.glassControlBorder),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontFamilyFallback: SteadyType.fontFamilyFallback,
-          fontSize: 13,
-          color: SteadyColors.textSecondary,
-        ),
-      ),
-    ),
   );
 }
 

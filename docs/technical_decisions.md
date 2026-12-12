@@ -354,7 +354,8 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
     - **Today's food card and the Live Activity show the day's totals**, read back from
       Health like calories (other apps' macros count too, as calories do).
     - **Eaten, never "left".** No macro targets, no rings, no comparison. Colours are new
-      `ui_kit` tokens, to confirm when built: protein clay `#D18F7E`, carbs sage `#A9B59A`,
+      `ui_kit` tokens (`SteadyColors.protein`, `carbs`, `fat`; built in #232, still to
+      confirm on a phone): protein clay `#D18F7E`, carbs sage `#A9B59A`,
       fat butter `#E3CB8C`, beside calories eaten's tan. Every number is labelled, so colour
       is never the only cue.
 13. **A Live Activity: today's food on the Lock Screen and in the Dynamic Island**

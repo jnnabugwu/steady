@@ -31,7 +31,7 @@ void main() {
         unlocks++;
         return false;
       },
-      onSubscribeRequested: () async => fail('a barcode is free'),
+      onEstimateStarted: (_) => fail('a barcode is never estimated'),
       onHealthWriteRequested: () async {
         await fakes.log.requestWriteAccess();
         return await fakes.log.writeAccess();

@@ -252,9 +252,8 @@ void main() {
       await pump(tester);
       final pending = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => pending.future;
-      ProviderScope.containerOf(
-        tester.element(find.byType(TodayMetricTiles)),
-      ).invalidate(todayMetricsProvider(today));
+      ProviderScope.containerOf(tester.element(find.byType(TodayMetricTiles)))
+          .invalidate(todayMetricsProvider(today));
       await tester.pump();
       await tester.pump(SteadyLoading.delay);
 

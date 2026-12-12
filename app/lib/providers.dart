@@ -109,7 +109,21 @@
 /// `foodEstimateConsentRepositoryProvider`, bound in the same iOS-only
 /// block to `food_estimate_consent.json` ([foodEstimateConsentFile]),
 /// device-only next to `coach_consent.json`. Anywhere it isn't bound,
-/// consent reads as not given.
+/// consent reads as not given. Saved foods (#237) are bound in the same
+/// block to `saved_foods.json` ([savedFoodsFile]), device-only too, and
+/// the export reads them through that one instance.
+/// Estimates run in the background (#231): their request under an iOS
+/// background task (`foodBackgroundWorkProvider`), and the notification
+/// that says one is ready while Steady isn't on screen
+/// (`foodEstimateNotificationsProvider`), both on the
+/// `steady/food_estimates` channel, bound in the same iOS-only block.
+/// Unbound, a request runs as is and nothing is posted.
+/// A meal can be photographed (#230): `foodPhotoSourceProvider` (camera
+/// permission and the system photo picker, `steady/food_photo`,
+/// `app/ios/Runner/FoodPhotoChannel.swift`), `foodPhotoShrinkerProvider`,
+/// `foodPhotoStoreProvider` (caches, [foodPhotosDirectory]) and
+/// `foodCameraFactoryProvider` (the `camera` plugin), bound in the same
+/// iOS-only block. Unbound, there's no "Snap a photo".
 ///
 /// **Speech-to-text is iOS only, and on device** (#201,
 /// docs/technical_decisions.md, "Voice food logging writes to Apple
@@ -364,6 +378,23 @@ Future<File> pendingEstimatesFile() async => File(
   '${(await getApplicationSupportDirectory()).path}/pending_estimates.json',
 );
 
+/// Where a photographed meal's picture waits for its estimate (#230):
+/// `food_photos/` in the caches directory, one `<mealId>.jpg` each, marked
+/// excluded from backup. Deleted once the estimate comes back, the meal is
+/// discarded or reviewed, or it's a day old; the system may clear caches
+/// sooner, and a meal whose photo is gone says so. Never synced, never in
+/// a backup. Looked up on first use.
+Future<Directory> foodPhotosDirectory() async =>
+    Directory('${(await getApplicationCacheDirectory()).path}/food_photos');
+
+/// The device-only file of saved foods (#237): `saved_foods.json` in the
+/// application support directory, next to `onboarding.json`. Each food's
+/// name, amount, calories and macros, never a photo. Never synced (a list
+/// of what someone eats is health information, App Store 5.1.3(ii)); in
+/// the person's own device backup. Looked up on first use.
+Future<File> savedFoodsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/saved_foods.json');
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
 /// onboarding, the check-in reminder, food logging and speech-to-text,
@@ -520,6 +551,41 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // identifier. Free.
     barcodeScannerProvider.overrideWith((ref) => MethodChannelBarcodeScanner()),
     productLookupProvider.overrideWith((ref) => OpenFoodFactsProductLookup()),
+    // Saved foods (#237): a device-only file, read by the + sheet, the
+    // saved foods screen and Settings, and by the export through the same
+    // instance, so the same file.
+    savedFoodRepositoryProvider.overrideWith(
+      (ref) => FileSavedFoodRepository.locatedBy(savedFoodsFile),
+    ),
+    exportSavedFoodRepositoryProvider.overrideWith(
+      (ref) => ref.watch(savedFoodRepositoryProvider),
+    ),
+    // Estimates in the background (#231): the request runs under an iOS
+    // background task, and a result that comes back while Steady isn't on
+    // screen is a local notification. One channel, `steady/food_estimates`
+    // (`app/ios/Runner/FoodEstimateChannel.swift`).
+    foodEstimateNotificationsProvider.overrideWith(
+      (ref) => MethodChannelFoodEstimateNotifications(),
+    ),
+    foodBackgroundWorkProvider.overrideWithValue(
+      const MethodChannelBackgroundWork(),
+    ),
+    // Snap a photo (#230): the camera (the `camera` plugin, asked for
+    // natively first on `steady/food_photo`), the system photo picker (no
+    // photo-library permission), the shrink on an isolate, and the photo
+    // waiting in caches until its estimate comes back.
+    foodPhotoSourceProvider.overrideWith(
+      (ref) => const MethodChannelFoodPhotoSource(),
+    ),
+    foodPhotoShrinkerProvider.overrideWithValue(const ImageFoodPhotoShrinker()),
+    foodPhotoStoreProvider.overrideWith(
+      (ref) => FileFoodPhotoStore.locatedBy(
+        foodPhotosDirectory,
+        excludeFromBackup:
+            const MethodChannelFoodPhotoSource().excludeFromBackup,
+      ),
+    ),
+    foodCameraFactoryProvider.overrideWithValue(PluginFoodCamera.new),
     // Describing a meal by voice (#202) uses the app's one recognizer.
     foodSpeechRecognizerProvider.overrideWith(
       (ref) => ref.watch(speechRecognizerProvider),

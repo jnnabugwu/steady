@@ -49,6 +49,14 @@ only, like craving check-ins: not in iCloud storage, and not synced to your othe
 iOS includes it in an iCloud Backup of the phone like any other app data. It's deleted when
 you save the meal to Apple Health or throw it away, and after 24 hours at the latest.
 
+From version 1.2.0, on iPhone, the foods you save to log again (each one's name, amount,
+calories, protein, carbs and fat, whether its numbers were an estimate, and when you saved it)
+are kept **on that iPhone** only, in the same way: not in iCloud storage, not synced to your
+other devices, and included in an iCloud Backup of the phone like any other app data. Editing
+or deleting a saved food never changes food already in Apple Health. You can delete them all
+in Settings → Saved foods. The recent foods shown next to them aren't saved anywhere: Steady
+reads them from the food it wrote to Apple Health in the last 30 days.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of
@@ -174,9 +182,18 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
 
 - **Your voice stays on your iPhone.** Speech is turned into text on the iPhone; the audio is
   never stored or sent.
-- **A photo stays on your iPhone only until its estimate comes back**, then it's deleted.
-  Steady never saves it to your photo library, and it's shrunk and stripped of its location
-  and camera details before it's sent.
+- **A photo stays on your iPhone only while its estimate is waiting**, a day at most, then
+  it's deleted. If an estimate fails, the photo is kept for Try again until it's answered.
+  Steady never saves it to your photo library, and it's shrunk (to about 1 megapixel) and
+  stripped of its location and camera details before it's kept or sent. While it waits, it's
+  a file in Steady's temporary storage on that iPhone, left out of your device backup and
+  never in iCloud. It's also deleted if you discard the meal or check it, and any photo still
+  there after 24 hours is deleted the next time you open Steady. iOS may clear it sooner; the
+  meal then says so, and you can add it by hand.
+- **The camera** is used only on the Snap a photo screen, after you agree to estimates and
+  allow it on iOS's own camera prompt. Steady explains why before that prompt. No sound is
+  recorded. **Choosing a photo instead** uses iOS's photo picker: Steady sees only the photo
+  you pick, and never asks for access to your photo library.
 - **Where it goes:** through Steady's server, which keeps no copy (it doesn't store or log the
   photo, the words or the estimate), to Anthropic, only to estimate the meal. The same App
   Attest signature and subscription record as the coach's requests go with it (see "Coach"
@@ -188,6 +205,16 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
   under "Coach".
 - **Nothing is saved to Apple Health until you check it.** You see every item and number, can
   change any of them, and only what you save goes to Apple Health (see "Apple Health").
+- **While an estimate is on its way,** the meal waits on your iPhone (what you typed or said,
+  when, and the estimate once it's back), in a file kept only on that iPhone and in its device
+  backup, never in iCloud. It's removed once you check it, discard it, or after 24 hours.
+  Today shows it as waiting, but until you check it, it isn't counted anywhere: not in
+  Today's totals, not in the coach's week.
+- **When an estimate is ready** and you're not in Steady, your iPhone shows a notification
+  saying which meal it is, its items and calories, if you allow notifications. Steady asks
+  once, after your first estimate. It's made on the iPhone itself; nothing about it goes to
+  Steady's server, Apple's push service or anyone else. You can turn it off in the iPhone's
+  Settings → Notifications → Steady (the same switch as the check-in reminder's).
 - Whether you allowed food estimates is kept only on that iPhone (and in its device backup),
   like the coach's. You can turn them off any time in Settings → Food estimates, which stops
   them sending anything at once.
@@ -338,10 +365,11 @@ any time.
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
   other app); and which of its switches were on (yes or no, never the numbers on it). From
-  version 1.2.0, also: when you save food to Apple Health from Log food, how you logged it
-  (spoken, typed, added by hand, read from a label or scanned from a barcode), how many items were saved, and whether you changed any
-  item before saving (never what you ate, an amount, calories or any other nutrition
-  number). Each event also carries the app version, the iPhone model, the iOS
+  version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
+  from a saved or recent food in the + sheet, how you logged it (spoken, typed,
+  photographed, added by hand, read from a label, scanned from a barcode, saved food or
+  recent food), how many items were saved, and whether you changed any item before saving
+  (never what you ate, its name, an amount, calories or any other nutrition number). Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value, what you
   ate, your
@@ -385,10 +413,11 @@ and you can turn any of them off before you share.
 
 ## Your data, your control
 
-- **Export:** in Steady's Settings you can export your data as CSV or JSON.
+- **Export:** in Steady's Settings you can export your data as CSV or JSON. From version
+  1.2.0, on iPhone, the JSON file also has your saved foods (the CSV doesn't).
 - **Delete:** deleting the app removes its data from that device. Craving check-ins can also
-  be deleted on their own in Settings → Cravings, and coach conversations in Settings →
-  Coach. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
+  be deleted on their own in Settings → Cravings, coach conversations in Settings →
+  Coach, and (from version 1.2.0) saved foods in Settings → Saved foods. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
 - **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.

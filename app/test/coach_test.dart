@@ -208,7 +208,7 @@ void main() {
           .exportData(ExportFormat.json);
 
       final json = jsonDecode(sharedContents.single) as Map<String, Object?>;
-      expect(json['schemaVersion'], 2);
+      expect(json['schemaVersion'], 3);
       expect(json['coachSessions'], [
         {'date': '2026-10-23', 'kind': 'weekly', 'summary': 'A steady week.'},
       ]);

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
@@ -15,7 +16,7 @@ void main() {
   late FoodFakes fakes;
   late int unlocks;
   late bool unlockAnswer;
-  late int subscribes;
+  late List<String> started;
   late int saved;
   late int closed;
   late int settings;
@@ -25,7 +26,7 @@ void main() {
     fakes = FoodFakes();
     unlocks = 0;
     unlockAnswer = true;
-    subscribes = 0;
+    started = [];
     saved = 0;
     closed = 0;
     settings = 0;
@@ -35,6 +36,8 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     FoodLogStart start = FoodLogStart.describe,
+    String? mealId,
+    String? replacesMealId,
     bool needsSubscription = false,
     bool reduceMotion = false,
   }) => pumpFood(
@@ -42,15 +45,14 @@ void main() {
     fakes,
     FoodLogModule(
       start: start,
+      mealId: mealId,
+      replacesMealId: replacesMealId,
       needsSubscription: needsSubscription,
       onUnlockRequested: () async {
         unlocks++;
         return unlockAnswer;
       },
-      onSubscribeRequested: () async {
-        subscribes++;
-        return true;
-      },
+      onEstimateStarted: started.add,
       onHealthWriteRequested: () async {
         writeAsks++;
         await fakes.log.requestWriteAccess();
@@ -120,7 +122,7 @@ void main() {
         FoodLogModule(
           calAiNote: true,
           onUnlockRequested: () async => true,
-          onSubscribeRequested: () async => true,
+          onEstimateStarted: (_) {},
           onHealthWriteRequested: () async => const Ok(FoodWriteAccess.allowed),
           onOpenSettings: () {},
           onSaved: () {},
@@ -198,9 +200,16 @@ void main() {
       expect(find.text('Tap to speak'), findsOneWidget);
 
       await estimate(tester);
-      await tapKey(tester, 'foodLogSave');
-      await tester.pumpAndSettle();
-      expect(fakes.analytics.events.single.properties['method'], 'voice');
+      // Sent to estimate in the background, as spoken words.
+      final id = started.single;
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(FoodLogModule)),
+      );
+      expect(
+        container.read(pendingMealsProvider.notifier).wasSpoken(id),
+        isTrue,
+      );
+      expect(fakes.pending.stored.single.text, 'two eggs and toast');
     });
 
     testWidgets('microphone turned off: says where, and typing works', (
@@ -228,41 +237,46 @@ void main() {
     });
   });
 
-  group('estimating', () {
-    testWidgets('shows the calm tortoise, the bar and a skeleton, with '
-        'reduced motion too; Cancel keeps the words', (tester) async {
+  group('Estimate', () {
+    testWidgets('records the meal, sends it in the background and hands '
+        'back to the app at once', (tester) async {
       final gate = Completer<Result<FoodEstimate>>();
       fakes.estimatorOverride = _HeldEstimator(gate.future, fakes.estimator);
-      await pump(tester, reduceMotion: true);
+      await pump(tester);
       await describe(tester, 'eggs');
-      await tapKey(tester, 'foodLogEstimate');
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.byKey(const Key('foodLogEstimating')), findsOneWidget);
-      expect(find.byType(SteadyTortoise), findsOneWidget);
-      expect(find.text('Estimating your meal…'), findsOneWidget);
-      expect(find.byType(SteadyStagedProgressBar), findsOneWidget);
-      expect(find.byType(SteadySkeleton), findsWidgets);
-      // The tortoise never moves here: no stone drops, reduced motion or
-      // not. (The bar keeps easing by design; only the skeleton stills.)
-      expect(
-        tester
-            .widget<SteadyTortoise>(find.byType(SteadyTortoise))
-            .animateStones,
-        isFalse,
-      );
-      await tester.pump(const Duration(seconds: 1));
+      await estimate(tester);
 
-      await tapKey(tester, 'foodLogCancel');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('foodLogDescribe')), findsOneWidget);
-      expect(find.text('eggs'), findsOneWidget);
+      // Back to Today while the estimate runs: nobody waits on it here.
+      final meal = fakes.pending.stored.single;
+      expect(started, [meal.id]);
+      expect(meal.state, PendingEstimateState.estimating);
+      expect(meal.text, 'eggs');
+      expect(find.byKey(const Key('foodLogDescribe')), findsNothing);
       gate.complete(const Ok(FoodEstimate(items: [])));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('foodLogDescribe')), findsOneWidget);
+    });
+
+    testWidgets('a meal that cannot be recorded keeps the words, with Try '
+        'again and Add by hand', (tester) async {
+      fakes.pending.failure = const PendingEstimateStorageFailure('disk');
+      await pump(tester);
+      await describe(tester, 'eggs');
+      await estimate(tester);
+      expect(started, isEmpty);
+      expect(fakes.estimator.sent, isEmpty);
+      expect(find.textContaining('Couldn’t get that ready'), findsOneWidget);
+      expect(find.text('eggs'), findsOneWidget);
+
+      fakes.pending.failure = null;
+      await tapKey(tester, 'foodLogProblemRetry');
+      await tester.pumpAndSettle();
+      expect(started, hasLength(1));
     });
   });
 
   group('review', () {
+    late String mealId;
+
     setUp(() {
       fakes.estimator.fallback = const Ok(
         FoodEstimate(
@@ -292,11 +306,26 @@ void main() {
       );
     });
 
+    /// A meal described at 12:10 whose estimate came back in the
+    /// background, opened at its review.
+    Future<void> openReview(WidgetTester tester) async {
+      final estimate = (fakes.estimator.fallback as Ok<FoodEstimate>).value;
+      await tester.runAsync(() async {
+        final meal = await fakes.pending.start(
+          kind: FoodEstimateKind.described,
+          locale: 'en-US',
+          text: 'eggs, a latte and water',
+        );
+        mealId = (meal as Ok<PendingEstimate>).value.id;
+        await fakes.pending.markReady(mealId, estimate);
+      });
+      await pump(tester, start: FoodLogStart.review, mealId: mealId);
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('every number is "about"; a guess says so, muted; 0 kcal '
         'is not saved; the total counts what is', (tester) async {
-      await pump(tester);
-      await describe(tester, 'eggs, a latte and water');
-      await estimate(tester);
+      await openReview(tester);
 
       expect(find.text('Review'), findsOneWidget);
       expect(find.text('about 180'), findsOneWidget);
@@ -321,9 +350,7 @@ void main() {
     testWidgets('✎ changes an item: its number is no longer "about"', (
       tester,
     ) async {
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
+      await openReview(tester);
       await tapKey(tester, 'foodLogItemEdit1');
       await tester.enterText(find.byKey(const Key('foodItemKcal')), '150');
       await tester.pump();
@@ -334,10 +361,53 @@ void main() {
       expect(find.text('About 330 cal'), findsOneWidget);
     });
 
+    testWidgets('macros (#232): per item and as chips, changed like the '
+        'calories, and nothing reaches Health until Save', (tester) async {
+      await openReview(tester);
+      expect(find.text('Protein 12 g · Carbs 2 g · Fat 14 g'), findsOneWidget);
+      expect(find.byKey(const Key('foodLogMacroTotals')), findsOneWidget);
+      expect(find.text('Protein 12 g'), findsOneWidget);
+      expect(find.text('Carbs 2 g'), findsOneWidget);
+      expect(find.text('Fat 14 g'), findsOneWidget);
+      // An estimate is never written on its own.
+      expect(fakes.log.entries, isEmpty);
+
+      // The latte had none; give it some, like its calories.
+      await tapKey(tester, 'foodLogItemEdit1');
+      await tester.enterText(find.byKey(const Key('foodItemProtein')), '10');
+      await tester.enterText(find.byKey(const Key('foodItemCarbs')), '15.5');
+      await tester.pump();
+      await tapKey(tester, 'foodLogItemDone');
+      await tester.pumpAndSettle();
+      expect(find.text('Protein 10 g · Carbs 16 g'), findsOneWidget);
+      expect(find.text('Protein 22 g'), findsOneWidget);
+      expect(find.text('Carbs 18 g'), findsOneWidget);
+      expect(find.text('Fat 14 g'), findsOneWidget);
+      expect(fakes.log.entries, isEmpty);
+
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      final saved = {
+        for (final e in fakes.log.entries.values)
+          e.name: (e.proteinGrams, e.carbsGrams, e.fatGrams),
+      };
+      expect(saved, {
+        'Scrambled eggs': (12.0, 2.0, 14.0),
+        'Latte': (10.0, 15.5, null),
+      });
+    });
+
+    testWidgets('grams over 1,000 are refused before Done', (tester) async {
+      await openReview(tester);
+      await tapKey(tester, 'foodLogItemEdit0');
+      await tester.enterText(find.byKey(const Key('foodItemFat')), '1001');
+      await tester.pump();
+      expect(find.byKey(const Key('foodItemGramsRange')), findsOneWidget);
+      expect(isEnabled(tester, 'foodLogItemDone'), isFalse);
+    });
+
     testWidgets('swipe left removes an item', (tester) async {
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
+      await openReview(tester);
       await tester.drag(
         find.byKey(const Key('foodLogItem0')),
         const Offset(-500, 0),
@@ -348,9 +418,7 @@ void main() {
     });
 
     testWidgets('Add an item adds one typed by hand', (tester) async {
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
+      await openReview(tester);
       await tapKey(tester, 'foodLogAddItem');
       await tester.enterText(find.byKey(const Key('foodItemName')), 'Toast');
       await tester.enterText(find.byKey(const Key('foodItemKcal')), '120');
@@ -363,9 +431,7 @@ void main() {
 
     testWidgets('Save asks for Health the first time, saves what has '
         'calories, and calls onSaved', (tester) async {
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
+      await openReview(tester);
       await tapKey(tester, 'foodLogSave');
       await tester.pumpAndSettle();
       expect(writeAsks, 1);
@@ -375,15 +441,20 @@ void main() {
         'Latte',
       ]);
       expect(saved, 1);
+      // Saved to Health: the meal stops waiting.
+      expect(fakes.pending.stored, isEmpty);
+      expect(fakes.analytics.events.single.properties, {
+        'method': 'typed',
+        'items': 2,
+        'edited': false,
+      });
     });
 
     testWidgets('Health write turned off: says where, with Open Settings', (
       tester,
     ) async {
       fakes.log.allowWhenAsked = false;
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
+      await openReview(tester);
       await tapKey(tester, 'foodLogSave');
       await tester.pumpAndSettle();
       expect(
@@ -399,86 +470,172 @@ void main() {
       expect(fakes.log.entries, isEmpty);
     });
 
-    testWidgets('Back returns to the words, which are kept', (tester) async {
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
-      await tapKey(tester, 'foodLogBack');
-      await tester.pumpAndSettle();
-      expect(find.text('meal'), findsOneWidget);
-    });
-  });
+    group('the Save switch (#237)', () {
+      testWidgets('off by default: nothing is kept', (tester) async {
+        await openReview(tester);
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(saved, 1);
+        expect(fakes.saved.foods, isEmpty);
+      });
 
-  group('when it does not work', () {
-    Future<void> failWith(
-      WidgetTester tester,
-      Result<FoodEstimate> answer,
-    ) async {
-      fakes.estimator.results.add(answer);
-      await pump(tester);
-      await describe(tester, 'meal');
-      await estimate(tester);
-    }
+      testWidgets('on: the meal is kept as one saved food, under the name '
+          'given, once it is in Health', (tester) async {
+        await openReview(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tester.pumpAndSettle();
+        final name = tester.widget<TextField>(
+          find.byKey(const Key('foodLogSaveFoodName')),
+        );
+        // Water has no calories, so it isn't saved, or named.
+        expect(name.controller?.text, 'Scrambled eggs, Latte');
+        await tester.enterText(
+          find.byKey(const Key('foodLogSaveFoodName')),
+          'My breakfast',
+        );
+        await tester.pump();
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
 
-    testWidgets('not food: Edit and Add by hand', (tester) async {
-      await failWith(tester, const Ok(FoodEstimate.nothingToLog));
-      expect(find.textContaining('doesn’t read like a meal'), findsOneWidget);
-      expect(find.byKey(const Key('foodLogProblemEdit')), findsOneWidget);
-      expect(find.byKey(const Key('foodLogProblemByHand')), findsOneWidget);
-    });
+        expect(fakes.log.entries, hasLength(2));
+        final food = fakes.saved.foods.values.single;
+        expect(food.name, 'My breakfast');
+        expect(food.kcal, 370);
+        expect(food.proteinGrams, 12);
+        expect(food.carbsGrams, 2);
+        expect(food.fatGrams, 14);
+        expect(food.amount, isNull);
+        expect(food.estimated, isTrue);
+        expect(saved, 1);
+      });
 
-    testWidgets('a refusal shows the not-food card', (tester) async {
-      await failWith(tester, const Err(FoodEstimateRefusalFailure()));
-      expect(find.textContaining('doesn’t read like a meal'), findsOneWidget);
-    });
+      testWidgets('on with a blank name holds the save', (tester) async {
+        await openReview(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tester.enterText(
+          find.byKey(const Key('foodLogSaveFoodName')),
+          '  ',
+        );
+        await tester.pump();
+        expect(find.text('Give it a name to save it.'), findsOneWidget);
+        expect(isEnabled(tester, 'foodLogSave'), isFalse);
+      });
 
-    testWidgets('offline: Try again sends the same meal', (tester) async {
-      await failWith(tester, const Err(FoodEstimateOfflineFailure()));
-      expect(find.textContaining('Couldn’t reach Steady'), findsOneWidget);
-      await tapKey(tester, 'foodLogProblemRetry');
-      await tester.pumpAndSettle();
-      expect(fakes.estimator.sent, hasLength(2));
-      expect(
-        fakes.estimator.sent[0].requestId,
-        fakes.estimator.sent[1].requestId,
-      );
-      expect(find.text('Review'), findsOneWidget);
-    });
-
-    testWidgets('limit reached: the decided copy, and Add by hand', (
-      tester,
-    ) async {
-      await failWith(
+      testWidgets('a meal too big for one entry cannot be saved as one food', (
         tester,
-        Err(
-          FoodEstimateRateLimitedFailure(
-            limit: FoodEstimateLimit.described,
-            resetsAt: DateTime(2026, 12, 9, 19),
+      ) async {
+        fakes.estimator.fallback = const Ok(
+          FoodEstimate(
+            items: [
+              EstimatedItem(
+                name: 'Pizza',
+                kcal: 3000,
+                confidence: EstimateConfidence.high,
+              ),
+              EstimatedItem(
+                name: 'Cake',
+                kcal: 2500,
+                confidence: EstimateConfidence.high,
+              ),
+            ],
           ),
-        ),
-      );
-      expect(
-        find.text(
-          "You've used today's 15 described meals. You can describe one "
-          'again after 7:00 PM. Adding by hand still works.',
-        ),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('foodLogProblemRetry')), findsNothing);
-      await tapKey(tester, 'foodLogProblemByHand');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('foodLogByHand')), findsOneWidget);
+        );
+        await openReview(tester);
+        expect(
+          find.byKey(const Key('foodLogSaveFoodUnavailable')),
+          findsOneWidget,
+        );
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+      });
+
+      testWidgets('an amount too long for a saved food: the switch says '
+          'so, and the meal still logs', (tester) async {
+        fakes.estimator.fallback = Ok(
+          FoodEstimate(
+            items: [
+              EstimatedItem(
+                name: 'Stew',
+                amount: 'a' * 61,
+                kcal: 400,
+                confidence: EstimateConfidence.high,
+              ),
+            ],
+          ),
+        );
+        await openReview(tester);
+        expect(find.text(FoodLogCopy.amountTooLongToSave), findsOneWidget);
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries, hasLength(1));
+        expect(fakes.saved.foods, isEmpty);
+      });
+
+      testWidgets('switched on, then every item removed and one added back: '
+          'the switch is off again and nothing is kept', (tester) async {
+        await openReview(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsOneWidget);
+        for (var i = 0; i < 2; i++) {
+          await tester.drag(
+            find.byKey(const Key('foodLogItem0')),
+            const Offset(-500, 0),
+          );
+          await tester.pumpAndSettle();
+        }
+        expect(find.byKey(const Key('foodLogSaveFood')), findsNothing);
+        await tapKey(tester, 'foodLogAddItem');
+        await tester.enterText(find.byKey(const Key('foodItemName')), 'Toast');
+        await tester.enterText(find.byKey(const Key('foodItemKcal')), '120');
+        await tester.pump();
+        await tapKey(tester, 'foodLogItemDone');
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('foodLogSaveFoodName')), findsNothing);
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries.values.map((e) => e.name), contains('Toast'));
+        expect(fakes.saved.foods, isEmpty);
+      });
+
+      testWidgets('a saved food that cannot be kept still logs the meal', (
+        tester,
+      ) async {
+        fakes.saved.failure = const SavedFoodStorageFailure('disk full');
+        final reported = <FlutterErrorDetails>[];
+        final previous = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = previous);
+        await openReview(tester);
+        await tapKey(tester, 'foodLogSaveFood');
+        await tapKey(tester, 'foodLogSave');
+        await tester.pumpAndSettle();
+        expect(fakes.log.entries, hasLength(2));
+        expect(saved, 1);
+        expect(reported.single.exception, isA<SavedFoodStorageFailure>());
+      });
     });
 
-    testWidgets('not subscribed: See plans, then the estimate runs again', (
-      tester,
-    ) async {
-      await failWith(tester, const Err(FoodEstimateNotSubscribedFailure()));
-      expect(find.textContaining('part of Steady’s subscription'), findsOne);
-      await tapKey(tester, 'foodLogProblemSeePlans');
+    testWidgets('✕ closes; the meal keeps waiting', (tester) async {
+      await openReview(tester);
+      expect(find.byKey(const Key('foodLogBack')), findsNothing);
+      await tapKey(tester, 'foodLogClose');
+      expect(closed, 1);
+      expect(fakes.pending.stored.single.state, PendingEstimateState.ready);
+    });
+
+    testWidgets('a meal that is no longer waiting says so', (tester) async {
+      await pump(
+        tester,
+        start: FoodLogStart.review,
+        mealId: '00000000-0000-4000-8000-0000000000ff',
+      );
       await tester.pumpAndSettle();
-      expect(subscribes, 1);
-      expect(find.text('Review'), findsOneWidget);
+      expect(find.byKey(const Key('foodLogReviewGone')), findsOneWidget);
+      await tapKey(tester, 'foodLogReviewGoneClose');
+      expect(closed, 1);
     });
   });
 
@@ -510,6 +667,79 @@ void main() {
       expect(saved, 1);
     });
 
+    testWidgets('the Save switch keeps it, named as typed', (tester) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Bar');
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      await tester.pumpAndSettle();
+      // The name follows the form until one is typed here.
+      await tester.enterText(
+        find.byKey(const Key('foodItemName')),
+        'Granola bar',
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('foodLogSaveFoodName')))
+            .controller
+            ?.text,
+        'Granola bar',
+      );
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      final food = fakes.saved.foods.values.single;
+      expect(
+        (food.name, food.kcal, food.estimated),
+        ('Granola bar', 190, false),
+      );
+      expect(saved, 1);
+    });
+
+    testWidgets('a long name is suggested cut to 60 characters, and kept', (
+      tester,
+    ) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'b' * 70);
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const Key('foodLogSaveFoodName')))
+            .controller
+            ?.text,
+        'b' * 60,
+      );
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      expect(fakes.saved.foods.values.single.name, 'b' * 60);
+      expect(fakes.log.entries.values.single.name, 'b' * 70);
+    });
+
+    testWidgets('the name field takes 60 code points, emoji counted as one '
+        'each', (tester) async {
+      await pump(tester, start: FoodLogStart.byHand);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '190');
+      await tester.pump();
+      await tapKey(tester, 'foodLogSaveFood');
+      final name = find.byKey(const Key('foodLogSaveFoodName'));
+      await tester.enterText(name, '🍓' * 60);
+      await tester.pump();
+      await tester.enterText(name, '🍓' * 61);
+      await tester.pump();
+      expect(tester.widget<TextField>(name).controller?.text, '🍓' * 60);
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      expect(fakes.saved.foods.values.single.name, '🍓' * 60);
+    });
+
     testWidgets('0 calories is not taken', (tester) async {
       await pump(tester, start: FoodLogStart.byHand);
       await tester.pumpAndSettle();
@@ -520,6 +750,27 @@ void main() {
         findsOneWidget,
       );
       expect(isEnabled(tester, 'foodLogSave'), isFalse);
+    });
+
+    testWidgets('in place of a waiting meal: the meal goes once it is '
+        'saved', (tester) async {
+      late String id;
+      await tester.runAsync(() async {
+        final meal = await fakes.pending.start(
+          kind: FoodEstimateKind.described,
+          locale: 'en-US',
+          text: 'mystery',
+        );
+        id = (meal as Ok<PendingEstimate>).value.id;
+      });
+      await pump(tester, start: FoodLogStart.byHand, replacesMealId: id);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '300');
+      await tester.pump();
+      await tapKey(tester, 'foodLogSave');
+      await tester.pumpAndSettle();
+      expect(fakes.log.entries, hasLength(1));
+      expect(fakes.pending.stored, isEmpty);
     });
 
     testWidgets('✕ closes when it opened here', (tester) async {

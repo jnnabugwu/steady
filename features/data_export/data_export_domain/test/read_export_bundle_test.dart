@@ -3,6 +3,8 @@ import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/data_export_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_domain/testing.dart';
 
 /// Answers `getRange` with [rangeResult] and records each call's bounds.
 class _FakeDailyMetricRepository implements DailyMetricRepository {
@@ -234,6 +236,46 @@ void main() {
       );
       expect(result, isA<Err<ExportBundle>>());
       expect(coach.listCalls, 0);
+    });
+  });
+
+  group('saved foods (#237)', () {
+    final foods = [
+      SavedFood(id: 'x', name: 'Toast', kcal: 120, savedAt: DateTime.utc(2026)),
+    ];
+
+    test(
+      'without a saved-food repository (the Mac), savedFoods is null',
+      () async {
+        final result = await readExportBundle(
+          _FakeDailyMetricRepository(const Ok([])),
+          exportedAt: exportedAt,
+        );
+        expect((result as Ok<ExportBundle>).value.savedFoods, isNull);
+      },
+    );
+
+    test('with one (the iPhone), every saved food is bundled', () async {
+      final saved = InMemorySavedFoodRepository(initial: foods);
+      final result = await readExportBundle(
+        _FakeDailyMetricRepository(const Ok([])),
+        exportedAt: exportedAt,
+        savedFoodRepository: saved,
+      );
+      expect((result as Ok<ExportBundle>).value.savedFoods, foods);
+    });
+
+    test('a saved-food Err fails the export: never partial', () async {
+      const failure = SavedFoodStorageFailure('locked');
+      final saved = InMemorySavedFoodRepository()..failure = failure;
+      final result = await readExportBundle(
+        _FakeDailyMetricRepository(
+          Ok([DailyMetric(date: DateTime(2026, 12), steps: 1)]),
+        ),
+        exportedAt: exportedAt,
+        savedFoodRepository: saved,
+      );
+      expect((result as Err<ExportBundle>).failure, same(failure));
     });
   });
 }

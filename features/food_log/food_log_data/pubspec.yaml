@@ -27,6 +27,7 @@ dependencies:
     path: ../../health_sync/health_sync_domain
   # Open Food Facts' product lookup (#238), straight from the iPhone.
   http: ^1.6.0
+  image: ^4.13.1
   json_annotation: ^4.12.0
   steady_proxy:
     path: ../../../packages/shared/steady_proxy

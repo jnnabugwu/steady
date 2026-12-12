@@ -22,6 +22,10 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.4.3
+  # Saved foods (iPhone, #237), through the domain interface only; never
+  # food_log_data (CLAUDE.md §3).
+  food_log_domain:
+    path: ../../food_log/food_log_domain
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
   share_plus: ^13.3.1

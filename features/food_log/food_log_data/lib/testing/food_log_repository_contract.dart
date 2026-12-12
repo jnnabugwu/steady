@@ -281,5 +281,58 @@ void runFoodLogRepositoryContractTests(FoodLogRepositoryBuilder build) {
       ]);
       expect(ok(await log.entriesFor(yesterday)), before);
     });
+
+    test('entriesBetween reads every local day in the range, oldest first, '
+        'in one read', () async {
+      final log = repo();
+      final late = ok(await log.saveMeal([toast], eatenAt: now));
+      final before = ok(await log.saveMeal([eggs], eatenAt: yesterday));
+      expect(ok(await log.entriesBetween(DateTime(2026, 11, 9), now)), [
+        ...before,
+        ...late,
+      ]);
+      // Inclusive at both ends, by local day whatever the time.
+      expect(
+        ok(await log.entriesBetween(DateTime(2026, 12, 8, 23), now)),
+        late,
+      );
+      expect(ok(await log.entriesBetween(yesterday, yesterday)), before);
+      expect(
+        failureOf(await log.entriesBetween(now, yesterday)),
+        isA<ValidationFailure>(),
+      );
+    });
+
+    group('hasLoggedFood', () {
+      test('where Health is unavailable: unavailable', () async {
+        expect(
+          failureOf(
+            await repo(access: FoodWriteAccess.unavailable).hasLoggedFood(),
+          ),
+          isA<FoodLogHealthUnavailableFailure>(),
+        );
+      });
+
+      test('false before anything is saved, without asking', () async {
+        final log = repo(access: FoodWriteAccess.notAsked);
+        expect(ok(await log.hasLoggedFood()), isFalse);
+        expect(ok(await log.writeAccess()), FoodWriteAccess.notAsked);
+      });
+
+      test('true once a meal is saved, on any day', () async {
+        final log = repo();
+        ok(await log.saveMeal([toast], eatenAt: yesterday));
+        expect(ok(await log.hasLoggedFood()), isTrue);
+      });
+
+      test('false again once every entry is deleted', () async {
+        final log = repo();
+        final saved = ok(await log.saveMeal([eggs, toast], eatenAt: earlier));
+        ok(await log.deleteEntries({saved.first.entryId}));
+        expect(ok(await log.hasLoggedFood()), isTrue);
+        ok(await log.deleteEntries({saved.last.entryId}));
+        expect(ok(await log.hasLoggedFood()), isFalse);
+      });
+    });
   });
 }

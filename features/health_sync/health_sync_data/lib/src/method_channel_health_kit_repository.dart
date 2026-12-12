@@ -203,6 +203,44 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
     );
   }
 
+  @override
+  ResultFuture<List<HealthFoodEntry>> steadyFoodEntriesBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final first = healthLocalDay(start);
+    final last = healthLocalDay(end);
+    if (!isSupportedHealthDate(first) || !isSupportedHealthDate(last)) {
+      return const Err(
+        ValidationFailure('start and end must be in the years 0000 to 9999'),
+      );
+    }
+    if (first.isAfter(last)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return await _call(
+      'Could not read the food Steady saved to Apple Health',
+      () async => healthFoodEntriesFromWire(
+        await _channel.invokeMethod<Object?>(
+          HealthKitChannel.steadyFoodEntriesBetweenMethod,
+          {'start': formatHealthDate(first), 'end': formatHealthDate(last)},
+        ),
+      ),
+    );
+  }
+
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() => _call(
+    'Could not read whether Steady has saved food to Apple Health',
+    () async {
+      final raw = await _channel.invokeMethod<Object?>(
+        HealthKitChannel.hasSteadyFoodEntriesMethod,
+      );
+      if (raw is! bool) throw FormatException('Expected a bool', raw);
+      return raw;
+    },
+  );
+
   /// Runs [body], mapping every exception to a [Failure] described by
   /// [what].
   Future<Result<T>> _call<T>(String what, Future<T> Function() body) async {

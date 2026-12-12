@@ -100,6 +100,13 @@
   subscription is stored by Steady, and the proxy checks Apple's signed transaction itself
   (#182). Decision record: `docs/technical_decisions.md`, "The coach is paid; everything on the
   phone is free".
+- **`camera` (0.12.x) and `image` (4.x) — Snap a photo, iPhone only (#230).** Only
+  `food_log_presentation`'s `PluginFoodCamera` imports `camera` (the back camera, no audio,
+  flash off), behind the `FoodCamera` interface; only `food_log_data` imports `image`, for
+  the shrink. The camera permission is asked natively first, and the photo library is the
+  system picker (no permission), both on `steady/food_photo` (§8). No `image_picker`: the
+  native `PHPickerViewController` hands back an upright JPEG through ImageIO, which reads
+  HEIC (the `image` package doesn't).
 - **PostHog (`posthog_flutter`) — App Store and TestFlight installs.** Anonymous usage events, from
   a fixed list in `packages/shared/analytics` (`AnalyticsEvent`): names plus labels,
   yes/nos or counts, never a Health value, craving or coach text. Features record through
@@ -176,17 +183,24 @@ steady/
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
 │   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
-│   │   │                            # (copy, version) + its repository; NutritionLabel,
-│   │   │                            # LabelReader, FoodCameraFailure (#239);
-│   │   │                            # FoodProduct, FoodAmount, productFood,
-│   │   │                            # BarcodeScanner, ProductLookup (#238);
+│   │   │                            # (copy, version) + its repository; SavedFood +
+│   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237);
+│   │   │                            # NutritionLabel, LabelReader, FoodCameraFailure (#239);
+│   │   │                            # FoodEstimateNotifications, FoodBackgroundWork (#231);
+│   │   │                            # FoodPhotoSource, FoodPhotoShrinker, FoodPhotoStore,
+│   │   │                            # the photo's size (#230); FoodProduct, FoodAmount,
+│   │   │                            # productFood, BarcodeScanner, ProductLookup (#238);
 │   │   │                            # lib/testing.dart fakes
 │   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
-│   │   │                            # and food_estimate_consent.json (device-only, §7);
+│   │   │                            # food_estimate_consent.json and saved_foods.json
+│   │   │                            # (FileSavedFoodRepository) (device-only, §7);
 │   │   │                            # MethodChannelLabelReader + parseNutritionLabel (#239,
-│   │   │                            # steady/label_reader); MethodChannelBarcodeScanner
+│   │   │                            # steady/label_reader); the steady/food_estimates
+│   │   │                            # channel (#231, §8); the photo's shrink (`image`, on an
+│   │   │                            # isolate), its file in caches and the steady/food_photo
+│   │   │                            # channel (#230, §7, §8); MethodChannelBarcodeScanner
 │   │   │                            # (steady/barcode) + OpenFoodFactsProductLookup and
 │   │   │                            # its DTO (#238); lib/testing/ contracts
 │   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
@@ -195,8 +209,15 @@ steady/
 │   │                                # FoodEntryModule; the consent (#203:
 │   │                                # FoodEstimateConsentModule, its Notifier,
 │   │                                # FoodEstimatesSettingsCard) and the limit copy;
+│   │                                # saved and recent foods (#237: SavedFoodsSection in
+│   │                                # the + sheet, QuickLogController, the undo banner,
+│   │                                # SavedFoodsModule, SavedFoodsSettingsCard);
 │   │                                # Read a label's steps (#239: label_steps.dart);
-│   │                                # Scan a barcode's (#238: product_steps.dart)
+│   │                                # Scan a barcode's (#238: product_steps.dart);
+│   │                                # background estimates (#231: PendingMeals, the
+│   │                                # ready banner, the notification prompt); Snap a
+│   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
+│   │                                # FoodCamera over the `camera` plugin)
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -284,8 +305,8 @@ to the owning features' own repositories), `cravings_presentation`,
 `metrics_presentation`, `onboarding_presentation` (bound on iOS only),
 `pdf_import_presentation`, `reminder_presentation` and `subscription_presentation`
 (both bound on iOS only), and `food_log_presentation` (the food log, the estimator, the
-pending estimates and the consent store behind `foodEstimateConsentGivenProvider`, all bound
-on iOS only) today. Generated files (`*.g.dart`,
+pending estimates, the saved foods and the consent store behind
+`foodEstimateConsentGivenProvider`, all bound on iOS only) today. Generated files (`*.g.dart`,
 `*.freezed.dart`) sit next to their sources and are committed (§9); the tree above
 doesn't list them.
 
@@ -606,8 +627,9 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
 `AddSheet` through `showAddSheet`, over the shell): Describe it, Scan a barcode (#238), Read a
-label (#239) and Add by hand (Log food), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo has
-no row until #230.
+label (#239) and Add by hand (Log food), saved and recent foods (#237, `AddSheet.savedFoods`,
+below), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo (#230) is its
+first row where `foodPhotosAvailableProvider` is `true`.
 Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, inside the tab).
@@ -626,7 +648,9 @@ wrapping itself in a bottom `SafeArea`.
 **Today (`/`).** `TodayScreen` (`app/lib/today_screen.dart`) only composes cards each
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
-`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles) and the
+`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles, with the
+day's protein, carbs and fat from Apple Health, every source, as labelled chips under its title;
+`macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
 AI PDF import is on Week's header, not Today's.
@@ -657,10 +681,11 @@ consent isn't given.
 **Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
 scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
 this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
-for; the check-in reminder's is "iPhone, onboarding done, reminder off"), once. Who they're
-for is re-read on resume, after onboarding and after a reminder change. They ship with the
-release that brings the feature: no server, nothing fetched. Adding one is documented at
-the top of that file.
+for; the check-in reminder's is "iPhone, onboarding done, reminder off", food logging's
+(#235) "iPhone, onboarding done, no food Steady saved in Apple Health"), once. Who they're
+for is re-read on resume, after onboarding, after a reminder change and after a food save
+or edit. They ship with the release that brings the feature: no server, nothing fetched.
+Adding one is documented at the top of that file.
 
 **First launch (`/onboarding`).** Everyone sees onboarding once, 1.0 users included: no
 `onboarding.json` reads as not completed. `SteadyApp` decides once per launch, in
@@ -760,8 +785,9 @@ stop. Adding by hand never goes through it.
 - Usage events: `food_estimate_consent_closed` (`from`, `given`), and `paywall_closed` with
   `from: foodEstimate` or `settingsFoodEstimates` (`CoachEntry` covers both paid features).
 
-**Logging food (`/food/log`, `/food/entries/<id>`, #202).** Both are nested under `HomeRoute`
-and redirect home where `foodLogSupportAvailableProvider` is `false`.
+**Logging food (`/food/log`, `/food/entries/<id>`, `/food/review/<id>`, #202, #231).** All
+three are nested under `HomeRoute` and redirect home where `foodLogSupportAvailableProvider` is
+`false`.
 
 - `FoodLogRoute` (`/food/log?start=byHand` opens at Add by hand) is on the root navigator
   over the shell, like `CravingRoute`. It shows `FoodLogModule`: describe a meal (typed, or
@@ -769,10 +795,57 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   app's `speechRecognizerProvider`), Estimate (through `unlockFoodEstimate`), review every
   item, Save to Apple Health; or add it by hand, free. The flow is `FoodLogFlow`
   (`estimateMeal`, `saveMeal`, `addFoodByHand`).
+- `FoodPhotoRoute` (`/food/photo`, #230) is on the root navigator over the shell too, and
+  is opened only after `unlockFoodEstimate` says yes, so the camera never opens for someone
+  who isn't subscribed or hasn't agreed. It redirects home unless `foodPhotosAvailableProvider`
+  (food logging and all four photo providers bound). It shows `FoodPhotoModule`
+  (`FoodPhotoFlow`: `checkFoodCamera`, `allowFoodCamera`, `pickFoodPhoto`, `useFoodPhoto`,
+  `retakeFoodPhoto`, `estimateFoodPhoto`). Before iOS's camera sheet, Steady's own screen says
+  why; **the permission is asked whenever iOS doesn't say allowed** (iOS can report denied
+  before any sheet): after that line when Steady hasn't asked on this install, and quietly,
+  at most once per opening, when it has. Turned off, it says where to turn it on, and Photos (the
+  system picker, no photo-library permission) still works. The camera is let go when the app
+  leaves the foreground and opened again on return. The shot (or the picked photo) is shrunk
+  to at most 1.15 megapixels, EXIF and GPS dropped (`foodPhotoSize`, `ImageFoodPhotoShrinker`),
+  shown with an optional line ("I ate half"), and Estimate goes back to Today like a described
+  meal (`estimateMealInBackground` with the JPEG). "Describe it instead" replaces it with Log
+  food. Only the Food mode shows; Barcode and Label wait for their own issues. Up to 5 photo
+  estimates a day (`foodPhotoDailyLimit`, the proxy's `FOOD_PHOTO_DAILY_LIMIT`), counted apart
+  from the 15 described ones; past it, the meal's row on Today says so like any limit
+  (`foodEstimateLimitReachedCopy`), and describing it still works.
 - **Every estimate goes out under a `PendingEstimate`'s id** (`pending_estimates.json`,
-  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or the same
-  words after Cancel, is one request to the proxy. The person waits on the estimate here;
-  running it in the background with Today rows is #231.
+  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or a resend
+  after a relaunch, is one request to the proxy.
+- **Estimates run in the background (#231).** Estimate records the meal and goes straight back
+  to Today (`onEstimateStarted`); nobody waits on it. `PendingMeals` (`food_log_presentation`,
+  keepAlive) owns the queue: `estimateMealInBackground` (MealEstimateStarted),
+  `resumePendingEstimates` (PendingEstimatesResumed, at launch and on every resume, for meals
+  with no estimate yet), `retryMealEstimate`, `discardPendingMeal` and `markMealReviewed`.
+  Each request runs under `FoodBackgroundWork` (iOS's `beginBackgroundTask`, about 30
+  seconds). Today's card shows each pending meal as a row in time order, never counted in a
+  total: estimating (the stages, a skeleton), ready ("About N cal · not counted until you
+  check it", Review), nothing found (Add by hand, Discard) or failed (why, Try again, Add by
+  hand, Discard). A failure is kept in memory only; one that happened while the app was in the
+  background (offline, server) leaves the meal estimating, and it's sent again on resume. A
+  meal from before midnight still waits on Today's card, with its day ("Yesterday, 11:30 PM").
+  If the store can't take a review or a discard, the meal still leaves Today and its review
+  won't open again (`hasLeft`, so it's never saved to Health twice); the write is retried on
+  each resume. An estimate the store can't keep shows as failed, with Try again.
+- **Ready, with items: a banner on screen, a notification off it.** In the app,
+  `FoodEstimateReadyBanner` (laid over every screen by `ShadcnApp.router`'s `builder` in
+  `main.dart`) says "Your lunch estimate is ready" with Review. Off screen, a local
+  notification (`FoodEstimateNotifications.notifyReady`, never a server push) says the same;
+  a tap opens the review (`takeOpenedMeals`, `mealsOpened`). Reviewing, discarding or the
+  meal expiring withdraws both. A "not food" answer, or a failure, never notifies.
+- **The notification permission** is the same one the check-in reminder uses. After the first
+  Estimate, the app asks once with its own line first (`askEstimateNotificationsOnce`, "Not
+  now" is remembered natively); whenever the status isn't allowed and it hasn't asked, it
+  asks, since iOS can report denied before anyone was asked.
+- `FoodReviewRoute` (`/food/review/<mealId>`, on the root navigator) shows `FoodLogModule` at
+  `FoodLogStart.review`: the meal's items to check, time defaulting to when it was described,
+  then Save to Apple Health. A meal that's gone (reviewed, discarded, expired) says so.
+  Add by hand from a row opens Log food with `replacing`, and the meal is discarded once the
+  food is saved.
 - Each save asks Health's write permission the first time (`requestFoodWriteAccess`, wired
   as `onHealthWriteRequested`), then `_refreshFoodReaders` re-reads Today's food and the
   live Health totals, so the tile and the card change at once.
@@ -783,10 +856,25 @@ and redirect home where `foodLogSupportAvailableProvider` is `false`.
   in Health, Delete removes it (asked once more).
 - Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
   (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
-- `food_logged` (`method`: voice, typed, manual, label or barcode; `items`; `edited`) is
-  recorded by `FoodLogFlow`; the buttons are `openFoodEntry` (the card) and `addSheet`,
-  `addDescribe`, `addBarcode`, `addLabel`, `addByHand`, `addCraving` and `addImport` (the +
-  and its sheet).
+- **Saved and recent foods (#237).** Log food's review and Add by hand have a "Save for next
+  time" switch and name (`SaveFoodField`); a meal of several items saves as one food
+  (`combinedFoodDraft`), and only once Health has the meal. The + sheet's
+  `SavedFoodsSection` lists saved foods (A–Z) and recents (`recentFoodsOf`: Steady's own Health
+  food samples from the last 30 days, read through `steadyFoodEntriesBetween`, merged by name
+  and amount, up to 8, hiding any that match a saved food). One tap logs it at the picked
+  amount (`FoodPortion`: ½, 1, 1½, 2) straight to Health (`QuickLogController`, asking for
+  write when it isn't allowed), closes the sheet and shows the undo banner
+  (`showFoodLoggedBanner`, 6 s), whose Undo deletes those samples. Its Edit, and Settings →
+  Saved foods (`SavedFoodsSettingsCard`), open `SavedFoodsRoute` (`/food/saved`, under
+  `HomeRoute`, on the root navigator; redirects home where food logging isn't bound). Editing
+  a saved food never changes past Health entries.
+- `food_logged` (`method`: voice, typed, photo, manual, label, barcode, saved or recent;
+  `items`; `edited`) is recorded by `FoodLogFlow` and `QuickLogController`; the buttons are
+  `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addBarcode`,
+  `addLabel`, `addByHand`, `addCraving` and `addImport` (the + and its sheet),
+  `foodPhotoLibrary` and `foodPhotoDescribeInstead` (the photo screen), plus
+  `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner), `estimateByHand` and
+  `unlockFoodEstimate` (a row's Try again when the estimate needs the subscription).
 - **Read a label (#239) is free**: no model call, no estimate consent, no limit, and
   nothing goes to Steady's server or Anthropic (only the anonymous `food_logged` event, if
   usage sharing is on). `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
@@ -1016,7 +1104,10 @@ model can't be held to that every time, so the docs don't promise it. That's acc
 the guideline bars storing health information in iCloud, and the invariant it protects —
 Health values are never written to the synced store or Steady's CloudKit container — still
 holds. An export is a local file the user chooses to share, so those numbers leave the phone
-only by their own hand. The JSON's `schemaVersion` (2) marks the change. An export is never
+only by their own hand. The JSON's `schemaVersion` (2) marks the change; 3 adds
+`savedFoods` on the iPhone (#237: each saved food's name, amount, kcal, macros, `estimated`
+and `savedAt`, never its id; the key is absent where saved foods aren't bound), and a failed
+read of them fails the export like the daily rows. The CSV doesn't change. An export is never
 partial: a failed read of the daily rows fails it, and no file is shared. **The one exception
 is coach history** (decided 2026-10-25): if `coach_sessions.json` can't be read, the export
 still goes ahead with every daily row, the JSON's `coachSessions` is `null` (distinct from `[]`,
@@ -1083,12 +1174,35 @@ answer from the lock screen".
 (`{"version": 1, "pending": [...]}`: each meal's id, time, kind (photo or described), locale,
 text if any, state (`estimating` or `ready`) and the estimate once it's back) next to
 `onboarding.json`: never SwiftData/CloudKit, never synced, in the person's own device backup.
-Never a photo (that waits in the caches directory, #231). A meal leaves the file when it's
+Never a photo: that waits in the caches directory (#230), below. A meal leaves the file when it's
 reviewed, discarded or 24 hours old. Missing or unreadable reads as empty, and the next write
 replaces it. What's saved on review goes to Apple Health only (§1), never to a Steady file.
 A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
 `PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
-id and the proxy counts it once against the day's limit.
+id and the proxy counts it once against the day's limit. Two small things wait in the app's
+`UserDefaults` (native side, `FoodEstimateChannel.swift`): whether Steady has asked to notify
+(`steady.foodEstimate.askedNotifications`) and the meal ids of tapped notifications not yet
+opened (`steady.foodEstimate.openedMeals`); never what was eaten. A notification shows only
+the meal word and its items and calories, on the phone, from the phone.
+
+**A meal's photo waits in caches, never backed up** (#230). `FileFoodPhotoStore`
+(`food_log_data`) keeps the shrunk JPEG (no EXIF, no GPS) as `food_photos/<mealId>.jpg` in the
+caches directory (`foodPhotosDirectory`), marked excluded from backup, written to a
+`.partial` file first. It's deleted when the estimate comes back (or is refused, or the
+request was bad), when the meal is discarded or reviewed, and by a sweep at every launch and
+resume of any photo whose meal isn't waiting or that's a day old. The system may clear caches
+sooner; a meal whose photo is gone says so, with Add by hand and Discard. Never synced, never in
+a backup, never in the photo library. It leaves the phone only inside its estimate's request
+(base64, §5, "Logging food"), and the proxy neither stores nor logs it. Whether Steady has
+shown iOS's camera sheet waits in `UserDefaults` (`steady.foodPhoto.askedCamera`,
+`FoodPhotoChannel.swift`).
+
+**Saved foods are device-only too** (#237). `FileSavedFoodRepository` (`food_log_data`) keeps
+`saved_foods.json` (`{"version": 1, "foods": [...]}`: each food's id, name, amount, kcal,
+macros, `estimated` and `savedAt`) next to `onboarding.json`: never SwiftData/CloudKit, never
+synced, in the person's own device backup. Missing or unreadable reads as empty, and the next
+write replaces it. Names are unique (saving one again updates it). Recents are never stored:
+they're read from Health each time. Settings → Saved foods → Delete removes the file.
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
@@ -1146,6 +1260,25 @@ delegate is installed in `didFinishLaunchingWithOptions`, because an answer can 
 in the background with no Flutter engine; it records the answer and Dart saves it on the next
 run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
 side is `MethodChannelReminderScheduler` in `reminder_data`.
+
+**Background estimates' native code** (#231) is `app/ios/Runner/FoodEstimateChannel.swift` on
+`steady/food_estimates`, runner-adjacent like HealthKit: the notification permission (shared
+with the check-in reminder, plus an "asked" flag), posting and withdrawing a meal's local
+notification (`steady.foodEstimate.<mealId>`, category `steady.foodEstimateReady`), the taps
+waiting to be opened, and `beginBackgroundTask` / `endBackgroundTask`. Its notification-center
+delegate (`SteadyFoodEstimates.install()`, before the check-in reminder's) handles only its
+own category and passes everything else to the delegate before it, so the reminder's answers
+are unchanged. The Dart side is `MethodChannelFoodEstimateNotifications` and
+`MethodChannelBackgroundWork` in `food_log_data`.
+
+**Snap a photo's native code** (#230) is `app/ios/Runner/FoodPhotoChannel.swift` on
+`steady/food_photo`, runner-adjacent like HealthKit: the camera permission (`AVCaptureDevice`,
+asked natively because the `camera` plugin doesn't ask when iOS reports denied, plus the
+"asked" flag), the system photo picker (`PHPickerViewController`, so no photo-library
+permission; the pick comes back as an upright JPEG with no metadata, through ImageIO, which
+reads HEIC) and marking a file excluded from backup. The camera itself is the `camera` plugin
+(`PluginFoodCamera`, `food_log_presentation`). The Dart side is `MethodChannelFoodPhotoSource`
+in `food_log_data`.
 
 **Speech-to-text's native code** (#201) is `app/ios/Runner/SpeechChannel.swift` on
 `steady/speech` and `steady/speech/events`, runner-adjacent like HealthKit. It checks
@@ -1287,10 +1420,19 @@ and the profiles are regenerated (#148), so it signs.
   `foodEstimateConsentRepositoryProvider` to `FileFoodEstimateConsentRepository` on
   `food_estimate_consent.json` (`foodEstimateConsentFile`); and
   `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
-  `pending_estimates.json` (`pendingEstimatesFile`); `labelReaderProvider` to
-  `MethodChannelLabelReader` (#239); and `barcodeScannerProvider` to
+  `pending_estimates.json` (`pendingEstimatesFile`); `savedFoodRepositoryProvider` to
+  `FileSavedFoodRepository` on `saved_foods.json` (`savedFoodsFile`), which
+  `exportSavedFoodRepositoryProvider` watches; `foodEstimateNotificationsProvider`
+  to `MethodChannelFoodEstimateNotifications` and `foodBackgroundWorkProvider` to
+  `MethodChannelBackgroundWork` (#231; unbound, nothing is notified and work runs as is);
+  `labelReaderProvider` to `MethodChannelLabelReader` (#239); `barcodeScannerProvider` to
   `MethodChannelBarcodeScanner` and `productLookupProvider` to `OpenFoodFactsProductLookup`
-  (#238). Unbound elsewhere, so the Mac gets nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
+  (#238);
+  `foodPhotoSourceProvider` to `MethodChannelFoodPhotoSource`, `foodPhotoShrinkerProvider` to
+  `ImageFoodPhotoShrinker`, `foodPhotoStoreProvider` to `FileFoodPhotoStore` in
+  `foodPhotosDirectory` and `foodCameraFactoryProvider` to `PluginFoodCamera.new` (#230;
+  unbound, there's no Snap a photo).
+  Unbound elsewhere, so the Mac gets nothing. `bootstrap_test.dart` runs the iOS binding against a real temp directory and a
   mocked Health channel. `food_log_data`'s contracts run against its implementations and the
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
   written from #199's docs, and the estimator over a fake proxy written from

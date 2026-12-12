@@ -124,6 +124,9 @@ void main() {
             isEmpty,
           );
         }
+        // Answers a bool (false before food was ever asked about), never
+        // an error, without write access.
+        expect(await repository.hasSteadyFoodEntries(), isA<Ok<bool>>());
       },
     );
 
@@ -236,6 +239,19 @@ void main() {
           return;
         }
         expect(readBack, unorderedEquals([latte, banana]));
+        // The range read (the + sheet's recent foods, #237) finds the same
+        // entries over a month ending today.
+        expect([
+          for (final e in okValue(
+            await repository.steadyFoodEntriesBetween(
+              DateTime(day.year, day.month, day.day - 29),
+              day,
+            ),
+          ))
+            if (e.mealId == latte.mealId) e,
+        ], unorderedEquals([latte, banana]));
+        // What Today's food-logging announcement reads (#235).
+        expect(okValue(await repository.hasSteadyFoodEntries()), isTrue);
         final after = await totals();
         expect(
           after.caloriesEatenSteady,

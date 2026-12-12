@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
 import 'package:failures/failures.dart';
@@ -24,6 +26,7 @@ class FoodFakes {
       labelReader = FakeLabelReader(),
       barcodeScanner = FakeBarcodeScanner(),
       productLookup = FakeProductLookup(products: {nutella.code: nutella}),
+      saved = InMemorySavedFoodRepository(clock: () => testNow),
       analytics = RecordingAnalytics();
 
   /// Apple Health.
@@ -44,6 +47,9 @@ class FoodFakes {
   /// Open Food Facts (#238), with [nutella] in it.
   final FakeProductLookup productLookup;
 
+  /// Saved foods (`saved_foods.json`).
+  final InMemorySavedFoodRepository saved;
+
   /// Usage events.
   final RecordingAnalytics analytics;
 
@@ -56,8 +62,53 @@ class FoodFakes {
   /// Whether food logging is bound.
   bool supported = true;
 
+  /// Whether Steady is on screen (for a result's banner or notification).
+  bool onScreen = true;
+
+  /// The ready-estimate notification, like iOS's (allowed already).
+  final FakeFoodEstimateNotifications notifications =
+      FakeFoodEstimateNotifications(
+        reported: EstimateNotificationPermission.allowed,
+        sheetAlreadyShown: true,
+      );
+
+  /// The background task an estimate runs under.
+  final FakeFoodBackgroundWork background = FakeFoodBackgroundWork();
+
+  /// The camera permission and the photo picker, like iOS's.
+  FakeFoodPhotoSource photoSource = FakeFoodPhotoSource();
+
+  /// Where a meal's photo waits.
+  final InMemoryFoodPhotoStore photoStore = InMemoryFoodPhotoStore(
+    clock: () => testNow,
+  );
+
+  /// The shrinker.
+  final FakeFoodPhotoShrinker shrinker = FakeFoodPhotoShrinker();
+
+  /// Every camera the photo screen made, in order.
+  final List<FakeFoodCamera> cameras = [];
+
+  /// Whether the next camera fails to open.
+  bool cameraFails = false;
+
+  /// Whether photos are bound.
+  bool photos = true;
+
   /// The overrides for these fakes.
   List<Override> get overrides => [
+    foodPhotoSourceProvider.overrideWithValue(photos ? photoSource : null),
+    foodPhotoStoreProvider.overrideWithValue(photos ? photoStore : null),
+    foodPhotoShrinkerProvider.overrideWithValue(photos ? shrinker : null),
+    foodCameraFactoryProvider.overrideWithValue(
+      photos
+          ? () {
+              final camera = FakeFoodCamera(fails: cameraFails);
+              cameras.add(camera);
+              return camera;
+            }
+          : null,
+    ),
     foodLogSupportAvailableProvider.overrideWithValue(supported),
     foodLogRepositoryProvider.overrideWithValue(log),
     foodEstimatorProvider.overrideWithValue(estimatorOverride ?? estimator),
@@ -65,7 +116,11 @@ class FoodFakes {
     labelReaderProvider.overrideWithValue(labelReader),
     barcodeScannerProvider.overrideWithValue(barcodeScanner),
     productLookupProvider.overrideWithValue(productLookup),
+    savedFoodRepositoryProvider.overrideWithValue(saved),
     foodLogClockProvider.overrideWithValue(() => testNow),
+    foodAppOnScreenProvider.overrideWithValue(() => onScreen),
+    foodEstimateNotificationsProvider.overrideWithValue(notifications),
+    foodBackgroundWorkProvider.overrideWithValue(background),
     foodSpeechRecognizerProvider.overrideWithValue(speech),
     analyticsProvider.overrideWithValue(analytics),
   ];
@@ -158,5 +213,84 @@ class HoldableFoodLog extends InMemoryFoodLogRepository {
     final held = heldRead;
     heldRead = null;
     return held ?? super.entriesFor(day);
+  }
+}
+
+/// A tiny JPEG-looking photo: what a camera or the picker hands over.
+Uint8List fakeJpeg([int tag = 1]) =>
+    Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, tag, 0xFF, 0xD9]);
+
+/// A [FoodPhotoShrinker] like the real one at the edges: a JPEG or PNG
+/// comes back as a (smaller) JPEG, anything else is
+/// `FoodPhotoUnreadableFailure`. Records what it was given.
+class FakeFoodPhotoShrinker implements FoodPhotoShrinker {
+  /// What it was asked to shrink.
+  final List<Uint8List> given = [];
+
+  @override
+  ResultFuture<Uint8List> shrink(Uint8List original) async {
+    given.add(original);
+    final jpeg =
+        original.length >= 3 &&
+        original[0] == 0xFF &&
+        original[1] == 0xD8 &&
+        original[2] == 0xFF;
+    final png =
+        original.length >= 4 && original[0] == 0x89 && original[1] == 0x50;
+    if (!jpeg && !png) return const Err(FoodPhotoUnreadableFailure());
+    return Ok(
+      Uint8List.fromList([
+        0xFF,
+        0xD8,
+        0xFF,
+        0xDB,
+        ...original.take(8),
+        0xFF,
+        0xD9,
+      ]),
+    );
+  }
+}
+
+/// A [FoodCamera] like the `camera` plugin's: no picture before [open]
+/// succeeds or after [close]; [fails] makes [open] fail.
+class FakeFoodCamera implements FoodCamera {
+  /// Creates it.
+  FakeFoodCamera({this.fails = false});
+
+  /// Whether [open] fails.
+  final bool fails;
+
+  /// Whether it's open.
+  bool isOpen = false;
+
+  /// How many times it was closed.
+  int closed = 0;
+
+  /// How many pictures it took.
+  int taken = 0;
+
+  @override
+  Future<Result<Unit>> open() async {
+    if (fails) return const Err(FoodPhotoCameraFailure('no camera'));
+    isOpen = true;
+    return const Ok(unit);
+  }
+
+  @override
+  Widget preview() =>
+      const ColoredBox(key: Key('fakeCameraPreview'), color: Color(0xFF335544));
+
+  @override
+  Future<Result<Uint8List>> takePicture() async {
+    if (!isOpen) return const Err(FoodPhotoCameraFailure('not open'));
+    taken++;
+    return Ok(fakeJpeg(taken));
+  }
+
+  @override
+  Future<void> close() async {
+    isOpen = false;
+    closed++;
   }
 }

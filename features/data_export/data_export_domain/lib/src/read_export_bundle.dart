@@ -2,6 +2,7 @@ import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/src/export_bundle.dart';
 import 'package:failures/failures.dart';
+import 'package:food_log_domain/food_log_domain.dart';
 
 /// Dart's `DateTime` limit: 100,000,000 days either side of the epoch, in
 /// milliseconds. No `DateTime`, and so no stored row, can fall outside it.
@@ -73,10 +74,17 @@ DateTime _midnightOf(DateTime moment) =>
 /// (delete it if it's corrupt, export again if the read just failed).
 /// Otherwise a corrupt coach file would block exporting their metrics
 /// until they deleted coach history.
+///
+/// **Saved foods** (#237) are read through [savedFoodRepository] when
+/// there is one (the iPhone), after the rows. Unlike coach history, a
+/// failure here fails the export: the file store already reads damaged
+/// contents as none, so what's left is a file-system error, and exporting
+/// again may work; an export is never partial.
 ResultFuture<ExportBundle> readExportBundle(
   DailyMetricRepository repository, {
   required DateTime exportedAt,
   CoachRepository? coachRepository,
+  SavedFoodRepository? savedFoodRepository,
 }) async {
   final result = await repository.getRange(exportRangeStart, exportRangeEnd);
   final List<DailyMetric> dailyMetrics;
@@ -96,12 +104,22 @@ ResultFuture<ExportBundle> readExportBundle(
         coachHistoryFailure = failure;
     }
   }
+  List<SavedFood>? savedFoods;
+  if (savedFoodRepository != null) {
+    switch (await savedFoodRepository.savedFoods()) {
+      case Ok(:final value):
+        savedFoods = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
   return Ok(
     ExportBundle(
       exportedAt: exportedAt,
       dailyMetrics: dailyMetrics,
       coachSessions: coachSessions,
       coachHistoryFailure: coachHistoryFailure,
+      savedFoods: savedFoods,
     ),
   );
 }

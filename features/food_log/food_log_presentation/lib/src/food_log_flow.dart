@@ -2,9 +2,13 @@ import 'dart:async';
 
 import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_entries.dart';
+import 'package:food_log_presentation/src/food_macros.dart';
+import 'package:food_log_presentation/src/pending_meals.dart';
 import 'package:food_log_presentation/src/providers.dart';
+import 'package:food_log_presentation/src/saved_foods.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'food_log_flow.g.dart';
@@ -45,16 +49,19 @@ final class ReviewItem {
   bool get isSaved => draft.kcal >= foodItemMinKcal;
 }
 
-/// Where Log food is (issue #202). A hand-written sealed state rather than
-/// `AsyncValue`, like `PdfImportState` (CLAUDE.md §4): an estimate that
-/// fails sends the person back to their words with a card saying why,
-/// while a save that fails keeps the review on screen to try again.
+/// Where Log food is (issues #202, #231). A hand-written sealed state
+/// rather than `AsyncValue`, like `PdfImportState` (CLAUDE.md §4): a meal
+/// that couldn't be recorded keeps the words on screen with a card saying
+/// so, while a save that fails keeps the review on screen to try again.
 ///
 /// ```text
-/// describing ──estimateMeal──► estimating ──► reviewing ──saveMeal──► saved
-///   │   ▲                          │              │
-///   │   └────── problem / cancel ──┘              └── back ──► describing
+/// describing ──estimateMeal──► starting ──► sent (back to Today, where
+///   │   ▲                          │          the estimate runs on)
+///   │   └──── not recorded ────────┘
 ///   └──startAddingByHand──► addingByHand ──addFoodByHand──► saved
+///
+/// loadingReview ──openPendingReview──► reviewing ──saveMeal──► saved
+///                             └──────► reviewGone
 ///
 /// readLabel ──► readingLabel ──► labelRead ──chooseLabelServings──► reviewing
 ///                    │   (nothing read, or the camera failed)        │
@@ -72,47 +79,45 @@ sealed class FoodLogState {
   const FoodLogState();
 }
 
-/// The words, typed or said (kept by the screen). [problem] says why the
-/// last estimate didn't work, if it didn't.
+/// The words, typed or said (kept by the screen). [notRecorded] when the
+/// last Estimate couldn't record the meal on the iPhone, so nothing was
+/// sent.
 final class FoodLogDescribing extends FoodLogState {
   /// Creates the state.
-  const FoodLogDescribing({this.problem});
-
-  /// Why the last estimate didn't work, or `null`.
-  final FoodLogEstimateProblem? problem;
-}
-
-/// Why an estimate gave nothing to review.
-final class FoodLogEstimateProblem {
-  /// A valid answer with nothing to log (`notFood`).
-  const FoodLogEstimateProblem.notFood() : failure = null, notRecorded = false;
-
-  /// The estimate failed with [failure].
-  const FoodLogEstimateProblem.failed(FoodEstimateFailure this.failure)
-    : notRecorded = false;
-
-  /// The meal couldn't be recorded on the iPhone first, so nothing was
-  /// sent: every estimate goes out under a recorded meal's id, so a retry
-  /// is never counted twice.
-  const FoodLogEstimateProblem.notRecorded()
-    : failure = null,
-      notRecorded = true;
-
-  /// The estimate's failure, or `null`.
-  final FoodEstimateFailure? failure;
+  const FoodLogDescribing({this.notRecorded = false});
 
   /// Whether the meal couldn't be recorded (nothing was sent).
   final bool notRecorded;
 }
 
-/// The estimate is running. The meal is already recorded on the iPhone
-/// (`PendingEstimate`, [mealId]), so trying again never counts twice.
-final class FoodLogEstimating extends FoodLogState {
+/// Estimate was tapped: the meal is being recorded on the iPhone before
+/// it's sent.
+final class FoodLogStarting extends FoodLogState {
   /// Creates the state.
-  const FoodLogEstimating({required this.mealId});
+  const FoodLogStarting();
+}
 
-  /// The waiting meal's id, which names the estimate's request.
+/// The meal [mealId] is recorded and its estimate runs in the background
+/// (#231): the app goes back to Today, where it's a row.
+final class FoodLogSent extends FoodLogState {
+  /// Creates the state.
+  const FoodLogSent(this.mealId);
+
+  /// The waiting meal's id.
   final String mealId;
+}
+
+/// A waiting meal's review is being read.
+final class FoodLogLoadingReview extends FoodLogState {
+  /// Creates the state.
+  const FoodLogLoadingReview();
+}
+
+/// The review was opened for a meal that isn't waiting any more, or has
+/// nothing to review.
+final class FoodLogReviewGone extends FoodLogState {
+  /// Creates the state.
+  const FoodLogReviewGone();
 }
 
 /// Where the numbers on the review screen came from.
@@ -164,7 +169,7 @@ final class FoodLogReviewing extends FoodLogState {
 
   /// Total grams of protein, carbs and fat over [toSave], each `null` when
   /// no item has it.
-  ({double? protein, double? carbs, double? fat}) get totalMacros {
+  FoodMacroTotals get totalMacros {
     double? sum(double? Function(FoodItemDraft item) grams) {
       double? total;
       for (final item in toSave) {
@@ -178,6 +183,44 @@ final class FoodLogReviewing extends FoodLogState {
       carbs: sum((item) => item.carbsGrams),
       fat: sum((item) => item.fatGrams),
     );
+  }
+
+  /// Whether [toSave] can be kept as one saved food (the Save switch,
+  /// #237): its added-up calories and macros are what one Health entry
+  /// takes ([validateFoodItem]), and its amount fits a saved food
+  /// ([savedFoodAmountFits]; see [saveAmountTooLong]).
+  bool get canKeepAsOneFood {
+    final items = toSave;
+    if (items.isEmpty) return false;
+    final food = combinedFoodDraft(items);
+    return !saveAmountTooLong &&
+        validateFoodItem(
+              kcal: food.kcal,
+              proteinGrams: food.proteinGrams,
+              carbsGrams: food.carbsGrams,
+              fatGrams: food.fatGrams,
+            ) ==
+            null;
+  }
+
+  /// Whether [toSave]'s amount is what stops it being kept as a saved food:
+  /// longer than [savedFoodMaxTextChars]. The amount is only kept for one
+  /// item, and the review lets the person shorten it.
+  bool get saveAmountTooLong {
+    final items = toSave;
+    return items.isNotEmpty &&
+        !savedFoodAmountFits(combinedFoodDraft(items).amount);
+  }
+
+  /// The name the Save switch suggests (#237): the item's name for one
+  /// item, the names joined for several ("Eggs, toast, latte"), cut to what
+  /// a saved food's name takes.
+  String get suggestedSaveName {
+    final names = [
+      for (final item in toSave)
+        if (item.name?.trim() case final name? when name.isNotEmpty) name,
+    ];
+    return capSavedFoodText(names.join(', '));
   }
 
   /// A copy with the given fields changed. [saveFailure] is cleared unless
@@ -305,17 +348,16 @@ final class FoodLogSaved extends FoodLogState {
 /// §1). Called before every save; it shows the sheet only the first time.
 typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 
-/// Log food's flow (issue #202): describe a meal, estimate it, check every
-/// item, save to Apple Health; or add it by hand. One public method per
+/// Log food's flow (issues #202, #231): describe a meal and send it for an
+/// estimate in the background, or add it by hand; and review a waiting
+/// meal's estimate and save it to Apple Health. One public method per
 /// domain event (CLAUDE.md §4).
 ///
-/// **The meal is recorded before it's sent** (`PendingEstimate`, device
-/// only), and its request comes from it (`PendingEstimate.estimateRequest`,
-/// whose `requestId` is the meal's id): trying
-/// again, or estimating the same words after Cancel, sends the same meal,
-/// so it's never counted twice. Words changed since make a new meal, and
-/// the old one is discarded. A meal leaves the record once it's saved, or
-/// when the flow closes without saving.
+/// **The person never waits on an estimate.** Estimate records the meal
+/// on the iPhone and hands it to [PendingMeals], which sends it in the
+/// background; the screen then closes ([FoodLogSent]) and the meal is a
+/// row on Today. Its Review opens this flow again on that meal
+/// ([openPendingReview]).
 ///
 /// Nothing reaches Apple Health without the review: only [saveMeal] and
 /// [addFoodByHand] write, and only what the person saw and could change.
@@ -334,19 +376,12 @@ typedef FoodWriteAccessRequest = Future<Result<FoodWriteAccess>> Function();
 /// and no estimate, consent or limit is involved. The amount step, then the
 /// same review.
 ///
-/// Auto-dispose: it belongs to the screen.
+/// Auto-dispose: it belongs to the screen. Closing it without saving
+/// leaves a waiting meal waiting.
 @riverpod
 class FoodLogFlow extends _$FoodLogFlow {
-  /// The meal being estimated or reviewed, and the words it was made from.
+  /// The waiting meal being reviewed.
   PendingEstimate? _meal;
-  String? _mealWords;
-
-  /// Whether the words were spoken (for `food_logged`'s method).
-  var _spoken = false;
-
-  /// Bumped by [cancelEstimate] and every new estimate, so an answer that
-  /// arrives late is dropped.
-  var _generation = 0;
 
   /// The label step to go back to from the review (#239), with the
   /// person's numbers and servings.
@@ -360,121 +395,68 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// rather than to the words (a label that couldn't be read).
   FoodLogState? _byHandFrom;
 
-  @override
-  FoodLogState build() {
-    final pending = ref.read(pendingEstimateRepositoryProvider);
-    ref.onDispose(() {
-      // Closed without saving: the meal isn't waiting for anything now.
-      // Estimates in the background, which keep it, are #231.
-      if (_meal case final meal?) unawaited(pending.discard(meal.id));
-    });
-    return const FoodLogDescribing();
-  }
+  /// Bumped whenever the person moves on, so a scan or lookup still in
+  /// flight from before is dropped when it answers.
+  var _generation = 0;
 
-  /// Domain event: MealEstimated. Sends [words] (typed, or [spoken]) for an
-  /// estimate in [locale], then shows the review, or goes back to the words
-  /// with why it didn't work (`notFood` included). The same words as the
-  /// meal already waiting reuse it: its estimate if it's back, else the
-  /// same request again.
+  @override
+  FoodLogState build() => const FoodLogDescribing();
+
+  /// Domain event: MealEstimateStarted. Records [words] (typed, or
+  /// [spoken]) as a meal on this iPhone and sends it for an estimate in
+  /// [locale], in the background ([PendingMeals.estimateMealInBackground]).
+  /// Then [FoodLogSent], or back to the words if it couldn't be recorded.
   Future<void> estimateMeal(
     String words, {
     required String locale,
     bool spoken = false,
   }) async {
-    if (!ref.mounted || state is FoodLogEstimating) return;
+    if (!ref.mounted || state is! FoodLogDescribing) return;
     final text = words.trim();
     if (text.isEmpty) return;
-    _spoken = spoken;
-    final generation = ++_generation;
-    final pending = ref.read(pendingEstimateRepositoryProvider);
+    state = const FoodLogStarting();
+    final started = await ref
+        .read(pendingMealsProvider.notifier)
+        .estimateMealInBackground(
+          kind: FoodEstimateKind.described,
+          locale: locale,
+          text: text,
+          spoken: spoken,
+        );
+    if (!ref.mounted) return;
+    state = switch (started) {
+      Ok(value: final meal) => FoodLogSent(meal.id),
+      Err() => const FoodLogDescribing(notRecorded: true),
+    };
+  }
 
-    var meal = _meal;
-    if (meal != null && _mealWords != text) {
-      unawaited(pending.discard(meal.id));
-      meal = _meal = _mealWords = null;
-    }
-    if (meal?.estimate case final estimate?) {
-      state = _answerOf(estimate);
+  /// Opens the review of the waiting meal [mealId] (its row's Review, the
+  /// banner, or its notification): [FoodLogReviewing] when its estimate is
+  /// back with items, else [FoodLogReviewGone].
+  Future<void> openPendingReview(String mealId) async {
+    if (!ref.mounted) return;
+    state = const FoodLogLoadingReview();
+    final meals = await ref.read(pendingEstimateRepositoryProvider).pending();
+    if (!ref.mounted) return;
+    // One reviewed or discarded this run counts as gone, even if the store
+    // hasn't taken it yet, so it's never saved twice.
+    final left = ref.read(pendingMealsProvider.notifier).hasLeft(mealId);
+    final meal = switch (meals) {
+      Ok(:final value) when !left =>
+        value.where((m) => m.id == mealId).firstOrNull,
+      _ => null,
+    };
+    final estimate = meal?.estimate;
+    if (meal == null ||
+        estimate == null ||
+        estimate.notFood ||
+        estimate.items.isEmpty) {
+      state = const FoodLogReviewGone();
       return;
     }
-    if (meal == null) {
-      final started = await pending.start(
-        kind: FoodEstimateKind.described,
-        locale: locale,
-        text: text,
-      );
-      if (!ref.mounted || generation != _generation) return;
-      switch (started) {
-        case Ok(:final value):
-          meal = _meal = value;
-          _mealWords = text;
-        case Err():
-          state = const FoodLogDescribing(
-            problem: FoodLogEstimateProblem.notRecorded(),
-          );
-          return;
-      }
-    }
-    state = FoodLogEstimating(mealId: meal.id);
-
-    final result = switch (meal.estimateRequest()) {
-      Ok(value: final request) =>
-        await ref.read(foodEstimatorProvider).estimate(request),
-      Err(:final failure) => Err<FoodEstimate>(
-        FoodEstimateBadRequestFailure(message: failure.message, cause: failure),
-      ),
-    };
-    if (!ref.mounted || generation != _generation) return;
-    switch (result) {
-      case Ok(:final value):
-        if (_meal?.id == meal.id) {
-          final ready = await pending.markReady(meal.id, value);
-          if (!ref.mounted || generation != _generation) return;
-          _meal = ready.fold((_) => meal!.copyWith(estimate: value), (m) => m);
-        }
-        state = _answerOf(value);
-      case Err(:final failure):
-        state = FoodLogDescribing(
-          problem: FoodLogEstimateProblem.failed(
-            failure is FoodEstimateFailure
-                ? failure
-                : FoodEstimateServerFailure(cause: failure),
-          ),
-        );
-    }
-  }
-
-  /// Domain event: MealEstimateCancelled. Stops waiting and goes back to the
-  /// words, which stay. The meal is kept, so estimating the same words
-  /// again sends the same request.
-  void cancelEstimate() {
-    if (!ref.mounted || state is! FoodLogEstimating) return;
-    _generation++;
-    state = const FoodLogDescribing();
-  }
-
-  /// Back from the review or from Add by hand: to the words, or, for a
-  /// label's review, to the label step with the person's numbers and
-  /// servings kept. From Add by hand opened on a label that couldn't be
-  /// read, back to that card. An estimate is kept: Estimate with the same
-  /// words shows it again without asking for another. Ignored while saving.
-  void backToWords() {
-    if (!ref.mounted) return;
-    switch (state) {
-      case FoodLogReviewing(saving: false, source: FoodReviewSource.label)
-          when _labelStep != null:
-        state = _labelStep!;
-      case FoodLogReviewing(saving: false, source: FoodReviewSource.barcode)
-          when _productStep != null:
-        state = _productStep!;
-      case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
-        state = _byHandFrom!;
-      case FoodLogReviewing(saving: false) ||
-          FoodLogAddingByHand(saving: false):
-        state = const FoodLogDescribing();
-      case _:
-        break;
-    }
+    _meal = meal;
+    ref.read(readyEstimateBannerProvider.notifier).clearFor(mealId);
+    state = _reviewOf(estimate);
   }
 
   /// Domain event: LabelRead. Opens the camera and reads the Nutrition
@@ -488,12 +470,11 @@ class FoodLogFlow extends _$FoodLogFlow {
     final before = state;
     if (before is FoodLogReadingLabel ||
         before is FoodLogScanning ||
-        before is FoodLogEstimating) {
+        before is FoodLogStarting) {
       return false;
     }
     if (before case FoodLogReviewing(saving: true)) return false;
     if (before case FoodLogAddingByHand(saving: true)) return false;
-    _generation++;
     state = const FoodLogReadingLabel();
     final read = await ref.read(labelReaderProvider).readLabel();
     if (!ref.mounted || state is! FoodLogReadingLabel) return false;
@@ -555,7 +536,7 @@ class FoodLogFlow extends _$FoodLogFlow {
     final before = state;
     if (before is FoodLogScanning ||
         before is FoodLogReadingLabel ||
-        before is FoodLogEstimating) {
+        before is FoodLogStarting) {
       return false;
     }
     if (before case FoodLogReviewing(saving: true)) return false;
@@ -645,7 +626,7 @@ class FoodLogFlow extends _$FoodLogFlow {
     state = const FoodLogDescribing();
   }
 
-  /// The problem card's Edit: back to the words without the card.
+  /// The not-recorded card's Edit: back to the words without the card.
   void dismissProblem() {
     if (!ref.mounted || state is! FoodLogDescribing) return;
     state = const FoodLogDescribing();
@@ -660,6 +641,28 @@ class FoodLogFlow extends _$FoodLogFlow {
     // From a label that couldn't be read, Back returns to its card.
     _byHandFrom = state is FoodLogLabelUnread ? state : null;
     state = const FoodLogAddingByHand();
+  }
+
+  /// Back from Add by hand: to the words, or, opened on a label that
+  /// couldn't be read, to that card. Back from a label's review: to the
+  /// label step with the person's numbers and servings kept (#239); from a
+  /// barcode's review, to its amount step (#238). Ignored while saving.
+  void backToWords() {
+    if (!ref.mounted) return;
+    switch (state) {
+      case FoodLogReviewing(saving: false, source: FoodReviewSource.label)
+          when _labelStep != null:
+        state = _labelStep!;
+      case FoodLogReviewing(saving: false, source: FoodReviewSource.barcode)
+          when _productStep != null:
+        state = _productStep!;
+      case FoodLogAddingByHand(saving: false) when _byHandFrom != null:
+        state = _byHandFrom!;
+      case FoodLogAddingByHand(saving: false):
+        state = const FoodLogDescribing();
+      case _:
+        break;
+    }
   }
 
   /// Review: item [index] is now [draft].
@@ -695,8 +698,13 @@ class FoodLogFlow extends _$FoodLogFlow {
 
   /// Domain event: MealSaved. Saves the reviewed items that have calories
   /// to Apple Health as one meal, after [askWrite] (the permission sheet,
-  /// the first time). Returns whether it was saved.
-  Future<bool> saveMeal({required FoodWriteAccessRequest askWrite}) async {
+  /// the first time). With [saveAs] (the Save switch on, #237), the meal is
+  /// also kept as one saved food by that name ([combinedFoodDraft]), once
+  /// it's in Health. Returns whether it was saved.
+  Future<bool> saveMeal({
+    required FoodWriteAccessRequest askWrite,
+    String? saveAs,
+  }) async {
     if (!ref.mounted) return false;
     final review = state;
     if (review is! FoodLogReviewing || review.saving) return false;
@@ -707,17 +715,28 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (!ref.mounted) return false;
     switch (saved) {
       case Ok(:final value):
-        if (_meal case final meal?
-            when review.source == FoodReviewSource.estimate) {
+        final pending = ref.read(pendingMealsProvider.notifier);
+        var method = FoodLogMethod.typed;
+        if (_meal case final meal?) {
           _meal = null;
-          unawaited(
-            ref.read(pendingEstimateRepositoryProvider).markReviewed(meal.id),
-          );
+          if (meal.kind == FoodEstimateKind.photo) {
+            method = FoodLogMethod.photo;
+          } else if (pending.wasSpoken(meal.id)) {
+            method = FoodLogMethod.voice;
+          }
+          // Saved to Health: the meal stops waiting, so it counts once.
+          // If the store can't take that, PendingMeals still hides it, won't
+          // open its review again, and writes it on the next resume.
+          await pending.markMealReviewed(meal.id);
+          if (!ref.mounted) return true;
+        }
+        if (saveAs != null) {
+          await _keepAsSavedFood(items, saveAs);
+          if (!ref.mounted) return true;
         }
         _logged(
           switch (review.source) {
-            FoodReviewSource.estimate =>
-              _spoken ? FoodLogMethod.voice : FoodLogMethod.typed,
+            FoodReviewSource.estimate => method,
             FoodReviewSource.label => FoodLogMethod.label,
             FoodReviewSource.barcode => FoodLogMethod.barcode,
           },
@@ -739,12 +758,16 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// Domain event: FoodAddedByHand. Saves [item], typed by the person,
   /// eaten at [eatenAt], to Apple Health after [askWrite]. Free: nothing is
   /// estimated, and nothing goes to the estimate service or Anthropic (only
-  /// the anonymous `food_logged` usage event, if sharing is on). Returns
-  /// whether it was saved.
+  /// the anonymous `food_logged` usage event, if sharing is on). With
+  /// [saveAs] it's also kept as a saved food by that name (#237). When it
+  /// [replaces] a waiting meal (its row's Add by hand), that meal is
+  /// discarded once this is saved. Returns whether it was saved.
   Future<bool> addFoodByHand(
     FoodItemDraft item, {
     required DateTime eatenAt,
     required FoodWriteAccessRequest askWrite,
+    String? saveAs,
+    String? replaces,
   }) async {
     if (!ref.mounted) return false;
     if (state case FoodLogAddingByHand(saving: true)) return false;
@@ -758,6 +781,18 @@ class FoodLogFlow extends _$FoodLogFlow {
     if (!ref.mounted) return false;
     switch (saved) {
       case Ok(:final value):
+        if (replaces != null) {
+          // As with a review: a failed discard still takes the meal off
+          // Today, and PendingMeals writes it again on the next resume.
+          await ref
+              .read(pendingMealsProvider.notifier)
+              .discardPendingMeal(replaces);
+          if (!ref.mounted) return true;
+        }
+        if (saveAs != null) {
+          await _keepAsSavedFood([item.copyWith(estimated: false)], saveAs);
+          if (!ref.mounted) return true;
+        }
         _logged(FoodLogMethod.manual, value.length, edited: false);
         state = FoodLogSaved(value);
         return true;
@@ -771,18 +806,15 @@ class FoodLogFlow extends _$FoodLogFlow {
   /// added.
   int? _reviewedCount;
 
-  /// The review of [estimate], or the not-food card when it has nothing to
-  /// log.
-  FoodLogState _answerOf(FoodEstimate estimate) =>
-      estimate.notFood || estimate.items.isEmpty
-      ? const FoodLogDescribing(problem: FoodLogEstimateProblem.notFood())
-      : _reviewOf(estimate);
-
+  /// The review of [estimate], eaten when the meal was taken or described
+  /// (no later than now).
   FoodLogReviewing _reviewOf(FoodEstimate estimate) {
     _reviewedCount = estimate.items.length;
+    final now = ref.read(foodLogClockProvider)();
+    final taken = _meal?.createdAt.toLocal();
     return FoodLogReviewing(
       items: [for (final item in estimate.items) ReviewItem.estimated(item)],
-      eatenAt: ref.read(foodLogClockProvider)(),
+      eatenAt: taken == null || taken.isAfter(now) ? now : taken,
     );
   }
 
@@ -821,6 +853,31 @@ class FoodLogFlow extends _$FoodLogFlow {
         .saveMeal(items, eatenAt: eatenAt);
     if (saved is Ok && ref.mounted) ref.invalidate(foodEntriesForDayProvider);
     return saved;
+  }
+
+  /// Keeps [items], just saved to Health, as one saved food named [name]
+  /// (#237). The food is in Health either way, so a failure here doesn't
+  /// undo that: it's reported (`FlutterError.reportError`) and the screen
+  /// closes as usual. The Save switch is only offered for names, amounts
+  /// and numbers that pass [validateSavedFood] (see
+  /// `FoodLogReviewing.canKeepAsOneFood`; names are capped at
+  /// [savedFoodMaxTextChars]), so what's left is a file-system error.
+  Future<void> _keepAsSavedFood(List<FoodItemDraft> items, String name) async {
+    final food = combinedFoodDraft(items, name: name);
+    final kept = await ref.read(savedFoodRepositoryProvider).addSavedFood(food);
+    if (!ref.mounted) return;
+    switch (kept) {
+      case Ok():
+        ref.invalidate(savedFoodsProvider);
+      case Err(:final failure):
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: failure,
+            library: 'food_log_presentation',
+            context: ErrorDescription('while keeping a saved food'),
+          ),
+        );
+    }
   }
 
   void _logged(FoodLogMethod method, int items, {required bool edited}) => ref

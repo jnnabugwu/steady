@@ -114,6 +114,16 @@ enum AnalyticsScreen {
   /// `/food/entries/:entryId`, one food entry (never what it is).
   foodEntry,
 
+  /// `/food/photo`, Snap a photo (#230).
+  foodPhoto,
+
+  /// `/food/saved`, the saved foods screen (#237; never what they are).
+  savedFoods,
+
+  /// `/food/review/:mealId`, an estimate made in the background, to check
+  /// before it's saved (never what's in it).
+  foodReview,
+
   /// `/settings`, the Settings tab.
   settings,
 
@@ -197,6 +207,9 @@ enum AnalyticsButton {
   /// The + beside the tab bar, opening the + sheet.
   addSheet,
 
+  /// The + sheet's Snap a photo (#230).
+  addPhoto,
+
   /// The + sheet's Describe it.
   addDescribe,
 
@@ -218,9 +231,29 @@ enum AnalyticsButton {
   /// A food entry on Today's food card.
   openFoodEntry,
 
-  /// Log food's "See plans", after the proxy refused an estimate as not
-  /// subscribed.
+  /// "Edit" on the + sheet's saved foods, or Settings' "Edit saved foods"
+  /// (#237).
+  editSavedFoods,
+
+  /// Try again on a waiting meal's row on Today (#231) refused for no
+  /// subscription or no consent: the paywall, then consent, first.
   unlockFoodEstimate,
+
+  /// Review on a ready meal's row on Today (#231).
+  reviewFoodEstimate,
+
+  /// Review on the in-app banner for an estimate that came back (#231).
+  reviewFoodEstimateBanner,
+
+  /// Add by hand on a waiting meal's row on Today, in place of its
+  /// estimate (#231).
+  estimateByHand,
+
+  /// Photos on the Snap a photo screen: the system photo picker (#230).
+  foodPhotoLibrary,
+
+  /// "Describe it instead" on the Snap a photo screen (#230).
+  foodPhotoDescribeInstead,
 }
 
 /// Where the person was on their way into the coach or a food estimate
@@ -256,8 +289,7 @@ enum CoachEntry {
 }
 
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
-/// never what was eaten. Photos and saved foods join this list with the
-/// features that bring them (#230, #237).
+/// never what was eaten.
 enum FoodLogMethod {
   /// Described by voice (on-device speech-to-text), then estimated.
   voice,
@@ -268,11 +300,20 @@ enum FoodLogMethod {
   /// Added by hand: no estimate.
   manual,
 
+  /// Photographed (or chosen from Photos), then estimated (#230).
+  photo,
+
   /// Read from a Nutrition Facts label on the iPhone (#239): no estimate.
   label,
 
   /// A scanned barcode, looked up in Open Food Facts (#238): no estimate.
   barcode,
+
+  /// A saved food, logged again in one tap from the + sheet (#237).
+  saved,
+
+  /// A recent food, logged again in one tap from the + sheet (#237).
+  recent,
 }
 
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.

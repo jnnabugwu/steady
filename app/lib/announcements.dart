@@ -17,6 +17,8 @@ library;
 
 import 'package:announcements_domain/announcements_domain.dart';
 import 'package:failures/failures.dart';
+import 'package:food_log_presentation/food_log_presentation.dart'
+    show foodLogRepositoryProvider, foodLogSupportAvailableProvider;
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
@@ -24,6 +26,20 @@ import 'package:reminder_presentation/reminder_presentation.dart'
     show reminderSettingsRepositoryProvider, reminderSupportAvailableProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/providers.dart';
+
+/// Food logging (#235): Steady is the food log, from the + beside the
+/// tab bar. Its copy is the decided copy in #235. It names Snap a photo,
+/// which joins the + sheet with #230, before 1.2.0 ships. The barcode
+/// clause ("…snap a photo or scan a barcode") joins only once barcodes
+/// ship (#238).
+const foodLogAnnouncement = Announcement(
+  id: '2026-12-food-log',
+  title: 'Log food right here',
+  body:
+      'Tap + to describe a meal or snap a photo. It goes into Apple Health, '
+      'so Today counts it. Already in Cal AI? No need to log it twice.',
+  actionLabel: 'Try it',
+);
 
 /// The check-in reminder (#211): answered from the lock screen.
 const checkInReminderAnnouncement = Announcement(
@@ -49,6 +65,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   final reminders = ref.read(reminderSupportAvailableProvider)
       ? ref.read(reminderSettingsRepositoryProvider)
       : null;
+  final foodLog = ref.read(foodLogSupportAvailableProvider)
+      ? ref.read(foodLogRepositoryProvider)
+      : null;
 
   if (onboarding != null) {
     final done = switch (await onboarding.read()) {
@@ -59,6 +78,11 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
     if (!done) return const [];
   }
   return [
+    // For people who haven't logged food in Steady yet: whether Steady
+    // has written any food to Apple Health, on any day.
+    if (foodLog != null)
+      if (await foodLog.hasLoggedFood() case Ok(value: false))
+        foodLogAnnouncement,
     // For people who haven't turned the reminder on.
     if (reminders != null)
       if (await reminders.read() case Ok(value: final settings)
@@ -69,6 +93,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
 
 /// Where an announcement's button goes.
 enum AnnouncementDestination {
+  /// The + sheet, where food logging starts.
+  addSheet,
+
   /// Settings, where the check-in reminder's card is.
   settings,
 }
@@ -77,6 +104,8 @@ enum AnnouncementDestination {
 /// doesn't know (nothing happens; it's already recorded as seen).
 AnnouncementDestination? openAnnouncement(Announcement announcement) =>
     switch (announcement.id) {
+      _ when announcement.id == foodLogAnnouncement.id =>
+        AnnouncementDestination.addSheet,
       _ when announcement.id == checkInReminderAnnouncement.id =>
         AnnouncementDestination.settings,
       _ => null,

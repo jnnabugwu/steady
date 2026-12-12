@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
@@ -15,6 +16,7 @@ void main() {
   late FakeFoodEstimator estimator;
   late InMemoryPendingEstimateRepository pending;
   late RecordingAnalytics analytics;
+  late InMemoryFoodPhotoStore photos;
   late ProviderContainer container;
   late int asked;
 
@@ -27,6 +29,7 @@ void main() {
   }
 
   setUp(() {
+    photos = InMemoryFoodPhotoStore(clock: () => now);
     log = InMemoryFoodLogRepository(clock: () => now);
     estimator = FakeFoodEstimator();
     pending = InMemoryPendingEstimateRepository(clock: () => now);
@@ -39,6 +42,8 @@ void main() {
               foodEstimatorProvider.overrideWithValue(estimator),
               pendingEstimateRepositoryProvider.overrideWithValue(pending),
               foodLogClockProvider.overrideWithValue(() => now),
+              foodAppOnScreenProvider.overrideWithValue(() => true),
+              foodPhotoStoreProvider.overrideWithValue(photos),
               analyticsProvider.overrideWithValue(analytics),
             ],
           )
@@ -49,6 +54,22 @@ void main() {
   tearDown(() => container.dispose());
 
   FoodLogFlow flow() => container.read(foodLogFlowProvider.notifier);
+
+  void useEstimator(FoodEstimator other) {
+    container.dispose();
+    container = ProviderContainer(
+      overrides: [
+        foodLogRepositoryProvider.overrideWithValue(log),
+        foodEstimatorProvider.overrideWithValue(other),
+        pendingEstimateRepositoryProvider.overrideWithValue(pending),
+        foodLogClockProvider.overrideWithValue(() => now),
+        foodAppOnScreenProvider.overrideWithValue(() => true),
+        foodPhotoStoreProvider.overrideWithValue(photos),
+        analyticsProvider.overrideWithValue(analytics),
+      ],
+    )..listen(foodLogFlowProvider, (_, _) {});
+  }
+
   FoodLogState state() => container.read(foodLogFlowProvider);
 
   EstimatedItem item(String name, int kcal, {EstimateConfidence? confidence}) =>
@@ -59,120 +80,96 @@ void main() {
         proteinGrams: 1,
       );
 
+  Future<void> settle() =>
+      container.read(pendingMealsProvider.notifier).settled;
+
   group('estimateMeal', () {
-    test('records the meal, sends it under its id, then reviews', () async {
+    test('records the meal, sends it in the background under its id, and '
+        'is done at once', () async {
+      final gate = _GatedEstimator();
+      useEstimator(gate);
       await flow().estimateMeal('  two eggs ', locale: 'en-US');
 
-      expect(state(), isA<FoodLogReviewing>());
-      expect(estimator.sent, hasLength(1));
-      final request = estimator.sent.single as DescribedFoodEstimateRequest;
-      expect(request.text, 'two eggs');
-      expect(request.locale, 'en-US');
+      // Back to Today while the estimate runs.
+      final sent = state() as FoodLogSent;
       final meal = pending.stored.single;
+      expect(sent.mealId, meal.id);
+      expect(meal.state, PendingEstimateState.estimating);
+      expect(meal.text, 'two eggs');
+      final request = gate.requests.single as DescribedFoodEstimateRequest;
       expect(request.requestId, meal.id);
-      expect(meal.state, PendingEstimateState.ready);
-      final review = state() as FoodLogReviewing;
-      expect(review.eatenAt, now);
-      expect(review.items.single.isEstimate, isTrue);
+      expect(request.locale, 'en-US');
+
+      gate.answer.complete(Ok(FoodEstimate(items: [item('Eggs', 180)])));
+      await settle();
+      expect(pending.stored.single.state, PendingEstimateState.ready);
     });
 
     test('blank words send nothing', () async {
       await flow().estimateMeal('   ', locale: 'en-US');
+      await settle();
       expect(estimator.sent, isEmpty);
       expect(state(), isA<FoodLogDescribing>());
-    });
-
-    test('notFood goes back to the words with the not-food card', () async {
-      estimator.results.add(const Ok(FoodEstimate.nothingToLog));
-      await flow().estimateMeal('how much should I eat', locale: 'en-US');
-      final problem = (state() as FoodLogDescribing).problem!;
-      expect(problem.failure, isNull);
-      expect(problem.notRecorded, isFalse);
-    });
-
-    test('a failure keeps the words and says why', () async {
-      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
-      await flow().estimateMeal('soup', locale: 'en-US');
-      expect(
-        (state() as FoodLogDescribing).problem!.failure,
-        isA<FoodEstimateOfflineFailure>(),
-      );
-    });
-
-    test('trying the same words again reuses the meal and its id', () async {
-      estimator.results.add(const Err(FoodEstimateServerFailure()));
-      await flow().estimateMeal('soup', locale: 'en-US');
-      await flow().estimateMeal('soup', locale: 'en-US');
-
-      expect(estimator.sent, hasLength(2));
-      expect(estimator.sent[0].requestId, estimator.sent[1].requestId);
-      expect(pending.stored, hasLength(1));
-    });
-
-    test('changed words make a new meal and drop the old one', () async {
-      estimator.results.add(const Err(FoodEstimateServerFailure()));
-      await flow().estimateMeal('soup', locale: 'en-US');
-      final first = estimator.sent.single.requestId;
-      await flow().estimateMeal('soup and bread', locale: 'en-US');
-
-      expect(estimator.sent.last.requestId, isNot(first));
-      expect(pending.stored.map((m) => m.id), [estimator.sent.last.requestId]);
-    });
-
-    test(
-      'back from the review and the same words: no second estimate',
-      () async {
-        await flow().estimateMeal('eggs', locale: 'en-US');
-        flow().backToWords();
-        await flow().estimateMeal('eggs', locale: 'en-US');
-        expect(estimator.sent, hasLength(1));
-        expect(state(), isA<FoodLogReviewing>());
-      },
-    );
-
-    test('the same words after not-food show the card again, not an empty '
-        'review', () async {
-      estimator.results.add(const Ok(FoodEstimate.nothingToLog));
-      await flow().estimateMeal('hello', locale: 'en-US');
-      flow().dismissProblem();
-      await flow().estimateMeal('hello', locale: 'en-US');
-      expect(estimator.sent, hasLength(1));
-      expect((state() as FoodLogDescribing).problem, isNotNull);
     });
 
     test('nothing is sent when the meal cannot be recorded', () async {
       pending.failure = const PendingEstimateStorageFailure('disk');
       await flow().estimateMeal('eggs', locale: 'en-US');
+      await settle();
       expect(estimator.sent, isEmpty);
-      expect((state() as FoodLogDescribing).problem!.notRecorded, isTrue);
+      expect((state() as FoodLogDescribing).notRecorded, isTrue);
     });
 
-    test('cancel goes back to the words and drops the late answer', () async {
-      final gate = _GatedEstimator();
-      container.dispose();
-      container = ProviderContainer(
-        overrides: [
-          foodLogRepositoryProvider.overrideWithValue(log),
-          foodEstimatorProvider.overrideWithValue(gate),
-          pendingEstimateRepositoryProvider.overrideWithValue(pending),
-          foodLogClockProvider.overrideWithValue(() => now),
-        ],
-      )..listen(foodLogFlowProvider, (_, _) {});
-      final future = flow().estimateMeal('eggs', locale: 'en-US');
+    test('closing the screen leaves the meal waiting', () async {
+      await flow().estimateMeal('soup', locale: 'en-US');
+      await settle();
+      container.invalidate(foodLogFlowProvider);
       await pumpEventQueue();
-      expect(state(), isA<FoodLogEstimating>());
-      flow().cancelEstimate();
-      gate.answer.complete(const Ok(FoodEstimate(items: [])));
-      await future;
-      expect(state(), isA<FoodLogDescribing>());
-      expect((state() as FoodLogDescribing).problem, isNull);
+      expect(pending.stored.single.state, PendingEstimateState.ready);
     });
+  });
+
+  group('openPendingReview', () {
+    test(
+      'a ready meal opens its review, at the time it was described',
+      () async {
+        estimator.results.add(Ok(FoodEstimate(items: [item('Eggs', 180)])));
+        await flow().estimateMeal('eggs', locale: 'en-US');
+        await settle();
+        final id = pending.stored.single.id;
+        container.invalidate(foodLogFlowProvider);
+
+        final open = flow().openPendingReview(id);
+        expect(state(), isA<FoodLogLoadingReview>());
+        await open;
+        final review = state() as FoodLogReviewing;
+        expect(review.eatenAt, now);
+        expect(review.items.single.draft.name, 'Eggs');
+        expect(review.items.single.isEstimate, isTrue);
+      },
+    );
+
+    test(
+      'a meal still estimating, gone, or with no food has no review',
+      () async {
+        estimator.results.add(const Ok(FoodEstimate.nothingToLog));
+        await flow().estimateMeal('hello', locale: 'en-US');
+        await settle();
+        await flow().openPendingReview(pending.stored.single.id);
+        expect(state(), isA<FoodLogReviewGone>());
+
+        await flow().openPendingReview('00000000-0000-4000-8000-0000000000ff');
+        expect(state(), isA<FoodLogReviewGone>());
+      },
+    );
   });
 
   group('review', () {
     Future<void> review(List<EstimatedItem> items) async {
       estimator.results.add(Ok(FoodEstimate(items: items)));
       await flow().estimateMeal('meal', locale: 'en-US');
+      await settle();
+      await flow().openPendingReview(pending.stored.single.id);
     }
 
     test('a 0 kcal item is shown but never saved', () async {
@@ -255,9 +252,57 @@ void main() {
       ]);
     });
 
+    test('saved to Health but the store can’t mark it reviewed: still '
+        'saved, gone from Today, and its review can’t open again, so it’s '
+        'never saved twice', () async {
+      await review([item('Eggs', 180)]);
+      final id = pending.stored.single.id;
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+
+      expect(await flow().saveMeal(askWrite: allow), isTrue);
+      expect(state(), isA<FoodLogSaved>());
+      expect(log.entries, hasLength(1));
+      expect(await container.read(pendingMealsProvider.future), isEmpty);
+
+      await flow().openPendingReview(id);
+      expect(state(), isA<FoodLogReviewGone>());
+      expect(log.entries, hasLength(1));
+
+      // The store catches up on the next resume.
+      pending.writeFailure = null;
+      await container
+          .read(pendingMealsProvider.notifier)
+          .resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+    });
+
+    test('a photo meal is logged as photo', () async {
+      estimator.results.add(Ok(FoodEstimate(items: [item('Salad', 320)])));
+      final started = await container
+          .read(pendingMealsProvider.notifier)
+          .estimateMealInBackground(
+            kind: FoodEstimateKind.photo,
+            locale: 'en-US',
+            jpeg: Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xDB]),
+          );
+      final id = (started as Ok<PendingEstimate>).value.id;
+      await settle();
+      await flow().openPendingReview(id);
+      expect(await flow().saveMeal(askWrite: allow), isTrue);
+      expect(analytics.events, [
+        AnalyticsEvent.foodLogged(
+          method: FoodLogMethod.photo,
+          items: 1,
+          edited: false,
+        ),
+      ]);
+    });
+
     test('spoken words are logged as voice, unedited', () async {
       estimator.results.add(Ok(FoodEstimate(items: [item('Eggs', 180)])));
       await flow().estimateMeal('eggs', locale: 'en-US', spoken: true);
+      await settle();
+      await flow().openPendingReview(pending.stored.single.id);
       await flow().saveMeal(askWrite: allow);
       expect(analytics.events.single.properties, {
         'method': 'voice',
@@ -321,6 +366,49 @@ void main() {
       },
     );
 
+    test('in place of a waiting meal, discards it once saved', () async {
+      estimator.results.add(const Err(FoodEstimateRefusalFailure()));
+      await flow().estimateMeal('mystery', locale: 'en-US');
+      await settle();
+      final id = pending.stored.single.id;
+      flow().startAddingByHand();
+      await flow().addFoodByHand(
+        const FoodItemDraft(kcal: 300),
+        eatenAt: now,
+        askWrite: allow,
+        replaces: id,
+      );
+      expect(pending.stored, isEmpty);
+      expect(log.entries, hasLength(1));
+    });
+
+    test('in place of a waiting meal the store can’t discard: saved, and the '
+        'meal is off Today until the store takes it', () async {
+      estimator.results.add(const Err(FoodEstimateRefusalFailure()));
+      await flow().estimateMeal('mystery', locale: 'en-US');
+      await settle();
+      final id = pending.stored.single.id;
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+      flow().startAddingByHand();
+      expect(
+        await flow().addFoodByHand(
+          const FoodItemDraft(kcal: 300),
+          eatenAt: now,
+          askWrite: allow,
+          replaces: id,
+        ),
+        isTrue,
+      );
+      expect(log.entries, hasLength(1));
+      expect(await container.read(pendingMealsProvider.future), isEmpty);
+
+      pending.writeFailure = null;
+      await container
+          .read(pendingMealsProvider.notifier)
+          .resumePendingEstimates();
+      expect(pending.stored, isEmpty);
+    });
+
     test('a Health failure keeps the form with the failure', () async {
       flow().startAddingByHand();
       log.failure = const FoodLogHealthFailure('busy');
@@ -335,27 +423,19 @@ void main() {
       );
     });
   });
-
-  test('closing without saving discards the waiting meal', () async {
-    estimator.results.add(const Err(FoodEstimateServerFailure()));
-    await flow().estimateMeal('soup', locale: 'en-US');
-    expect(pending.stored, hasLength(1));
-    container.dispose();
-    await Future<void>.delayed(Duration.zero);
-    expect(pending.stored, isEmpty);
-    // A fresh container for tearDown.
-    container = ProviderContainer();
-  });
 }
 
 /// An estimator whose answer the test releases.
 class _GatedEstimator implements FoodEstimator {
   final answer = Completer<Result<FoodEstimate>>();
+  final requests = <FoodEstimateRequest>[];
 
   @override
   ResultFuture<Unit> checkAvailability() async => const Ok(unit);
 
   @override
-  ResultFuture<FoodEstimate> estimate(FoodEstimateRequest request) =>
-      answer.future;
+  ResultFuture<FoodEstimate> estimate(FoodEstimateRequest request) {
+    requests.add(request);
+    return answer.future;
+  }
 }

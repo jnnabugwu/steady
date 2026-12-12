@@ -1,4 +1,6 @@
+import 'package:flutter/widgets.dart';
 import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/food_camera.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:speech_domain/speech_domain.dart';
 
@@ -105,6 +107,21 @@ PendingEstimateRepository pendingEstimateRepository(Ref ref) =>
       'Override pendingEstimateRepositoryProvider in app/ (iOS only)',
     );
 
+/// The foods the person saved to log again in one tap (#237), kept on this
+/// iPhone only (`FileSavedFoodRepository`, `saved_foods.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemorySavedFoodRepository`). Reading it without an override throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+@Riverpod(keepAlive: true)
+SavedFoodRepository savedFoodRepository(Ref ref) => throw UnimplementedError(
+  'Override savedFoodRepositoryProvider in app/ (iOS only)',
+);
+
 /// Where the person's agreement to what an estimate sends is kept
 /// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
 /// reads as "not given" (`foodEstimateConsentGivenProvider`).
@@ -139,3 +156,82 @@ SpeechRecognizer? foodSpeechRecognizer(Ref ref) => null;
 /// `keepAlive`: a constant for the app's lifetime (D6).
 @Riverpod(keepAlive: true)
 DateTime Function() foodLogClock(Ref ref) => DateTime.now;
+
+/// The notification that says an estimate is ready while Steady isn't on
+/// screen, and the taps on it (#231), or `null` where there's none (the
+/// Mac, and tests that don't override it): then a result that comes back
+/// in the background just waits in its row.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelFoodEstimateNotifications`). Tests override it
+/// (`FakeFoodEstimateNotifications`).
+///
+/// `keepAlive`: it holds the channel's listener for taps (D6).
+@Riverpod(keepAlive: true)
+FoodEstimateNotifications? foodEstimateNotifications(Ref ref) => null;
+
+/// The background task an estimate's request runs under, so it can come
+/// back after Steady leaves the screen (#231), or `null` to run it as is
+/// (the Mac, and tests that don't override it).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelBackgroundWork`). Tests override it
+/// (`FakeFoodBackgroundWork`).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+FoodBackgroundWork? foodBackgroundWork(Ref ref) => null;
+
+/// Whether Steady is on screen right now: an estimate that comes back then
+/// gets the in-app banner, and otherwise the notification (#231). Reads
+/// the app's lifecycle by default; tests override it.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+bool Function() foodAppOnScreen(Ref ref) =>
+    () => switch (WidgetsBinding.instance.lifecycleState) {
+      null || AppLifecycleState.resumed => true,
+      _ => false,
+    };
+
+/// Snap a photo (#230): the camera permission and the system photo picker.
+/// Bound on iOS only (`steady/food_photo`); `null` means no photos here.
+///
+/// `keepAlive`: stateless and cheap (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoSource? foodPhotoSource(Ref ref) => null;
+
+/// Shrinks a meal photo before it's kept or sent (#230). Bound on iOS only.
+///
+/// `keepAlive`: stateless and cheap (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoShrinker? foodPhotoShrinker(Ref ref) => null;
+
+/// Where a meal's photo waits for its estimate (#230): the app's caches.
+/// Bound on iOS only.
+///
+/// `keepAlive`: cheap, and one store for the app (D6).
+@Riverpod(keepAlive: true)
+FoodPhotoStore? foodPhotoStore(Ref ref) => null;
+
+/// Makes the camera for the Snap a photo screen (#230), one per opening.
+/// Bound on iOS only to the `camera` plugin (`PluginFoodCamera`); tests
+/// give a fake.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+FoodCamera Function()? foodCameraFactory(Ref ref) => null;
+
+/// Whether Snap a photo exists here (#230): food logging, and everything a
+/// photo needs, bound (the iPhone).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+bool foodPhotosAvailable(Ref ref) =>
+    ref.watch(foodLogSupportAvailableProvider) &&
+    ref.watch(foodPhotoSourceProvider) != null &&
+    ref.watch(foodPhotoShrinkerProvider) != null &&
+    ref.watch(foodPhotoStoreProvider) != null &&
+    ref.watch(foodCameraFactoryProvider) != null;

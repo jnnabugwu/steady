@@ -118,6 +118,23 @@ class HealthFoodLogRepository implements FoodLogRepository {
         Err(:final failure) => Err(_failure(failure)),
       };
 
+  @override
+  ResultFuture<List<FoodEntry>> entriesBetween(
+    DateTime firstDay,
+    DateTime lastDay,
+  ) async =>
+      switch (await _health.steadyFoodEntriesBetween(firstDay, lastDay)) {
+        Ok(:final value) => Ok([for (final e in value) _fromHealth(e)]),
+        Err(:final failure) => Err(_failure(failure)),
+      };
+
+  @override
+  ResultFuture<bool> hasLoggedFood() async =>
+      switch (await _health.hasSteadyFoodEntries()) {
+        Ok(:final value) => Ok(value),
+        Err(:final failure) => Err(_failure(failure)),
+      };
+
   static Result<Unit> _unit(Result<Unit> result) => switch (result) {
     Ok() => const Ok(unit),
     Err(:final failure) => Err(_failure(failure)),

@@ -422,6 +422,9 @@ abstract final class FoodLogCopy {
   /// Grams that aren't a number from 0 to 1,000.
   static const gramsRange = 'Protein, carbs and fat are up to 1,000 g each.';
 
+  /// What VoiceOver reads before the review screen's macro totals.
+  static const mealMacros = 'This meal';
+
   // The meal's time.
 
   /// Today, for the time row.
@@ -484,6 +487,9 @@ abstract final class FoodLogCopy {
   /// The card's title.
   static const foodToday = 'Food today';
 
+  /// What VoiceOver reads before the day's macros on Today's food card.
+  static const eatenToday = 'Eaten today';
+
   /// The card with nothing logged today.
   static const nothingYet =
       'Say or type what you ate. Steady saves it to Apple Health.';
@@ -516,6 +522,174 @@ abstract final class FoodLogCopy {
 
   /// What the card's bar reads while loading.
   static const loadingToday = 'Loading today’s food';
+
+  // Estimates in the background (#231).
+
+  /// What the bar reads while a waiting meal's review is read.
+  static const loadingReviewLabel = 'Loading the estimate';
+
+  /// A meal estimated from a photo (#230).
+  static const photo = 'Photo';
+
+  /// What the row's bar reads to VoiceOver while its estimate runs.
+  static const estimatingRowLabel = 'Estimating this meal';
+
+  /// A ready meal's row, under its items: "About 640 · not counted until
+  /// you check it". Nothing reaches a total before the review.
+  static String readyRow(int kcal) =>
+      'About ${foodNumber(kcal)} · not counted until you check it';
+
+  /// A ready meal's button, in its row and in the banner.
+  static const reviewEstimate = 'Review';
+
+  /// A ready estimate with nothing to log.
+  static const nothingFoundRow =
+      'No food in that one. Add it by hand, or discard it.';
+
+  /// Throws a waiting meal away.
+  static const discard = 'Discard';
+
+  /// "Your lunch estimate is ready": the notification's title, for a meal
+  /// taken or described at [createdAt].
+  static String readyTitle(DateTime createdAt) =>
+      'Your ${foodMealWord(createdAt)} estimate is ready';
+
+  /// The in-app banner (item 11's words).
+  static String readyBanner(DateTime createdAt) =>
+      '${readyTitle(createdAt)}. Check it, then it’s saved to Apple Health.';
+
+  /// The notification's body: the items and "about" calories, then what
+  /// happens next. iOS's Show Previews decides whether it shows on the Lock
+  /// Screen.
+  static String readyNotificationBody(FoodEstimate estimate) =>
+      '${foodItemsSummary(estimate.items)}, about '
+      '${foodNumber(estimate.totalKcal)} cal. Check it, then it’s saved to '
+      'Apple Health.';
+
+  /// Closes the banner.
+  static const closeBanner = 'Close';
+
+  /// What a failed meal's row says for [failure].
+  /// [photosAvailable]: whether Snap a photo exists in this build (#230),
+  /// so the described-limit copy may offer it.
+  static String pendingProblem(
+    FoodEstimateFailure failure, {
+    bool photosAvailable = false,
+  }) => switch (failure) {
+    FoodEstimateServerFailure(cause: PendingEstimateStorageFailure()) =>
+      couldntKeepEstimate,
+    FoodEstimateBadRequestFailure(cause: FoodPhotoGoneFailure()) =>
+      photoGoneRow,
+    FoodEstimateOfflineFailure() || FoodEstimateServerFailure() =>
+      'Couldn’t reach Steady just now. Try again, or add it by hand.',
+    FoodEstimateRefusalFailure() =>
+      'Couldn’t estimate that one. Add it by hand, or discard it.',
+    _ => estimateProblem(failure, otherLimitReached: !photosAvailable),
+  };
+
+  /// A photo meal whose photo is gone, so it can't be sent again.
+  static const photoGoneRow =
+      'The photo isn’t on this iPhone any more. Add it by hand, or discard '
+      'it.';
+
+  // Snap a photo (#230).
+
+  /// The screen's title, and the + sheet's row.
+  static const snapAPhoto = 'Snap a photo';
+
+  /// The camera's one mode in 1.2.0.
+  static const foodMode = 'Food';
+
+  /// Before iOS's camera sheet.
+  static const cameraIntroTitle = 'Take a photo of your meal';
+
+  /// What the photo is for, and how long it's kept: while its estimate
+  /// waits (a failed one keeps it for Try again), a day at most.
+  static const cameraIntroBody =
+      'Steady estimates the meal from the photo. The photo stays on this '
+      'iPhone only while its estimate is waiting, a day at most, then it’s '
+      'deleted. It’s never saved to your photos.';
+
+  /// Goes on to iOS's camera sheet.
+  static const useCamera = 'Use the camera';
+
+  /// The camera is off for Steady (Snap a photo).
+  static const photoCameraOff =
+      'Steady can’t use the camera. Turn it on in Settings → Steady → '
+      'Camera, or choose a photo instead.';
+
+  /// The camera isn't allowed on this iPhone at all.
+  static const cameraRestricted =
+      'The camera isn’t available on this iPhone. You can choose a photo '
+      'instead.';
+
+  /// The camera couldn't start or take the picture.
+  static const cameraProblem =
+      'The camera isn’t working just now. Choose a photo instead, or close '
+      'this and try again.';
+
+  /// The picture couldn't be read.
+  static const photoUnreadable =
+      'That picture couldn’t be read. Try another one.';
+
+  /// The system photo picker.
+  static const choosePhoto = 'Photos';
+
+  /// Back to Log food's words.
+  static const describeInstead = 'Describe it instead';
+
+  /// The shutter, for VoiceOver.
+  static const takePhoto = 'Take photo';
+
+  /// What the bar reads while the photo is shrunk.
+  static const preparingPhoto = 'Getting the photo ready';
+
+  /// The optional line with a photo.
+  static const photoNote = 'Anything to add? (optional)';
+
+  /// Its example.
+  static const photoNoteHint = 'I ate half';
+
+  /// Back to the camera.
+  static const retake = 'Retake';
+
+  /// The meal or its photo couldn't be kept on this iPhone.
+  static const photoNotRecorded =
+      'Couldn’t keep the photo on this iPhone. Try again.';
+
+  /// A thumbnail of the photo, for VoiceOver.
+  static const photoOfMeal = 'Your photo of the meal';
+
+  /// An estimate came back but this iPhone couldn't keep it.
+  static const couldntKeepEstimate =
+      'Couldn’t keep that estimate on this iPhone. Try again, or add it by '
+      'hand.';
+
+  /// The waiting meals couldn't be read (`pending_estimates.json`).
+  static const cantReadWaiting =
+      'Couldn’t read the meals waiting for an estimate.';
+
+  /// A review opened for a meal that isn't waiting any more (reviewed,
+  /// discarded, or more than a day old).
+  static const reviewGone =
+      'That estimate isn’t waiting any more. It may have been saved, '
+      'discarded, or be more than a day old.';
+
+  /// The line before iOS's notification sheet, on the first background
+  /// estimate.
+  static const notifyTitle = 'Know when it’s ready?';
+
+  /// What the notification is for.
+  static const notifyBody =
+      'If you leave Steady, your estimate has a short time to finish, and '
+      'carries on when you’re back. A notification can say when it’s ready '
+      'to check. Nothing is saved to Apple Health until you do.';
+
+  /// Goes on to iOS's sheet.
+  static const notifyAllow = 'Continue';
+
+  /// Skips it; not asked again.
+  static const notNow = 'Not now';
 
   // When it doesn't work.
 
@@ -589,6 +763,122 @@ abstract final class FoodLogCopy {
   /// Opens Settings.
   static const openSettings = 'Open Settings';
 
+  // Saved and recent foods (#237).
+
+  /// The Save switch on the review screen and Add by hand.
+  static const saveForNextTime = 'Save for next time';
+
+  /// Under the switch while it's on.
+  static const savedFoodsStayHere =
+      'Saved foods stay on this iPhone. Log one again from the +.';
+
+  /// The saved food's name field.
+  static const savedNameLabel = 'Name to save it as';
+
+  /// When the switch is on and the name is blank.
+  static const savedNameNeeded = 'Give it a name to save it.';
+
+  /// Why the review's Save switch is off: the item's amount is longer than
+  /// a saved food keeps.
+  static const amountTooLongToSave =
+      'Its amount is too long to save. Shorten it to 60 characters or fewer '
+      'to save this food.';
+
+  /// Why the review's Save switch is off: the meal adds up to more than
+  /// one Health entry takes.
+  static const tooMuchToSave =
+      'This meal is too much to save as one food. Save its items one at a '
+      'time instead.';
+
+  /// The + sheet's section.
+  static const savedAndRecent = 'Saved and recent';
+
+  /// Its saved foods.
+  static const saved = 'Saved';
+
+  /// Its recent foods.
+  static const recent = 'Recent';
+
+  /// Opens the saved foods screen.
+  static const editSaved = 'Edit';
+
+  /// The amount picker's label, for VoiceOver.
+  static const portionLabel = 'How much';
+
+  /// While a tap is saving.
+  static const loggingLabel = 'Saving to Apple Health';
+
+  /// The banner, once a food is logged: "Logged Oatmeal".
+  static String logged(String name) =>
+      name.trim().isEmpty ? 'Logged' : 'Logged ${name.trim()}';
+
+  /// The banner's undo.
+  static const undo = 'Undo';
+
+  /// The banner, after undo.
+  static const undone = 'Removed from Apple Health';
+
+  /// The banner, when undo couldn't remove it.
+  static const undoFailed =
+      'Couldn’t remove it just now. Delete it from Today instead.';
+
+  /// The saved foods screen's title.
+  static const savedFoodsTitle = 'Saved foods';
+
+  /// On the saved foods screen: editing never reaches Health.
+  static const savedFoodsNote =
+      'Changing or deleting a saved food doesn’t change anything you’ve '
+      'already logged.';
+
+  /// The saved foods screen with none.
+  static const noSavedFoods =
+      'No saved foods yet. Turn on “Save for next time” when you log food '
+      'to keep it here.';
+
+  /// Deletes one saved food.
+  static const deleteSavedFood = 'Delete';
+
+  /// A saved-food read or write that failed.
+  static const savedFoodsFailed =
+      'Couldn’t read or save your saved foods just now. Try again.';
+
+  /// Settings' card title.
+  static const savedFoodsCardTitle = 'Saved foods';
+
+  /// Settings' line on where they're kept.
+  static const savedFoodsStorageLine =
+      'Saved foods stay on this iPhone. Steady doesn’t sync them. If your '
+      'iPhone backs up to iCloud, they’re included in that backup, like '
+      'other app data.';
+
+  /// Settings' count: "3 saved foods".
+  static String savedFoodsCount(int count) => switch (count) {
+    0 => 'No saved foods',
+    1 => '1 saved food',
+    _ => '$count saved foods',
+  };
+
+  /// Settings' button to the saved foods screen.
+  static const editSavedFoods = 'Edit saved foods';
+
+  /// Settings' delete button.
+  static const deleteSavedFoods = 'Delete saved foods';
+
+  /// The delete dialog's title.
+  static const deleteSavedFoodsTitle = 'Delete saved foods?';
+
+  /// The delete dialog's text.
+  static const deleteSavedFoodsBody =
+      'This removes every saved food on this iPhone. Food you’ve already '
+      'logged stays in Apple Health. It can’t be undone.';
+
+  /// After deleting them.
+  static const savedFoodsDeleted = 'Saved foods deleted.';
+
+  /// When deleting them failed.
+  static const savedFoodsDeleteFailed =
+      'Couldn’t delete saved foods. Try again.';
+
   /// What the screen says for [failure], an estimate's failure, or for a
   /// `notFood` estimate when [failure] is `null`. [otherLimitReached]: see
   /// [foodEstimateLimitReachedCopy].
@@ -615,6 +905,7 @@ abstract final class FoodLogCopy {
     FoodLogWriteDeniedFailure() => healthWriteOff,
     FoodLogHealthUnavailableFailure() => healthUnavailable,
     ValidationFailure(:final message) => message,
+    SavedFoodStorageFailure() || NotFoundFailure() => savedFoodsFailed,
     _ => healthFailed,
   };
 }
