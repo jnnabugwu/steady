@@ -28,6 +28,12 @@ void main() {
           foodEstimateConsentRepositoryProvider.overrideWithValue(
             InMemoryFoodEstimateConsentRepository(),
           ),
+          pendingEstimateRepositoryProvider.overrideWithValue(
+            InMemoryPendingEstimateRepository(),
+          ),
+          savedFoodRepositoryProvider.overrideWithValue(
+            InMemorySavedFoodRepository(),
+          ),
         ],
         appLinkOpenerProvider.overrideWithValue((uri) async {
           opened.add(uri);
