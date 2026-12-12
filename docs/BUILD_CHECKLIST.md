@@ -192,8 +192,8 @@ What each released version changed, and what's planned next, is in `docs/ROADMAP
 Decided 2026-10-24: the coach runs on the iPhone, not the Mac (`docs/technical_decisions.md`,
 "The coach runs on the iPhone"). Decided 2026-10-30: its model moves to hosted Claude; the app
 side is built (#151, #152), the Foundation Models channel is gone, and consent is built
-(#153), and it's verified on a physical iPhone (internal TestFlight). What's still open
-(entering the App Privacy answers) is under "Hosted coach" below.
+(#153), and it's verified on a physical iPhone (internal TestFlight). Its App Privacy
+answers were entered on 2026-12-12 (under "Hosted coach" below).
 - [x] Transcripts and summaries in a device-only store, like `cravings_data`: never in
       the CloudKit store (5.1.3), so no `@Model` for coach sessions. `CoachSession` /
       `CoachMessage` / `CoachRepository` in `coach_domain`; `FileCoachRepository`
@@ -312,9 +312,9 @@ Foundation Models path is removed. CLAUDE.md §7, §11, §12. Tracking issue: "H
       a reply in flight included); PRIVACY.md naming Anthropic, what's sent and its
       retention; `NSHealthShareUsageDescription`; the App Review notes, App Store
       description and age-rating notes (`docs/testflight.md` §5, §8).
-- [ ] Jordan: enter the App Privacy answers in App Store Connect (decided, `docs/testflight.md`
-      §6), before the first build with the hosted coach goes to App Review. Steady 1.0 doesn't
-      include it. Combine with #156's (PostHog) answers if that lands first.
+- [x] Jordan: enter the App Privacy answers in App Store Connect (`docs/testflight.md` §6),
+      with PostHog's, the paywall's and 1.2.0's. Published 2026-12-12; Identifiers → User ID
+      (RevenueCat) still to add.
 - [x] On hardware: a TestFlight-config build streams a reply from the production proxy on a
       physical iPhone (#151), verified in an internal TestFlight build.
 - [x] Guardrail evaluation set (#154) in steady-backend's `evals/`: 35 cases (calorie

@@ -171,8 +171,8 @@ was moved to a later release (2026-12-12, #233). Before review: the privacy chec
 - **Store and privacy work before review:**
   - Steady writes food to Apple Health (weight came first, 1.1.x).
     `NSHealthUpdateUsageDescription` and `docs/PRIVACY.md` say so (#199).
-  - The App Privacy answers need confirming for the food text sent for an estimate, and
-    gain Photos or Videos for the photos.
+  - The App Privacy answers: food text under Health, Photos or Videos for the photos,
+    nothing new for barcodes. Entered in App Store Connect on 2026-12-12.
   - `NSCameraUsageDescription` is new, and the ready notification shows food numbers
     outside the app.
 
