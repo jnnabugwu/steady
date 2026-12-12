@@ -55,4 +55,9 @@ abstract class FoodLogRepository {
     DateTime firstDay,
     DateTime lastDay,
   );
+
+  /// Whether Steady has saved any food that's still in Health, on any day.
+  /// Entries the person deleted (here or in the Health app) don't count.
+  /// `false` before food was ever saved, without asking for anything.
+  ResultFuture<bool> hasLoggedFood();
 }

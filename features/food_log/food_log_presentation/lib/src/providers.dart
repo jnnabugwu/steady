@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:speech_domain/speech_domain.dart';
@@ -112,3 +113,42 @@ SpeechRecognizer? foodSpeechRecognizer(Ref ref) => null;
 /// `keepAlive`: a constant for the app's lifetime (D6).
 @Riverpod(keepAlive: true)
 DateTime Function() foodLogClock(Ref ref) => DateTime.now;
+
+/// The notification that says an estimate is ready while Steady isn't on
+/// screen, and the taps on it (#231), or `null` where there's none (the
+/// Mac, and tests that don't override it): then a result that comes back
+/// in the background just waits in its row.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelFoodEstimateNotifications`). Tests override it
+/// (`FakeFoodEstimateNotifications`).
+///
+/// `keepAlive`: it holds the channel's listener for taps (D6).
+@Riverpod(keepAlive: true)
+FoodEstimateNotifications? foodEstimateNotifications(Ref ref) => null;
+
+/// The background task an estimate's request runs under, so it can come
+/// back after Steady leaves the screen (#231), or `null` to run it as is
+/// (the Mac, and tests that don't override it).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelBackgroundWork`). Tests override it
+/// (`FakeFoodBackgroundWork`).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+FoodBackgroundWork? foodBackgroundWork(Ref ref) => null;
+
+/// Whether Steady is on screen right now: an estimate that comes back then
+/// gets the in-app banner, and otherwise the notification (#231). Reads
+/// the app's lifecycle by default; tests override it.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+@Riverpod(keepAlive: true)
+bool Function() foodAppOnScreen(Ref ref) =>
+    () => switch (WidgetsBinding.instance.lifecycleState) {
+      null || AppLifecycleState.resumed => true,
+      _ => false,
+    };

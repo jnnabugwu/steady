@@ -155,4 +155,10 @@ abstract class HealthKitRepository {
     DateTime start,
     DateTime end,
   );
+
+  /// Whether Health holds any food entry Steady wrote, on any day: a
+  /// dietary energy sample of Steady's own (by source) with an entry id.
+  /// One the person deleted in the Health app doesn't count. Before food
+  /// was ever asked about there's none, so `false`, not an error.
+  ResultFuture<bool> hasSteadyFoodEntries();
 }

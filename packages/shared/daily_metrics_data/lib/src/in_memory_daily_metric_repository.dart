@@ -15,10 +15,7 @@ class InMemoryDailyMetricRepository implements DailyMetricRepository {
   }
 
   @override
-  ResultFuture<List<DailyMetric>> getRange(
-    DateTime start,
-    DateTime end,
-  ) async {
+  ResultFuture<List<DailyMetric>> getRange(DateTime start, DateTime end) async {
     final normalizedStart = _key(start);
     final normalizedEnd = _key(end);
     if (normalizedStart.isAfter(normalizedEnd)) {
@@ -53,8 +50,7 @@ class InMemoryDailyMetricRepository implements DailyMetricRepository {
       caloriesEaten: caloriesEaten ?? existing?.caloriesEaten,
       caloriesBurnedActive:
           caloriesBurnedActive ?? existing?.caloriesBurnedActive,
-      caloriesBurnedBasal:
-          caloriesBurnedBasal ?? existing?.caloriesBurnedBasal,
+      caloriesBurnedBasal: caloriesBurnedBasal ?? existing?.caloriesBurnedBasal,
       steps: steps ?? existing?.steps,
       loggingStatus: loggingStatus ?? existing?.loggingStatus,
     );

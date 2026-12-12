@@ -117,6 +117,10 @@ enum AnalyticsScreen {
   /// `/food/saved`, the saved foods screen (#237; never what they are).
   savedFoods,
 
+  /// `/food/review/:mealId`, an estimate made in the background, to check
+  /// before it's saved (never what's in it).
+  foodReview,
+
   /// `/settings`, the Settings tab.
   settings,
 
@@ -219,9 +223,19 @@ enum AnalyticsButton {
   /// (#237).
   editSavedFoods,
 
-  /// Log food's "See plans", after the proxy refused an estimate as not
-  /// subscribed.
+  /// Try again on a waiting meal's row on Today (#231) refused for no
+  /// subscription or no consent: the paywall, then consent, first.
   unlockFoodEstimate,
+
+  /// Review on a ready meal's row on Today (#231).
+  reviewFoodEstimate,
+
+  /// Review on the in-app banner for an estimate that came back (#231).
+  reviewFoodEstimateBanner,
+
+  /// Add by hand on a waiting meal's row on Today, in place of its
+  /// estimate (#231).
+  estimateByHand,
 }
 
 /// Where the person was on their way into the coach or a food estimate

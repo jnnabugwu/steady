@@ -153,6 +153,9 @@ class FakeHealth implements HealthKitRepository {
     DateTime start,
     DateTime end,
   ) => throw UnimplementedError();
+
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() => throw UnimplementedError();
 }
 
 /// Craving check-ins.

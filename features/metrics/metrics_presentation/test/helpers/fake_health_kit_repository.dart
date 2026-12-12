@@ -157,6 +157,9 @@ class FakeHealthKitRepository implements HealthKitRepository {
     DateTime start,
     DateTime end,
   ) => throw UnimplementedError();
+
+  @override
+  ResultFuture<bool> hasSteadyFoodEntries() => throw UnimplementedError();
 }
 
 DateTime _localDay(DateTime date) {

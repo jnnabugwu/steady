@@ -13,6 +13,10 @@
 /// - `FileFoodEstimateConsentRepository`: whether the person agreed to what
 ///   an estimate sends, in `food_estimate_consent.json` on this iPhone only,
 ///   like the coach's consent.
+/// - `MethodChannelFoodEstimateNotifications` and
+///   `MethodChannelBackgroundWork`: the ready notification and the
+///   background task an estimate runs under (#231), over the
+///   `steady/food_estimates` channel.
 ///
 /// - `FileSavedFoodRepository`: the foods the person saved to log again in
 ///   one tap (#237), in `saved_foods.json` on this iPhone only. Never
@@ -27,6 +31,7 @@ library;
 export 'src/file_food_estimate_consent_repository.dart';
 export 'src/file_pending_estimate_repository.dart';
 export 'src/file_saved_food_repository.dart';
+export 'src/food_estimate_channel.dart';
 export 'src/food_estimate_dto.dart';
 export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';

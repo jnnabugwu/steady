@@ -623,3 +623,225 @@ final class FoodLogClockProvider
 }
 
 String _$foodLogClockHash() => r'59bb760f1e4d97b161c3d951f3a86635bbaaeda6';
+
+/// The notification that says an estimate is ready while Steady isn't on
+/// screen, and the taps on it (#231), or `null` where there's none (the
+/// Mac, and tests that don't override it): then a result that comes back
+/// in the background just waits in its row.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelFoodEstimateNotifications`). Tests override it
+/// (`FakeFoodEstimateNotifications`).
+///
+/// `keepAlive`: it holds the channel's listener for taps (D6).
+
+@ProviderFor(foodEstimateNotifications)
+final foodEstimateNotificationsProvider = FoodEstimateNotificationsProvider._();
+
+/// The notification that says an estimate is ready while Steady isn't on
+/// screen, and the taps on it (#231), or `null` where there's none (the
+/// Mac, and tests that don't override it): then a result that comes back
+/// in the background just waits in its row.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelFoodEstimateNotifications`). Tests override it
+/// (`FakeFoodEstimateNotifications`).
+///
+/// `keepAlive`: it holds the channel's listener for taps (D6).
+
+final class FoodEstimateNotificationsProvider
+    extends
+        $FunctionalProvider<
+          FoodEstimateNotifications?,
+          FoodEstimateNotifications?,
+          FoodEstimateNotifications?
+        >
+    with $Provider<FoodEstimateNotifications?> {
+  /// The notification that says an estimate is ready while Steady isn't on
+  /// screen, and the taps on it (#231), or `null` where there's none (the
+  /// Mac, and tests that don't override it): then a result that comes back
+  /// in the background just waits in its row.
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only
+  /// (`MethodChannelFoodEstimateNotifications`). Tests override it
+  /// (`FakeFoodEstimateNotifications`).
+  ///
+  /// `keepAlive`: it holds the channel's listener for taps (D6).
+  FoodEstimateNotificationsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodEstimateNotificationsProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodEstimateNotificationsHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodEstimateNotifications?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FoodEstimateNotifications? create(Ref ref) {
+    return foodEstimateNotifications(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodEstimateNotifications? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodEstimateNotifications?>(value),
+    );
+  }
+}
+
+String _$foodEstimateNotificationsHash() =>
+    r'b98bae86dc9d50c281560c27471b89c42594af32';
+
+/// The background task an estimate's request runs under, so it can come
+/// back after Steady leaves the screen (#231), or `null` to run it as is
+/// (the Mac, and tests that don't override it).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelBackgroundWork`). Tests override it
+/// (`FakeFoodBackgroundWork`).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodBackgroundWork)
+final foodBackgroundWorkProvider = FoodBackgroundWorkProvider._();
+
+/// The background task an estimate's request runs under, so it can come
+/// back after Steady leaves the screen (#231), or `null` to run it as is
+/// (the Mac, and tests that don't override it).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only
+/// (`MethodChannelBackgroundWork`). Tests override it
+/// (`FakeFoodBackgroundWork`).
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodBackgroundWorkProvider
+    extends
+        $FunctionalProvider<
+          FoodBackgroundWork?,
+          FoodBackgroundWork?,
+          FoodBackgroundWork?
+        >
+    with $Provider<FoodBackgroundWork?> {
+  /// The background task an estimate's request runs under, so it can come
+  /// back after Steady leaves the screen (#231), or `null` to run it as is
+  /// (the Mac, and tests that don't override it).
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only
+  /// (`MethodChannelBackgroundWork`). Tests override it
+  /// (`FakeFoodBackgroundWork`).
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodBackgroundWorkProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodBackgroundWorkProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodBackgroundWorkHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodBackgroundWork?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  FoodBackgroundWork? create(Ref ref) {
+    return foodBackgroundWork(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodBackgroundWork? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodBackgroundWork?>(value),
+    );
+  }
+}
+
+String _$foodBackgroundWorkHash() =>
+    r'890a0807286e4c93bc02e40e1358261c5d63e38e';
+
+/// Whether Steady is on screen right now: an estimate that comes back then
+/// gets the in-app banner, and otherwise the notification (#231). Reads
+/// the app's lifecycle by default; tests override it.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+@ProviderFor(foodAppOnScreen)
+final foodAppOnScreenProvider = FoodAppOnScreenProvider._();
+
+/// Whether Steady is on screen right now: an estimate that comes back then
+/// gets the in-app banner, and otherwise the notification (#231). Reads
+/// the app's lifecycle by default; tests override it.
+///
+/// `keepAlive`: a constant for the app's lifetime (D6).
+
+final class FoodAppOnScreenProvider
+    extends
+        $FunctionalProvider<bool Function(), bool Function(), bool Function()>
+    with $Provider<bool Function()> {
+  /// Whether Steady is on screen right now: an estimate that comes back then
+  /// gets the in-app banner, and otherwise the notification (#231). Reads
+  /// the app's lifecycle by default; tests override it.
+  ///
+  /// `keepAlive`: a constant for the app's lifetime (D6).
+  FoodAppOnScreenProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodAppOnScreenProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodAppOnScreenHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool Function()> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool Function() create(Ref ref) {
+    return foodAppOnScreen(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool Function()>(value),
+    );
+  }
+}
+
+String _$foodAppOnScreenHash() => r'a510edf45529a1dc2a49f29bb10398cea4833312';

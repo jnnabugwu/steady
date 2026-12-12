@@ -17,14 +17,23 @@
 ///   (one tap at an amount, `QuickLogController`) and its undo banner
 ///   (`showFoodLoggedBanner`); the saved foods screen (`SavedFoodsModule`)
 ///   and Settings' `SavedFoodsSettingsCard`.
+/// - Estimates in the background (#231): `pendingMealsProvider`
+///   (`PendingMeals`: `estimateMealInBackground`, `resumePendingEstimates`,
+///   `retryMealEstimate`, `discardPendingMeal`, `markMealReviewed`), their
+///   rows on Today's food card, and the in-app banner
+///   (`FoodEstimateReadyBanner`, `readyEstimateBannerProvider`), and the
+///   one-time line before iOS's notification sheet
+///   (`askEstimateNotificationsOnce`).
 library;
 
 export 'src/add_sheet.dart';
+export 'src/estimate_notifications_prompt.dart';
 export 'src/food_entries.dart';
 export 'src/food_entry_module.dart';
 export 'src/food_estimate_consent_controller.dart';
 export 'src/food_estimate_consent_module.dart';
 export 'src/food_estimate_limit_copy.dart';
+export 'src/food_estimate_ready_banner.dart';
 export 'src/food_estimates_settings_card.dart';
 export 'src/food_format.dart';
 export 'src/food_item_form.dart';
@@ -32,8 +41,10 @@ export 'src/food_log_copy.dart';
 export 'src/food_log_flow.dart';
 export 'src/food_log_module.dart';
 export 'src/food_logged_banner.dart';
+export 'src/food_macros.dart';
 export 'src/food_today_card.dart';
 export 'src/meal_time.dart';
+export 'src/pending_meals.dart';
 export 'src/providers.dart';
 export 'src/save_food_field.dart';
 export 'src/saved_foods.dart';

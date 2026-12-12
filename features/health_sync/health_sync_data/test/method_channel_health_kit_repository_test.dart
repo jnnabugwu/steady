@@ -707,6 +707,27 @@ void main() {
       });
     }
 
+    test('hasSteadyFoodEntries asks with no arguments', () async {
+      for (final answerWith in [true, false]) {
+        calls.clear();
+        answer((_) => answerWith);
+        expect(okValue(await food.hasSteadyFoodEntries()), answerWith);
+        expect(calls.single.method, 'hasSteadyFoodEntries');
+        expect(calls.single.arguments, isNull);
+      }
+    });
+
+    test(
+      'hasSteadyFoodEntries: anything but a bool is an UnknownFailure',
+      () async {
+        answer((_) => 'yes');
+        expect(
+          errFailure(await food.hasSteadyFoodEntries()),
+          isA<UnknownFailure>(),
+        );
+      },
+    );
+
     test('nothing is written without an explicit save call', () async {
       // Every method but the two saves: asking, reading and deleting must
       // never call a save on the native side (5.1.3(ii): only values the
@@ -720,6 +741,7 @@ void main() {
           'dailyTotals' ||
           'steadyFoodEntries' ||
           'steadyFoodEntriesBetween' => <Object?>[],
+          'hasSteadyFoodEntries' => false,
           _ => null,
         },
       );
@@ -734,6 +756,7 @@ void main() {
       await food.requestFoodWriteAccess();
       await food.steadyFoodEntries(now);
       await food.steadyFoodEntriesBetween(DateTime(2026, 11), now);
+      await food.hasSteadyFoodEntries();
       await food.deleteFoodEntries({'6F1C'});
       expect(
         calls.map((c) => c.method),

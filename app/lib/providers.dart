@@ -112,6 +112,12 @@
 /// consent reads as not given. Saved foods (#237) are bound in the same
 /// block to `saved_foods.json` ([savedFoodsFile]), device-only too, and
 /// the export reads them through that one instance.
+/// Estimates run in the background (#231): their request under an iOS
+/// background task (`foodBackgroundWorkProvider`), and the notification
+/// that says one is ready while Steady isn't on screen
+/// (`foodEstimateNotificationsProvider`), both on the
+/// `steady/food_estimates` channel, bound in the same iOS-only block.
+/// Unbound, a request runs as is and nothing is posted.
 ///
 /// **Speech-to-text is iOS only, and on device** (#201,
 /// docs/technical_decisions.md, "Voice food logging writes to Apple
@@ -527,6 +533,16 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     exportSavedFoodRepositoryProvider.overrideWith(
       (ref) => ref.watch(savedFoodRepositoryProvider),
+    ),
+    // Estimates in the background (#231): the request runs under an iOS
+    // background task, and a result that comes back while Steady isn't on
+    // screen is a local notification. One channel, `steady/food_estimates`
+    // (`app/ios/Runner/FoodEstimateChannel.swift`).
+    foodEstimateNotificationsProvider.overrideWith(
+      (ref) => MethodChannelFoodEstimateNotifications(),
+    ),
+    foodBackgroundWorkProvider.overrideWithValue(
+      const MethodChannelBackgroundWork(),
     ),
     // Describing a meal by voice (#202) uses the app's one recognizer.
     foodSpeechRecognizerProvider.overrideWith(
