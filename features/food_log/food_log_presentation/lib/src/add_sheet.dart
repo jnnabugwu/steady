@@ -37,6 +37,8 @@ enum AddSheetChoice {
 /// [savedFoods] is the "Saved and recent" section after Add by hand
 /// (`SavedFoodsSection`, #237), or `null` for none.
 ///
+/// Its rows scroll when they're taller than the screen.
+///
 /// Callbacks only (CLAUDE.md §5). A `null` callback leaves its row out:
 /// [onPhotoRequested] until Snap a photo exists (#230), and
 /// [onCravingRequested] where craving support isn't bound, and
@@ -113,7 +115,10 @@ class AddSheet extends StatelessWidget {
         border: Border.all(color: SteadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
-      child: Padding(
+      // Scrolls when its rows are taller than the screen (a small iPhone,
+      // with Snap a photo, Search foods and saved foods all there).
+      child: SingleChildScrollView(
+        key: const Key('addSheetScroll'),
         padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
