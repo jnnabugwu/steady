@@ -1347,8 +1347,6 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
         start: start == FoodLogStart.review ? FoodLogStart.describe : start,
         replacesMealId: replacing,
         needsSubscription: ref.watch(coachNeedsSubscriptionProvider),
-        // Logging the same meal in Cal AI too would count it twice.
-        calAiNote: ref.watch(todayFoodCardCompactProvider),
         onUnlockRequested: () =>
             unlockFoodEstimate(context, from: CoachEntry.foodEstimate),
         onEstimateStarted: (_) {

@@ -564,11 +564,6 @@ abstract final class FoodLogCopy {
   /// The card's button.
   static const logFood = 'Log food';
 
-  /// The Cal AI form's note: logging the same meal twice counts it twice
-  /// (the 2026-11-26 record, item 3).
-  static const alreadyInCalAi =
-      'Already in Cal AI? No need to log it here too.';
-
   /// A meal estimated from a description.
   static const described = 'Described';
 

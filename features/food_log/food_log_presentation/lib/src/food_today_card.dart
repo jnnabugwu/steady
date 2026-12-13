@@ -20,8 +20,8 @@ import 'package:ui_kit/ui_kit.dart';
 /// Two forms, from onboarding screen 2's answer (the app passes
 /// [compact]): the **full** card for "I'm just starting", another Health
 /// app or no answer, which says what logging is when nothing's logged
-/// yet; and the **compact** one for Cal AI, which adds "Already in Cal AI?
-/// No need to log it here too." and shows only the meals logged here.
+/// yet; and the **compact** one for Cal AI, which shows only the meals
+/// logged here.
 ///
 /// [onLogFood] adds the card's "Log food" button; `null` for none (once
 /// logging opens from the + beside the tab bar, #229). With no button,
@@ -218,12 +218,6 @@ class FoodTodayCard extends ConsumerWidget {
                       leading: const Icon(LucideIcons.utensils),
                       child: const Center(child: Text(FoodLogCopy.logFood)),
                     ),
-            ),
-          if (compact)
-            const Text(
-              FoodLogCopy.alreadyInCalAi,
-              key: Key('foodTodayCalAiNote'),
-              style: _caption,
             ),
         ],
       ),

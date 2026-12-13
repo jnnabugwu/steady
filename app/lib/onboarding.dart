@@ -129,9 +129,9 @@ Future<FoodTracking?> onboardingFoodTracking(Ref ref) async {
 }
 
 /// Whether Today's food card is the compact (Cal AI) form (#202): for
-/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
-/// The full card for "I'm just starting", another Health app and no answer
-/// (also while loading, or unreadable).
+/// `calAi`, which shows only the meals logged in Steady. The full card
+/// for "I'm just starting", another Health app and no answer (also while
+/// loading, or unreadable).
 @riverpod
 bool todayFoodCardCompact(Ref ref) =>
     ref.watch(onboardingFoodTrackingProvider).value == FoodTracking.calAi;

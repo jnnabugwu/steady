@@ -375,7 +375,7 @@ class _EndingStep extends StatelessWidget {
 /// The neutral line each ending shows. Equally warm whatever happened: no
 /// praise for "It passed", no judgement for "Having it".
 String endingLine(CravingOutcome outcome) => switch (outcome) {
-  CravingOutcome.havingIt => "That's okay. Log it in Cal AI when you're ready.",
+  CravingOutcome.havingIt => "That's okay. Log it when you're ready.",
   CravingOutcome.passed => 'Noted.',
   CravingOutcome.notSure => "That's fine. You can check back in anytime.",
   CravingOutcome.hungry =>

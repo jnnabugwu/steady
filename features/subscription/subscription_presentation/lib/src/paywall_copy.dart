@@ -46,7 +46,8 @@ abstract final class PaywallCopy {
   /// What stays free where food logging exists: adding food by hand too.
   static const staysFreeWithFood =
       'Everything else stays free: your daily check-in, adding food by hand, '
-      'Today, the Week tab, Cal AI imports, craving support and export.';
+      'scanning barcodes and labels, food search, saved foods, Today, the '
+      'Week tab, craving support and export.';
 
   /// What stays free for a build with or without [foodEstimates].
   static String staysFreeFor({required bool foodEstimates}) =>

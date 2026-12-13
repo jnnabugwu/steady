@@ -131,14 +131,12 @@ void main() {
     );
   });
 
-  testWidgets('compact (Cal AI): a Log food row and the note', (tester) async {
+  testWidgets('compact (Cal AI): a Log food row, never telling them not to '
+      'log here', (tester) async {
     await pump(tester, compact: true);
     expect(find.text('Food today'), findsNothing);
     expect(find.byKey(const Key('foodTodayLogFood')), findsOneWidget);
-    expect(
-      find.text('Already in Cal AI? No need to log it here too.'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Cal AI'), findsNothing);
   });
 
   testWidgets('no button (logging opens from +): compact with nothing '
@@ -470,7 +468,7 @@ void main() {
       expect(find.byKey(const Key('foodTodayCard')), findsOneWidget);
       expect(find.text('Food today'), findsOneWidget);
       expect(find.text('Carbs 120 g'), findsOneWidget);
-      expect(find.byKey(const Key('foodTodayCalAiNote')), findsOneWidget);
+      expect(find.textContaining('Cal AI'), findsNothing);
     });
   });
 

@@ -179,15 +179,14 @@ void main() {
       'answer makes it compact', (tester) async {
     await pumpApp(tester);
     expect(find.byKey(const Key('foodTodayEmpty')), findsOneWidget);
-    expect(find.byKey(const Key('foodTodayCalAiNote')), findsNothing);
   });
 
-  testWidgets('Cal AI: no empty card on Today; Log food says it would '
-      'count twice', (tester) async {
+  testWidgets('Cal AI: no empty card on Today; Log food never tells them '
+      'not to log here', (tester) async {
     await pumpApp(tester, tracking: FoodTracking.calAi);
     expect(find.byKey(const Key('foodTodayCard')), findsNothing);
     await openLogFood(tester);
-    expect(find.byKey(const Key('foodLogCalAiNote')), findsOneWidget);
+    expect(find.textContaining('Cal AI'), findsNothing);
   });
 
   testWidgets('add by hand from Today: Health is asked the first time, the '
