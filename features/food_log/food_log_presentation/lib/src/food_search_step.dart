@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/code_point_limit.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -75,8 +76,7 @@ class FoodSearchStep extends StatelessWidget {
             // Back from a result, the keyboard stays down.
             autofocus: search.query == null,
             placeholder: const Text(FoodLogCopy.searchHint),
-            maxLength: foodSearchMaxLength,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
+            inputFormatters: const [CodePointLimit(foodSearchMaxLength)],
             textInputAction: TextInputAction.search,
             onSubmitted: (_) {
               if (canSearch) onSearch();

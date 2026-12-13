@@ -470,7 +470,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
 
   Widget _searchStep(FoodLogSearch search) {
     final onQuickLogged = widget.onQuickLogged;
-    final query = foodSearchQuery(_searchText.text);
+    // Matching on the phone needs only some text; the 2-character minimum
+    // is for what's sent to Open Food Facts (foodSearchQuery).
+    final text = _searchText.text.trim();
+    final query = text.isEmpty ? null : text;
     return FoodSearchStep(
       controller: _searchText,
       focusNode: _searchFocus,

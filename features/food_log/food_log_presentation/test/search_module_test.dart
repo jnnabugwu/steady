@@ -71,6 +71,33 @@ void main() {
     expect(fakes.foodSearch.searched, isEmpty);
   });
 
+  testWidgets('one letter matches on the phone, though Search needs two', (
+    tester,
+  ) async {
+    await pump(tester);
+    await type(tester, 'o');
+    expect(key('savedFood-oats'), findsOneWidget);
+    expect(isEnabled(tester, 'foodSearchSubmit'), isFalse);
+  });
+
+  testWidgets('the field stops at the limit in code points, not letters', (
+    tester,
+  ) async {
+    await pump(tester);
+    final fits = 'a' * (foodSearchMaxLength - 1);
+    await type(tester, fits);
+    // One emoji with a skin tone: one letter on screen, two code points.
+    await type(tester, '$fits\u{1F44D}\u{1F3FD}');
+    final field = tester.widget<EditableText>(
+      find.descendant(
+        of: key('foodSearchField'),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(field.controller.text, fits);
+    expect(isEnabled(tester, 'foodSearchSubmit'), isTrue);
+  });
+
   testWidgets('a matching saved food logs in one tap', (tester) async {
     await pump(tester);
     await type(tester, 'oatmeal');
