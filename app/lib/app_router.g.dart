@@ -260,6 +260,7 @@ const _$FoodLogStartEnumMap = {
   FoodLogStart.byHand: 'by-hand',
   FoodLogStart.label: 'label',
   FoodLogStart.barcode: 'barcode',
+  FoodLogStart.search: 'search',
   FoodLogStart.review: 'review',
 };
 

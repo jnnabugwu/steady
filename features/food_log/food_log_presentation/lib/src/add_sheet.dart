@@ -11,6 +11,10 @@ enum AddSheetChoice {
   /// Describe it (paid): Log food.
   describe,
 
+  /// Search foods (free; #285): saved and recent foods, then Open Food
+  /// Facts.
+  search,
+
   /// Scan a barcode (free; #238): VisionKit, then Open Food Facts.
   barcode,
 
@@ -33,11 +37,14 @@ enum AddSheetChoice {
 /// [savedFoods] is the "Saved and recent" section after Add by hand
 /// (`SavedFoodsSection`, #237), or `null` for none.
 ///
+/// Its rows scroll when they're taller than the screen.
+///
 /// Callbacks only (CLAUDE.md §5). A `null` callback leaves its row out:
 /// [onPhotoRequested] until Snap a photo exists (#230), and
 /// [onCravingRequested] where craving support isn't bound, and
 /// [onLabelRequested] where reading a label isn't (#239), and
-/// [onBarcodeRequested] where scanning a barcode isn't (#238). The paid rows
+/// [onBarcodeRequested] where scanning a barcode isn't (#238), and
+/// [onSearchRequested] where searching isn't (#285). The paid rows
 /// (Snap a photo, Describe it) carry the Subscription badge while
 /// [needsSubscription]; opening them is free (the paywall comes at
 /// Estimate). Built from `shadcn_flutter` and `ui_kit` only.
@@ -49,6 +56,7 @@ class AddSheet extends StatelessWidget {
     required this.onImportRequested,
     required this.onClosed,
     this.onPhotoRequested,
+    this.onSearchRequested,
     this.onBarcodeRequested,
     this.onLabelRequested,
     this.onCravingRequested,
@@ -65,6 +73,9 @@ class AddSheet extends StatelessWidget {
 
   /// Describe it.
   final VoidCallback onDescribeRequested;
+
+  /// Search foods, or `null` for no row.
+  final VoidCallback? onSearchRequested;
 
   /// Scan a barcode, or `null` for no row.
   final VoidCallback? onBarcodeRequested;
@@ -91,6 +102,7 @@ class AddSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = onPhotoRequested;
     final craving = onCravingRequested;
+    final search = onSearchRequested;
     final barcode = onBarcodeRequested;
     final label = onLabelRequested;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
@@ -103,7 +115,10 @@ class AddSheet extends StatelessWidget {
         border: Border.all(color: SteadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
-      child: Padding(
+      // Scrolls when its rows are taller than the screen (a small iPhone,
+      // with Snap a photo, Search foods and saved foods all there).
+      child: SingleChildScrollView(
+        key: const Key('addSheetScroll'),
         padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -146,6 +161,14 @@ class AddSheet extends StatelessWidget {
               paid: needsSubscription,
               onPressed: onDescribeRequested,
             ),
+            if (search != null)
+              _Row(
+                key: const Key('addSheetSearch'),
+                icon: LucideIcons.search,
+                title: 'Search foods',
+                detail: 'Find a food or brand in Open Food Facts.',
+                onPressed: search,
+              ),
             if (barcode != null)
               _Row(
                 key: const Key('addSheetBarcode'),

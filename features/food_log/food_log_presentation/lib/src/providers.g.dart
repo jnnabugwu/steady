@@ -444,6 +444,82 @@ final class ProductLookupProvider
 
 String _$productLookupHash() => r'84fab392875edc7aeb39ce6d279d2cdad5f8c65a';
 
+/// Searches Open Food Facts by name, straight from the iPhone (#285):
+/// `OpenFoodFactsFoodSearch`. It sends the typed text, only when the person
+/// submits it, plus the request's usual metadata (a User-Agent naming
+/// Steady, and the IP address any server sees), with no account or
+/// identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeFoodSearch`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(foodSearch)
+final foodSearchProvider = FoodSearchProvider._();
+
+/// Searches Open Food Facts by name, straight from the iPhone (#285):
+/// `OpenFoodFactsFoodSearch`. It sends the typed text, only when the person
+/// submits it, plus the request's usual metadata (a User-Agent naming
+/// Steady, and the IP address any server sees), with no account or
+/// identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeFoodSearch`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class FoodSearchProvider
+    extends $FunctionalProvider<FoodSearch, FoodSearch, FoodSearch>
+    with $Provider<FoodSearch> {
+  /// Searches Open Food Facts by name, straight from the iPhone (#285):
+  /// `OpenFoodFactsFoodSearch`. It sends the typed text, only when the person
+  /// submits it, plus the request's usual metadata (a User-Agent naming
+  /// Steady, and the IP address any server sees), with no account or
+  /// identifier.
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`FakeFoodSearch`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  FoodSearchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodSearchProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodSearchHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodSearch> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodSearch create(Ref ref) {
+    return foodSearch(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodSearch value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodSearch>(value),
+    );
+  }
+}
+
+String _$foodSearchHash() => r'8dd1b5f7b42ec08e16b665c4a644d2b20f146450';
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

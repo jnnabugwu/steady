@@ -3,7 +3,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/providers.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Open Food Facts, whose product data a scanned barcode comes from (#238).
+/// Open Food Facts, whose product data a scanned barcode (#238) or a food
+/// search (#285) comes from.
 final Uri openFoodFactsUrl = Uri.parse('https://world.openfoodfacts.org');
 
 /// The "About" section of Settings: credits for data Steady shows from
@@ -45,8 +46,9 @@ class _AboutCardState extends ConsumerState<AboutCard> {
           const Text('About', style: SteadyType.cardTitle),
           const SizedBox(height: 8),
           const Text(
-            'Product data for scanned barcodes comes from Open Food Facts. '
-            '© Open Food Facts contributors, available under the Open '
+            'Product data for scanned barcodes and food searches comes from '
+            'Open Food Facts. © Open Food Facts contributors, available under '
+            'the Open '
             'Database License (ODbL).',
             key: Key('openFoodFactsCredit'),
             style: SteadyType.body,

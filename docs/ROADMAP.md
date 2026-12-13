@@ -190,6 +190,11 @@ was moved to a later release (2026-12-12, #233). Before review: the privacy chec
     gets the barcode number and, as with any web request, the phone's IP address.
   - **Read a nutrition label:** Apple's text recognition, on the iPhone. The photo and what's
     read from it stay on the phone.
+  - **Search foods** (decided 2026-12-12, #285): type a food or brand. Saved and recent foods
+    that match show at once, on the phone; Search looks in Open Food Facts too, and a product
+    picked goes through the same amount step and review as a barcode. Open Food Facts gets
+    the words searched, the iPhone's language and, as with any web request, the phone's IP
+    address.
   - **Saved and recent foods:** save any reviewed food, or tap one Steady logged recently, to
     log it again in one tap. Saved foods stay on the phone, never in iCloud sync (CloudKit);
     like cravings, they're in the phone's own backup.

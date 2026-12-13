@@ -56,7 +56,9 @@ export 'src/method_channel_barcode_scanner.dart';
 export 'src/method_channel_label_reader.dart';
 export 'src/nutrition_label_parser.dart';
 export 'src/open_food_facts_dto.dart';
+export 'src/open_food_facts_food_search.dart';
 export 'src/open_food_facts_product_lookup.dart';
+export 'src/open_food_facts_search_dto.dart';
 export 'src/pending_estimates_json.dart'
     show
         decodePendingEstimatesFile,

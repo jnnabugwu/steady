@@ -1,0 +1,375 @@
+{
+ "about": "A real reply from Open Food Facts Search-a-licious, recorded on 2026-12-12 with the request OpenFoodFactsFoodSearch makes. The body is as received, only re-indented.",
+ "credit": "Open Food Facts contributors, https://world.openfoodfacts.org. Data: Open Database License (ODbL).",
+ "request": "https://search.openfoodfacts.org/search?q=chobani%20greek%20yogurt&langs=en&page_size=20&boost_phrase=true&fields=code%2Cproduct_name%2Cbrands%2Cserving_size%2Cnutriments",
+ "status": 200,
+ "body": {
+  "hits": [
+   {
+    "code": "9310653105382",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 74.0,
+     "energy-kj_100g": 308.3,
+     "fat_100g": 0.2,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 9.5,
+     "sugars_100g": 8.8,
+     "proteins_100g": 8.2,
+     "salt_100g": 0.029,
+     "sodium_100g": 0.0116
+    },
+    "product_name": "Chobani Greek yogurt",
+    "_score": 59.979454
+   },
+   {
+    "code": "0214214661760",
+    "product_name": "chobani greek yogurt",
+    "_score": 59.71067
+   },
+   {
+    "code": "30347533",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 73.333333333333,
+     "fat_100g": 0.0,
+     "saturated-fat_100g": 0.0,
+     "carbohydrates_100g": 10.666666666667,
+     "sugars_100g": 10.0,
+     "proteins_100g": 7.3333333333333,
+     "fiber_100g": 0.66666666666667
+    },
+    "product_name": "Chobani Greek Yogurt",
+    "_score": 59.578297
+   },
+   {
+    "code": "9310653105146",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 74.705882352941,
+     "fat_100g": 0.17647058823529,
+     "saturated-fat_100g": 0.058823529411765,
+     "carbohydrates_100g": 9.5882352941176,
+     "sugars_100g": 8.7647058823529,
+     "proteins_100g": 8.2941176470588
+    },
+    "product_name": "Chobani Greek Yogurt",
+    "_score": 59.578297
+   },
+   {
+    "code": "0894854010144",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "0.75 cup (170 g)",
+    "nutriments": {
+     "energy-kcal_100g": 76.5,
+     "fat_100g": 0.0,
+     "saturated-fat_100g": 0.0,
+     "carbohydrates_100g": 10.0,
+     "sugars_100g": 9.41,
+     "proteins_100g": 8.24
+    },
+    "product_name": "Chobani Greek Yogurt Vanilla",
+    "_score": 53.250427
+   },
+   {
+    "code": "9310653104255",
+    "nutriments": {
+     "energy-kcal_100g": 82.0,
+     "fat_100g": 0.2,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 11.7,
+     "sugars_100g": 10.9,
+     "proteins_100g": 7.9,
+     "salt_100g": 0.31,
+     "sodium_100g": 0.124
+    },
+    "product_name": "Chobani greek yogurt tropical",
+    "_score": 53.250427
+   },
+   {
+    "code": "9310653106204",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "1 portion (160 g)",
+    "nutriments": {
+     "energy-kcal_100g": 59.0344168167,
+     "energy-kj_100g": 247.1,
+     "fat_100g": 0.2,
+     "saturated-fat_100g": 0.1,
+     "carbohydrates_100g": 4.0,
+     "sugars_100g": 3.3,
+     "proteins_100g": 10.1,
+     "fiber_100g": 0.0,
+     "salt_100g": 0.09,
+     "sodium_100g": 0.036
+    },
+    "product_name": "Chobani greek yogurt natural",
+    "_score": 53.250427
+   },
+   {
+    "code": "9310653102855",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 22.227533,
+     "energy-kj_100g": 389.3,
+     "fat_100g": 1.7,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 11.2,
+     "sugars_100g": 9.7,
+     "proteins_100g": 8.0,
+     "salt_100g": 0.1025,
+     "sodium_100g": 0.041
+    },
+    "product_name": "Chobani greek yogurt lemon",
+    "_score": 53.008038
+   },
+   {
+    "code": "0818290014153",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "1 CONTAINER (150 g)",
+    "nutriments": {
+     "energy-kcal_100g": 113.0,
+     "energy-kj_100g": 498.0,
+     "fat_100g": 2.0,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 17.33,
+     "sugars_100g": 10.67,
+     "proteins_100g": 6.67,
+     "fiber_100g": 2.0,
+     "salt_100g": 0.075,
+     "sodium_100g": 0.03
+    },
+    "product_name": "Chobani, greek yogurt oats",
+    "_score": 52.896408
+   },
+   {
+    "code": "9310653105634",
+    "brands": [
+     "xx:Chobani"
+    ],
+    "serving_size": "1 serving (160 g)",
+    "nutriments": {
+     "energy-kcal_100g": 89.0,
+     "energy-kj_100g": 372.875,
+     "fat_100g": 1.625,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 10.625,
+     "sugars_100g": 9.8125,
+     "proteins_100g": 7.625,
+     "fiber_100g": 0.3125,
+     "salt_100g": 0.075,
+     "sodium_100g": 0.03
+    },
+    "product_name": "Chobani Greek Yogurt (Raspberry)",
+    "_score": 52.896408
+   },
+   {
+    "code": "00522083",
+    "brands": [
+     "xx:Natureripe"
+    ],
+    "serving_size": "1 portion (100 g)",
+    "nutriments": {
+     "energy-kcal_100g": 126.0,
+     "fat_100g": 4.6,
+     "saturated-fat_100g": 1.3,
+     "carbohydrates_100g": 3.6,
+     "sugars_100g": 0.6,
+     "proteins_100g": 17.2,
+     "fiber_100g": 0.5,
+     "salt_100g": 0.56,
+     "sodium_100g": 0.224
+    },
+    "product_name": "Berry Parfait with Chobani Greek Yogurt",
+    "_score": 48.27051
+   },
+   {
+    "code": "0323022928719",
+    "nutriments": {
+     "energy-kcal_100g": 57.0,
+     "energy-kj_100g": 234.06,
+     "fat_100g": 1.01,
+     "saturated-fat_100g": 0.68,
+     "carbohydrates_100g": 4.73,
+     "sugars_100g": 3.72,
+     "proteins_100g": 6.76,
+     "fiber_100g": 0.17,
+     "salt_100g": 0.097125,
+     "sodium_100g": 0.03885
+    },
+    "product_name": "Chobani Greek Yogurt Protein Drink",
+    "_score": 47.878944
+   },
+   {
+    "code": "59325772",
+    "brands": [
+     "xx:Chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 93.3333333333333,
+     "energy-kj_100g": 527.333333333332,
+     "fat_100g": 2.0,
+     "carbohydrates_100g": 13.3333333333333,
+     "sugars_100g": 4.66666666666667,
+     "proteins_100g": 13.3333333333333,
+     "salt_100g": 0.125,
+     "sodium_100g": 0.05
+    },
+    "product_name": "Chobani Greek Yogurt Cherry Merlot",
+    "_score": 47.878944
+   },
+   {
+    "code": "9310653103173",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "170 g",
+    "nutriments": {
+     "energy-kcal_100g": 91.6,
+     "energy-kj_100g": 395.0,
+     "fat_100g": 1.6,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 11.4,
+     "sugars_100g": 11.1,
+     "proteins_100g": 7.9,
+     "salt_100g": 0.12954,
+     "sodium_100g": 0.051816
+    },
+    "product_name": "Chobani Greek Yogurt - Mandarin Low Fat",
+    "_score": 47.822876
+   },
+   {
+    "code": "0818290014726",
+    "brands": [
+     "xx:Chobani"
+    ],
+    "serving_size": "1 container (150 g)",
+    "product_name": "Chobani Greek Yogurt Fruit Bottom",
+    "_score": 47.658295
+   },
+   {
+    "code": "0818290015389",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "1 container (150 g)",
+    "nutriments": {
+     "energy-kcal_100g": 80.0,
+     "fat_100g": 1.67,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 8.67,
+     "sugars_100g": 7.33,
+     "proteins_100g": 7.33,
+     "fiber_100g": 0.667,
+     "salt_100g": 0.108,
+     "sodium_100g": 0.0433
+    },
+    "product_name": "Chobani Greek Yogurt Apple Cinnamon",
+    "_score": 47.658295
+   },
+   {
+    "code": "9310653102558",
+    "brands": [
+     "xx:chobani"
+    ],
+    "serving_size": "170g",
+    "nutriments": {
+     "energy-kcal_100g": 87.647058823529,
+     "energy-kj_100g": 358.764697383435,
+     "fat_100g": 1.5882353221669,
+     "saturated-fat_100g": 1.0000000280492,
+     "carbohydrates_100g": 9.8823524923888,
+     "sugars_100g": 8.9411763583912,
+     "proteins_100g": 7.7647057701559,
+     "salt_100g": 0.09398,
+     "sodium_100g": 0.037592
+    },
+    "product_name": "Chobani Greek Yogurt Passion Fruit",
+    "_score": 47.658295
+   },
+   {
+    "code": "0818290016720",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 106.67,
+     "fat_100g": 3.0,
+     "saturated-fat_100g": 2.0,
+     "carbohydrates_100g": 12.0,
+     "sugars_100g": 10.67,
+     "proteins_100g": 7.33,
+     "fiber_100g": 0.67,
+     "salt_100g": 0.1016,
+     "sodium_100g": 0.04064
+    },
+    "product_name": "Chobani Greek Yogurt Pumpkin Spice",
+    "_score": 47.56216
+   },
+   {
+    "code": "0000103783001",
+    "brands": [
+     "xx:chobani"
+    ],
+    "nutriments": {
+     "energy-kcal_100g": 86.666666666667,
+     "energy-kj_100g": 373.000000000006,
+     "fat_100g": 1.6666666666667,
+     "saturated-fat_100g": 1.0,
+     "carbohydrates_100g": 10.666666666667,
+     "sugars_100g": 9.3333333333333,
+     "proteins_100g": 7.3333333333333,
+     "fiber_100g": 0.66666666666667
+    },
+    "product_name": "greek yogurt",
+    "_score": 47.51921
+   },
+   {
+    "code": "0818290015716",
+    "brands": [
+     "xx:Chobani"
+    ],
+    "serving_size": "1 bottle (414 ml)",
+    "nutriments": {
+     "energy-kcal_100g": 53.1400966183575,
+     "energy-kj_100g": 230.676328502415,
+     "fat_100g": 0.966183574879227,
+     "saturated-fat_100g": 0.603864734299517,
+     "carbohydrates_100g": 4.10628019323671,
+     "sugars_100g": 2.65700483091787,
+     "proteins_100g": 7.2463768115942,
+     "fiber_100g": 0.241545893719807,
+     "salt_100g": 0.150966183574879,
+     "sodium_100g": 0.0603864734299517
+    },
+    "product_name": "Chobani Greek Yogurt Protein Drink Vanilla",
+    "_score": 43.49183
+   }
+  ],
+  "aggregations": null,
+  "facets": {},
+  "charts": {},
+  "page": 1,
+  "page_size": 20,
+  "page_count": 4,
+  "debug": null,
+  "took": 10,
+  "timed_out": false,
+  "count": 76,
+  "is_count_exact": true,
+  "warnings": null
+ }
+}

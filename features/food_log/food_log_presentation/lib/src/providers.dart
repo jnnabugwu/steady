@@ -90,6 +90,21 @@ ProductLookup productLookup(Ref ref) => throw UnimplementedError(
   'Override productLookupProvider in app/ (iOS only)',
 );
 
+/// Searches Open Food Facts by name, straight from the iPhone (#285):
+/// `OpenFoodFactsFoodSearch`. It sends the typed text, only when the person
+/// submits it, plus the request's usual metadata (a User-Agent naming
+/// Steady, and the IP address any server sees), with no account or
+/// identifier.
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`FakeFoodSearch`). Reading it without an override throws.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+FoodSearch foodSearch(Ref ref) =>
+    throw UnimplementedError('Override foodSearchProvider in app/ (iOS only)');
+
 /// Meals whose estimates run in the background (#231), kept on this iPhone
 /// only (`FilePendingEstimateRepository`, `pending_estimates.json`; never
 /// synced, CLAUDE.md §7).

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:food_log_domain/food_log_domain.dart';
+import 'package:food_log_presentation/src/code_point_limit.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -118,7 +119,7 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
             enabled: widget.enabled,
             // Counted in code points, as validateSavedFood counts, not in
             // grapheme clusters as maxLength would.
-            inputFormatters: const [_CodePointLimit(savedFoodMaxTextChars)],
+            inputFormatters: const [CodePointLimit(savedFoodMaxTextChars)],
             textCapitalization: TextCapitalization.sentences,
             onChanged: (text) {
               _typed = true;
@@ -143,18 +144,4 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
     fontSize: 13,
     color: SteadyColors.textMuted,
   );
-}
-
-/// Keeps a field's text to at most [max] Unicode code points (Dart runes):
-/// an edit that would go past it is refused, keeping the text as it was.
-class _CodePointLimit extends TextInputFormatter {
-  const _CodePointLimit(this.max);
-
-  final int max;
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) => newValue.text.runes.length <= max ? newValue : oldValue;
 }

@@ -628,6 +628,23 @@ void main() {
       await withdrawing;
     });
 
+    test('iOS binds the barcode lookup and the search (#285) to Open Food '
+        'Facts, under one User-Agent', () {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(
+        ios.read(productLookupProvider),
+        isA<OpenFoodFactsProductLookup>(),
+      );
+      final search = ios.read(foodSearchProvider);
+      expect(search, isA<OpenFoodFactsFoodSearch>());
+      expect(
+        (search as OpenFoodFactsFoodSearch).searchUri('oats').host,
+        'search.openfoodfacts.org',
+      );
+    });
+
     test('the Mac (and the default list here) binds no food logging', () {
       for (final list in [
         appProviderOverridesFor(isIOS: false),
@@ -640,6 +657,8 @@ void main() {
         expect(() => mac.read(foodEstimatorProvider), unbound);
         expect(() => mac.read(pendingEstimateRepositoryProvider), unbound);
         expect(() => mac.read(savedFoodRepositoryProvider), unbound);
+        expect(() => mac.read(productLookupProvider), unbound);
+        expect(() => mac.read(foodSearchProvider), unbound);
         expect(mac.read(exportSavedFoodRepositoryProvider), isNull);
         expect(mac.read(foodEstimateConsentRepositoryProvider), isNull);
       }

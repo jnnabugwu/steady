@@ -51,6 +51,7 @@ export 'src/food_logged_banner.dart';
 export 'src/food_macros.dart';
 export 'src/food_photo_flow.dart';
 export 'src/food_photo_module.dart';
+export 'src/food_search_step.dart';
 export 'src/food_today_card.dart';
 export 'src/meal_time.dart';
 export 'src/pending_meals.dart';

@@ -22,6 +22,10 @@ import 'package:ui_kit/ui_kit.dart';
 /// nothing saved or recent yet: the review screen's Save switch is where
 /// saved foods start.
 ///
+/// With a [query] (Search foods, #285), only the foods whose names match it
+/// show ([foodNameMatches], on the phone), without Edit, and nothing at
+/// all when none match.
+///
 /// Callbacks only (CLAUDE.md §5): [onEditRequested] opens the saved foods
 /// screen, [onHealthWriteRequested] asks Health for write access the first
 /// time, and [onOpenSettings] opens Settings when Steady may not write.
@@ -32,8 +36,12 @@ class SavedFoodsSection extends ConsumerStatefulWidget {
     required this.onEditRequested,
     required this.onHealthWriteRequested,
     required this.onOpenSettings,
+    this.query,
     super.key,
   });
+
+  /// Only the foods matching this, or `null` for all.
+  final String? query;
 
   /// Called once a food is in Apple Health, with what was logged.
   final ValueChanged<QuickLogged> onLogged;
@@ -75,19 +83,29 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
     final recentRead = ref.watch(recentFoodsProvider);
     final logging = ref.watch(quickLogControllerProvider);
 
-    final savedFoods = saved.value ?? const <SavedFood>[];
+    final query = widget.query;
+    bool matches(String? name) => query == null || foodNameMatches(name, query);
+    final allSaved = saved.value ?? const <SavedFood>[];
     final savedKeys = {
-      for (final f in savedFoods) foodMatchKey(f.name, f.amount),
+      for (final f in allSaved) foodMatchKey(f.name, f.amount),
     };
+    final savedFoods = [
+      for (final f in allSaved)
+        if (matches(f.name)) f,
+    ];
     final recentFoods = [
       for (final f in recentRead.value ?? const <RecentFood>[])
-        if (!savedKeys.contains(f.key)) f,
+        if (!savedKeys.contains(f.key) && matches(f.name)) f,
     ];
     final firstRead =
         (saved.isLoading && !saved.hasValue) ||
         (recentRead.isLoading && !recentRead.hasValue);
     final failed = saved.hasError || recentRead.hasError;
     if (!firstRead && !failed && savedFoods.isEmpty && recentFoods.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    // Searching: say nothing about a list the person isn't looking at.
+    if (query != null && failed && savedFoods.isEmpty && recentFoods.isEmpty) {
       return const SizedBox.shrink();
     }
     final busy = logging.isLoading;
@@ -161,7 +179,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                 ),
               ),
             ),
-            if (savedFoods.isNotEmpty)
+            if (savedFoods.isNotEmpty && query == null)
               GhostButton(
                 key: const Key('savedFoodsEdit'),
                 onPressed: busy ? null : widget.onEditRequested,

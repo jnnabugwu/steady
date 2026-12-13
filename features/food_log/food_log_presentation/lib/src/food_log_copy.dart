@@ -376,6 +376,67 @@ abstract final class FoodLogCopy {
         _ => scanFailed,
       };
 
+  // Search foods (#285).
+
+  /// The search screen's title.
+  static const searchFoods = 'Search foods';
+
+  /// The search field's hint.
+  static const searchHint = 'A food or brand';
+
+  /// The search field, for VoiceOver.
+  static const searchFieldLabel = 'Food or brand to search for';
+
+  /// Sends the search to Open Food Facts.
+  static const searchOpenFoodFacts = 'Search Open Food Facts';
+
+  /// Under the field, before anything is searched.
+  static const searchHowTo =
+      'Your saved and recent foods show as you type. Search to look in Open '
+      'Food Facts too.';
+
+  /// The bar's label while Open Food Facts is searched.
+  static const searchingOpenFoodFacts = 'Searching Open Food Facts';
+
+  /// Over Open Food Facts' results.
+  static const inOpenFoodFacts = 'In Open Food Facts';
+
+  /// Under Open Food Facts' results: where the data comes from.
+  static const searchCredit =
+      'Product data: Open Food Facts, added by its contributors.';
+
+  /// Open Food Facts found nothing with calories for [query].
+  static String searchNothing(String query) =>
+      'Open Food Facts has nothing with calories for “$query”. Try other '
+      'words, add it by hand, or describe it.';
+
+  /// Why a search didn't work.
+  static String searchProblem(Failure failure) => switch (failure) {
+    ProductLookupOfflineFailure() =>
+      'Couldn’t reach Open Food Facts. Check your connection and try again.',
+    ProductLookupTimeoutFailure() =>
+      'Open Food Facts didn’t answer in time. Try again.',
+    _ => 'Open Food Facts is busy just now. Try again in a minute.',
+  };
+
+  /// A result's line under its name: its brand, then its calories per
+  /// serving (as recorded) or per 100 g (100 mL where its serving is in
+  /// mL).
+  static String searchHitDetail(FoodSearchHit hit) {
+    final serving = hit.servingSize;
+    final perServing = hit.kcalPerServing;
+    final kcal = perServing != null && serving != null
+        ? '${foodNumber(perServing.round())} cal per $serving'
+        : hit.kcalPer100 != null
+        ? '${foodNumber(hit.kcalPer100!.round())} cal per 100 '
+              '${_mL.hasMatch(serving ?? '') ? 'mL' : 'g'}'
+        : '${foodNumber(perServing!.round())} cal per serving';
+    final brand = hit.brand;
+    return brand == null || brand == hit.displayName ? kcal : '$brand · $kcal';
+  }
+
+  static final _mL = RegExp(r'\d\s*ml\b', caseSensitive: false);
+
   static String _grams(double grams) {
     final tenth = (grams * 10).round() / 10;
     return tenth == tenth.roundToDouble()

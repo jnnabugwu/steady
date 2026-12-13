@@ -12,14 +12,15 @@ import 'package:ui_kit/ui_kit.dart';
 /// package when its size is known.
 ///
 /// [onNext] gets the amount: the review comes next, so nothing is saved
-/// here. [onScanAgain] opens the scanner again. Built from
-/// `shadcn_flutter` and `ui_kit` only.
+/// here. [onScanAgain] opens the scanner again; `null` (a product found by
+/// a search, #285) leaves that button out. Built from `shadcn_flutter` and
+/// `ui_kit` only.
 class ProductAmountStep extends StatefulWidget {
   /// Creates the step for [step].
   const ProductAmountStep({
     required this.step,
     required this.onNext,
-    required this.onScanAgain,
+    this.onScanAgain,
     super.key,
   });
 
@@ -29,8 +30,8 @@ class ProductAmountStep extends StatefulWidget {
   /// On to the review.
   final ValueChanged<FoodAmount> onNext;
 
-  /// Opens the scanner again.
-  final VoidCallback onScanAgain;
+  /// Opens the scanner again, or `null` for no button.
+  final VoidCallback? onScanAgain;
 
   @override
   State<ProductAmountStep> createState() => _ProductAmountStepState();
@@ -235,16 +236,17 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
           ),
         ),
         const SizedBox(height: 4),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: GhostButton(
-              key: const Key('productScanAgain'),
-              onPressed: widget.onScanAgain,
-              child: const Text(FoodLogCopy.scanAgain),
+        if (widget.onScanAgain case final scanAgain?)
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: GhostButton(
+                key: const Key('productScanAgain'),
+                onPressed: scanAgain,
+                child: const Text(FoodLogCopy.scanAgain),
+              ),
             ),
           ),
-        ),
         const SizedBox(height: 12),
         const Text(
           FoodLogCopy.productCredit,
@@ -259,16 +261,17 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
 
 /// A barcode gave nothing to log (#238): why, with Read the label and
 /// Describe it, and Scan again (or Try again, for a lookup that failed;
-/// Open Settings, for the camera).
+/// Open Settings, for the camera). Reached from a search (#285), there's
+/// no Scan again ([onScanAgain] `null`).
 class ProductMissingCard extends StatelessWidget {
   /// Creates the card.
   const ProductMissingCard({
     required this.missing,
     required this.onReadLabel,
     required this.onDescribe,
-    required this.onScanAgain,
     required this.onTryAgain,
     required this.onOpenSettings,
+    this.onScanAgain,
     super.key,
   });
 
@@ -281,8 +284,8 @@ class ProductMissingCard extends StatelessWidget {
   /// Describes it instead.
   final VoidCallback onDescribe;
 
-  /// Opens the scanner again.
-  final VoidCallback onScanAgain;
+  /// Opens the scanner again, or `null` for no button.
+  final VoidCallback? onScanAgain;
 
   /// Looks the same barcode up again.
   final VoidCallback onTryAgain;
@@ -344,11 +347,12 @@ class ProductMissingCard extends StatelessWidget {
                     onPressed: onDescribe,
                     child: const Text(FoodLogCopy.describeIt),
                   ),
-                  if (failure is! FoodCameraDeniedFailure &&
-                      failure is! FoodCameraUnavailableFailure)
+                  if (onScanAgain case final scanAgain?
+                      when failure is! FoodCameraDeniedFailure &&
+                          failure is! FoodCameraUnavailableFailure)
                     GhostButton(
                       key: const Key('productScanAgain'),
-                      onPressed: onScanAgain,
+                      onPressed: scanAgain,
                       child: const Text(FoodLogCopy.scanAgain),
                     ),
                 ],

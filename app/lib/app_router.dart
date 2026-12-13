@@ -229,10 +229,10 @@ class AppShellRoute extends StatefulShellRouteData {
 }
 
 /// The + sheet ([AddSheet], #229), over the shell: Snap a photo (#230,
-/// where photos are bound), Describe it, Scan a barcode (#238), Read a
-/// label (#239) and Add by hand (Log food), then "Having a craving?"
-/// (iPhone only) and "Import a Cal AI PDF". Each choice closes the sheet,
-/// then opens its screen from the shell.
+/// where photos are bound), Describe it, Search foods (#285), Scan a
+/// barcode (#238), Read a label (#239) and Add by hand (Log food), then
+/// "Having a craving?" (iPhone only) and "Import a Cal AI PDF". Each choice
+/// closes the sheet, then opens its screen from the shell.
 ///
 /// Saved and recent foods (#237, [SavedFoodsSection]) log in one tap from
 /// the sheet itself: it closes, Today's food and Health totals are read
@@ -264,6 +264,7 @@ Future<void> _openAddSheet(BuildContext context) async {
             ? () => choose(AddSheetChoice.photo)
             : null,
         onDescribeRequested: () => choose(AddSheetChoice.describe),
+        onSearchRequested: () => choose(AddSheetChoice.search),
         onBarcodeRequested: () => choose(AddSheetChoice.barcode),
         onLabelRequested: () => choose(AddSheetChoice.label),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
@@ -295,6 +296,9 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.describe:
       _tapped(context, AnalyticsButton.addDescribe);
       await const FoodLogRoute().push<void>(context);
+    case AddSheetChoice.search:
+      _tapped(context, AnalyticsButton.addSearch);
+      await const FoodLogRoute(start: FoodLogStart.search).push<void>(context);
     case AddSheetChoice.barcode:
       _tapped(context, AnalyticsButton.addBarcode);
       await const FoodLogRoute(start: FoodLogStart.barcode).push<void>(context);
@@ -1358,6 +1362,18 @@ class FoodLogRoute extends GoRouteData with $FoodLogRoute {
           leave();
         },
         onClosed: leave,
+        // Search foods (#285): a saved or recent food logged in one tap
+        // closes the screen, with the undo banner, as from the + sheet.
+        onQuickLogged: (food) {
+          _refreshFoodReaders(container);
+          showFoodLoggedBanner(
+            context,
+            food,
+            bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
+            onUndone: () => _refreshFoodReaders(container),
+          );
+          leave();
+        },
       ),
     );
   }
