@@ -79,6 +79,7 @@ class TodayScreen extends ConsumerWidget {
     this.coachNudge,
     this.announcement,
     this.foodLog,
+    this.workoutSetup,
     super.key,
   });
 
@@ -110,6 +111,10 @@ class TodayScreen extends ConsumerWidget {
   /// `null` for none. The router passes food_log's `FoodTodayCard`, which
   /// renders nothing where food logging isn't bound (the Mac).
   final Widget Function(DateTime day)? foodLog;
+
+  /// The invite to plan the workout week (#292), under Today's food, or
+  /// `null` for none. The card sizes to nothing once there's a plan.
+  final Widget? workoutSetup;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -228,6 +233,7 @@ class TodayScreen extends ConsumerWidget {
                             ),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
+                            ?workoutSetup,
                             // Sizes to nothing on the Mac, and once Health
                             // has calories eaten.
                             CalAiHealthCard(date: today),

@@ -1,5 +1,8 @@
+import 'package:failures/failures.dart';
+import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts_domain/workouts_domain.dart';
+import 'package:workouts_presentation/src/workouts_controller.dart';
 
 part 'providers.g.dart';
 
@@ -25,3 +28,74 @@ WorkoutsRepository workoutsRepository(Ref ref) =>
 /// `keepAlive`: cheap and stateless.
 @Riverpod(keepAlive: true)
 DateTime Function() workoutsClock(Ref ref) => DateTime.now;
+
+/// Reads the workout types recorded since an instant, with their counts:
+/// `HealthKitRepository.recordedWorkoutTypes`.
+typedef RecordedWorkoutTypesReader =
+    ResultFuture<List<RecordedWorkoutType>> Function({required DateTime since});
+
+/// Where the recorded workout types come from: `null` by default (no Health,
+/// as on the Mac and in tests that don't bind it), so the screens fall back
+/// to Apple's list. `app/lib/providers.dart` binds it to
+/// `healthKitRepositoryProvider` on iOS, since this feature never sees the
+/// Health data layer.
+///
+/// `keepAlive`: cheap and stateless.
+@Riverpod(keepAlive: true)
+RecordedWorkoutTypesReader? workoutTypesReader(Ref ref) => null;
+
+/// The workout types Apple Health has for the person from the last 90 days,
+/// most recorded first. Empty when there's none, when Health isn't bound or
+/// when it can't be read: the plan and links screens then offer Apple's
+/// list instead (`appleWorkoutTypes`).
+///
+/// Auto-dispose: read again each time a screen opens, so a type that showed
+/// up since is found.
+@riverpod
+Future<List<RecordedWorkoutType>> recordedWorkoutTypes(Ref ref) async {
+  final read = ref.watch(workoutTypesReaderProvider);
+  if (read == null) return const [];
+  final now = ref.watch(workoutsClockProvider)();
+  final result = await read(since: now.subtract(const Duration(days: 90)));
+  return switch (result) {
+    Ok(:final value) => value,
+    Err() => const [],
+  };
+}
+
+/// Recorded types with no choice yet ("Pickleball showed up"): asked once,
+/// since a type the person chose for, "Not in the plan" included, is linked.
+/// Only once some link exists: before that the links screen lists every type
+/// to choose for, so a first visit isn't a string of questions.
+@riverpod
+Future<List<String>> unlinkedWorkoutTypes(Ref ref) async {
+  final data = await ref.watch(workoutsControllerProvider.future);
+  if (data.links.isEmpty) return const [];
+  final types = await ref.watch(recordedWorkoutTypesProvider.future);
+  return data.unlinkedOf([for (final t in types) t.activityType]);
+}
+
+/// Whether Today's "Plan your workout week" card was answered "Not now".
+/// In memory only, so a relaunch offers it again; it holds the person's
+/// choice only until the plan exists.
+///
+/// `keepAlive`: has to outlive Today's rebuilds.
+@Riverpod(keepAlive: true)
+class WorkoutSetupDismissal extends _$WorkoutSetupDismissal {
+  @override
+  bool build() => false;
+
+  /// Domain event: WorkoutSetupDismissed.
+  void dismissWorkoutSetup() => state = true;
+}
+
+/// Whether Today shows the "Plan your workout week" card: the workout week
+/// is on this device, the plan has been read and is empty, and the person
+/// hasn't said "Not now".
+@riverpod
+bool workoutSetupOffered(Ref ref) {
+  if (!ref.watch(workoutsSupportAvailableProvider)) return false;
+  if (ref.watch(workoutSetupDismissalProvider)) return false;
+  final data = ref.watch(workoutsControllerProvider);
+  return data.value?.plan.isEmpty ?? false;
+}

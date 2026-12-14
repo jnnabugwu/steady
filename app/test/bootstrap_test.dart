@@ -436,10 +436,15 @@ void main() {
       final data = await relaunch.read(workoutsControllerProvider.future);
       expect(data.plan.items, [lift]);
 
+      // The plan and links screens read recorded types through the app's one
+      // Health source (#292), never a second instance.
+      expect(ios.read(workoutTypesReaderProvider), isNotNull);
+
       final other = ProviderContainer.test(
         overrides: appProviderOverridesFor(isIOS: false),
       );
       expect(other.read(workoutsSupportAvailableProvider), isFalse);
+      expect(other.read(workoutTypesReaderProvider), isNull);
       expect(
         () => other.read(workoutsRepositoryProvider),
         throwsA(isA<ProviderException>()),
