@@ -46,6 +46,13 @@
   is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
   "Logging weight writes it to Apple Health" and "Voice food logging writes to Apple Health,
   and is paid".
+  **Workouts are read, never written** (#290): `HealthKitRepository.workoutsBetween` and
+  `recordedWorkoutTypes(since:)` return `HealthWorkout`s (a stable activity-type code, start, end,
+  duration, active energy if recorded, source name; unmapped types are `other`, never dropped),
+  read live like steps and never stored. `requestAuthorization` reads them with the rest;
+  `authorizationStatus` leaves them out on purpose, so people who already answered aren't shown
+  "Connect Apple Health" again, and `requestWorkoutAccess` (`HealthAccessController`) asks for
+  workouts alone.
   The permission sheet is never shown at launch. Three calls show it, each from a screen
   that says why: `requestHealthAccess` (`app/lib/health_access.dart`) asks to read, from
   onboarding's screen 4, Settings → Apple Health, Today's "Connect Apple Health" and the

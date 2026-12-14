@@ -302,6 +302,61 @@ void main() {
     },
   );
 
+  group('requestWorkoutAccess (#290)', () {
+    late InMemoryHealthKitRepository health;
+    late ProviderContainer container;
+
+    setUp(() {
+      // Allowed the other types before workouts were read.
+      health = InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+      );
+      container = ProviderContainer.test(
+        overrides: [
+          ...appProviderOverridesFor(isIOS: false),
+          healthKitRepositoryProvider.overrideWithValue(health),
+        ],
+      );
+    });
+
+    Future<Result<Unit>> ask() => container
+        .read(healthAccessControllerProvider.notifier)
+        .requestWorkoutAccess();
+
+    test(
+      'asks for workouts alone, without the read sheet or any write',
+      () async {
+        expect(await ask(), isA<Ok<Unit>>());
+        expect(health.requestWorkoutAccessCalls, 1);
+        expect(health.requestAuthorizationCalls, 0);
+        expect(health.requestFoodWriteAccessCalls, 0);
+        expect(health.requestWeightWriteAccessCalls, 0);
+        expect(health.saveFoodEntriesCalls, isEmpty);
+        expect(health.savedWeights, isEmpty);
+      },
+    );
+
+    test('overlapping calls join the running one', () async {
+      await Future.wait([ask(), ask()]);
+      expect(health.requestWorkoutAccessCalls, 1);
+    });
+
+    test('a failure comes back as an Err', () async {
+      health.failure = const UnknownFailure('boom');
+      expect(await ask(), isA<Err<Unit>>());
+    });
+
+    test('where Health is not bound it is a no-op Ok', () async {
+      final mac = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      );
+      final result = await mac
+          .read(healthAccessControllerProvider.notifier)
+          .requestWorkoutAccess();
+      expect(result, isA<Ok<Unit>>());
+    });
+  });
+
   group('no Health code path writes the shared store (5.1.3(ii))', () {
     late _WriteForbiddenDailyMetricRepository store;
     late InMemoryHealthKitRepository health;

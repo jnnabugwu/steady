@@ -32,6 +32,14 @@ import 'package:integration_test/integration_test.dart';
 /// trip runs only if access was already granted on this device. It writes
 /// two entries dated now and deletes them again; nothing else is touched.
 ///
+/// Reading workouts (#290) is a **device check with real Watch workouts**,
+/// not run yet: on a physical iPhone paired with an Apple Watch that has
+/// recorded workouts (ideally a few types, one with no energy, one from
+/// another app), pass `--dart-define=HEALTHKIT_ASK_WORKOUTS=true`, tap
+/// "Turn On All" and "Allow" by hand, then read the printed types and
+/// compare them with the Health app's Workouts list. A simulator only proves
+/// the channel answers a list: it has no real workouts.
+///
 /// `flutter test integration_test/healthkit_channel_test.dart -d <simulator id>`
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -281,6 +289,38 @@ void main() {
         final cleared = await totals();
         expect(cleared.caloriesEatenSteady, before.caloriesEatenSteady);
         expect(cleared.proteinGramsSteady, before.proteinGramsSteady);
+      },
+    );
+  });
+
+  group('workouts (#290)', () {
+    const askWorkouts = bool.fromEnvironment('HEALTHKIT_ASK_WORKOUTS');
+
+    testWidgets(
+      'the channel answers a list of workouts in the documented shape',
+      skip: !Platform.isIOS,
+      (_) async {
+        if (askWorkouts) {
+          expect(await repository.requestWorkoutAccess(), isA<Ok<Unit>>());
+        }
+        final since = DateTime.now().subtract(const Duration(days: 90));
+        final result = await repository.workoutsBetween(since, DateTime.now());
+        // Without access (or without workouts) this is an empty Ok, never an
+        // error: HealthKit doesn't say which.
+        expect(result, isA<Ok<List<HealthWorkout>>>());
+        final workouts = (result as Ok<List<HealthWorkout>>).value;
+        for (final w in workouts) {
+          expect(w.activityType, isNotEmpty);
+          expect(w.durationSeconds, greaterThanOrEqualTo(0));
+          debugPrint(
+            'workout ${w.activityType} ${w.start} ${w.duration} '
+            'kcal=${w.activeKcal} source=${w.sourceName}',
+          );
+        }
+        final types = await repository.recordedWorkoutTypes(since: since);
+        expect(types, isA<Ok<List<RecordedWorkoutType>>>());
+        final recorded = (types as Ok<List<RecordedWorkoutType>>).value;
+        debugPrint('recordedWorkoutTypes: $recorded');
       },
     );
   });

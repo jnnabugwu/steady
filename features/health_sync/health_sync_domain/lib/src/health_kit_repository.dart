@@ -27,8 +27,8 @@ abstract class HealthKitRepository {
 
   /// Shows the read-permission sheet for step count, active energy, basal
   /// energy, weight, dietary energy and workouts, if it hasn't been shown
-  /// for all six already (iOS shows it at most once per type; after that this returns
-  /// at once).
+  /// for all six already (iOS shows it at most once per type; after that
+  /// this returns at once).
   ///
   /// `Ok` means the request completed, not that the user allowed anything.
   ResultFuture<Unit> requestAuthorization();
