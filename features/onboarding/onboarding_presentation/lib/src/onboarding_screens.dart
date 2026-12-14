@@ -214,7 +214,74 @@ class HealthPreview extends StatelessWidget {
           ],
         ),
       ),
+      const SizedBox(height: 8),
+      const _SampleWorkoutsCard(),
     ],
+  );
+}
+
+/// A static sample of Today's workouts card (#293), under the tiles. Drawn
+/// by hand: no workout is read before the permission.
+class _SampleWorkoutsCard extends StatelessWidget {
+  const _SampleWorkoutsCard();
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+    key: const Key('onboardingSampleWorkouts'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    OnboardingCopy.healthSampleWeek.toUpperCase(),
+                    style: SteadyType.body.copyWith(
+                      fontSize: 12,
+                      color: SteadyColors.textTertiary,
+                    ),
+                  ),
+                  Text(
+                    OnboardingCopy.healthSampleWorkouts,
+                    style: SteadyType.body.copyWith(
+                      color: SteadyColors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              OnboardingCopy.healthSamplePlan,
+              style: SteadyType.body.copyWith(color: SteadyColors.accentTeal),
+            ),
+          ],
+        ),
+        for (final (name, line) in OnboardingCopy.healthSampleRows)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                line,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textTertiary,
+                ),
+              ),
+            ],
+          ),
+      ],
+    ),
   );
 }
 
@@ -487,13 +554,15 @@ class _MeetCoachScreenState extends State<MeetCoachScreen> {
 }
 
 /// Screen 9: your first week, two or three small suggestions built from
-/// the answers.
-class FirstWeekScreen extends StatelessWidget {
+/// the answers, and, when screen 5 made a workout plan, the two reminder
+/// switches (#293), both off.
+class FirstWeekScreen extends StatefulWidget {
   /// Creates screen 9.
   const FirstWeekScreen({
     required this.suggestions,
     required this.saveFailed,
     required this.onContinue,
+    this.onRemindersChosen,
     super.key,
   });
 
@@ -506,18 +575,69 @@ class FirstWeekScreen extends StatelessWidget {
   /// "Sounds good".
   final VoidCallback onContinue;
 
+  /// Set only when screen 5 made a plan: the switches show, and each change
+  /// calls this with both switches' new state. It completes with whether
+  /// the change is allowed (notification permission, asked after the
+  /// switch's line); `false` puts the switch back off.
+  final Future<bool> Function({required bool morning, required bool evening})?
+  onRemindersChosen;
+
+  @override
+  State<FirstWeekScreen> createState() => _FirstWeekScreenState();
+}
+
+class _FirstWeekScreenState extends State<FirstWeekScreen> {
+  bool _morning = false;
+  bool _evening = false;
+  bool _asking = false;
+  bool _notAllowed = false;
+
+  Future<void> _change({bool? morning, bool? evening}) async {
+    final choose = widget.onRemindersChosen;
+    if (choose == null || _asking) return;
+    final nextMorning = morning ?? _morning;
+    final nextEvening = evening ?? _evening;
+    setState(() {
+      _asking = true;
+      _notAllowed = false;
+    });
+    var allowed = false;
+    try {
+      allowed = await choose(morning: nextMorning, evening: nextEvening);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'onboarding_presentation',
+          context: ErrorDescription('while choosing workout reminders'),
+        ),
+      );
+    }
+    if (!mounted) return;
+    setState(() {
+      _asking = false;
+      if (allowed) {
+        _morning = nextMorning;
+        _evening = nextEvening;
+      } else {
+        _notAllowed = true;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) => OnboardingPage(
     title: OnboardingCopy.firstWeekTitle,
     reason: OnboardingCopy.firstWeekReason,
-    saveFailed: saveFailed,
+    saveFailed: widget.saveFailed,
     primaryLabel: OnboardingCopy.firstWeekContinue,
-    onPrimary: onContinue,
+    onPrimary: widget.onContinue,
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        for (final (i, suggestion) in suggestions.indexed)
+        for (final (i, suggestion) in widget.suggestions.indexed)
           GlassCard(
             key: Key('onboardingSuggestion_$i'),
             child: Text(
@@ -525,6 +645,79 @@ class FirstWeekScreen extends StatelessWidget {
               style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
             ),
           ),
+        if (widget.onRemindersChosen != null) ...[
+          const SizedBox(height: 14),
+          const OnboardingGroupHeading(OnboardingCopy.remindersHeading),
+          _ReminderRow(
+            switchKey: const Key('onboardingReminderMorning'),
+            title: OnboardingCopy.reminderMorning,
+            detail: OnboardingCopy.reminderMorningDetail,
+            value: _morning,
+            onChanged: _asking ? null : (v) => _change(morning: v),
+          ),
+          _ReminderRow(
+            switchKey: const Key('onboardingReminderEvening'),
+            title: OnboardingCopy.reminderEvening,
+            detail: OnboardingCopy.reminderEveningDetail,
+            value: _evening,
+            onChanged: _asking ? null : (v) => _change(evening: v),
+          ),
+          if (_notAllowed)
+            Text(
+              OnboardingCopy.remindersNotAllowed,
+              key: const Key('onboardingRemindersNotAllowed'),
+              style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+            ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _ReminderRow extends StatelessWidget {
+  const _ReminderRow({
+    required this.switchKey,
+    required this.title,
+    required this.detail,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final Key switchKey;
+  final String title;
+  final String detail;
+  final bool value;
+  // ignore: avoid_positional_boolean_parameters, matches Switch.onChanged.
+  final void Function(bool)? onChanged;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                detail,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Semantics(
+          label: '$title: $detail',
+          child: Switch(key: switchKey, value: value, onChanged: onChanged),
+        ),
       ],
     ),
   );

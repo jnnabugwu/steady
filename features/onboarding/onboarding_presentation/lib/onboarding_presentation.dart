@@ -20,3 +20,4 @@ export 'src/onboarding_flow_state.dart';
 export 'src/onboarding_module.dart';
 export 'src/onboarding_source.dart';
 export 'src/providers.dart';
+export 'src/workout_setup.dart';

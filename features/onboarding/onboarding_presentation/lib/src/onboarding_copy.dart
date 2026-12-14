@@ -87,12 +87,28 @@ abstract final class OnboardingCopy {
   /// never saves its values, so they never reach Steady's iCloud sync
   /// (CLAUDE.md §7).
   static const healthReason =
-      'Steps, energy and calories eaten show up on Today. Steady reads them '
-      'live and never saves them, so they never go into Steady’s iCloud '
-      'sync.';
+      'Steps, energy, calories eaten and your workouts show up on Today. '
+      'Steady reads them live and never saves them, so they never go into '
+      'Steady’s iCloud sync.';
 
   /// The caption over the sample tiles.
   static const healthPreviewCaption = 'A sample of Today';
+
+  /// The sample workouts card's small heading (#293).
+  static const healthSampleWeek = 'This week · Fri–Thu';
+
+  /// The sample workouts card's title.
+  static const healthSampleWorkouts = 'Workouts';
+
+  /// The sample workouts card's link to the plan.
+  static const healthSamplePlan = 'Plan';
+
+  /// The sample workouts card's rows: a name and its progress line.
+  static const healthSampleRows = <(String, String)>[
+    ('Tennis', '2 of 3 · from Apple Watch'),
+    ('Lift', '2 of 2 · one you said yes to'),
+    ('Plyometrics', '1 of 2'),
+  ];
 
   /// Screen 4's button: the app asks for Apple Health next.
   static const healthConnect = 'Connect Apple Health';
@@ -103,7 +119,37 @@ abstract final class OnboardingCopy {
   static const weekTitle = 'What does your week look like?';
 
   /// Screen 5's reason line.
-  static const weekReason = 'So the coach’s ideas fit your days.';
+  static const weekReason =
+      'What do you want to do each week, and how often? So your week shows '
+      'it, and the coach’s ideas fit your days.';
+
+  /// Screen 5's group of workout types Apple Health has recorded.
+  static const fromHealthHeading = 'From your Apple Health';
+
+  /// Screen 5's chips group when there are recorded types.
+  static const somethingElseHeading = 'Something else';
+
+  /// What a recorded type's row says about the last 90 days.
+  static String recordedWorkouts(int count, int? perWeek) {
+    final n = count == 1 ? '1 workout' : '$count workouts';
+    return perWeek == null ? n : '$n · about $perWeek a week';
+  }
+
+  /// A row's number: times a week, or "—" when it isn't in the plan.
+  static String timesPerWeek(int? times) => times == null ? '—' : '$times×';
+
+  /// A row's stepper buttons, for screen readers.
+  static String fewerTimes(String name) => 'Fewer times a week: $name';
+
+  /// A row's stepper buttons, for screen readers.
+  static String moreTimes(String name) => 'More times a week: $name';
+
+  /// A row's number, for screen readers.
+  static String timesPerWeekLabel(String name, int? times) =>
+      times == null ? '$name, not in your plan' : '$name, $times times a week';
+
+  /// Shown when five things are planned and another would make six.
+  static const planFull = 'Five is the most a plan holds.';
 
   /// Screen 5's first group.
   static const activitiesHeading = 'What keeps you moving';
@@ -229,6 +275,27 @@ abstract final class OnboardingCopy {
   static const firstWeekReason =
       'A few small things to try, from your answers. None of them are rules.';
 
+  /// The reminders' heading on screen 9, shown only when screen 5 made a
+  /// plan (#293). Both start off.
+  static const remindersHeading = 'Workout reminders, if you’d like them';
+
+  /// The morning reminder's title.
+  static const reminderMorning = 'Morning';
+
+  /// The morning reminder's line (its time is the default, set later).
+  static const reminderMorningDetail = 'What’s planned today, 8:00 AM';
+
+  /// The evening reminder's title.
+  static const reminderEvening = 'Evening';
+
+  /// The evening reminder's line.
+  static const reminderEveningDetail =
+      'Asks about a planned workout your watch missed, 7:30 PM';
+
+  /// Shown when a reminder couldn't be turned on (notifications are off).
+  static const remindersNotAllowed =
+      'Notifications are off for Steady. You can turn them on in Settings.';
+
   /// Screen 9's button.
   static const firstWeekContinue = 'Sounds good';
 
@@ -283,6 +350,10 @@ abstract final class OnboardingCopy {
 
   /// The editor's coach voice section (screen 7's question). Paid.
   static const aboutMeVoiceHeading = 'Your coach’s voice';
+
+  /// About me's activities line when a workout plan sets them (#293).
+  static const aboutMeActivitiesFromPlan =
+      'Set by your workout plan, so the two stay in step.';
 
   /// The editor's note section (screen 8's note, labelled [noteLabel]).
   /// Paid.

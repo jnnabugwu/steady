@@ -32,8 +32,15 @@ class AboutMeModule extends ConsumerWidget {
   const AboutMeModule({
     required this.onBack,
     required this.onAboutMeChanged,
+    this.planActivities,
     super.key,
   });
+
+  /// The activities a workout plan sets (`activitiesFromPlan`), or `null`
+  /// when there's no plan (#293). With a plan, the activity chips give way
+  /// to a line saying so and listing them, so About me and the plan can't
+  /// disagree; the plan itself is edited from Today's workouts.
+  final Set<OnboardingActivity>? planActivities;
 
   /// The back button.
   final void Function() onBack;
@@ -82,6 +89,7 @@ class AboutMeModule extends ConsumerWidget {
               AsyncValue(:final value?) => _Editor(
                 state: value,
                 onAboutMeChanged: onAboutMeChanged,
+                planActivities: planActivities,
               ),
               _ => null,
             },
@@ -93,8 +101,13 @@ class AboutMeModule extends ConsumerWidget {
 }
 
 class _Editor extends ConsumerStatefulWidget {
-  const _Editor({required this.state, required this.onAboutMeChanged});
+  const _Editor({
+    required this.state,
+    required this.onAboutMeChanged,
+    required this.planActivities,
+  });
 
+  final Set<OnboardingActivity>? planActivities;
   final AboutMeEditorState state;
   final void Function() onAboutMeChanged;
 
@@ -210,15 +223,43 @@ class _EditorState extends ConsumerState<_Editor> {
             children: [
               const OnboardingGroupHeading(OnboardingCopy.activitiesHeading),
               const SizedBox(height: 10),
-              OnboardingActivityChips(
-                keyPrefix: _keyPrefix,
-                selected: aboutMe.activities,
-                onPressed: (activity) => _save(
-                  _controller.changeActivities(
-                    _toggledIn(aboutMe.activities, activity),
+              if (widget.planActivities case final fromPlan?)
+                Column(
+                  key: const Key('aboutMeActivitiesFromPlan'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final activity in OnboardingActivity.values)
+                          if (fromPlan.contains(activity))
+                            OnboardingChip(
+                              label: OnboardingCopy.activity(activity),
+                              selected: true,
+                              onPressed: null,
+                            ),
+                      ],
+                    ),
+                    Text(
+                      OnboardingCopy.aboutMeActivitiesFromPlan,
+                      style: SteadyType.body.copyWith(
+                        color: SteadyColors.textTertiary,
+                      ),
+                    ),
+                  ],
+                )
+              else
+                OnboardingActivityChips(
+                  keyPrefix: _keyPrefix,
+                  selected: aboutMe.activities,
+                  onPressed: (activity) => _save(
+                    _controller.changeActivities(
+                      _toggledIn(aboutMe.activities, activity),
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 22),
               const OnboardingGroupHeading(OnboardingCopy.weekendsHeading),
               const SizedBox(height: 10),

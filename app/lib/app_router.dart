@@ -119,6 +119,7 @@ import 'package:steady/apple_health_card.dart';
 import 'package:steady/developer_card.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
+import 'package:steady/onboarding_workouts.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
@@ -713,12 +714,18 @@ class AboutMeRoute extends GoRouteData with $AboutMeRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
-    return AboutMeModule(
-      onBack: () =>
-          context.canPop() ? context.pop() : const SettingsRoute().go(context),
-      // Today's tracking-driven cards all read this one provider.
-      onAboutMeChanged: () =>
-          container.invalidate(onboardingFoodTrackingProvider),
+    // A workout plan sets the activities (#293), so About me shows them
+    // from the plan rather than as chips to edit.
+    return Consumer(
+      builder: (context, ref, _) => AboutMeModule(
+        onBack: () => context.canPop()
+            ? context.pop()
+            : const SettingsRoute().go(context),
+        // Today's tracking-driven cards all read this one provider.
+        onAboutMeChanged: () =>
+            container.invalidate(onboardingFoodTrackingProvider),
+        planActivities: ref.watch(aboutMePlanActivitiesProvider).value,
+      ),
     );
   }
 }
@@ -785,6 +792,9 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
       onHealthRequested: () => container
           .read(healthAccessControllerProvider.notifier)
           .requestHealthAccess(),
+      // Screen 5's plan and screen 9's reminders (#293).
+      workouts: onboardingWorkoutsFor(container),
+      onWorkoutRemindersChosen: chooseWorkoutReminders,
       // Screen 8: the paywall first while not subscribed, then consent.
       onConsentRequested: () =>
           _unlockCoach(context, from: CoachEntry.onboarding),
