@@ -46,6 +46,13 @@ in rather than build a workout app, and to keep the feature free.
 6. **Free.** Gate on usage, not on features (the call's advice). Nothing here calls a model.
 7. **Where it shows:** a "This week's workouts" card on Today (under the tiles) and a Workouts view
    on the Week tab: plan items by day, plus "Other" for anything recorded that isn't in the plan.
+8. **Set up in onboarding, without days.** No new screens. Screen 4 asks for workouts with the
+   rest of Apple Health, so a new install sees Health's sheet once. Screen 5's activity chips
+   become the plan: rows from the workouts the person has recorded, each with a suggested number of
+   times a week (Apple's list when Health has none). It never asks which days; days are set later
+   from the plan. Screen 9 offers the two reminders, both off. People who already finished
+   onboarding get a short setup from Today: a line saying why, Health's sheet for workouts only,
+   then the plan with suggestions and the reminders.
 
 **Consequences:**
 
