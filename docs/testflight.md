@@ -219,6 +219,14 @@ attributes. If that reading changes, Purchase History becomes "Linked to you".
 - "Collected" rests on Anthropic's 30-day retention. If Steady ever moves to zero data
   retention with Anthropic, revisit.
 
+**Checked 2026-12-14 (workout week, #296): no change.** Workouts are read from Apple Health on
+the iPhone and the plan, links and "yes" answers stay in device-only files. Nothing about them
+goes to the proxy, Anthropic or PostHog (the usage events carry counts and yes/nos only:
+`workout_plan_saved`, `workout_answered`, `workout_reminders_changed`), so no row changes. The
+reminders are local notifications. **This holds only while workouts stay out of the coach's week
+context.** If they go in, change Health and Fitness here, `docs/PRIVACY.md`, the consent copy and
+`CoachConsent.currentVersion` first.
+
 **Settled 2026-12-12** (1.2.0, #204):
 
 - Food estimates: a described meal's text and the estimate are Health, like the rest of the

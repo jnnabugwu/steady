@@ -429,6 +429,28 @@ Design: `docs/design/onboarding.md`.
 - [ ] Not yet run on a physical iPhone (the Health sheet from screen 4, VoiceOver, a
       first launch after updating from 1.0).
 
+## Feature: workout week (iPhone only, tracking #297; decided 2026-12-14, not built)
+
+Decision record: `docs/technical_decisions.md`, "A workout week: a plan, linked to Apple
+Health, with opt-in reminders". Free; nothing calls a model.
+
+- [x] Decided, with mockups.
+- [x] Usage events (#296): `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
+      `workout_reminders_changed` (`morning`, `evening`) in `AnalyticsEvent`, with tests. Counts
+      and yes/nos only, never a workout type, name or time. Nothing records them yet.
+- [x] Docs (#296): PRIVACY.md (workouts read on the phone, plan and answers stay on it, nothing
+      leaves), CLAUDE.md (planned entries in §1, §2, §4, §7, §8, §9), the App Privacy answers
+      checked in `docs/testflight.md` §6 (no change).
+- [ ] Reading workouts from Apple Health (`HKWorkout`), a new read permission asked from a
+      screen that says why.
+- [ ] The plan, the links and the "yes" answers in a device-only file.
+- [ ] The Today card, the Workouts view on Week, onboarding's screens 4, 5 and 9, and the setup
+      from Today for people who finished onboarding.
+- [ ] The two opt-in reminders (native channel, lock-screen Yes / Not today).
+- [ ] Wire the usage events where the app wires each callback, and add them to the checks that
+      list events.
+- [ ] Checked on a physical iPhone, with and without a watch.
+
 ## Feature: food log (iPhone only, #205)
 
 - [x] Log food (#202): `FoodLogModule` at `/food/log` (describe by typing or on-device

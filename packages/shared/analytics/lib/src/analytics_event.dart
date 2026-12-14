@@ -323,6 +323,21 @@ enum FoodLogMethod {
   recent,
 }
 
+/// Where a workout plan was saved from, for
+/// [AnalyticsEvent.workoutPlanSaved]: a label only, never what's in the plan.
+/// The workout week is decided but not built yet
+/// (`docs/technical_decisions.md`, "A workout week").
+enum WorkoutPlanSource {
+  /// Onboarding's screen 5, where the activity chips become the plan.
+  onboarding,
+
+  /// The short setup from Today, for people who already finished onboarding.
+  setup,
+
+  /// Edited later, from the plan itself.
+  edit,
+}
+
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.
 const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
 
@@ -498,6 +513,32 @@ final class AnalyticsEvent {
     'method': method.name,
     'items': items,
     'edited': edited,
+  });
+
+  /// A workout plan was saved: how many plan [items] it has (1 to 5) and
+  /// where it was saved [from]. Never an item's name, how many times a week,
+  /// a day, or a workout type: the only number is the item count.
+  factory AnalyticsEvent.workoutPlanSaved({
+    required int items,
+    required WorkoutPlanSource from,
+  }) => AnalyticsEvent._('workout_plan_saved', {
+    'items': items,
+    'from': from.name,
+  });
+
+  /// A planned workout Health didn't record was answered: [yes] for "Yes",
+  /// otherwise "Not today". Never which workout, or when.
+  factory AnalyticsEvent.workoutAnswered({required bool yes}) =>
+      AnalyticsEvent._('workout_answered', {'yes': yes});
+
+  /// The workout reminders were changed: whether the [morning] and the
+  /// [evening] one are on now. Yes/no only, never a time.
+  factory AnalyticsEvent.workoutRemindersChanged({
+    required bool morning,
+    required bool evening,
+  }) => AnalyticsEvent._('workout_reminders_changed', {
+    'morning': morning,
+    'evening': evening,
   });
 
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
