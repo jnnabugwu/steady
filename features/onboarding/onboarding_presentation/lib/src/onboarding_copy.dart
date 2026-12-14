@@ -88,8 +88,9 @@ abstract final class OnboardingCopy {
   /// (CLAUDE.md §7).
   static const healthReason =
       'Steps, energy, calories eaten and your workouts show up on Today. '
-      'Steady reads them live and never saves them, so they never go into '
-      'Steady’s iCloud sync.';
+      'Steady reads them live and doesn’t keep the numbers, so they never '
+      'go into Steady’s iCloud sync. Only the workout types you add to '
+      'your plan are saved, on this phone.';
 
   /// The caption over the sample tiles.
   static const healthPreviewCaption = 'A sample of Today';
@@ -118,8 +119,14 @@ abstract final class OnboardingCopy {
   /// Screen 5's title.
   static const weekTitle = 'What does your week look like?';
 
-  /// Screen 5's reason line.
+  /// Screen 5's reason line where the activities and weekends are all it
+  /// asks (no workout week on this device, and About me).
   static const weekReason =
+      'What do you want to do each week? So your week shows it, and the '
+      'coach’s ideas fit your days.';
+
+  /// Screen 5's reason line with the plan's times a week to set.
+  static const weekFrequencyReason =
       'What do you want to do each week, and how often? So your week shows '
       'it, and the coach’s ideas fit your days.';
 

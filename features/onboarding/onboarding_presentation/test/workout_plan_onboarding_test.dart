@@ -12,6 +12,7 @@ late RecordingOnboardingRepository repository;
 late List<(WorkoutPlan, Map<String, String?>)> saved;
 late List<(bool, bool)> reminderCalls;
 bool remindersAllowed = true;
+bool saveThrows = false;
 
 Future<void> pump(
   WidgetTester tester, {
@@ -42,7 +43,10 @@ Future<void> pump(
           workouts: withWorkouts
               ? OnboardingWorkouts(
                   load: () async => setup,
-                  save: (plan, links) async => saved.add((plan, links)),
+                  save: (plan, links) async {
+                    if (saveThrows) throw StateError('disk full');
+                    saved.add((plan, links));
+                  },
                 )
               : null,
           onWorkoutRemindersChosen:
@@ -213,6 +217,126 @@ void main() {
       ),
     );
     expect(timesText(tester, 'tennis'), '3×');
+  });
+
+  testWidgets('resuming keeps a linked item id, one item for shared links', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.week),
+      setup: const WorkoutSetup(
+        plan: WorkoutPlan(
+          items: [
+            PlanItem(id: 'p', name: 'Strength training', timesPerWeek: 2),
+          ],
+        ),
+        links: {
+          'traditionalStrengthTraining': 'p',
+          'functionalStrengthTraining': 'p',
+        },
+        suggestions: [
+          WorkoutSuggestion(typeCode: 'traditionalStrengthTraining', count: 26),
+          WorkoutSuggestion(typeCode: 'functionalStrengthTraining', count: 26),
+        ],
+      ),
+    );
+    await tapKey(tester, 'onboardingContinue');
+    final (plan, links) = saved.single;
+    expect(plan.items.map((i) => i.id), ['p']);
+    expect(links['traditionalStrengthTraining'], 'p');
+    expect(links['functionalStrengthTraining'], 'p');
+  });
+
+  testWidgets('a stored linked item stays when Health suggests nothing', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.week),
+      setup: const WorkoutSetup(
+        plan: WorkoutPlan(
+          items: [PlanItem(id: 'p', name: 'Tennis', timesPerWeek: 3)],
+        ),
+        links: {'tennis': 'p'},
+      ),
+    );
+    expect(
+      find.byKey(const Key('onboardingPlanRow_chip_tennis')),
+      findsOneWidget,
+    );
+    await tapKey(tester, 'onboardingContinue');
+    final (plan, links) = saved.single;
+    expect(plan.items.single.id, 'p');
+    expect(links['tennis'], 'p');
+  });
+
+  testWidgets('Health defaults never push the plan past five', (tester) async {
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.week),
+      setup: const WorkoutSetup(
+        suggestions: [
+          WorkoutSuggestion(typeCode: 'tennis', count: 40),
+          WorkoutSuggestion(typeCode: 'walking', count: 40),
+          WorkoutSuggestion(typeCode: 'running', count: 40),
+          WorkoutSuggestion(typeCode: 'cycling', count: 40),
+          WorkoutSuggestion(typeCode: 'swimming', count: 40),
+          WorkoutSuggestion(typeCode: 'yoga', count: 40),
+        ],
+        plan: WorkoutPlan(
+          items: [PlanItem(id: 'own', name: 'Plyometrics', timesPerWeek: 1)],
+        ),
+      ),
+    );
+    await tapKey(tester, 'onboardingContinue');
+    final (plan, _) = saved.single;
+    expect(plan.items.length, lessThanOrEqualTo(workoutPlanMaxItems));
+    // The stored item comes first.
+    expect(plan.items.any((i) => i.id == 'own'), isTrue);
+  });
+
+  testWidgets('an answered activity a Health row covers is not a second row', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      record: const OnboardingRecord(
+        step: OnboardingStep.week,
+        aboutMe: AboutMe(activities: {OnboardingActivity.tennis}),
+      ),
+      setup: _health,
+    );
+    expect(
+      find.byKey(const Key('onboardingPlanRow_chip_tennis')),
+      findsNothing,
+    );
+    await tapKey(tester, 'onboardingContinue');
+    expect(
+      saved.single.$1.items.where((i) => i.name == 'Tennis'),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('a failed plan save says so and stays on screen 5', (
+    tester,
+  ) async {
+    saveThrows = true;
+    addTearDown(() => saveThrows = false);
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.week),
+      setup: _health,
+    );
+    await tapKey(tester, 'onboardingContinue');
+    expect(tester.takeException(), isA<StateError>());
+    expect(find.byKey(const Key('onboardingSaveFailed')), findsOneWidget);
+    expect(repository.record.step, OnboardingStep.week);
+  });
+
+  test('screen 4 does not say workouts are never saved', () {
+    expect(OnboardingCopy.healthReason, isNot(contains('never saves')));
+    expect(OnboardingCopy.healthReason, contains('on this phone'));
   });
 
   testWidgets('screen 9 shows both reminder switches off only with a plan', (

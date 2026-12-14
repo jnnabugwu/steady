@@ -39,7 +39,7 @@ class AboutMeModule extends ConsumerWidget {
   /// The activities a workout plan sets (`activitiesFromPlan`), or `null`
   /// when there's no plan (#293). With a plan, the activity chips give way
   /// to a line saying so and listing them, so About me and the plan can't
-  /// disagree; the plan itself is edited from Today's workouts.
+  /// disagree; the plan itself is edited in the plan editor (#292).
   final Set<OnboardingActivity>? planActivities;
 
   /// The back button.

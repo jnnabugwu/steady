@@ -789,9 +789,23 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
       },
       onSourceChosen: (code) =>
           analytics.record(AnalyticsEvent.onboardingSource(source: code)),
-      onHealthRequested: () => container
-          .read(healthAccessControllerProvider.notifier)
-          .requestHealthAccess(),
+      // Existing users were shown Health's sheet before workouts were read,
+      // so `requestHealthAccess` won't ask them again: ask for workouts
+      // alone too (a no-op where iOS has already shown it).
+      onHealthRequested: () async {
+        final access = container.read(healthAccessControllerProvider.notifier);
+        await access.requestHealthAccess();
+        final workouts = await access.requestWorkoutAccess();
+        if (workouts case Err(:final failure)) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: failure,
+              library: 'app_router',
+              context: ErrorDescription('while asking for workout access'),
+            ),
+          );
+        }
+      },
       // Screen 5's plan and screen 9's reminders (#293).
       workouts: onboardingWorkoutsFor(container),
       onWorkoutRemindersChosen: chooseWorkoutReminders,

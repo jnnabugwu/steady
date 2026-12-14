@@ -193,6 +193,9 @@ class _FlowState extends ConsumerState<_Flow> {
   /// known.
   bool? _hasPlan;
 
+  /// Whether the plan's last save failed: screen 5 says so and stays.
+  bool _planSaveFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -204,6 +207,7 @@ class _FlowState extends ConsumerState<_Flow> {
   void didUpdateWidget(_Flow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.flow.step != _flow.step) {
+      _planSaveFailed = false;
       widget.onStepShown?.call(_flow.step);
       _loadSetupFor(_flow.step);
     }
@@ -240,8 +244,13 @@ class _FlowState extends ConsumerState<_Flow> {
       try {
         await widget.workouts!.save(plan, links);
         _hasPlan = !plan.isEmpty;
+        if (mounted) setState(() => _planSaveFailed = false);
       } on Object catch (error, stack) {
         _report(error, stack, 'while saving the workout plan');
+        // Stay on screen 5 with the failure line, so nobody moves on
+        // believing the plan was stored.
+        if (mounted) setState(() => _planSaveFailed = true);
+        return;
       }
       if (!mounted) return;
       // About me's activities come from the plan, so the coach's About me
@@ -374,6 +383,7 @@ class _FlowState extends ConsumerState<_Flow> {
 
   Widget _screen(OnboardingStep step) {
     final saveFailed = _flow.saveFailure != null;
+    final weekSaveFailed = saveFailed || _planSaveFailed;
     final aboutMe = _flow.aboutMe;
     return switch (step) {
       OnboardingStep.firstStone => FirstStoneScreen(
@@ -415,7 +425,7 @@ class _FlowState extends ConsumerState<_Flow> {
         setup: _setup ??= _readSetup(),
         initial: aboutMe,
         busy: _busy,
-        saveFailed: saveFailed,
+        saveFailed: weekSaveFailed,
         onAnswer: _answerWeek,
         onSkip: () => _skip(step),
       ),

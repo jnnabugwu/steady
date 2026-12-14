@@ -57,7 +57,7 @@ class WorkoutWeekScreen extends StatelessWidget {
       if (snapshot.connectionState != ConnectionState.done) {
         return OnboardingPage(
           title: OnboardingCopy.weekTitle,
-          reason: OnboardingCopy.weekReason,
+          reason: OnboardingCopy.weekFrequencyReason,
           saveFailed: saveFailed,
           primaryLabel: OnboardingCopy.continueLabel,
           onPrimary: null,
@@ -134,6 +134,30 @@ class _PlanState extends State<_Plan> {
   late final List<_Row> _own = _ownRows();
   late WeekendShape? _weekends = widget.initial.weekends;
 
+  @override
+  void initState() {
+    super.initState();
+    _capDefaults();
+  }
+
+  /// Health's defaults and the stored plan can add up to more than the plan
+  /// holds. Keep the stored items first, then the defaults in order, and
+  /// leave the rest "—" so Continue never sends more than
+  /// [workoutPlanMaxItems].
+  void _capDefaults() {
+    var kept = 0;
+    final rows = [..._all.where((r) => r.itemId != null), ..._all];
+    final seen = <_Row>{};
+    for (final row in rows) {
+      if (!seen.add(row) || row.times == null) continue;
+      if (kept >= workoutPlanMaxItems) {
+        row.times = null;
+      } else {
+        kept++;
+      }
+    }
+  }
+
   List<_Row> _healthRows() {
     final setup = widget.setup;
     return [
@@ -146,6 +170,7 @@ class _PlanState extends State<_Plan> {
           name: s.name,
           typeCode: s.typeCode,
           count: s.count,
+          itemId: setup.links[s.typeCode],
           times: setup.isLinkedTo(s.typeCode)
               ? setup.timesFor(s.typeCode)
               : s.timesPerWeek,
@@ -158,7 +183,10 @@ class _PlanState extends State<_Plan> {
   /// before.
   List<_Row> _ownRows() {
     final setup = widget.setup;
-    final linkedIds = {for (final id in setup.links.values) ?id};
+    // Only an item a visible Health row stands for is hidden here: a type
+    // Health didn't suggest this time (a failed or empty read, or older
+    // than the window) keeps its linked item as a row of its own.
+    final linkedIds = {for (final r in _health) ?r.itemId};
     final rows = <_Row>[];
     for (final item in setup.plan.items) {
       if (linkedIds.contains(item.id)) continue;
@@ -176,6 +204,10 @@ class _PlanState extends State<_Plan> {
     if (setup.plan.isEmpty) {
       for (final a in widget.initial.activities) {
         if (a == OnboardingActivity.other) continue;
+        // A Health row for the same activity already stands for it.
+        if (_health.any((r) => activityForTypeCode(r.typeCode!) == a)) {
+          continue;
+        }
         rows.add(
           _Row(
             key: 'chip_${a.name}',
@@ -202,7 +234,10 @@ class _PlanState extends State<_Plan> {
 
   Iterable<_Row> get _all => [..._health, ..._own];
 
-  int get _planned => _all.where((r) => r.times != null).length;
+  int get _planned => {
+    for (final r in _all)
+      if (r.times != null) r.itemId ?? 'row_${r.key}',
+  }.length;
 
   bool get _full => _planned >= workoutPlanMaxItems;
 
@@ -251,15 +286,24 @@ class _PlanState extends State<_Plan> {
 
   void _continue() {
     final items = <PlanItem>[];
-    final links = <String, String?>{};
+    final links = <String, String?>{
+      // Types Health didn't suggest this time keep their stored link.
+      ...widget.setup.links,
+    };
+    final ids = <String>{};
     for (final row in _all) {
       final id = row.itemId ?? 'plan_${row.key}';
-      if (row.times != null) {
+      // Two Health types can share one plan item: it's sent once.
+      if (row.times != null && ids.add(id)) {
         items.add(PlanItem(id: id, name: row.name, timesPerWeek: row.times!));
       }
       if (row.typeCode != null) {
         links[row.typeCode!] = row.times == null ? null : id;
       }
+    }
+    // A link to an item that's no longer in the plan is cleared.
+    for (final key in links.keys.toList()) {
+      if (links[key] != null && !ids.contains(links[key])) links[key] = null;
     }
     widget.onAnswer(WorkoutPlan(items: items), links, _weekends);
   }
@@ -270,7 +314,7 @@ class _PlanState extends State<_Plan> {
     final hasHealth = _health.isNotEmpty;
     return OnboardingPage(
       title: OnboardingCopy.weekTitle,
-      reason: OnboardingCopy.weekReason,
+      reason: OnboardingCopy.weekFrequencyReason,
       saveFailed: widget.saveFailed,
       primaryLabel: OnboardingCopy.continueLabel,
       onPrimary: _answered && !widget.busy ? _continue : null,

@@ -602,9 +602,11 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
       _notAllowed = false;
     });
     var allowed = false;
+    var failed = false;
     try {
       allowed = await choose(morning: nextMorning, evening: nextEvening);
     } on Object catch (error, stack) {
+      failed = true;
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,
@@ -620,7 +622,8 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
       if (allowed) {
         _morning = nextMorning;
         _evening = nextEvening;
-      } else {
+      } else if (!failed) {
+        // Only a "no" from notifications says so; an error was reported.
         _notAllowed = true;
       }
     });

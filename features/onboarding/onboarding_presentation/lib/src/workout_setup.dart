@@ -94,7 +94,7 @@ int? suggestedTimesPerWeek(int count) {
 
 const _names = <String, String>{
   'traditionalStrengthTraining': 'Strength training',
-  'functionalStrengthTraining': 'Strength training',
+  'functionalStrengthTraining': 'Functional strength',
   'highIntensityIntervalTraining': 'HIIT',
   'walking': 'Walking',
   'hiking': 'Hiking',

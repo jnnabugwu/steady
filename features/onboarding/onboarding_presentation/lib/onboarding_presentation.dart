@@ -4,11 +4,12 @@
 /// (`AboutMeModule`, `AboutMeController`, the `AboutMeSettingsCard` row),
 /// where every answer can be changed later.
 ///
-/// Depends on `onboarding_domain` only, never `onboarding_data` or another
-/// feature's packages. The app wires the Modules' callbacks (finishing,
-/// leaving, screen 3's analytics event, Apple Health, the coach's consent,
-/// and what re-reads About me after an edit) and overrides
-/// `onboardingRepositoryProvider`.
+/// Depends on `onboarding_domain` and `workouts_domain` (the plan's types,
+/// which screen 5's callbacks carry), never `onboarding_data` or another
+/// feature's data or presentation packages. The app wires the Modules'
+/// callbacks (finishing, leaving, screen 3's analytics event, Apple Health,
+/// the coach's consent, and what re-reads About me after an edit) and
+/// overrides `onboardingRepositoryProvider`.
 library;
 
 export 'src/about_me_controller.dart';

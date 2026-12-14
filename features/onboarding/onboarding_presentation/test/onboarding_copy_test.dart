@@ -50,6 +50,7 @@ List<String> _everyString() => [
   OnboardingCopy.aboutMeActivitiesFromPlan,
   OnboardingCopy.weekTitle,
   OnboardingCopy.weekReason,
+  OnboardingCopy.weekFrequencyReason,
   OnboardingCopy.activitiesHeading,
   OnboardingCopy.weekendsHeading,
   for (final a in OnboardingActivity.values) OnboardingCopy.activity(a),
