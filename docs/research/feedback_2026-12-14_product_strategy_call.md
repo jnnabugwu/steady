@@ -1,24 +1,24 @@
 # Feedback: product strategy and the core loop (2026-12-14)
 
 > Status: notes from one conversation, an input to product decisions, not a decision record.
-> A call between Jordan and a friend who builds products, about what Steady should build next.
-> Names are left out on purpose (the repo is public). Parts of the call that weren't about
+> A call between Steady's founder and a friend who builds products, about what Steady should build next.
+> Names are left out on purpose (the repo is public), the founder's included. Parts of the call that weren't about
 > Steady are left out too.
 
 ---
 
 ## Where Steady stood
 
-- **Usage:** Jordan opens Steady every day, 2–3 times a day. About one other person had opened
+- **Usage:** The founder opens Steady every day, 2–3 times a day. About one other person had opened
   it in the last few days.
-- **What Jordan checks:** calories burned and steps. Steady shows steps faster than Apple
+- **What the founder checks:** calories burned and steps. Steady shows steps faster than Apple
   Fitness does.
-- **What Jordan doesn't use:** the coach. "It's a cool feature, but I don't use it. It's not
+- **What the founder doesn't use:** the coach. "It's a cool feature, but I don't use it. It's not
   good enough."
-- **What Steady is for, in Jordan's words:** consistency. Logging food rain or shine, then
+- **What Steady is for, in the founder's words:** consistency. Logging food rain or shine, then
   looking at the Friday week and knowing what happened. Not telling people what to eat: you
   weigh in, see the trend, and adjust yourself.
-- **What's missing for Jordan:** "How many times did I work out this week? Did I play tennis
+- **What's missing for the founder:** "How many times did I work out this week? Did I play tennis
   3 times?" Steps answer movement, not workouts.
 
 ## What was said
@@ -41,10 +41,10 @@
 - With almost no users, anything that needs other users (sending someone a stone, teams,
   comparing each other's weeks) has nobody to work with. Grand Theft Auto had single-player for
   years before multiplayer; Apple Watch's activity sharing came after it had users.
-- Make Steady great for one person, and Jordan is that person: the super user. Ask "what would
+- Make Steady great for one person, and the founder is that person: the super user. Ask "what would
   be useful for me?" rather than "what would be cool for groups of people?"
-- Pull the thread on why Jordan checks steps in Steady instead of Apple Fitness: speed, the
-  unified view, or because it's Jordan's own app?
+- Pull the thread on why the founder checks steps in Steady instead of Apple Fitness: speed, the
+  unified view, or because it's their own app?
 
 ### 3. Answer "How am I doing this week?"
 
@@ -68,7 +68,7 @@
 
 - Connect Apple Watch first (Garmin, Fitbit later), read the workouts, and show them together
   with food and burn. No workout builder, and no asking people to log something twice.
-- Jordan's version: say which workouts you plan each week and how often (tennis 3 times,
+- The founder's version: say which workouts you plan each week and how often (tennis 3 times,
   squats, deadlifts or upper body, plyometrics). The week shows which you did and on which days,
   and Steady asks "did you do X today?" or reminds you that one is still left this week.
   Workout types would come from Apple's own list, picked rather than typed.
@@ -78,11 +78,11 @@
 
 ### 6. Don't put the good features behind the paywall
 
-- Jordan's first thought was to make workout tracking paid. The advice: consumer apps need many
+- The founder's first thought was to make workout tracking paid. The advice: consumer apps need many
   people to try the whole thing, so gate on **usage**, not on **features**. Spotify, ChatGPT and
   Claude are all usable for free until you want more. Gating whole features only works for
   products where each customer is worth thousands a month.
-- Jordan agreed: workout tracking and its reminders could be free, to get people in and sharing.
+- The founder agreed: workout tracking and its reminders could be free, to get people in and sharing.
 
 ### 7. Later: sharing, an agent over your data, an MCP
 
@@ -109,8 +109,9 @@
   (CLAUDE.md §11, "Guardrails"), and the product rules out streaks and scores. A midweek nudge
   like "make sure you hit 2,000 calories" would break that. A target the person sets themselves,
   or one about workouts and movement, is a different question and would need its own decision.
-- **Workouts would be a new HealthKit read.** Health data stays on the iPhone and out of the
-  synced store (CLAUDE.md §1, §7), so a workout week works on the same terms as steps.
+- **Workouts would be a new HealthKit read.** Steady reads Health values live and keeps them out
+  of its synced CloudKit store (CLAUDE.md §1, §7); Apple Health keeps and syncs its own copy. A
+  workout week would work on the same terms as steps.
 - **The paid line today:** the coach, the weekly check-in and food estimates are paid; everything
   else on the phone is free (`technical_decisions.md`, "The coach is paid; everything on the phone
   is free"). Gating on usage already shows up as the daily estimate limits.
@@ -123,7 +124,7 @@
 ## Open questions
 
 1. What is Steady's core loop, in one sentence, and where does it leak today?
-2. Why does Jordan check steps in Steady instead of Apple Fitness?
+2. Why does the founder check steps in Steady instead of Apple Fitness?
 3. What's next, of: the notification loop, workouts from Apple Watch, slicing and charts, Story
    sharing, an MCP, an agent over the data? The advice was to finish whole experiences first,
    with sharing and multiplayer after.
