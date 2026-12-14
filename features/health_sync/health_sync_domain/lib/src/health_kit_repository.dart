@@ -2,6 +2,7 @@ import 'package:failures/failures.dart';
 import 'package:health_sync_domain/src/health_authorization_status.dart';
 import 'package:health_sync_domain/src/health_day_totals.dart';
 import 'package:health_sync_domain/src/health_food_entry.dart';
+import 'package:health_sync_domain/src/health_workout.dart';
 import 'package:health_sync_domain/src/health_write_failure.dart';
 import 'package:health_sync_domain/src/health_write_status.dart';
 import 'package:health_sync_domain/src/weight_unit.dart';
@@ -25,12 +26,43 @@ abstract class HealthKitRepository {
   ResultFuture<HealthAuthorizationStatus> authorizationStatus();
 
   /// Shows the read-permission sheet for step count, active energy, basal
-  /// energy, weight and dietary energy, if it hasn't been shown for all five
-  /// already (iOS shows it at most once per type; after that this returns
+  /// energy, weight, dietary energy and workouts, if it hasn't been shown
+  /// for all six already (iOS shows it at most once per type; after that this returns
   /// at once).
   ///
   /// `Ok` means the request completed, not that the user allowed anything.
   ResultFuture<Unit> requestAuthorization();
+
+  /// Shows the permission sheet for reading workouts only, if it hasn't been
+  /// shown for them; otherwise returns at once. For people who allowed the
+  /// other types before workouts were read: [requestAuthorization] asks for
+  /// workouts too, but iOS shows a type's sheet at most once, so this asks
+  /// for the new type on its own. Never asks for anything else.
+  ///
+  /// `Ok` means the request completed, not that the person allowed it
+  /// (HealthKit never says whether read access was granted).
+  ResultFuture<Unit> requestWorkoutAccess();
+
+  /// The workouts that started from [start] up to [end] (instants, not
+  /// calendar days), oldest first, read live from Health. Every workout
+  /// comes back: a type Steady has no name for is `other`
+  /// ([otherWorkoutType]). `Err(ValidationFailure)` if [start] is after
+  /// [end].
+  ///
+  /// An empty list is ambiguous, like a `null` in [dailyTotals]: no
+  /// workouts, or read access the person didn't allow.
+  ResultFuture<List<HealthWorkout>> workoutsBetween(
+    DateTime start,
+    DateTime end,
+  );
+
+  /// Each workout type recorded from [since] until now, with its count,
+  /// most recorded first (ties by code). The plan's links and onboarding's
+  /// suggestions come from it. Empty when none, or when access wasn't
+  /// allowed (see [workoutsBetween]).
+  ResultFuture<List<RecordedWorkoutType>> recordedWorkoutTypes({
+    required DateTime since,
+  });
 
   /// One [HealthDayTotals] per local calendar day from [start] to [end],
   /// inclusive (both are converted to local time, then reduced to their
