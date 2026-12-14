@@ -1245,10 +1245,14 @@ name, times a week, optional days), the links from Apple Health workout types to
 the "yes" answers for planned workouts Health didn't record are kept in a device-only file in
 app support, next to `onboarding.json` (its name and shape are set when it's built): never
 SwiftData/CloudKit, never synced, in the person's own device backup. They read as health data, like
-cravings (5.1.3(ii)). A "yes" is never written to Apple Health. The workouts themselves are read
-live from Health and never stored (§1). Nothing about workouts goes to the proxy, Anthropic or the
-usage events beyond counts and yes/nos (`workout_plan_saved`, `workout_answered`,
-`workout_reminders_changed` in `AnalyticsEvent`, built). Decision record:
+cravings (5.1.3(ii)). The file is left in the person's own device backup, and Apple Health keeps
+its own copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
+read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
+sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
+yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
+`workout_reminders_changed` (`morning`, `evening`), in `AnalyticsEvent` (built). Whether
+`workout_answered` needs Fitness declared in the App Privacy answers is open (`docs/testflight.md`
+§6). Decision record:
 `docs/technical_decisions.md`, "A workout week".
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`

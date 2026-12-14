@@ -215,7 +215,10 @@ on the days they happened. Free, iPhone only. Tracking issue: #297.
 - **Two opt-in reminders**, off until turned on: a morning note on what's planned, and an evening
   "Did you get X in?" answered on the lock screen. They're separate from the check-in reminder.
 - **Private:** workouts are read from Apple Health on the iPhone, and the plan and answers stay
-  on it. Nothing about them leaves the phone. Asking to read workouts is a new Health permission
+  on it (in the phone's own device backup like any app data, never in Steady's CloudKit store, and
+Apple Health keeps its own copy of its workouts). Steady sends none of it anywhere; the only thing
+that leaves is three anonymous usage events of counts and yes/nos, if usage sharing is on
+(`docs/PRIVACY.md`). Asking to read workouts is a new Health permission
   sheet, shown from a screen that says why.
 - **No streaks or scores.** Empty days are never "missed", and the copy never says behind.
 

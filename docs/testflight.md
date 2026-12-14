@@ -219,13 +219,21 @@ attributes. If that reading changes, Purchase History becomes "Linked to you".
 - "Collected" rests on Anthropic's 30-day retention. If Steady ever moves to zero data
   retention with Anthropic, revisit.
 
-**Checked 2026-12-14 (workout week, #296): no change.** Workouts are read from Apple Health on
-the iPhone and the plan, links and "yes" answers stay in device-only files. Nothing about them
-goes to the proxy, Anthropic or PostHog (the usage events carry counts and yes/nos only:
-`workout_plan_saved`, `workout_answered`, `workout_reminders_changed`), so no row changes. The
-reminders are local notifications. **This holds only while workouts stay out of the coach's week
-context.** If they go in, change Health and Fitness here, `docs/PRIVACY.md`, the consent copy and
-`CoachConsent.currentVersion` first.
+**Checked 2026-12-14 (workout week, #296): needs a decision before the workout week ships.**
+Workouts are read from Apple Health on the iPhone, and the plan, links and "yes" answers stay in
+device-only files. None of that goes to the proxy or Anthropic, and the reminders are local
+notifications. What does go to PostHog, if usage sharing is on: `workout_plan_saved` (`items` 1 to 5,
+`from`, a label for where it was saved), `workout_answered` (`yes`) and
+`workout_reminders_changed` (`morning`, `evening`, yes/no each). Never a workout's type, name, time
+or day. No App Privacy answer has been changed here.
+- **Open question: Fitness.** `workout_answered` says whether a planned workout happened, which is
+  arguably Fitness data collected for Analytics. Two options: (a) drop the event or blur it so it
+  carries no workout outcome (for example only that a reminder was answered, not yes or no), and
+  the answers stay unchanged; or (b) keep it and declare Fitness (not linked, not tracking) for
+  Analytics in App Store Connect, and update this section and `docs/PRIVACY.md` together. Decide
+  before the workout week ships; the events are not recorded anywhere yet.
+- **This holds only while workouts stay out of the coach's week context.** If they go in, change
+  Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
 **Settled 2026-12-12** (1.2.0, #204):
 

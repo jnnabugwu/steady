@@ -347,10 +347,12 @@ that iPhone only**, like craving check-ins (not in iCloud storage, not synced, i
 iCloud Backup of the phone like any other app data): your workout plan (the names you give and how
 many times a week, and days if you set them), which of your Health workout types count toward which
 plan item, and the "yes" you give for a planned workout Health didn't record. A "yes" is never
-written to Apple Health. **Nothing about workouts leaves the phone:** they aren't sent to the coach
-or to anyone else, and the workout reminders are local notifications scheduled on the iPhone. The
-usage events for it carry only counts and yes/nos (see "Anonymous usage events"). If workouts ever
-go into the coach, this policy, the App Privacy answers and the coach's consent are updated first.
+written to Apple Health. **Your workouts, plan, links and answers are never sent anywhere by
+Steady:** not to the coach, not to Steady's servers, and they never go into Steady's iCloud (CloudKit)
+storage. The workout reminders are local notifications scheduled on the iPhone. The only thing about
+workouts that leaves the phone is the short list of anonymous usage events below (counts and
+yes/nos), if usage sharing is on (see "Anonymous usage events"). If workouts ever go into the coach,
+this policy, the App Privacy answers and the coach's consent are updated first.
 
 Apple Health keeps its own copy of this data, and syncs it through iCloud if you've turned
 on Health in iCloud. That's Apple's storage, managed in the Health app and your iCloud
