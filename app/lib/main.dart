@@ -46,9 +46,17 @@ import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
 import 'package:steady/screen_tracking.dart';
 import 'package:steady/usage_sharing.dart';
+import 'package:steady/workout_reminders.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workout_reminder_presentation/workout_reminder_presentation.dart'
+    show
+        workoutReminderSchedulerProvider,
+        workoutReminderSupportAvailableProvider,
+        workoutReminderSyncProvider;
+import 'package:workouts_presentation/workouts_presentation.dart'
+    show workoutsControllerProvider;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -307,6 +315,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   Timer? _midnight;
   OnboardingLaunchCheck? _onboardingCheck;
   StreamSubscription<void>? _reminderAnswers;
+  StreamSubscription<void>? _workoutReminderAnswers;
   StreamSubscription<void>? _estimatesOpened;
   late final ScreenTracker _screens = ScreenTracker(
     ref.read(analyticsProvider),
@@ -328,6 +337,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         _refreshHealth();
         _rollOverDay();
         _syncReminders();
+        _syncWorkoutReminders();
         _resumeFoodEstimates();
         // Who an announcement is for can change while away (the reminder
         // turned on, onboarding finished). Only once something has read it.
@@ -354,6 +364,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _refreshHealth();
     _scheduleMidnight();
     _startCheckInReminders();
+    _startWorkoutReminders();
     _startFoodEstimates();
     _showOnboardingIfDue();
     _router.routerDelegate.addListener(_trackScreen);
@@ -386,6 +397,31 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     if (!ref.read(reminderSupportAvailableProvider)) return;
     startReminderSync(
       ref.read(reminderSyncProvider.notifier).syncCheckInReminders(),
+    );
+  }
+
+  /// Syncs the workout reminders (#295) now, whenever a lock-screen answer
+  /// arrives while Steady is running, and whenever the plan or a "yes"
+  /// changes (so an answer given in the app drops tonight's question).
+  /// Nothing where they aren't bound (the Mac, tests that don't opt in).
+  void _startWorkoutReminders() {
+    if (!ref.read(workoutReminderSupportAvailableProvider)) return;
+    _workoutReminderAnswers = ref
+        .read(workoutReminderSchedulerProvider)
+        .answersArrived
+        .listen((_) => _syncWorkoutReminders());
+    ref.listenManual(workoutsControllerProvider, (previous, next) {
+      if (next.hasValue && previous?.value != next.value) {
+        _syncWorkoutReminders();
+      }
+    });
+    _syncWorkoutReminders();
+  }
+
+  void _syncWorkoutReminders() {
+    if (!ref.read(workoutReminderSupportAvailableProvider)) return;
+    startWorkoutReminderSync(
+      ref.read(workoutReminderSyncProvider.notifier).syncWorkoutReminders(),
     );
   }
 
@@ -482,6 +518,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _midnight?.cancel();
     _onboardingCheck?.cancel();
     unawaited(_reminderAnswers?.cancel());
+    unawaited(_workoutReminderAnswers?.cancel());
     unawaited(_estimatesOpened?.cancel());
     _lifecycle.dispose();
     super.dispose();
