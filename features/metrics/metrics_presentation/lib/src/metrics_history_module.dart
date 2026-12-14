@@ -72,7 +72,9 @@ class MetricsHistoryModule extends ConsumerWidget {
   ///
   /// Composed in by the app layer like [banner] (CLAUDE.md §2: features
   /// don't import each other): workouts' `WeekWorkoutsCard`. It sizes to
-  /// nothing when there's nothing to show.
+  /// nothing when there's nothing to show, and **owns the 12 px above it**
+  /// (the list has no separator around it). Shown with no days too, under
+  /// the import card.
   final Widget? workouts;
 
   @override
@@ -128,6 +130,7 @@ class MetricsHistoryModule extends ConsumerWidget {
         AsyncValue(:final value?) => switch (mergeLiveHealth(value, health)) {
           final days when days.isEmpty => _EmptyState(
             onImportRequested: onImportRequested,
+            workouts: workouts,
           ),
           final days => _HistoryList(days: days, workouts: workouts),
         },
@@ -225,34 +228,45 @@ class _TealPill extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onImportRequested});
+  const _EmptyState({required this.onImportRequested, this.workouts});
 
   final void Function() onImportRequested;
+
+  /// The workout week view, under the card: a plan or a Health workout
+  /// shows before the first import too. Owns the space above it.
+  final Widget? workouts;
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(18),
-        child: GlassCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Get started'.toUpperCase(), style: SteadyType.eyebrow),
-              const SizedBox(height: 4),
-              const Text(
-                'No days yet — import a Cal AI PDF to get started',
-                style: SteadyType.cardTitle,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GlassCard(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Get started'.toUpperCase(), style: SteadyType.eyebrow),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'No days yet — import a Cal AI PDF to get started',
+                    style: SteadyType.cardTitle,
+                  ),
+                  const SizedBox(height: 14),
+                  _TealPill(
+                    buttonKey: const Key('importButton_empty'),
+                    onPressed: onImportRequested,
+                    label: 'Import Cal AI PDF',
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              _TealPill(
-                buttonKey: const Key('importButton_empty'),
-                onPressed: onImportRequested,
-                label: 'Import Cal AI PDF',
-              ),
-            ],
-          ),
+            ),
+            ?workouts,
+          ],
         ),
       ),
     );
@@ -376,14 +390,19 @@ class _HistoryList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
+    // No separators: the workouts slot may size to nothing, and a separator
+    // around it would leave a gap. It owns the space above it; each day row
+    // pads its own top.
+    return ListView.builder(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
       itemCount: days.length + (workouts == null ? 1 : 2),
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         if (index == 0) return _Overview(days: days);
         if (workouts case final view? when index == 1) return view;
-        return _DayRow(day: days[index - (workouts == null ? 1 : 2)]);
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _DayRow(day: days[index - (workouts == null ? 1 : 2)]),
+        );
       },
     );
   }

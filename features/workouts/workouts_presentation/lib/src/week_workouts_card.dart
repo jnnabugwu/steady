@@ -42,38 +42,49 @@ class WeekWorkoutsCard extends ConsumerWidget {
     final value = state.value;
     if (state.hasError && value == null) {
       final error = state.error;
-      return GlassCard(
-        key: const Key('weekWorkoutsError'),
-        child: Text(
-          error is Failure
-              ? 'Something went wrong: ${error.message}'
-              : "Couldn't read your workouts.",
-          style: SteadyType.body,
+      return _spaced(
+        GlassCard(
+          key: const Key('weekWorkoutsError'),
+          child: Text(
+            error is Failure
+                ? 'Something went wrong: ${error.message}'
+                : "Couldn't read your workouts.",
+            style: SteadyType.body,
+          ),
         ),
       );
     }
     if (value != null && !value.hasAnything) return const SizedBox.shrink();
-    return SteadyLoading(
-      loading: state.isLoading,
-      label: 'Loading your workouts',
-      skeleton: const SteadySkeleton.card(
-        padding: EdgeInsets.fromLTRB(18, 16, 18, 18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SteadySkeleton.line(width: 150, height: 10),
-            SizedBox(height: 10),
-            SteadySkeleton.line(width: 110, height: 20),
-            SizedBox(height: 18),
-            SteadySkeleton.line(height: 34),
-            SizedBox(height: 8),
-            SteadySkeleton.line(height: 34),
-          ],
+    return _spaced(
+      SteadyLoading(
+        loading: state.isLoading,
+        label: 'Loading your workouts',
+        skeleton: const SteadySkeleton.card(
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SteadySkeleton.line(width: 150, height: 10),
+              SizedBox(height: 10),
+              SteadySkeleton.line(width: 110, height: 20),
+              SizedBox(height: 18),
+              SteadySkeleton.line(height: 34),
+              SizedBox(height: 8),
+              SteadySkeleton.line(height: 34),
+            ],
+          ),
         ),
+        child: value == null
+            ? null
+            : _View(state: value, onEditPlan: onEditPlan),
       ),
-      child: value == null ? null : _View(state: value, onEditPlan: onEditPlan),
     );
   }
+
+  /// The 12 px above the card is the card's own, so where it shows nothing
+  /// the list that holds it keeps no gap.
+  Widget _spaced(Widget card) =>
+      Padding(padding: const EdgeInsets.only(top: 12), child: card);
 }
 
 class _View extends StatelessWidget {
@@ -105,8 +116,11 @@ class _View extends StatelessWidget {
     final energyText = energy.isEmpty
         ? ''
         : ' · ${formatThousandsInt(energyTotal)} kcal burned in them';
+    // A type not chosen for yet counts toward nothing (workouts_domain), so
+    // the unlinked ones stay in the Other row and out of this number.
     final done = state.hasPlan
-        ? state.week.items.fold<int>(0, (s, i) => s + i.count) + others.length
+        ? state.week.items.fold<int>(0, (s, i) => s + i.count) +
+              state.week.other.length
         : workouts.length;
     return GlassCard(
       key: const Key('weekWorkoutsCard'),

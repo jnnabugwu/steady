@@ -53,6 +53,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/onboarding.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// The Today screen. See the library comment for its sections.
 ///
@@ -163,6 +164,7 @@ class TodayScreen extends ConsumerWidget {
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
+    final showWorkouts = ref.watch(todayWorkoutsVisibleProvider(today));
 
     return Scaffold(
       child: Stack(
@@ -237,9 +239,11 @@ class TodayScreen extends ConsumerWidget {
                                   : null,
                               emptyHint: emptyHint,
                             ),
-                            // Sizes to nothing on the Mac, and with no plan
-                            // and no workout this week.
-                            ?workouts?.call(today),
+                            // Left out of the column (so its spacing goes
+                            // too) on the Mac, and with no plan and no
+                            // workout this week.
+                            if (workouts case final slot? when showWorkouts)
+                              slot(today),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
                             // Sizes to nothing on the Mac, and once Health

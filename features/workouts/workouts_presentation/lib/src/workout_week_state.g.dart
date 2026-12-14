@@ -10,8 +10,9 @@ part of 'workout_week_state.dart';
 // ignore_for_file: type=lint, type=warning
 /// What Apple Health recorded from [first] to [last] (local midnights,
 /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-/// §1, §7). Empty where there's no Health, and when the read fails: the
-/// plan and the person's own "yes" answers still show without it.
+/// §1, §7). Empty where there's no Health. A failed read is empty too, but
+/// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+/// answers still show without it, and the question stays quiet.
 ///
 /// Auto-dispose, so the workouts live only while a screen shows them. The
 /// app invalidates it on every return to the foreground, so a workout
@@ -22,8 +23,9 @@ final recordedWorkoutsProvider = RecordedWorkoutsFamily._();
 
 /// What Apple Health recorded from [first] to [last] (local midnights,
 /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-/// §1, §7). Empty where there's no Health, and when the read fails: the
-/// plan and the person's own "yes" answers still show without it.
+/// §1, §7). Empty where there's no Health. A failed read is empty too, but
+/// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+/// answers still show without it, and the question stays quiet.
 ///
 /// Auto-dispose, so the workouts live only while a screen shows them. The
 /// app invalidates it on every return to the foreground, so a workout
@@ -32,17 +34,16 @@ final recordedWorkoutsProvider = RecordedWorkoutsFamily._();
 final class RecordedWorkoutsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<HealthWorkout>>,
-          List<HealthWorkout>,
-          FutureOr<List<HealthWorkout>>
+          AsyncValue<RecordedWorkouts>,
+          RecordedWorkouts,
+          FutureOr<RecordedWorkouts>
         >
-    with
-        $FutureModifier<List<HealthWorkout>>,
-        $FutureProvider<List<HealthWorkout>> {
+    with $FutureModifier<RecordedWorkouts>, $FutureProvider<RecordedWorkouts> {
   /// What Apple Health recorded from [first] to [last] (local midnights,
   /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-  /// §1, §7). Empty where there's no Health, and when the read fails: the
-  /// plan and the person's own "yes" answers still show without it.
+  /// §1, §7). Empty where there's no Health. A failed read is empty too, but
+  /// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+  /// answers still show without it, and the question stays quiet.
   ///
   /// Auto-dispose, so the workouts live only while a screen shows them. The
   /// app invalidates it on every return to the foreground, so a workout
@@ -70,12 +71,12 @@ final class RecordedWorkoutsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<HealthWorkout>> $createElement(
+  $FutureProviderElement<RecordedWorkouts> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<HealthWorkout>> create(Ref ref) {
+  FutureOr<RecordedWorkouts> create(Ref ref) {
     final argument = this.argument as (DateTime, DateTime);
     return recordedWorkouts(ref, argument.$1, argument.$2);
   }
@@ -91,12 +92,13 @@ final class RecordedWorkoutsProvider
   }
 }
 
-String _$recordedWorkoutsHash() => r'5c5fbd6ce1de90fb35dd19c51d21da824ce57c01';
+String _$recordedWorkoutsHash() => r'004c87f904a8a5b2c9a9609cb9d9df908b60e348';
 
 /// What Apple Health recorded from [first] to [last] (local midnights,
 /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-/// §1, §7). Empty where there's no Health, and when the read fails: the
-/// plan and the person's own "yes" answers still show without it.
+/// §1, §7). Empty where there's no Health. A failed read is empty too, but
+/// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+/// answers still show without it, and the question stays quiet.
 ///
 /// Auto-dispose, so the workouts live only while a screen shows them. The
 /// app invalidates it on every return to the foreground, so a workout
@@ -105,7 +107,7 @@ String _$recordedWorkoutsHash() => r'5c5fbd6ce1de90fb35dd19c51d21da824ce57c01';
 final class RecordedWorkoutsFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<List<HealthWorkout>>,
+          FutureOr<RecordedWorkouts>,
           (DateTime, DateTime)
         > {
   RecordedWorkoutsFamily._()
@@ -119,8 +121,9 @@ final class RecordedWorkoutsFamily extends $Family
 
   /// What Apple Health recorded from [first] to [last] (local midnights,
   /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-  /// §1, §7). Empty where there's no Health, and when the read fails: the
-  /// plan and the person's own "yes" answers still show without it.
+  /// §1, §7). Empty where there's no Health. A failed read is empty too, but
+  /// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+  /// answers still show without it, and the question stays quiet.
   ///
   /// Auto-dispose, so the workouts live only while a screen shows them. The
   /// app invalidates it on every return to the foreground, so a workout
@@ -214,7 +217,7 @@ final class WorkoutWeekStateProvider
   }
 }
 
-String _$workoutWeekStateHash() => r'88ec59c7c08853fe33400c849ff21253d280c935';
+String _$workoutWeekStateHash() => r'f505e1431fc733733c981745f9aa72bc6e261136';
 
 /// The workout week around [day] (normalised to local midnight inside):
 /// the stored plan, links and answers with Health's workouts. Recomputes
@@ -250,6 +253,108 @@ final class WorkoutWeekStateFamily extends $Family
 
   @override
   String toString() => r'workoutWeekStateProvider';
+}
+
+/// Whether Today shows the workout card for [day]: only where the workout
+/// week is bound and there's a plan or a workout this week (or it's still
+/// reading). The app leaves the card out of Today's column otherwise, so a
+/// hidden card takes no spacing.
+
+@ProviderFor(todayWorkoutsVisible)
+final todayWorkoutsVisibleProvider = TodayWorkoutsVisibleFamily._();
+
+/// Whether Today shows the workout card for [day]: only where the workout
+/// week is bound and there's a plan or a workout this week (or it's still
+/// reading). The app leaves the card out of Today's column otherwise, so a
+/// hidden card takes no spacing.
+
+final class TodayWorkoutsVisibleProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether Today shows the workout card for [day]: only where the workout
+  /// week is bound and there's a plan or a workout this week (or it's still
+  /// reading). The app leaves the card out of Today's column otherwise, so a
+  /// hidden card takes no spacing.
+  TodayWorkoutsVisibleProvider._({
+    required TodayWorkoutsVisibleFamily super.from,
+    required DateTime super.argument,
+  }) : super(
+         retry: null,
+         name: r'todayWorkoutsVisibleProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$todayWorkoutsVisibleHash();
+
+  @override
+  String toString() {
+    return r'todayWorkoutsVisibleProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    final argument = this.argument as DateTime;
+    return todayWorkoutsVisible(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is TodayWorkoutsVisibleProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$todayWorkoutsVisibleHash() =>
+    r'574844654ce6ff71f3d53c34d6a7ea10229a183a';
+
+/// Whether Today shows the workout card for [day]: only where the workout
+/// week is bound and there's a plan or a workout this week (or it's still
+/// reading). The app leaves the card out of Today's column otherwise, so a
+/// hidden card takes no spacing.
+
+final class TodayWorkoutsVisibleFamily extends $Family
+    with $FunctionalFamilyOverride<bool, DateTime> {
+  TodayWorkoutsVisibleFamily._()
+    : super(
+        retry: null,
+        name: r'todayWorkoutsVisibleProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// Whether Today shows the workout card for [day]: only where the workout
+  /// week is bound and there's a plan or a workout this week (or it's still
+  /// reading). The app leaves the card out of Today's column otherwise, so a
+  /// hidden card takes no spacing.
+
+  TodayWorkoutsVisibleProvider call(DateTime day) =>
+      TodayWorkoutsVisibleProvider._(argument: day, from: this);
+
+  @override
+  String toString() => r'todayWorkoutsVisibleProvider';
 }
 
 /// The plan items the person answered "Not today" to, for one day: so the

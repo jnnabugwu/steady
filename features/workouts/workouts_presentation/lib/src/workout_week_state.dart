@@ -13,26 +13,43 @@ DateTime _midnight(DateTime d) {
   return DateTime(local.year, local.month, local.day);
 }
 
+/// What one read of Apple Health's workouts found.
+class RecordedWorkouts {
+  /// Creates a read's result.
+  const RecordedWorkouts(this.workouts, {this.failed = false});
+
+  /// Nothing recorded, and nothing wrong (no Health bound).
+  static const none = RecordedWorkouts([]);
+
+  /// The workouts, oldest first. Empty when [failed].
+  final List<HealthWorkout> workouts;
+
+  /// Whether the read failed. Then [workouts] says nothing about what Health
+  /// has, so nothing may claim Health has no workout.
+  final bool failed;
+}
+
 /// What Apple Health recorded from [first] to [last] (local midnights,
 /// inclusive), oldest first, read live and held in memory only (CLAUDE.md
-/// §1, §7). Empty where there's no Health, and when the read fails: the
-/// plan and the person's own "yes" answers still show without it.
+/// §1, §7). Empty where there's no Health. A failed read is empty too, but
+/// says so ([RecordedWorkouts.failed]): the plan and the person's own "yes"
+/// answers still show without it, and the question stays quiet.
 ///
 /// Auto-dispose, so the workouts live only while a screen shows them. The
 /// app invalidates it on every return to the foreground, so a workout
 /// recorded while Steady was away shows up.
 @riverpod
-Future<List<HealthWorkout>> recordedWorkouts(
+Future<RecordedWorkouts> recordedWorkouts(
   Ref ref,
   DateTime first,
   DateTime last,
 ) async {
   final health = ref.watch(workoutsHealthKitRepositoryProvider);
-  if (health == null) return const [];
+  if (health == null) return RecordedWorkouts.none;
   final end = DateTime(last.year, last.month, last.day + 1);
   return switch (await health.workoutsBetween(first, end)) {
-    Ok(:final value) => value,
-    Err() => const [],
+    Ok(:final value) => RecordedWorkouts(value),
+    Err() => const RecordedWorkouts([], failed: true),
   };
 }
 
@@ -45,6 +62,7 @@ class WorkoutWeekState {
     required this.day,
     required this.week,
     required this.workouts,
+    this.readFailed = false,
   });
 
   /// The local day the week was built around (midnight).
@@ -55,6 +73,10 @@ class WorkoutWeekState {
 
   /// Every workout Health recorded in the week, oldest first.
   final List<HealthWorkout> workouts;
+
+  /// Whether reading Health's workouts failed, so [workouts] is empty for
+  /// want of a read, not because Health has none.
+  final bool readFailed;
 
   /// Whether the person has a plan.
   bool get hasPlan => week.items.isNotEmpty;
@@ -78,7 +100,13 @@ class WorkoutWeekState {
   /// The first plan item that's planned for today with nothing recorded and
   /// no "yes", and that [dismissed] (item ids) hasn't dropped: the one to
   /// ask about. `null` when there's no question.
+  ///
+  /// Never asked when Health couldn't be read (it would claim Health has
+  /// nothing), nor while a workout of a type not yet chosen for was recorded
+  /// today: it may be this item's, and the question says Health has none.
   PlanItemWeek? questionItem(Set<String> dismissed) {
+    if (readFailed) return null;
+    if (week.unlinked.any((w) => _midnight(w.start) == day)) return null;
     for (final item in week.items) {
       if (item.item.plannedOn(day.weekday) &&
           !doneOn(item, day) &&
@@ -106,13 +134,15 @@ Future<WorkoutWeekState> workoutWeekState(Ref ref, DateTime day) async {
   final today = _midnight(day);
   final window = workoutWindowContaining(today);
   final data = await ref.watch(workoutsControllerProvider.future);
-  final workouts = await ref.watch(
+  final read = await ref.watch(
     recordedWorkoutsProvider(window.first, window.last).future,
   );
+  final workouts = read.workouts;
   final week = workoutWeekOf(data, workouts, window);
   return WorkoutWeekState(
     day: today,
     week: week,
+    readFailed: read.failed,
     workouts: [
       for (final w in workouts)
         if (!_midnight(w.start).isBefore(window.first) &&
@@ -120,6 +150,19 @@ Future<WorkoutWeekState> workoutWeekState(Ref ref, DateTime day) async {
           w,
     ]..sort((a, b) => a.start.compareTo(b.start)),
   );
+}
+
+/// Whether Today shows the workout card for [day]: only where the workout
+/// week is bound and there's a plan or a workout this week (or it's still
+/// reading). The app leaves the card out of Today's column otherwise, so a
+/// hidden card takes no spacing.
+@riverpod
+bool todayWorkoutsVisible(Ref ref, DateTime day) {
+  if (!ref.watch(workoutsSupportAvailableProvider)) return false;
+  final state = ref.watch(workoutWeekStateProvider(_midnight(day)));
+  final value = state.value;
+  if (value == null) return !state.hasError;
+  return value.hasAnything;
 }
 
 /// The plan items the person answered "Not today" to, for one day: so the

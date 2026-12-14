@@ -12,6 +12,9 @@ import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_domain/testing.dart';
+import 'package:workouts_domain/workouts_domain.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 void main() {
   // Thursday 2026-10-22 at 21:00, the artboard's evening; its week starts
@@ -307,5 +310,70 @@ void main() {
       tester.getTopLeft(find.byKey(const Key('coachSlot'))).dy,
       greaterThan(tester.getTopLeft(find.byType(TodayMetricTiles)).dy),
     );
+  });
+
+  group('the workouts slot (#294)', () {
+    Future<void> pumpSlot(
+      WidgetTester tester, {
+      required bool supported,
+      required WorkoutsData data,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...appProviderOverrides,
+            checkInClockProvider.overrideWithValue(() => now),
+            workoutsSupportAvailableProvider.overrideWithValue(supported),
+            workoutsRepositoryProvider.overrideWithValue(
+              InMemoryWorkoutsRepository(data),
+            ),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: TodayScreen(
+              onSettingsRequested: () {},
+              onOpenAccountSettings: () {},
+              onCravingRequested: () {},
+              onConnectHealthRequested: () {},
+              workouts: (_) => const Text('workouts', key: Key('wSlot')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is left out where the workout week is not bound', (
+      tester,
+    ) async {
+      await pumpSlot(
+        tester,
+        supported: false,
+        data: const WorkoutsData(
+          plan: WorkoutPlan(
+            items: [PlanItem(id: 'a', name: 'Tennis', timesPerWeek: 2)],
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wSlot')), findsNothing);
+    });
+
+    testWidgets('is left out with no plan and no workout', (tester) async {
+      await pumpSlot(tester, supported: true, data: WorkoutsData.empty);
+      expect(find.byKey(const Key('wSlot')), findsNothing);
+    });
+
+    testWidgets('shows with a plan', (tester) async {
+      await pumpSlot(
+        tester,
+        supported: true,
+        data: const WorkoutsData(
+          plan: WorkoutPlan(
+            items: [PlanItem(id: 'a', name: 'Tennis', timesPerWeek: 2)],
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wSlot')), findsOneWidget);
+    });
   });
 }

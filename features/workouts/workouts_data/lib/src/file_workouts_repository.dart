@@ -160,14 +160,12 @@ String encodeWorkoutsFile(WorkoutsData data) => jsonEncode({
 /// follow.
 WorkoutsData decodeWorkoutsFile(String text) {
   try {
-    if (jsonDecode(text)
-        case {
-          'version': final int version,
-          'plan': {'items': final List<Object?> rawItems},
-          'links': final Map<String, Object?> rawLinks,
-          'answers': final List<Object?> rawAnswers,
-        }
-        when version >= 1) {
+    if (jsonDecode(text) case {
+      'version': final int version,
+      'plan': {'items': final List<Object?> rawItems},
+      'links': final Map<String, Object?> rawLinks,
+      'answers': final List<Object?> rawAnswers,
+    } when version >= 1) {
       final items = [for (final r in rawItems) _item(r)];
       final plan = WorkoutPlan(items: items);
       if (!plan.isValid) return WorkoutsData.empty;

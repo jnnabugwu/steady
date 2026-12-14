@@ -107,11 +107,41 @@ void main() {
       expect(slot, findsOneWidget);
       expect(
         tester.getTopLeft(slot).dy,
-        greaterThan(
+        greaterThanOrEqualTo(
           tester.getBottomLeft(find.byKey(const Key('historySummary'))).dy,
         ),
       );
-      expect(find.textContaining('Aug 15'), findsWidgets);
+      // Before the first day row.
+      final firstDay = find.textContaining('Aug 15').last;
+      expect(
+        tester.getBottomLeft(slot).dy,
+        lessThanOrEqualTo(tester.getTopLeft(firstDay).dy),
+      );
+    });
+
+    testWidgets('shows the workouts slot with no days too', (tester) async {
+      await pumpInScope(
+        tester,
+        workouts: const SizedBox(key: Key('testWorkouts'), height: 40),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('importButton_empty')), findsOneWidget);
+      expect(find.byKey(const Key('testWorkouts')), findsOneWidget);
+    });
+
+    testWidgets('adds no gap around a slot that shows nothing', (tester) async {
+      repository.onGetRange = (_, _) => Ok([
+        DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 2000),
+        DailyMetric(date: DateTime(2026, 8, 14), caloriesEaten: 1900),
+      ]);
+      await pumpInScope(tester);
+      await tester.pumpAndSettle();
+      final without = tester.getTopLeft(find.textContaining('Aug 14').last).dy;
+
+      await pumpInScope(tester, workouts: const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.textContaining('Aug 14').last).dy, without);
     });
 
     testWidgets('shows the skeleton and the bar while loading', (tester) async {

@@ -17,6 +17,7 @@ class _Health implements HealthKitRepository {
   List<HealthWorkout> workouts = [];
   Completer<void>? gate;
   int reads = 0;
+  bool fail = false;
 
   @override
   ResultFuture<List<HealthWorkout>> workoutsBetween(
@@ -25,6 +26,7 @@ class _Health implements HealthKitRepository {
   ) async {
     reads++;
     await gate?.future;
+    if (fail) return const Err(UnknownFailure('no'));
     return Ok(workouts);
   }
 
@@ -195,6 +197,26 @@ void main() {
       expect(find.textContaining('Did you get Lift'), findsNothing);
     });
 
+    testWidgets('a failed Health read never claims Health has no workout', (
+      tester,
+    ) async {
+      health.fail = true;
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      // The plan still shows; the question doesn't.
+      expect(find.byKey(const Key('workoutRow_tennis')), findsOneWidget);
+      expect(find.byKey(const Key('workoutQuestionYes')), findsNothing);
+      expect(find.textContaining("doesn't have it"), findsNothing);
+    });
+
+    testWidgets('no question while a workout of an unchosen type is today', (
+      tester,
+    ) async {
+      health.workouts = [workout('tableTennis', DateTime(2026, 12, 14, 8))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('workoutQuestionYes')), findsNothing);
+      expect(find.textContaining('Also today'), findsOneWidget);
+    });
+
     testWidgets('a failed save keeps the question and says so', (tester) async {
       await pump(tester, TodayWorkoutsCard(day: monday));
       repo.failWith = const WorkoutsStorageFailure('disk');
@@ -312,6 +334,18 @@ void main() {
       );
       expect(find.byKey(const Key('weekWorkoutsEditPlan')), findsOneWidget);
       expect(find.textContaining('missed'), findsNothing);
+    });
+
+    testWidgets('unlinked workouts are listed but not in the headline', (
+      tester,
+    ) async {
+      health.workouts = [
+        workout('tennis', DateTime(2026, 12, 12, 9)),
+        workout('tableTennis', DateTime(2026, 12, 13, 9)),
+      ];
+      await pump(tester, WeekWorkoutsCard(day: monday));
+      expect(find.text('1 so far'), findsOneWidget);
+      expect(find.byKey(const Key('weekWorkoutsRow_other')), findsOneWidget);
     });
 
     testWidgets('shows nothing with no plan and no workout', (tester) async {
