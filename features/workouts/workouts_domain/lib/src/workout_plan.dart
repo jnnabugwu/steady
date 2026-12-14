@@ -32,10 +32,13 @@ abstract class PlanItem with _$PlanItem {
   /// Whether the item is planned for [weekday] (`DateTime.weekday`).
   bool plannedOn(int weekday) => days.contains(weekday);
 
-  /// Whether the item can be stored: a name, and every day 1 to 7. (Times a
-  /// week is checked on construction.)
+  /// Whether the item can be stored: times a week 1 to 7 (also asserted on
+  /// construction, which release builds skip), a name, and every day 1 to 7.
   bool get isValid =>
-      name.trim().isNotEmpty && days.every((d) => d >= 1 && d <= 7);
+      timesPerWeek >= 1 &&
+      timesPerWeek <= 7 &&
+      name.trim().isNotEmpty &&
+      days.every((d) => d >= 1 && d <= 7);
 }
 
 /// The week's plan: up to [workoutPlanMaxItems] items. Empty is no plan.

@@ -28,4 +28,7 @@ abstract class WorkoutAnswer with _$WorkoutAnswer {
       planItemId == other.planItemId && _day(date) == _day(other.date);
 }
 
-DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
+DateTime _day(DateTime d) {
+  final local = d.toLocal();
+  return DateTime(local.year, local.month, local.day);
+}

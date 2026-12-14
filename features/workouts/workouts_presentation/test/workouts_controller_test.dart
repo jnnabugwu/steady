@@ -7,6 +7,18 @@ import 'package:workouts_presentation/workouts_presentation.dart';
 
 const lift = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 3);
 
+
+/// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
+/// where the zone is UTC (no such instant exists).
+DateTime? utcOffTheLocalDay() {
+  final offset = DateTime(2026, 12, 5, 12).timeZoneOffset;
+  if (offset == Duration.zero) return null;
+  final local = offset.isNegative
+      ? DateTime(2026, 12, 5, 23, 30)
+      : DateTime(2026, 12, 5, 0, 30);
+  return local.toUtc();
+}
+
 void main() {
   late InMemoryWorkoutsRepository repo;
   late ProviderContainer container;
@@ -27,6 +39,17 @@ void main() {
   setUp(() {
     repo = InMemoryWorkoutsRepository();
     container = build();
+  });
+
+  test('answerYes keeps the local day of a UTC instant', () async {
+    final u = utcOffTheLocalDay();
+    if (u == null) return markTestSkipped('the zone is UTC');
+    await container.read(workoutsControllerProvider.future);
+    final controller = container.read(workoutsControllerProvider.notifier);
+    await controller.savePlan(const WorkoutPlan(items: [lift]));
+    await controller.answerYes(u, 'lift');
+    final data = container.read(workoutsControllerProvider).requireValue;
+    expect(data.answers.single.date, DateTime(2026, 12, 5));
   });
 
   test('reads no plan when nothing is stored', () async {

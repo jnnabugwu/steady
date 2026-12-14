@@ -71,13 +71,19 @@ abstract class WorkoutsData with _$WorkoutsData {
   /// not in the plan is ignored.
   WorkoutsData withAnswer(WorkoutAnswer answer) {
     if (plan.itemById(answer.planItemId) == null) return this;
-    return copyWith(
-      answers: [
-        for (final a in answers)
-          if (!a.sameSlot(answer)) a,
-        answer,
-      ],
-    );
+    // Oldest first, as documented: a replacement for an older day goes back
+    // in its place, not to the end. The sort is stable (index tie-break).
+    final next = [
+      for (final a in answers)
+        if (!a.sameSlot(answer)) a,
+      answer,
+    ];
+    final order = {for (var i = 0; i < next.length; i++) next[i]: i};
+    next.sort((a, b) {
+      final byDay = _localDay(a.date).compareTo(_localDay(b.date));
+      return byDay != 0 ? byDay : order[a]!.compareTo(order[b]!);
+    });
+    return copyWith(answers: next);
   }
 
   /// Takes back the answer for [planItemId] on [date], if there is one.
@@ -94,4 +100,9 @@ abstract class WorkoutsData with _$WorkoutsData {
       ],
     );
   }
+}
+
+DateTime _localDay(DateTime d) {
+  final local = d.toLocal();
+  return DateTime(local.year, local.month, local.day);
 }

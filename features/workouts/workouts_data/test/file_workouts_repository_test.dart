@@ -126,6 +126,16 @@ void main() {
         '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-02-30","planItemId":"a","answeredAt":"2026-12-05T21:00:00.000Z"}]}'
             .codeUnits,
       ),
+      (
+        'an impossible answeredAt',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"2026-02-30T21:00:00.000Z"}]}'
+            .codeUnits,
+      ),
+      (
+        'an answeredAt that is not a timestamp',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"yesterday"}]}'
+            .codeUnits,
+      ),
     ]) {
       test('$name reads as no plan', () async {
         await file.parent.create(recursive: true);

@@ -35,6 +35,18 @@ WorkoutWeek week({
   window: window,
 );
 
+
+/// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
+/// where the zone is UTC (no such instant exists).
+DateTime? utcOffTheLocalDay() {
+  final offset = DateTime(2026, 12, 5, 12).timeZoneOffset;
+  if (offset == Duration.zero) return null;
+  final local = offset.isNegative
+      ? DateTime(2026, 12, 5, 23, 30)
+      : DateTime(2026, 12, 5, 0, 30);
+  return local.toUtc();
+}
+
 void main() {
   const links = {
     'traditionalStrengthTraining': 'lift',
@@ -119,6 +131,36 @@ void main() {
       ],
     );
     expect(w.items[1].recorded.map((x) => x.start.day), [4, 10]);
+  });
+
+  test('a UTC start is placed by its local day', () {
+    final u = utcOffTheLocalDay();
+    if (u == null) return markTestSkipped('the zone is UTC');
+    expect(u.day, isNot(5));
+    // Local 5 Dec is in the window; its UTC day alone may not be.
+    final w = week(
+      links: links,
+      workouts: [workout('tennis', u)],
+      answers: [yes('lift', u)],
+    );
+    expect(w.items[1].recorded, hasLength(1));
+    expect(w.items[0].saidYes, hasLength(1));
+    // Local 3 Dec 23:30 is before the window even when its UTC day is the 4th.
+    final before = DateTime(2026, 12, 3, 23, 30).toUtc();
+    expect(
+      week(
+        links: links,
+        workouts: [workout('tennis', before)],
+      ).items[1].recorded,
+      isEmpty,
+    );
+    // A yes (UTC) and a recorded workout (local) on the same local day match.
+    final both = week(
+      links: links,
+      workouts: [workout('tennis', DateTime(2026, 12, 5, 12))],
+      answers: [yes('tennis', u)],
+    );
+    expect(both.items[1].saidYes, isEmpty);
   });
 
   test('two workouts of one item on one day both count', () {

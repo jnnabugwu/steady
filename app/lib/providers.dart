@@ -357,8 +357,9 @@ Future<File> reminderFile() async =>
 
 /// The device-only workout week (#291): `workouts.json` in the application
 /// support directory, next to `onboarding.json`. The plan, the links from
-/// Apple Health's workout types and the person's "yes" answers. Never
-/// synced, never in SwiftData/CloudKit, never written to Apple Health.
+/// Apple Health's workout types and the person's "yes" answers. Kept out of
+/// Steady's CloudKit and synced storage (never SwiftData), but part of the
+/// person's own iCloud Backup, like cravings. Never written to Apple Health.
 /// Looked up on first use.
 Future<File> workoutsFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/workouts.json');

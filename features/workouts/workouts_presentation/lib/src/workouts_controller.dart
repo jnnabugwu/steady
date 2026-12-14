@@ -49,8 +49,10 @@ class WorkoutsController extends _$WorkoutsController {
   /// "Yes, I did it" for a planned workout Health didn't record. Kept on the
   /// phone only; never written to Apple Health.
   Future<Result<WorkoutsData>> answerYes(DateTime date, String planItemId) {
+    // The local calendar day: a UTC instant near midnight can be another day.
+    final local = date.toLocal();
     final answer = WorkoutAnswer(
-      date: DateTime(date.year, date.month, date.day),
+      date: DateTime(local.year, local.month, local.day),
       planItemId: planItemId,
       answeredAt: ref.read(workoutsClockProvider)(),
     );

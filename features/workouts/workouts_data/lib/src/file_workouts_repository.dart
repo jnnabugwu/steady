@@ -19,9 +19,10 @@ const workoutsSchemaVersion = 1;
 ///    "answeredAt": "2026-12-05T21:00:00.000Z"}]}
 /// ```
 ///
-/// **Device-only** (CLAUDE.md §7), next to `onboarding.json`: never SwiftData
-/// or CloudKit (App Store 5.1.3(ii)), and left in the person's own device
-/// backup. Nothing here is ever written to Apple Health.
+/// **Device-only** (CLAUDE.md §7), next to `onboarding.json`: kept out of
+/// Steady's CloudKit and synced storage (never SwiftData; App Store
+/// 5.1.3(ii)), but part of the person's own iCloud Backup, like
+/// cravings. Nothing here is ever written to Apple Health.
 ///
 /// - **Missing or unreadable reads as [WorkoutsData.empty]** (no plan), so a
 ///   damaged file can only ever mean no plan. "Unreadable" is the whole
@@ -236,10 +237,18 @@ WorkoutAnswer _answer(Object? raw) {
     if (parsed.year != y || parsed.month != m || parsed.day != d) {
       throw const _Unreadable();
     }
+    // Same check for the instant: DateTime.parse rolls 2026-02-30 over to
+    // March 2, so only what this store writes (canonical UTC) is accepted.
+    final instant = DateTime.tryParse(answeredAt);
+    if (instant == null ||
+        !instant.isUtc ||
+        instant.toIso8601String() != answeredAt) {
+      throw const _Unreadable();
+    }
     return WorkoutAnswer(
       date: parsed,
       planItemId: planItemId,
-      answeredAt: DateTime.parse(answeredAt).toLocal(),
+      answeredAt: instant.toLocal(),
     );
   }
   throw const _Unreadable();

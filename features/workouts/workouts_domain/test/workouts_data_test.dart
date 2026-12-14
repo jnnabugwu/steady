@@ -9,6 +9,18 @@ const tennis = PlanItem(id: 'tennis', name: 'Tennis', timesPerWeek: 2);
 WorkoutAnswer yes(String id, DateTime day) =>
     WorkoutAnswer(date: day, planItemId: id, answeredAt: day);
 
+
+/// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
+/// where the zone is UTC (no such instant exists).
+DateTime? utcOffTheLocalDay() {
+  final offset = DateTime(2026, 12, 5, 12).timeZoneOffset;
+  if (offset == Duration.zero) return null;
+  final local = offset.isNegative
+      ? DateTime(2026, 12, 5, 23, 30)
+      : DateTime(2026, 12, 5, 0, 30);
+  return local.toUtc();
+}
+
 void main() {
   group('PlanItem and WorkoutPlan', () {
     test('times a week is 1 to 7', () {
@@ -122,6 +134,28 @@ void main() {
       );
       final d = base.withAnswer(first).withAnswer(second);
       expect(d.answers, [second]);
+    });
+
+    test('a UTC yes replaces and is taken back by its local day', () {
+      final u = utcOffTheLocalDay();
+      if (u == null) return markTestSkipped('the zone is UTC');
+      final d = base.withAnswer(yes('lift', DateTime(2026, 12, 5)));
+      expect(d.withAnswer(yes('lift', u)).answers, hasLength(1));
+      expect(d.withoutAnswer(u, 'lift').answers, isEmpty);
+    });
+
+    test('a replacement for an older day keeps answers oldest first', () {
+      final older = WorkoutAnswer(
+        date: DateTime(2026, 12, 4),
+        planItemId: 'lift',
+        answeredAt: DateTime(2026, 12, 4, 20),
+      );
+      final d = base
+          .withAnswer(older)
+          .withAnswer(yes('lift', DateTime(2026, 12, 6)));
+      final again = older.copyWith(answeredAt: DateTime(2026, 12, 7));
+      expect(d.withAnswer(again).answers.map((a) => a.date.day), [4, 6]);
+      expect(d.withAnswer(again).answers.first, again);
     });
 
     test('a yes for an item not in the plan is ignored', () {
