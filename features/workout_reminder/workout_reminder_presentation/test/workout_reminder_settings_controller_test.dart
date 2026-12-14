@@ -106,8 +106,9 @@ void main() {
 
   test('already denied: no sheet again, still off', () async {
     scheduler.permissionNow = WorkoutReminderPermission.denied;
-    final result = await controllerOf(makeContainer())
-        .setWorkoutReminders(evening: true);
+    final result = await controllerOf(
+      makeContainer(),
+    ).setWorkoutReminders(evening: true);
     expect(result, WorkoutReminderChange.notAllowed);
     expect(scheduler.permissionRequests, 0);
     expect(settings.settings.eveningEnabled, isFalse);
@@ -119,13 +120,38 @@ void main() {
       eveningEnabled: true,
     );
     scheduler.permissionNow = WorkoutReminderPermission.denied;
-    final result = await controllerOf(makeContainer())
-        .setWorkoutReminders(morning: false, evening: false);
+    final result = await controllerOf(
+      makeContainer(),
+    ).setWorkoutReminders(morning: false, evening: false);
     expect(result, WorkoutReminderChange.saved);
     expect(scheduler.permissionRequests, 0);
     expect(settings.settings.anyEnabled, isFalse);
+    expect(scheduler.scheduleCalls, 1, reason: 'the schedule is re-run');
     expect(scheduler.scheduled, isEmpty);
   });
+
+  test(
+    'the permission is read again after it changed in iOS Settings',
+    () async {
+      scheduler.permissionNow = WorkoutReminderPermission.denied;
+      final c = makeContainer();
+      expect(
+        (await c.read(
+          workoutReminderSettingsControllerProvider.future,
+        )).permission,
+        WorkoutReminderPermission.denied,
+      );
+      scheduler.permissionNow = WorkoutReminderPermission.allowed;
+      await controllerOf(c).refreshWorkoutReminderPermission();
+      expect(
+        c
+            .read(workoutReminderSettingsControllerProvider)
+            .requireValue
+            .permission,
+        WorkoutReminderPermission.allowed,
+      );
+    },
+  );
 
   test('null leaves the other one as it is', () async {
     settings.settings = WorkoutReminderSettings.initial.copyWith(
@@ -142,8 +168,9 @@ void main() {
       eveningEnabled: true,
     );
     final c = makeContainer();
-    final result = await controllerOf(c)
-        .changeEveningWorkoutReminderTime(hour: 20, minute: 15);
+    final result = await controllerOf(
+      c,
+    ).changeEveningWorkoutReminderTime(hour: 20, minute: 15);
     expect(result, WorkoutReminderChange.saved);
     expect(settings.settings.eveningHour, 20);
     expect(settings.settings.eveningMinute, 15);

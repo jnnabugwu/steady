@@ -1218,7 +1218,7 @@ answer from the lock screen".
 `FileWorkoutReminderSettingsRepository` (`workout_reminder_data`) keeps `workout_reminders.json`
 (`{"version": 1, "morning": {"enabled", "hour", "minute"}, "evening": {...}}`; both off, 8:00 AM and
 7:30 PM, until the person turns one on) next to `reminder.json`: never SwiftData/CloudKit, never
-synced, in the person's own device backup. Missing or unreadable reads as both off. A lock-screen
+synced, in the person's own device backup. Missing or corrupt contents read as both off; a file-system read error is a storage failure (the sync keeps the schedule it has). A lock-screen
 "Yes, I did" waits in the app's `UserDefaults` (native side, `WorkoutReminderChannel.swift`, key
 `steady.workoutReminder.pendingAnswers`) until `WorkoutReminderSync` saves it as a "yes" through the
 workout week's controller (`workouts.json`), then clears it. "Not today" is never kept.

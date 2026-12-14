@@ -72,9 +72,13 @@ void main() {
           case 'pendingAnswers':
             return pending;
           case 'clearAnswers':
-            final cleared = (call.arguments as Map)['answers'] as List;
+            // As iOS does: by date and answeredAt.
+            final cleared = [
+              for (final a in (call.arguments as Map)['answers'] as List)
+                if (a case {'date': final d, 'answeredAt': final t}) '$d@$t',
+            ];
             pending.removeWhere(
-              (p) => cleared.any((c) => (c as Map)['date'] == p['date']),
+              (p) => cleared.contains('${p['date']}@${p['answeredAt']}'),
             );
             return null;
         }
@@ -127,7 +131,8 @@ void main() {
     final view = await readWorkoutReminders(c);
     expect(view?.settings.anyEnabled, isFalse);
     expect(view?.permission, WorkoutReminderPermission.notDetermined);
-    expect(reminderCalls.map((c) => c.method), ['permission']);
+    // Read twice (build, then the refresh), never asked.
+    expect(reminderCalls.map((c) => c.method), ['permission', 'permission']);
     expect(File('${support.path}/workout_reminders.json').existsSync(), false);
   });
 

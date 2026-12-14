@@ -18,10 +18,8 @@ typedef WorkoutReminderReadHealthWorkouts =
 /// Saves a "yes" for the plan item [planItemId] on [date]. The app binds it
 /// to the workout week's controller, so every screen showing the week
 /// updates.
-typedef WorkoutReminderSaveYes = ResultFuture<Unit> Function(
-  DateTime date,
-  String planItemId,
-);
+typedef WorkoutReminderSaveYes =
+    ResultFuture<Unit> Function(DateTime date, String planItemId);
 
 /// Whether this device has the workout reminders: `false` by default, so the
 /// parked Mac and tests that don't opt in never touch the providers below.

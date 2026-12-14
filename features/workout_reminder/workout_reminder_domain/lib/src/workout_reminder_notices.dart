@@ -252,9 +252,9 @@ abstract final class WorkoutReminderText {
 
   /// The evening text, under the question.
   static String eveningBody({required bool plural}) => plural
-      ? "They were planned for today and Apple Health doesn't have them. "
+      ? 'They were planned for today and no workout was found. '
             'Press and hold to answer.'
-      : "It was planned for today and Apple Health doesn't have one. "
+      : 'It was planned for today and no workout was found. '
             'Press and hold to answer.';
 
   static String _others(int n) => n == 1 ? '1 other' : '$n others';

@@ -57,6 +57,9 @@ Future<WorkoutReminderSettingsView?> readWorkoutReminders(
 ) async {
   if (!container.read(workoutReminderSupportAvailableProvider)) return null;
   try {
+    await container
+        .read(workoutReminderSettingsControllerProvider.notifier)
+        .refreshWorkoutReminderPermission();
     return await container.read(
       workoutReminderSettingsControllerProvider.future,
     );

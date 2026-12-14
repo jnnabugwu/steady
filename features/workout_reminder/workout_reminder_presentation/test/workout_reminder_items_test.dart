@@ -28,10 +28,7 @@ void main() {
       DateTime(2026, 12, 18),
     );
     // Across a year end.
-    expect(
-      workoutReminderWeekOf(DateTime(2027, 1, 2)).first,
-      DateTime(2027),
-    );
+    expect(workoutReminderWeekOf(DateTime(2027, 1, 2)).first, DateTime(2027));
     expect(
       workoutReminderWeekOf(DateTime(2026, 12, 30)).last,
       DateTime(2026, 12, 31),

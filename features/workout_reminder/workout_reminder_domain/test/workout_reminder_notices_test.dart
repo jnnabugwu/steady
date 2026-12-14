@@ -245,7 +245,7 @@ void main() {
       expect(all.first.title, 'Did you get Lift in?');
       expect(
         all.first.body,
-        "It was planned for today and Apple Health doesn't have one. "
+        'It was planned for today and no workout was found. '
         'Press and hold to answer.',
       );
       expect(all.first.planItemIds, ['lift']);

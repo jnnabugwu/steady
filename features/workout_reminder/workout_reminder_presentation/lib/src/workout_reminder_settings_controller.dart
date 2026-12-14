@@ -83,6 +83,25 @@ class WorkoutReminderSettingsController
     return next;
   }
 
+  /// Domain event: WorkoutReminderPermissionRefreshed. Reads iOS's
+  /// notification permission again (it can change in iOS Settings while
+  /// Steady is away) and updates [state]; the settings are left as they are.
+  Future<void> refreshWorkoutReminderPermission() {
+    final next = _queue.then((_) async {
+      final current = await _current();
+      if (current == null) return;
+      final permission = await ref
+          .read(workoutReminderSchedulerProvider)
+          .permission();
+      if (!ref.mounted) return;
+      if (permission case Ok(:final value)) {
+        state = AsyncData((settings: current.settings, permission: value));
+      }
+    });
+    _queue = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
+
   /// Domain event: WorkoutReminderTimeChanged (the morning's).
   Future<WorkoutReminderChange> changeMorningWorkoutReminderTime({
     required int hour,
