@@ -25,6 +25,9 @@
 ///    (`todayHealthPromptProvider`, `cal_ai_health_card.dart`). The tiles'
 ///    empty card follows screen 2's answer (`todayMetricsEmptyHintProvider`,
 ///    `onboarding.dart`).
+/// 5b. The workout week, [TodayScreen.workouts] (#294), under the tiles and
+///    above the food: workouts' `TodayWorkoutsCard`, iPhone only, shown
+///    once there's a plan or a workout this week.
 /// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
 ///    the router puts food_log's `FoodTodayCard` there, the food logged in
 ///    Steady today, grouped by meal, under the day's protein, carbs and fat
@@ -79,6 +82,7 @@ class TodayScreen extends ConsumerWidget {
     this.coachNudge,
     this.announcement,
     this.foodLog,
+    this.workouts,
     super.key,
   });
 
@@ -110,6 +114,13 @@ class TodayScreen extends ConsumerWidget {
   /// `null` for none. The router passes food_log's `FoodTodayCard`, which
   /// renders nothing where food logging isn't bound (the Mac).
   final Widget Function(DateTime day)? foodLog;
+
+  /// The workout week's card (#294), under the metric tiles and above the
+  /// food, for the day shown, or `null` for none. The router passes
+  /// workouts' `TodayWorkoutsCard`, which renders nothing where the workout
+  /// week isn't bound (the Mac) and until there's a plan or a workout this
+  /// week.
+  final Widget Function(DateTime day)? workouts;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -226,6 +237,9 @@ class TodayScreen extends ConsumerWidget {
                                   : null,
                               emptyHint: emptyHint,
                             ),
+                            // Sizes to nothing on the Mac, and with no plan
+                            // and no workout this week.
+                            ?workouts?.call(today),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
                             // Sizes to nothing on the Mac, and once Health

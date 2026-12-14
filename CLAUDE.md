@@ -687,6 +687,14 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
 - The pill shows only before Health's sheet (`notDetermined`), and only when the card
   isn't showing.
 
+**The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
+workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)
+with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers
+plus Health's workouts, live, never stored); the app re-reads Health's workouts on every resume
+(`recordedWorkoutsProvider`). They show only with a plan or a workout this week, never a streak
+or "missed". The card's one question ("Did you get X in today?") saves a "yes" through
+`workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
+
 The tiles' empty-week text follows screen 2 too: `todayMetricsEmptyHintProvider` passes
 metrics' `TodayMetricsEmptyHint` in, so metrics_presentation never sees onboarding.
 "Today" is checkin's `checkInTodayProvider` (local

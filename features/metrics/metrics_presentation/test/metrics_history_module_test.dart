@@ -36,6 +36,7 @@ void main() {
     HealthKitRepository? health,
     Widget? banner,
     Widget? footer,
+    Widget? workouts,
   }) => tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -50,6 +51,7 @@ void main() {
           onOpenSettings: () => settingsRequests++,
           banner: banner,
           footer: footer,
+          workouts: workouts,
         ),
       ),
     ),
@@ -88,6 +90,28 @@ void main() {
           tester.getBottomLeft(find.byKey(const Key('importButton_empty'))).dy,
         ),
       );
+    });
+
+    testWidgets('shows the workouts slot after the overview, before the days', (
+      tester,
+    ) async {
+      repository.onGetRange = (_, _) =>
+          Ok([DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 2000)]);
+      await pumpInScope(
+        tester,
+        workouts: const SizedBox(key: Key('testWorkouts'), height: 40),
+      );
+      await tester.pumpAndSettle();
+
+      final slot = find.byKey(const Key('testWorkouts'));
+      expect(slot, findsOneWidget);
+      expect(
+        tester.getTopLeft(slot).dy,
+        greaterThan(
+          tester.getBottomLeft(find.byKey(const Key('historySummary'))).dy,
+        ),
+      );
+      expect(find.textContaining('Aug 15'), findsWidgets);
     });
 
     testWidgets('shows the skeleton and the bar while loading', (tester) async {

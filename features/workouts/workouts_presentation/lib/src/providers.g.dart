@@ -189,3 +189,75 @@ final class WorkoutsClockProvider
 }
 
 String _$workoutsClockHash() => r'0e70ba310d7b4e1f81a000b622bc26c8951cc87f';
+
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+
+@ProviderFor(workoutsHealthKitRepository)
+final workoutsHealthKitRepositoryProvider =
+    WorkoutsHealthKitRepositoryProvider._();
+
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+
+final class WorkoutsHealthKitRepositoryProvider
+    extends
+        $FunctionalProvider<
+          HealthKitRepository?,
+          HealthKitRepository?,
+          HealthKitRepository?
+        >
+    with $Provider<HealthKitRepository?> {
+  /// Where the workout week reads Apple Health's workouts from, or `null`
+  /// where there's no Health (macOS, and tests that don't bind it).
+  ///
+  /// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+  /// it to the app's one `healthKitRepositoryProvider`.
+  ///
+  /// `keepAlive`: cheap and stateless.
+  WorkoutsHealthKitRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'workoutsHealthKitRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$workoutsHealthKitRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<HealthKitRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  HealthKitRepository? create(Ref ref) {
+    return workoutsHealthKitRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(HealthKitRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<HealthKitRepository?>(value),
+    );
+  }
+}
+
+String _$workoutsHealthKitRepositoryHash() =>
+    r'bd20aebbe251410a44fe463843861d03d6fe4fba';

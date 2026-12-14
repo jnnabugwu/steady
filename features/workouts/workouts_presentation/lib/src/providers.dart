@@ -1,3 +1,4 @@
+import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 
@@ -25,3 +26,13 @@ WorkoutsRepository workoutsRepository(Ref ref) =>
 /// `keepAlive`: cheap and stateless.
 @Riverpod(keepAlive: true)
 DateTime Function() workoutsClock(Ref ref) => DateTime.now;
+
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+@Riverpod(keepAlive: true)
+HealthKitRepository? workoutsHealthKitRepository(Ref ref) => null;

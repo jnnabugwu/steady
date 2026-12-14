@@ -43,6 +43,7 @@ class MetricsHistoryModule extends ConsumerWidget {
     required this.onOpenSettings,
     this.banner,
     this.footer,
+    this.workouts,
     super.key,
   });
 
@@ -66,6 +67,13 @@ class MetricsHistoryModule extends ConsumerWidget {
   /// feature's "Having a craving?" button on iPhone. It owns its own
   /// padding and may render nothing.
   final Widget? footer;
+
+  /// Optional workout week view (#294), shown right under the week's tiles.
+  ///
+  /// Composed in by the app layer like [banner] (CLAUDE.md §2: features
+  /// don't import each other): workouts' `WeekWorkoutsCard`. It sizes to
+  /// nothing when there's nothing to show.
+  final Widget? workouts;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,7 +129,7 @@ class MetricsHistoryModule extends ConsumerWidget {
           final days when days.isEmpty => _EmptyState(
             onImportRequested: onImportRequested,
           ),
-          final days => _HistoryList(days: days),
+          final days => _HistoryList(days: days, workouts: workouts),
         },
         _ => null,
       },
@@ -357,7 +365,10 @@ class _HistorySkeleton extends StatelessWidget {
 }
 
 class _HistoryList extends StatelessWidget {
-  const _HistoryList({required this.days});
+  const _HistoryList({required this.days, this.workouts});
+
+  /// The workout week view, after the overview, or `null`.
+  final Widget? workouts;
 
   /// Newest first, non-empty. In-memory merge of stored rows and live
   /// Health values: display only.
@@ -367,11 +378,12 @@ class _HistoryList extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-      itemCount: days.length + 1,
+      itemCount: days.length + (workouts == null ? 1 : 2),
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
         if (index == 0) return _Overview(days: days);
-        return _DayRow(day: days[index - 1]);
+        if (workouts case final view? when index == 1) return view;
+        return _DayRow(day: days[index - (workouts == null ? 1 : 2)]);
       },
     );
   }

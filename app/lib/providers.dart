@@ -672,4 +672,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
   metricsHealthKitRepositoryProvider.overrideWith(
     (ref) => ref.watch(healthKitRepositoryProvider),
   ),
+  // The workout week's live read of Health's workouts (#294): the same one
+  // Health source, `null` off iOS. Read only.
+  workoutsHealthKitRepositoryProvider.overrideWith(
+    (ref) => ref.watch(healthKitRepositoryProvider),
+  ),
 ];
