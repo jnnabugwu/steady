@@ -134,6 +134,8 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   ResultFuture<List<RecordedWorkoutType>> recordedWorkoutTypes({
     required DateTime since,
   }) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
     final now = _clock();
     if (since.isAfter(now)) return const Ok([]);
     return switch (await workoutsBetween(since, now)) {

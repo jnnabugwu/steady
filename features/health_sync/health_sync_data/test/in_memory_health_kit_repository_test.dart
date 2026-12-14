@@ -471,6 +471,19 @@ void main() {
     );
 
     test(
+      'recordedWorkoutTypes is an Err when failing, even for a future since',
+      () async {
+        final health = InMemoryHealthKitRepository(
+          clock: () => DateTime(2026, 12, 14),
+        )..failure = const UnknownFailure('x');
+        expect(
+          await health.recordedWorkoutTypes(since: DateTime(2027)),
+          isA<Err<List<RecordedWorkoutType>>>(),
+        );
+      },
+    );
+
+    test(
       'a failure and a reversed range are Errs; asking is counted',
       () async {
         final health = InMemoryHealthKitRepository();
