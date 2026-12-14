@@ -440,8 +440,10 @@ Health, with opt-in reminders". Free; nothing calls a model.
       and yes/nos only, never a workout type, name or time. Nothing records them yet.
 - [x] Docs (#296): PRIVACY.md (workouts read on the phone, plan and answers stay on it, only the
       usage events' counts and yes/nos are sent), CLAUDE.md (planned entries in §1, §2, §4, §7, §8, §9), the App Privacy answers
-      checked in `docs/testflight.md` §6: open, Fitness for `workout_answered` needs a decision
-      (drop or blur the event, or declare Fitness for Analytics) before shipping.
+      checked in `docs/testflight.md` §6: decided 2026-12-14, keep `workout_answered` and declare
+      Fitness for Analytics (not linked, not tracking).
+- [ ] Enter that Fitness-for-Analytics answer in App Store Connect (Jordan), before the release
+      that records the workout events ships. Not entered yet.
 - [ ] Reading workouts from Apple Health (`HKWorkout`), a new read permission asked from a
       screen that says why.
 - [ ] The plan, the links and the "yes" answers in a device-only file.

@@ -1250,9 +1250,10 @@ its own copy of its workouts. A "yes" is never written to Apple Health. The work
 read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
 sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
 yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
-`workout_reminders_changed` (`morning`, `evening`), in `AnalyticsEvent` (built). Whether
-`workout_answered` needs Fitness declared in the App Privacy answers is open (`docs/testflight.md`
-§6). Decision record:
+`workout_reminders_changed` (`morning`, `evening`), in `AnalyticsEvent` (built). Decided 2026-12-14:
+Fitness is declared for Analytics (not linked, not tracking) in the App Privacy answers, from the
+first build that records these events; Jordan enters it in App Store Connect before that release
+ships, not yet entered (`docs/testflight.md` §6). Decision record:
 `docs/technical_decisions.md`, "A workout week".
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`

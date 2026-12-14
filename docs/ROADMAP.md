@@ -218,7 +218,8 @@ on the days they happened. Free, iPhone only. Tracking issue: #297.
   on it (in the phone's own device backup like any app data, never in Steady's CloudKit store, and
 Apple Health keeps its own copy of its workouts). Steady sends none of it anywhere; the only thing
 that leaves is three anonymous usage events of counts and yes/nos, if usage sharing is on
-(`docs/PRIVACY.md`). Asking to read workouts is a new Health permission
+(`docs/PRIVACY.md`); the App Privacy label will list Fitness for analytics (decided 2026-12-14,
+to be entered in App Store Connect before that release). Asking to read workouts is a new Health permission
   sheet, shown from a screen that says why.
 - **No streaks or scores.** Empty days are never "missed", and the copy never says behind.
 
