@@ -11,6 +11,19 @@ import 'package:workouts_presentation/workouts_presentation.dart';
 const tennis = PlanItem(id: 'tennis', name: 'Tennis', timesPerWeek: 3);
 const lift = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 2, days: [1, 4]);
 
+/// Saves the plan, but can fail the link writes alone.
+class _LinkFailingRepository extends InMemoryWorkoutsRepository {
+  Failure? linkFailure;
+
+  @override
+  ResultFuture<WorkoutsData> linkWorkoutType(
+    String activityType,
+    String? planItemId,
+  ) async => linkFailure != null
+      ? Err(linkFailure!)
+      : await super.linkWorkoutType(activityType, planItemId);
+}
+
 void main() {
   late InMemoryWorkoutsRepository repo;
   late List<RecordedWorkoutType> recorded;
@@ -492,6 +505,39 @@ void main() {
     });
   });
 
+  group('setup, when a link write fails', () {
+    testWidgets('stays on the plan with the failure, and a retry finishes', (
+      tester,
+    ) async {
+      final linkRepo = _LinkFailingRepository()
+        ..linkFailure = const WorkoutsStorageFailure('disk full');
+      repo = linkRepo;
+      recorded = const [RecordedWorkoutType(activityType: 'tennis', count: 39)];
+      final log = <String>[];
+      await pump(
+        tester,
+        WorkoutSetupModule(
+          onWorkoutAccessRequested: () async {},
+          onFinished: () => log.add('finished'),
+          onLeft: () => log.add('left'),
+        ),
+      );
+      await tester.tap(key('workoutSetupContinue'));
+      await tester.pumpAndSettle();
+      await tester.tap(key('workoutSetupSave'));
+      await tester.pumpAndSettle();
+      expect(key('workoutSetupSaveFailed'), findsOneWidget);
+      expect(log, isEmpty, reason: 'not finished while a link is unwritten');
+      expect(key('workoutSetupPlanStep'), findsOneWidget);
+
+      linkRepo.linkFailure = null;
+      await tester.tap(key('workoutSetupSave'));
+      await tester.pumpAndSettle();
+      expect(log, ['finished']);
+      expect(repo.data.links.keys, ['tennis']);
+    });
+  });
+
   group('settings card', () {
     Widget card({VoidCallback? edit, VoidCallback? counts}) => Scaffold(
       child: WorkoutsSettingsCard(
@@ -510,7 +556,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.textContaining('your answers stay on this iPhone'),
+        find.textContaining("aren't in Steady's iCloud storage"),
         findsOneWidget,
       );
       await tester.tap(key('workoutsSettingsEdit'));

@@ -214,15 +214,29 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
     }
     // Each workout Health had goes to its row, or to "Not in the plan" when
     // the row was removed: it's answered, so it isn't asked about again.
+    // A failed link keeps the draft on screen with the failure: saving again
+    // rewrites the same plan (same ids) and writes the links again.
     final linked = <String>{};
+    Failure? linkFailure;
+    Future<void> link(String type, String? itemId) async {
+      final result = await controller.linkWorkoutType(type, itemId);
+      if (result case Err(:final failure)) linkFailure ??= failure;
+    }
+
     for (final item in items) {
       final type = _typeOfItem[item.id];
-      if (type != null && linked.add(type)) {
-        await controller.linkWorkoutType(type, item.id);
-      }
+      if (type != null && linked.add(type)) await link(type, item.id);
     }
     for (final type in _recorded) {
-      if (linked.add(type)) await controller.linkWorkoutType(type, null);
+      if (linked.add(type)) await link(type, null);
+    }
+    if (!mounted) return;
+    if (linkFailure case final failure?) {
+      setState(() {
+        _saving = false;
+        _problem = failure;
+      });
+      return;
     }
     if (!mounted) return;
     setState(() => _saving = false);

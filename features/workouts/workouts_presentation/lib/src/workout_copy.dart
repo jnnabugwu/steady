@@ -189,7 +189,9 @@ abstract final class WorkoutCopy {
 
   /// Settings card's line.
   static const settingsStorage =
-      'Read from Apple Health; your answers stay on this iPhone.';
+      "Read from Apple Health. Your answers aren't in Steady's iCloud "
+      "storage and don't sync to your other devices; an iCloud Backup of this "
+      'iPhone may include them.';
 
   /// Settings card with no plan.
   static const settingsNoPlan = 'No plan yet.';

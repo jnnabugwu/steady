@@ -32,6 +32,16 @@ class WorkoutChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      style: TextStyle(
+        fontFamily: SteadyType.fontFamily,
+        fontFamilyFallback: SteadyType.fontFamilyFallback,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: selected ? SteadyColors.textPrimary : SteadyColors.textSecondary,
+      ),
+    );
     return Semantics(
       container: true,
       button: true,
@@ -59,21 +69,12 @@ class WorkoutChip extends StatelessWidget {
         ),
         padding: WidgetStatePropertyAll(
           round
-              ? const EdgeInsets.all(11)
+              ? EdgeInsets.zero
               : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontFamily: SteadyType.fontFamily,
-            fontFamilyFallback: SteadyType.fontFamilyFallback,
-            fontSize: 15,
-            fontWeight: FontWeight.w600,
-            color: selected
-                ? SteadyColors.textPrimary
-                : SteadyColors.textSecondary,
-          ),
-        ),
+        child: round
+            ? SizedBox.square(dimension: 44, child: Center(child: text))
+            : text,
       ),
     );
   }

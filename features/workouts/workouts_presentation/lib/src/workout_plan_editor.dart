@@ -131,6 +131,17 @@ class _ItemCardState extends State<_ItemCard> {
   );
 
   @override
+  void didUpdateWidget(_ItemCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The parent can change the name (a trimmed save): follow it, but never
+    // rewrite what's being typed.
+    if (widget.item.name != oldWidget.item.name &&
+        widget.item.name != _name.text) {
+      _name.text = widget.item.name;
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     super.dispose();
@@ -164,17 +175,21 @@ class _ItemCardState extends State<_ItemCard> {
             spacing: 8,
             children: [
               Expanded(
-                child: TextField(
-                  key: Key('workoutName-${item.id}'),
-                  controller: _name,
-                  enabled: widget.enabled,
-                  placeholder: const Text(WorkoutCopy.namePlaceholder),
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(workoutNameMaxChars),
-                  ],
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (text) =>
-                      widget.onChanged(item.copyWith(name: text)),
+                child: Semantics(
+                  label: WorkoutCopy.nameLabel,
+                  textField: true,
+                  child: TextField(
+                    key: Key('workoutName-${item.id}'),
+                    controller: _name,
+                    enabled: widget.enabled,
+                    placeholder: const Text(WorkoutCopy.namePlaceholder),
+                    inputFormatters: [
+                      LengthLimitingTextInputFormatter(workoutNameMaxChars),
+                    ],
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (text) =>
+                        widget.onChanged(item.copyWith(name: text)),
+                  ),
                 ),
               ),
               Semantics(
@@ -193,33 +208,50 @@ class _ItemCardState extends State<_ItemCard> {
           Semantics(
             container: true,
             label: WorkoutCopy.timesSemantics(label, item.timesPerWeek),
-            excludeSemantics: true,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               spacing: 12,
               children: [
-                IconButton.outline(
-                  key: Key('workoutFewer-${item.id}'),
-                  icon: const Icon(LucideIcons.minus),
-                  onPressed: widget.enabled && item.timesPerWeek > 1
+                Semantics(
+                  label: WorkoutCopy.fewer,
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: widget.enabled && item.timesPerWeek > 1
                       ? () => _times(-1)
                       : null,
-                ),
-                SizedBox(
-                  width: 36,
-                  child: Text(
-                    WorkoutCopy.times(item.timesPerWeek),
-                    key: Key('workoutTimes-${item.id}'),
-                    textAlign: TextAlign.center,
-                    style: SteadyType.metricValue,
+                  child: IconButton.outline(
+                    key: Key('workoutFewer-${item.id}'),
+                    icon: const Icon(LucideIcons.minus),
+                    onPressed: widget.enabled && item.timesPerWeek > 1
+                        ? () => _times(-1)
+                        : null,
                   ),
                 ),
-                IconButton.outline(
-                  key: Key('workoutMore-${item.id}'),
-                  icon: const Icon(LucideIcons.plus),
-                  onPressed: widget.enabled && item.timesPerWeek < 7
+                ExcludeSemantics(
+                  child: SizedBox(
+                    width: 36,
+                    child: Text(
+                      WorkoutCopy.times(item.timesPerWeek),
+                      key: Key('workoutTimes-${item.id}'),
+                      textAlign: TextAlign.center,
+                      style: SteadyType.metricValue,
+                    ),
+                  ),
+                ),
+                Semantics(
+                  label: WorkoutCopy.more,
+                  button: true,
+                  excludeSemantics: true,
+                  onTap: widget.enabled && item.timesPerWeek < 7
                       ? () => _times(1)
                       : null,
+                  child: IconButton.outline(
+                    key: Key('workoutMore-${item.id}'),
+                    icon: const Icon(LucideIcons.plus),
+                    onPressed: widget.enabled && item.timesPerWeek < 7
+                        ? () => _times(1)
+                        : null,
+                  ),
                 ),
               ],
             ),
