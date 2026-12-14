@@ -179,6 +179,8 @@ import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:workouts_data/workouts_data.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'providers.g.dart';
 
@@ -353,6 +355,14 @@ Future<File> onboardingFile() async =>
 Future<File> reminderFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/reminder.json');
 
+/// The device-only workout week (#291): `workouts.json` in the application
+/// support directory, next to `onboarding.json`. The plan, the links from
+/// Apple Health's workout types and the person's "yes" answers. Never
+/// synced, never in SwiftData/CloudKit, never written to Apple Health.
+/// Looked up on first use.
+Future<File> workoutsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/workouts.json');
+
 /// The device-only record of which announcements were seen:
 /// `announcements.json` in the application support directory, next to
 /// `onboarding.json`. Never synced. Looked up on first use.
@@ -446,6 +456,12 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     reminderCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
+    ),
+    // The workout week (#291): the plan, links and "yes" answers in a
+    // device-only file. Workouts themselves are read live from Health.
+    workoutsSupportAvailableProvider.overrideWithValue(true),
+    workoutsRepositoryProvider.overrideWith(
+      (ref) => FileWorkoutsRepository.locatedBy(workoutsFile),
     ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(

@@ -143,6 +143,12 @@ dependencies:
   ui_kit:
     path: ../packages/shared/ui_kit
   url_launcher: ^6.3.2
+  workouts_data:
+    path: ../features/workouts/workouts_data
+  workouts_domain:
+    path: ../features/workouts/workouts_domain
+  workouts_presentation:
+    path: ../features/workouts/workouts_presentation
 
 dev_dependencies:
   build_runner: ^2.16.2

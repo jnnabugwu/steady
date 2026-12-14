@@ -268,6 +268,16 @@ steady/
 │   │   │                            # SpeechFailure, the 3 s / 60 s limits; lib/testing.dart fake
 │   │   └── speech_data/             # steady/speech channel (app/ios/Runner/SpeechChannel.swift):
 │   │                                # MethodChannelSpeechRecognizer runs the limits
+│   ├── workouts/                   # iPhone only: the workout week (#291, tracking #297): a plan
+│   │   │                            # of up to 5 items, links from Health's workout types and the
+│   │   │                            # person's "yes" answers. Device-only storage, never synced (§7)
+│   │   ├── workouts_domain/         # PlanItem, WorkoutPlan, WorkoutAnswer, WorkoutsData (the
+│   │   │                            # rules), WorkoutsRepository, workoutWeek (pure);
+│   │   │                            # lib/testing.dart in-memory fake
+│   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support;
+│   │   │                            # lib/testing/ contract
+│   │   └── workouts_presentation/   # providers, WorkoutsController, workoutWindowContaining;
+│   │                                # no screens yet
 │   └── notes/                      # Planned (RAG) — headless for now, see docs §8
 │       ├── notes_domain/
 │       └── notes_data/              # Talks to RAGKitCore via rag_kit plugin (see §8)
@@ -1237,6 +1247,16 @@ they're read from Health each time. Settings → Saved foods → Delete removes 
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
 `onboarding.json`; missing or unreadable reads as nothing seen.
 
+**The workout week is device-only too** (#291). `FileWorkoutsRepository` (`workouts_data`)
+keeps `workouts.json` (`{"version": 1, "plan": {"items": [...]}, "links": {type: itemId|null},
+"answers": [{date, planItemId, answeredAt}]}`) next to `onboarding.json`: never
+SwiftData/CloudKit (5.1.3(ii)), never synced, in the person's own device backup, and never
+written to Apple Health. A link is a Health workout type code to a plan item, or `null` for
+"not in the plan"; a type with no entry is unlinked and asked once. Missing or unreadable (any
+part of it) reads as no plan, and the next write replaces it. The recorded workouts themselves
+are never stored: they're read live from Health (§1). Removing a plan item unlinks its types
+and drops its answers. `workoutWeek` (`workouts_domain`) is the pure Friday–Thursday view.
+
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
 (`share_plus`), built inside the owning feature's `_presentation` package. The card reads
 existing check-in and metric data through those features' domain repositories (§2, §9); no new
@@ -1466,6 +1486,10 @@ and the profiles are regenerated (#148), so it signs.
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
   written from #199's docs, and the estimator over a fake proxy written from
   steady-backend#22's README: our reading of both, not recordings.
+- The workout week is bound on iOS only, in the same block (#291):
+  `workoutsSupportAvailableProvider` to `true` and `workoutsRepositoryProvider` to
+  `FileWorkoutsRepository` on `workouts.json` (`workoutsFile`). Unbound elsewhere.
+  `bootstrap_test.dart` runs the iOS binding against a real temp directory.
 - Providers for headless features have no `*_presentation` package to live in, so
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`
   (`null` by default, bound to the HealthKit channel on iOS only), `speechRecognizerProvider`
