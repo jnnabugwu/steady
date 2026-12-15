@@ -254,14 +254,19 @@ steady/
 │   │   ├── reminder_data/           # steady/checkin_reminder channel, reminder.json
 │   │   └── reminder_presentation/   # ReminderSync (saves answers, schedules the week),
 │   │                                # CheckInReminderSettingsCard and its controller
-│   ├── workouts/                   # PLANNED, not built (#297; decided 2026-12-14, free, iPhone
-│   │   │                            # only): the workout week. A plan (up to 5 items, times a
-│   │   │                            # week), links to Apple Health workouts and "yes" answers,
-│   │   │                            # device-only (§7). Package names follow the FFCA pattern;
-│   │   │                            # the split is provisional until the first issue lands
-│   │   ├── workouts_domain/
-│   │   ├── workouts_data/
-│   │   └── workouts_presentation/
+│   ├── workouts/                   # iPhone only, free (#297): the workout week. A plan (up to
+│   │   │                            # 5 items, times a week), links to Apple Health workouts
+│   │   │                            # and "yes" answers, device-only (§7)
+│   │   ├── workouts_domain/         # WorkoutPlan, WorkoutLinks, WorkoutAnswer, workoutWeek
+│   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support
+│   │   └── workouts_presentation/   # the controller, the plan / "What counts" / setup
+│   │                                # screens, Today's card, the Week view, Settings' card
+│   ├── workout_reminder/           # iPhone only: the opt-in morning and evening workout
+│   │   │                            # reminders (#295), apart from the check-in reminder
+│   │   ├── workout_reminder_domain/  # settings, workoutReminderNotices (which days get which
+│   │   │                            # notification), the scheduler and settings interfaces
+│   │   ├── workout_reminder_data/    # steady/workout_reminder channel, workout_reminders.json
+│   │   └── workout_reminder_presentation/ # WorkoutReminderSync, the switches' controller
 │   ├── subscription/               # iPhone only: the coach's subscription (#179). Nothing
 │   │   │                            # stored by Steady: the store is the record
 │   │   ├── subscription_domain/     # SubscriptionStatus, SubscriptionOffer,
@@ -1240,6 +1245,15 @@ other check-in from then on. Nothing is ever written as "skipped" on its own: a 
 answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
 answer from the lock screen".
 
+**The workout reminders' settings are device-only too** (#295).
+`FileWorkoutReminderSettingsRepository` (`workout_reminder_data`) keeps `workout_reminders.json`
+(`{"version": 1, "morning": {"enabled", "hour", "minute"}, "evening": {...}}`; both off, 8:00 AM and
+7:30 PM, until the person turns one on) next to `reminder.json`: never SwiftData/CloudKit, never
+synced, in the person's own device backup. Missing or corrupt contents read as both off; a file-system read error is a storage failure (the sync keeps the schedule it has). A lock-screen
+"Yes, I did" waits in the app's `UserDefaults` (native side, `WorkoutReminderChannel.swift`, key
+`steady.workoutReminder.pendingAnswers`) until `WorkoutReminderSync` saves it as a "yes" through the
+workout week's controller (`workouts.json`), then clears it. "Not today" is never kept.
+
 **Meals waiting for their estimate are device-only too** (#200, #231).
 `FilePendingEstimateRepository` (`food_log_data`) keeps `pending_estimates.json`
 (`{"version": 1, "pending": [...]}`: each meal's id, time, kind (photo or described), locale,
@@ -1358,13 +1372,20 @@ in the background with no Flutter engine; it records the answer and Dart saves i
 run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
 side is `MethodChannelReminderScheduler` in `reminder_data`.
 
-**The workout reminders' native code** (planned, not built; #297) follows the check-in
-reminder's pattern: a runner-adjacent channel in `app/ios/Runner/` for opt-in local notifications
-(a morning one, and an evening "Did you get X in?" with Yes / Not today on the lock screen), scheduled
-on the phone, separate from the check-in reminder's notifications and its three actions. The
-notification-center delegates chain as the food estimates' does (each handles only its own
-category and passes the rest on), and an answer given with no Flutter engine running waits natively
-until Dart saves it. Channel name and files are set when it's built.
+**The workout reminders' native code** (#295) is `app/ios/Runner/WorkoutReminderChannel.swift` on
+`steady/workout_reminder` (`permission`, `requestPermission`, `schedule`, `pendingAnswers`,
+`clearAnswers`, `openSettings`), runner-adjacent like the check-in reminder and separate from it:
+its own channel, its own two categories (`steady.workoutReminder.morning`, no actions;
+`steady.workoutReminder.evening`, "Yes, I did" / "Not today"), its own request prefix and pending
+key. Its notification-center delegate (`SteadyWorkoutReminder.install()`, installed last, after
+the food estimates' and the check-in reminder's) handles only those two categories and passes
+everything else down the chain, so #211's and #231's handling is unchanged. It **adds** its
+categories to the registered set (`getNotificationCategories`, then `setNotificationCategories`)
+instead of replacing it, since the check-in reminder sets its own at launch. The Dart side is
+`MethodChannelWorkoutReminderScheduler`. Which days get which notification is Dart's, a pure
+function (`workoutReminderNotices`), rescheduled by `WorkoutReminderSync` at launch, resume, a
+lock-screen answer and every change to the plan or a "yes" (`main.dart`). The app-layer API the
+plan screens and onboarding call is `app/lib/workout_reminders.dart` (`setWorkoutReminders`).
 
 **Background estimates' native code** (#231) is `app/ios/Runner/FoodEstimateChannel.swift` on
 `steady/food_estimates`, runner-adjacent like HealthKit: the notification permission (shared

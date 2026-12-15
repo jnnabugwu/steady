@@ -156,6 +156,7 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
+import 'package:failures/failures.dart';
 import 'package:food_log_data/food_log_data.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
@@ -179,6 +180,8 @@ import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:workout_reminder_data/workout_reminder_data.dart';
+import 'package:workout_reminder_presentation/workout_reminder_presentation.dart';
 import 'package:workouts_data/workouts_data.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
 
@@ -364,6 +367,14 @@ Future<File> reminderFile() async =>
 Future<File> workoutsFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/workouts.json');
 
+/// The device-only workout reminders' settings (#295):
+/// `workout_reminders.json` in the application support directory, next to
+/// `reminder.json`. Each reminder on or off, and its time. Never synced.
+/// Looked up on first use.
+Future<File> workoutRemindersFile() async => File(
+  '${(await getApplicationSupportDirectory()).path}/workout_reminders.json',
+);
+
 /// The device-only record of which announcements were seen:
 /// `announcements.json` in the application support directory, next to
 /// `onboarding.json`. Never synced. Looked up on first use.
@@ -463,6 +474,40 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     workoutsSupportAvailableProvider.overrideWithValue(true),
     workoutsRepositoryProvider.overrideWith(
       (ref) => FileWorkoutsRepository.locatedBy(workoutsFile),
+    ),
+    // The workout reminders (#295): their own notifications and device-only
+    // settings, apart from the check-in reminder. A lock-screen "yes" is
+    // saved through the workout week's own controller, so the week updates;
+    // Health's workouts are read live and never stored.
+    workoutReminderSupportAvailableProvider.overrideWithValue(true),
+    workoutReminderSchedulerProvider.overrideWith(
+      (ref) => MethodChannelWorkoutReminderScheduler(),
+    ),
+    workoutReminderSettingsRepositoryProvider.overrideWith(
+      (ref) =>
+          FileWorkoutReminderSettingsRepository.locatedBy(workoutRemindersFile),
+    ),
+    workoutReminderReadWorkoutsDataProvider.overrideWith(
+      (ref) => ref.watch(workoutsRepositoryProvider).read,
+    ),
+    workoutReminderReadHealthWorkoutsProvider.overrideWith((ref) {
+      final health = ref.watch(healthKitRepositoryProvider);
+      return (from, to) async {
+        if (health == null) return const <HealthWorkout>[];
+        return switch (await health.workoutsBetween(from, to)) {
+          Ok(:final value) => value,
+          Err() => const <HealthWorkout>[],
+        };
+      };
+    }),
+    workoutReminderSaveYesProvider.overrideWith(
+      (ref) =>
+          (date, planItemId) async => switch (await ref
+              .read(workoutsControllerProvider.notifier)
+              .answerYes(date, planItemId)) {
+            Ok() => const Ok(unit),
+            Err(:final failure) => Err(failure),
+          },
     ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(
