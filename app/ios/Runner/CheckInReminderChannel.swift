@@ -50,7 +50,7 @@ enum SteadyCheckInReminder {
   private static let delegate = CheckInReminderNotificationDelegate()
   private static var channel: FlutterMethodChannel?
 
-  /// Sets the notification-center delegate and the answers' category.
+  /// Sets the notification-center delegate.
   /// Called from `application(_:didFinishLaunchingWithOptions:)`, before it
   /// returns: iOS delivers an answer given while Steady wasn't running to
   /// the delegate set by then.
@@ -58,16 +58,21 @@ enum SteadyCheckInReminder {
     let center = UNUserNotificationCenter.current()
     delegate.previous = center.delegate
     center.delegate = delegate
+  }
+
+  /// The answers' category, with its three actions. Registered with every
+  /// other category in one call (`SteadyNotificationCategories.register()`,
+  /// `AppDelegate.swift`), since `setNotificationCategories` replaces the
+  /// whole set.
+  static var category: UNNotificationCategory {
     let actions = answers.map { answer in
       UNNotificationAction(
         identifier: answer.status, title: answer.title, options: [],
         icon: UNNotificationActionIcon(systemImageName: answer.symbol))
     }
-    center.setNotificationCategories([
-      UNNotificationCategory(
-        identifier: categoryIdentifier, actions: actions, intentIdentifiers: [],
-        options: [])
-    ])
+    return UNNotificationCategory(
+      identifier: categoryIdentifier, actions: actions, intentIdentifiers: [],
+      options: [])
   }
 
   /// Registers the channel. Called once from `AppDelegate`, next to the

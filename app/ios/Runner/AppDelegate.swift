@@ -2,6 +2,7 @@ import CloudKit
 import Flutter
 import StoreKit
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -18,6 +19,7 @@ import UIKit
     // The workout reminders' (#295), after both: it handles only its own two
     // categories and passes everything else down to them.
     SteadyWorkoutReminder.install()
+    SteadyNotificationCategories.register()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -220,5 +222,18 @@ private enum SteadyAccountChannel {
           FlutterError(code: "openSettingsFailed", message: "Could not open Settings", details: nil))
       }
     }
+  }
+}
+
+/// Every notification category with actions, registered in one call.
+/// `setNotificationCategories` replaces the whole set, so no channel calls it
+/// on its own: a second call could drop the first's categories, and the
+/// check-in reminder's lock-screen answers (#211) with them. Called at launch
+/// and before the workout reminders schedule (#295). The food estimates'
+/// category has no actions, so it isn't registered.
+enum SteadyNotificationCategories {
+  static func register() {
+    UNUserNotificationCenter.current().setNotificationCategories(
+      SteadyWorkoutReminder.categories.union([SteadyCheckInReminder.category]))
   }
 }
