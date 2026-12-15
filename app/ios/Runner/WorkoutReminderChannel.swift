@@ -20,10 +20,11 @@ import UserNotifications
 /// before, so this delegate sees every notification first, answers for the
 /// two workout categories and hands the rest down the chain unchanged.
 ///
-/// **Categories.** `setNotificationCategories` replaces the whole set, and
-/// the check-in reminder registers its own at launch, so this file adds its
-/// two to whatever is registered (`registerCategories`) instead of setting
-/// them outright, again before every schedule.
+/// **Categories.** `setNotificationCategories` replaces the whole set, so
+/// this file never calls it: its two categories are registered with the
+/// check-in reminder's in one call (`SteadyNotificationCategories.register()`,
+/// `AppDelegate.swift`), at launch and again before every schedule. Nothing
+/// depends on the order iOS handles two calls in.
 ///
 /// **Why answers are kept here.** Tapping "Yes, I did" launches Steady in the
 /// background if it isn't running, and with the UIScene setup that starts no
@@ -67,7 +68,7 @@ enum SteadyWorkoutReminder {
   private static let delegate = WorkoutReminderNotificationDelegate()
   private static var channel: FlutterMethodChannel?
 
-  private static var categories: Set<UNNotificationCategory> {
+  static var categories: Set<UNNotificationCategory> {
     let yes = UNNotificationAction(
       identifier: yesAction, title: "Yes, I did", options: [],
       icon: UNNotificationActionIcon(systemImageName: "checkmark.circle"))
@@ -83,7 +84,7 @@ enum SteadyWorkoutReminder {
     ]
   }
 
-  /// Sets the notification-center delegate and adds the categories. Called
+  /// Sets the notification-center delegate. Called
   /// from `application(_:didFinishLaunchingWithOptions:)` after the check-in
   /// reminder's `install()`, before it returns: iOS delivers an answer given
   /// while Steady wasn't running to the delegate set by then.
@@ -91,21 +92,6 @@ enum SteadyWorkoutReminder {
     let center = UNUserNotificationCenter.current()
     delegate.previous = center.delegate
     center.delegate = delegate
-    registerCategories()
-  }
-
-  /// Adds this file's categories to the ones already registered (the
-  /// check-in reminder's), never replacing them. `completion` runs once the
-  /// set is registered.
-  private static func registerCategories(completion: (() -> Void)? = nil) {
-    let center = UNUserNotificationCenter.current()
-    center.getNotificationCategories { existing in
-      let mine = categories
-      let mineIds = Set(mine.map(\.identifier))
-      center.setNotificationCategories(
-        existing.filter { !mineIds.contains($0.identifier) }.union(mine))
-      completion?()
-    }
   }
 
   /// Registers the channel. Called once from `AppDelegate`, next to the
@@ -200,9 +186,7 @@ enum SteadyWorkoutReminder {
   private static func schedule(_ notices: [[String: Any]]) async throws {
     let center = UNUserNotificationCenter.current()
     // The categories must be there before a notification that names one.
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      registerCategories { continuation.resume() }
-    }
+    SteadyNotificationCategories.register()
     let stale = await center.pendingNotificationRequests()
       .map(\.identifier)
       .filter { $0.hasPrefix(requestPrefix) }
