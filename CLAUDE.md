@@ -727,8 +727,12 @@ the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlan
 or any app: nine of them (`StickerKind`, `app/lib/stickers.dart`, pure: what each reads, and whether
 it has anything to show: one with nothing is left out, never blank), drawn on the phone from `ui_kit`'s
 tortoise and stones (`sticker_art.dart`, no image assets) and picked in `StickerSheet`
-(`sticker_sheet.dart`, opened from the Story dialog's "Make a sticker instead" until the Card /
-Stickers tabs, #315, replace it). **Copy** goes through `StickerPasteboard` (`sticker_pasteboard.dart`,
+(`sticker_sheet.dart`: `StickerPicker`, which Share your week's **Card / Stickers** tabs hold, and
+`StickerSheet`, its own dialog). **Four ways in (#315):** Share your week's Stickers tab
+(`shareStickersTab`); Today's workouts card "Make a sticker" (`makeSticker`, only with a finished workout
+this week and a callback; opens One workout); the check-in card's "Share a stone" (`shareStone`, after any
+status, identical for logged, partial and skipped; opens Week stones); and the preview itself: tap copies,
+hold shares. Features expose callbacks (`onMakeSticker`, `onShareStone`); `app_router.dart` wires and records them. **Copy** goes through `StickerPasteboard` (`sticker_pasteboard.dart`,
 `steady/sticker`, `StickerChannel.swift`): the PNG as the pasteboard's one item, local only (no Universal
 Clipboard) and expiring in 10 minutes; no Meta App ID (#33 stays deferred). **Share** reuses
 `weekCardSharerProvider`. Left off on purpose: weight, cravings, coach text, streaks, "missed".

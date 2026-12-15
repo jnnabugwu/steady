@@ -213,6 +213,16 @@ enum AnalyticsButton {
   /// The Share button on Today's week card (the Story share card).
   shareStory,
 
+  /// Share your week's Stickers tab (#315).
+  shareStickersTab,
+
+  /// "Make a sticker" on a finished workout, on Today's workouts card
+  /// (#315).
+  makeSticker,
+
+  /// "Share a stone" after a check-in (#315), whichever status was saved.
+  shareStone,
+
   /// The + beside the tab bar, opening the + sheet.
   addSheet,
 

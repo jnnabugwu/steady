@@ -38,6 +38,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
     required this.day,
     this.onOpenPlan,
     this.onAnswered,
+    this.onMakeSticker,
     super.key,
   });
 
@@ -50,6 +51,10 @@ class TodayWorkoutsCard extends ConsumerWidget {
   /// The question was answered: `yes` for a saved Yes, `false` for Not
   /// today. Never which workout.
   final void Function({required bool yes})? onAnswered;
+
+  /// Called when "Make a sticker" is tapped, or `null` for no button. It
+  /// shows only with a finished workout this week to put on it (#315).
+  final void Function()? onMakeSticker;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -82,7 +87,12 @@ class TodayWorkoutsCard extends ConsumerWidget {
       ),
       child: value == null
           ? null
-          : _Card(state: value, onOpenPlan: onOpenPlan, onAnswered: onAnswered),
+          : _Card(
+              state: value,
+              onOpenPlan: onOpenPlan,
+              onAnswered: onAnswered,
+              onMakeSticker: onMakeSticker,
+            ),
     );
   }
 }
@@ -92,8 +102,10 @@ class _Card extends ConsumerWidget {
     required this.state,
     required this.onOpenPlan,
     required this.onAnswered,
+    required this.onMakeSticker,
   });
 
+  final void Function()? onMakeSticker;
   final WorkoutWeekState state;
   final void Function()? onOpenPlan;
   final void Function({required bool yes})? onAnswered;
@@ -173,6 +185,33 @@ class _Card extends ConsumerWidget {
               children: [for (final w in extras) _AlsoChip(workout: w)],
             ),
           ],
+          if (onMakeSticker != null && state.workouts.isNotEmpty)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                button: true,
+                label: 'Make a sticker of your latest workout',
+                child: GestureDetector(
+                  key: const Key('todayWorkoutsMakeSticker'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onMakeSticker,
+                  child: const SizedBox(
+                    height: 44,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Make a sticker',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: SteadyColors.accentTealHover,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

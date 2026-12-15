@@ -123,6 +123,8 @@ import 'package:steady/onboarding_workouts.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
+import 'package:steady/sticker_sheet.dart';
+import 'package:steady/stickers.dart';
 import 'package:steady/story_share.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
@@ -403,6 +405,12 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         _tapped(context, AnalyticsButton.startCraving);
         unawaited(_craving(context, container));
       },
+      onShareStoneRequested: (day) {
+        _tapped(context, AnalyticsButton.shareStone);
+        unawaited(
+          showStickerSheet(context, day: day, first: StickerKind.weekStones),
+        );
+      },
       onShareWeekRequested: (day) {
         _tapped(context, AnalyticsButton.shareStory);
         unawaited(showStoryShareDialog(context, day: day));
@@ -420,6 +428,13 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         onAnswered: ({required yes}) => container
             .read(analyticsProvider)
             .record(AnalyticsEvent.workoutAnswered(yes: yes)),
+        // A finished workout's sticker (#315): opens on One workout.
+        onMakeSticker: () {
+          _tapped(context, AnalyticsButton.makeSticker);
+          unawaited(
+            showStickerSheet(context, day: day, first: StickerKind.oneWorkout),
+          );
+        },
       ),
       // Today's food (#202): renders nothing where food logging isn't
       // bound (the Mac). Its form follows screen 2's answer, and the day's
@@ -1833,6 +1848,12 @@ class CheckInRoute extends GoRouteData with $CheckInRoute {
     final container = ProviderScope.containerOf(context, listen: false);
     return CheckInModule(
       date: date,
+      onShareStone: () {
+        _tapped(context, AnalyticsButton.shareStone);
+        unawaited(
+          showStickerSheet(context, day: date, first: StickerKind.weekStones),
+        );
+      },
       onCheckInCompleted: () {
         if (container.read(coachSupportAvailableProvider)) {
           container.invalidate(weeklyReadinessProvider);
