@@ -135,7 +135,9 @@ what's in the conversation: it doesn't store or log what you said or what the co
 replied. To stop misuse, each request carries an Apple App Attest signature proving it comes
 from the genuine Steady app on a real iPhone, and the server counts requests per iPhone for a
 daily limit; neither identifies you. Each request also carries Apple's signed record of your
-subscription, which only Steady's server sees (see "Subscription").
+subscription, which only Steady's server sees (see "Subscription"). In a TestFlight or App
+Review copy of Steady it also carries Apple's signed record of the install (the app, its version
+and when it was installed), so testers don't need to subscribe.
 
 Anthropic receives this only to write the coach's replies. Steady's server adds nothing that
 identifies you or your iPhone: it doesn't pass on the App Attest key or any other identifier.

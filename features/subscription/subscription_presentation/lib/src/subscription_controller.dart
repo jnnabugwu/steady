@@ -105,6 +105,18 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
   }
 }
 
+/// Whether "Continue free (test build)" was tapped on the paywall: the coach
+/// and food estimates then count as unlocked until the app is closed
+/// (steady#308). The proxy still decides.
+@Riverpod(keepAlive: true)
+class TestBuildUnlock extends _$TestBuildUnlock {
+  @override
+  bool build() => false;
+
+  /// Domain event: TestBuildContinuedFree.
+  void continueFreeOnTestBuild() => state = true;
+}
+
 /// Whether the coach has to be bought before it can be used here: `true`
 /// only once the store has said this Apple Account has no active
 /// subscription (never subscribed, or lapsed).
@@ -117,6 +129,7 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
 @riverpod
 bool coachNeedsSubscription(Ref ref) {
   if (!ref.watch(subscriptionSupportAvailableProvider)) return false;
+  if (ref.watch(testBuildUnlockProvider)) return false;
   final status = ref.watch(subscriptionStatusControllerProvider).value;
   return status != null && !status.isActive;
 }

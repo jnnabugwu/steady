@@ -22,6 +22,13 @@ abstract final class PaywallCopy {
   static String titleFor({required bool foodEstimates}) =>
       foodEstimates ? titleWithFood : title;
 
+  /// The extra button on TestFlight and App Review installs (steady#308).
+  static const continueTestBuild = 'Continue free (test build)';
+
+  /// Settings' line on those installs.
+  static const testBuildNote =
+      'Test build: the coach and food estimates are free here.';
+
   /// The app bar's title: the subscription, not one feature of it.
   static const appBarTitle = 'Subscription';
 

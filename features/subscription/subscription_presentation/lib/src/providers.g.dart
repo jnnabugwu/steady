@@ -283,3 +283,47 @@ final class SubscriptionSupportAvailableProvider
 
 String _$subscriptionSupportAvailableHash() =>
     r'db7fa3b76dc4266caf368fced1c447cd98e437be';
+
+/// Whether this copy is a TestFlight or App Review install (Apple doesn't
+/// tell them apart), where the paywall offers a way past it (steady#308).
+/// `false` unless app/ binds it.
+
+@ProviderFor(testBuild)
+final testBuildProvider = TestBuildProvider._();
+
+/// Whether this copy is a TestFlight or App Review install (Apple doesn't
+/// tell them apart), where the paywall offers a way past it (steady#308).
+/// `false` unless app/ binds it.
+
+final class TestBuildProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether this copy is a TestFlight or App Review install (Apple doesn't
+  /// tell them apart), where the paywall offers a way past it (steady#308).
+  /// `false` unless app/ binds it.
+  TestBuildProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'testBuildProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$testBuildHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return testBuild(ref);
+  }
+}
+
+String _$testBuildHash() => r'5fa9b541b593e9a8684b17d52c603cfbeb2a33b0';

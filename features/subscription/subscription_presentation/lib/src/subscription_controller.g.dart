@@ -93,7 +93,7 @@ final class SubscriptionStatusControllerProvider
 }
 
 String _$subscriptionStatusControllerHash() =>
-    r'8d6a3030b22910a1d7849e038a629255f8a7c01f';
+    r'780eb980100549d6b5491ac027f3955ab9b58fc3';
 
 /// Where this Apple Account stands with the coach's subscription, as every
 /// screen reads it: the paywall, the Coach tab, the nudge's way in and
@@ -127,6 +127,72 @@ abstract class _$SubscriptionStatusController
             as $ClassProviderElement<
               AnyNotifier<AsyncValue<SubscriptionStatus>, SubscriptionStatus>,
               AsyncValue<SubscriptionStatus>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Whether "Continue free (test build)" was tapped on the paywall: the coach
+/// and food estimates then count as unlocked until the app is closed
+/// (steady#308). The proxy still decides.
+
+@ProviderFor(TestBuildUnlock)
+final testBuildUnlockProvider = TestBuildUnlockProvider._();
+
+/// Whether "Continue free (test build)" was tapped on the paywall: the coach
+/// and food estimates then count as unlocked until the app is closed
+/// (steady#308). The proxy still decides.
+final class TestBuildUnlockProvider
+    extends $NotifierProvider<TestBuildUnlock, bool> {
+  /// Whether "Continue free (test build)" was tapped on the paywall: the coach
+  /// and food estimates then count as unlocked until the app is closed
+  /// (steady#308). The proxy still decides.
+  TestBuildUnlockProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'testBuildUnlockProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$testBuildUnlockHash();
+
+  @$internal
+  @override
+  TestBuildUnlock create() => TestBuildUnlock();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$testBuildUnlockHash() => r'c1a5b86966be0a62fabd1edf52941d86c936e7c6';
+
+/// Whether "Continue free (test build)" was tapped on the paywall: the coach
+/// and food estimates then count as unlocked until the app is closed
+/// (steady#308). The proxy still decides.
+
+abstract class _$TestBuildUnlock extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
               Object?,
               Object?
             >;
@@ -203,7 +269,7 @@ final class CoachNeedsSubscriptionProvider
 }
 
 String _$coachNeedsSubscriptionHash() =>
-    r'2b52e483a003d1b0da491125e545f2839ad97dde';
+    r'3eac84a21e823cd547c30607c5c1f09772611555';
 
 /// The offer code to show on the paywall (#188), or `null`: only for a
 /// person who used the coach on 1.0 ([earlyCoachUserRepositoryProvider]

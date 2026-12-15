@@ -103,12 +103,14 @@ void main() {
   SteadyProxyClient client({
     SteadyProxyConfig? config,
     ProxySubscriptionProof? subscriptionProof,
+    ProxyInstallProof? installProof,
     Duration requestTimeout = const Duration(seconds: 20),
   }) => SteadyProxyClient(
     config: config ?? SteadyProxyConfig(baseUrl: _base),
     appAttest: attest,
     keyStore: keys,
     subscriptionProof: subscriptionProof,
+    installProof: installProof,
     client: proxy,
     requestTimeout: requestTimeout,
   );
@@ -329,6 +331,25 @@ void main() {
     });
   });
 
+  test("a test install's app transaction goes in the body (#308)", () async {
+    keys.keyId = 'key-1';
+    await client(
+      installProof: _FakeInstallProof('a.b.c'),
+    ).postJson(_path, {'text': 'toast'});
+    expect(proxy.calls.single.json, {
+      'text': 'toast',
+      'appTransaction': 'a.b.c',
+    });
+  });
+
+  test('an App Store install sends no app transaction', () async {
+    keys.keyId = 'key-1';
+    await client(
+      installProof: _FakeInstallProof(null),
+    ).postJson(_path, {'text': 'toast'});
+    expect(proxy.calls.single.json, {'text': 'toast'});
+  });
+
   test('callers share one request in flight: a second waits for the first '
       "one's response to be over", () async {
     keys.keyId = 'key-1';
@@ -339,7 +360,7 @@ void main() {
     final first = c.send<String>(
       path: _path,
       call: ProxyCall(),
-      body: (_) => utf8.encode('{}'),
+      body: (_, _) => utf8.encode('{}'),
       onResponse: (response) async {
         firstAnswered.complete();
         await releaseFirst.future;
@@ -369,7 +390,7 @@ void main() {
     final first = c.send<String>(
       path: _path,
       call: ProxyCall(),
-      body: (_) => utf8.encode('{}'),
+      body: (_, _) => utf8.encode('{}'),
       onResponse: (response) async {
         firstAnswered.complete();
         await releaseFirst.future;
@@ -427,7 +448,7 @@ void main() {
     Future<String> sendOnce() => client().send<String>(
       path: _path,
       call: ProxyCall(),
-      body: (_) => utf8.encode('{}'),
+      body: (_, _) => utf8.encode('{}'),
       guard: () {
         if (allowed-- <= 0) throw StateError('stop');
       },
@@ -455,4 +476,13 @@ class _HoldingClient extends http.BaseClient {
     await hold;
     return await inner.send(request);
   }
+}
+
+class _FakeInstallProof implements ProxyInstallProof {
+  _FakeInstallProof(this.jws);
+
+  final String? jws;
+
+  @override
+  Future<String?> appTransaction() async => jws;
 }
