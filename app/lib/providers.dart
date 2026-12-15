@@ -464,6 +464,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     workoutsRepositoryProvider.overrideWith(
       (ref) => FileWorkoutsRepository.locatedBy(workoutsFile),
     ),
+    // The plan and links screens' recorded types (#292): the Health read,
+    // over the app's one Health source (never a second instance).
+    workoutTypesReaderProvider.overrideWith(
+      (ref) => ref.watch(healthKitRepositoryProvider)?.recordedWorkoutTypes,
+    ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(
       (ref) =>

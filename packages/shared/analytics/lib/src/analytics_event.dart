@@ -124,6 +124,15 @@ enum AnalyticsScreen {
   /// before it's saved (never what's in it).
   foodReview,
 
+  /// `/workouts/plan`, the workout plan (#292; never what's in it).
+  workoutPlan,
+
+  /// `/workouts/links`, "What counts" (#292).
+  workoutLinks,
+
+  /// `/workouts/setup`, the setup from Today (#292).
+  workoutSetup,
+
   /// `/settings`, the Settings tab.
   settings,
 

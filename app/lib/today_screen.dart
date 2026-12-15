@@ -50,6 +50,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/onboarding.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// The Today screen. See the library comment for its sections.
 ///
@@ -79,6 +80,7 @@ class TodayScreen extends ConsumerWidget {
     this.coachNudge,
     this.announcement,
     this.foodLog,
+    this.workoutSetup,
     super.key,
   });
 
@@ -110,6 +112,10 @@ class TodayScreen extends ConsumerWidget {
   /// `null` for none. The router passes food_log's `FoodTodayCard`, which
   /// renders nothing where food logging isn't bound (the Mac).
   final Widget Function(DateTime day)? foodLog;
+
+  /// The invite to plan the workout week (#292), under Today's food, or
+  /// `null` for none. The card sizes to nothing once there's a plan.
+  final Widget? workoutSetup;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -228,6 +234,11 @@ class TodayScreen extends ConsumerWidget {
                             ),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
+                            // Left out while the invite shows nothing, so the
+                            // column's spacing leaves no blank gap.
+                            if (workoutSetup != null &&
+                                ref.watch(workoutSetupOfferedProvider))
+                              workoutSetup!,
                             // Sizes to nothing on the Mac, and once Health
                             // has calories eaten.
                             CalAiHealthCard(date: today),

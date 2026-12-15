@@ -1,5 +1,5 @@
 name: workouts_presentation
-description: "The workout week's providers and controller: the plan, links and yes answers, and the Friday-Thursday window. The screens come in later units."
+description: "The workout week's providers and controller: the plan, links and yes answers, and the Friday-Thursday window. The plan, links and setup screens (#292)."
 version: 0.0.1
 homepage:
 publish_to: 'none'
@@ -14,11 +14,17 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.4.3
+  # The recorded types and their counts (`RecordedWorkoutType`). Domain only.
+  health_sync_domain:
+    path: ../../health_sync/health_sync_domain
   # The week's start, `weekStartFor`, so the workout week and the cairn can't
   # disagree about which week a day is in. Domain only (CLAUDE.md §2).
   metrics_domain:
     path: ../../metrics/metrics_domain
   riverpod_annotation: ^4.0.7
+  shadcn_flutter: ^0.0.53
+  ui_kit:
+    path: ../../../packages/shared/ui_kit
   # Domain only: never workouts_data (CLAUDE.md §3).
   workouts_domain:
     path: ../workouts_domain
