@@ -190,22 +190,20 @@ final class WorkoutsClockProvider
 
 String _$workoutsClockHash() => r'0e70ba310d7b4e1f81a000b622bc26c8951cc87f';
 
-/// Where the recorded workout types come from: `null` by default (no Health,
-/// as on the Mac and in tests that don't bind it), so the screens fall back
-/// to Apple's list. `app/lib/providers.dart` binds it to
-/// `healthKitRepositoryProvider` on iOS, since this feature never sees the
-/// Health data layer.
+/// Where the recorded workout types come from: the workout week's one Health
+/// source, [workoutsHealthKitRepositoryProvider], so `null` where there's no
+/// Health (the Mac, and tests that don't bind it) and the screens fall back
+/// to Apple's list. Tests may override it alone.
 ///
 /// `keepAlive`: cheap and stateless.
 
 @ProviderFor(workoutTypesReader)
 final workoutTypesReaderProvider = WorkoutTypesReaderProvider._();
 
-/// Where the recorded workout types come from: `null` by default (no Health,
-/// as on the Mac and in tests that don't bind it), so the screens fall back
-/// to Apple's list. `app/lib/providers.dart` binds it to
-/// `healthKitRepositoryProvider` on iOS, since this feature never sees the
-/// Health data layer.
+/// Where the recorded workout types come from: the workout week's one Health
+/// source, [workoutsHealthKitRepositoryProvider], so `null` where there's no
+/// Health (the Mac, and tests that don't bind it) and the screens fall back
+/// to Apple's list. Tests may override it alone.
 ///
 /// `keepAlive`: cheap and stateless.
 
@@ -217,11 +215,10 @@ final class WorkoutTypesReaderProvider
           RecordedWorkoutTypesReader?
         >
     with $Provider<RecordedWorkoutTypesReader?> {
-  /// Where the recorded workout types come from: `null` by default (no Health,
-  /// as on the Mac and in tests that don't bind it), so the screens fall back
-  /// to Apple's list. `app/lib/providers.dart` binds it to
-  /// `healthKitRepositoryProvider` on iOS, since this feature never sees the
-  /// Health data layer.
+  /// Where the recorded workout types come from: the workout week's one Health
+  /// source, [workoutsHealthKitRepositoryProvider], so `null` where there's no
+  /// Health (the Mac, and tests that don't bind it) and the screens fall back
+  /// to Apple's list. Tests may override it alone.
   ///
   /// `keepAlive`: cheap and stateless.
   WorkoutTypesReaderProvider._()
@@ -259,7 +256,7 @@ final class WorkoutTypesReaderProvider
 }
 
 String _$workoutTypesReaderHash() =>
-    r'04bf05bfeaa4ecb3ab714a5e07c83c232a58f0d2';
+    r'81179ebd9becd8dc04f18b659ecd7fcec448689e';
 
 /// The workout types Apple Health has for the person from the last 90 days,
 /// most recorded first. Empty when there's none, when Health isn't bound or
@@ -507,3 +504,75 @@ final class WorkoutSetupOfferedProvider
 
 String _$workoutSetupOfferedHash() =>
     r'e32aeb357bc73ef34031ec3f95d61097707ddd99';
+
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+
+@ProviderFor(workoutsHealthKitRepository)
+final workoutsHealthKitRepositoryProvider =
+    WorkoutsHealthKitRepositoryProvider._();
+
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+
+final class WorkoutsHealthKitRepositoryProvider
+    extends
+        $FunctionalProvider<
+          HealthKitRepository?,
+          HealthKitRepository?,
+          HealthKitRepository?
+        >
+    with $Provider<HealthKitRepository?> {
+  /// Where the workout week reads Apple Health's workouts from, or `null`
+  /// where there's no Health (macOS, and tests that don't bind it).
+  ///
+  /// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+  /// it to the app's one `healthKitRepositoryProvider`.
+  ///
+  /// `keepAlive`: cheap and stateless.
+  WorkoutsHealthKitRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'workoutsHealthKitRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$workoutsHealthKitRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<HealthKitRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  HealthKitRepository? create(Ref ref) {
+    return workoutsHealthKitRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(HealthKitRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<HealthKitRepository?>(value),
+    );
+  }
+}
+
+String _$workoutsHealthKitRepositoryHash() =>
+    r'bd20aebbe251410a44fe463843861d03d6fe4fba';

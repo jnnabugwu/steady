@@ -407,6 +407,10 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
+      // The workout week (#294): renders nothing where it isn't bound (the
+      // Mac) and until there's a plan or a workout this week. Its "Plan"
+      // link waits for the plan screens (#292).
+      workouts: (day) => TodayWorkoutsCard(day: day),
       // Today's food (#202): renders nothing where food logging isn't
       // bound (the Mac). Its form follows screen 2's answer, and the day's
       // macros come from the same Health read as the tiles (#232).
@@ -567,6 +571,12 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return MetricsHistoryModule(
+      // The workout week (#294), under the week's tiles: renders nothing
+      // where it isn't bound (the Mac). "Edit plan" waits for #292.
+      workouts: Consumer(
+        builder: (context, ref, _) =>
+            WeekWorkoutsCard(day: ref.watch(checkInTodayProvider)),
+      ),
       onImportRequested: () {
         _tapped(context, AnalyticsButton.importPdf);
         unawaited(_import(context, container));

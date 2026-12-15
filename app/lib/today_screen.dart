@@ -25,6 +25,11 @@
 ///    (`todayHealthPromptProvider`, `cal_ai_health_card.dart`). The tiles'
 ///    empty card follows screen 2's answer (`todayMetricsEmptyHintProvider`,
 ///    `onboarding.dart`).
+/// 5b. The workout week, [TodayScreen.workouts] (#294), under the tiles and
+///    above the food: workouts' `TodayWorkoutsCard`, iPhone only, shown
+///    once there's a plan or a workout this week. Until then, the invite to
+///    plan it, [TodayScreen.workoutSetup] (#292), shows under the food
+///    instead; never both.
 /// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
 ///    the router puts food_log's `FoodTodayCard` there, the food logged in
 ///    Steady today, grouped by meal, under the day's protein, carbs and fat
@@ -81,6 +86,7 @@ class TodayScreen extends ConsumerWidget {
     this.announcement,
     this.foodLog,
     this.workoutSetup,
+    this.workouts,
     super.key,
   });
 
@@ -114,8 +120,16 @@ class TodayScreen extends ConsumerWidget {
   final Widget Function(DateTime day)? foodLog;
 
   /// The invite to plan the workout week (#292), under Today's food, or
-  /// `null` for none. The card sizes to nothing once there's a plan.
+  /// `null` for none. Shown only while there's no plan, it wasn't answered
+  /// "Not now", and [workouts]' card isn't showing.
   final Widget? workoutSetup;
+
+  /// The workout week's card (#294), under the metric tiles and above the
+  /// food, for the day shown, or `null` for none. The router passes
+  /// workouts' `TodayWorkoutsCard`, which renders nothing where the workout
+  /// week isn't bound (the Mac) and until there's a plan or a workout this
+  /// week.
+  final Widget Function(DateTime day)? workouts;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -158,6 +172,7 @@ class TodayScreen extends ConsumerWidget {
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
+    final showWorkouts = ref.watch(todayWorkoutsVisibleProvider(today));
 
     return Scaffold(
       child: Stack(
@@ -232,11 +247,20 @@ class TodayScreen extends ConsumerWidget {
                                   : null,
                               emptyHint: emptyHint,
                             ),
+                            // Left out of the column (so its spacing goes
+                            // too) on the Mac, and with no plan and no
+                            // workout this week.
+                            if (workouts case final slot? when showWorkouts)
+                              slot(today),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
-                            // Left out while the invite shows nothing, so the
-                            // column's spacing leaves no blank gap.
+                            // The invite, only while the workouts card above
+                            // isn't showing (no plan and no workout this
+                            // week), so the two never show together. Left
+                            // out while it shows nothing, so the column's
+                            // spacing leaves no blank gap.
                             if (workoutSetup != null &&
+                                !showWorkouts &&
                                 ref.watch(workoutSetupOfferedProvider))
                               workoutSetup!,
                             // Sizes to nothing on the Mac, and once Health

@@ -464,11 +464,6 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     workoutsRepositoryProvider.overrideWith(
       (ref) => FileWorkoutsRepository.locatedBy(workoutsFile),
     ),
-    // The plan and links screens' recorded types (#292): the Health read,
-    // over the app's one Health source (never a second instance).
-    workoutTypesReaderProvider.overrideWith(
-      (ref) => ref.watch(healthKitRepositoryProvider)?.recordedWorkoutTypes,
-    ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(
       (ref) =>
@@ -676,6 +671,12 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
   // The history's live Health read: the app's one Health source, so `null`
   // (no Health) everywhere but iOS. Read only, never written anywhere.
   metricsHealthKitRepositoryProvider.overrideWith(
+    (ref) => ref.watch(healthKitRepositoryProvider),
+  ),
+  // The workout week's live read of Health's workouts (#294) and the plan
+  // screens' recorded types (#292, `workoutTypesReaderProvider` derives from
+  // it): the same one Health source, `null` off iOS. Read only.
+  workoutsHealthKitRepositoryProvider.overrideWith(
     (ref) => ref.watch(healthKitRepositoryProvider),
   ),
 ];

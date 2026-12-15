@@ -58,7 +58,7 @@ final class WorkoutsControllerProvider
 }
 
 String _$workoutsControllerHash() =>
-    r'c8f550cb8e143495c53096d190a4b40b20aa5c3f';
+    r'e47d55f79957c5b2346d114c43f3a6a24fd48ee1';
 
 /// The plan, the links and the "yes" answers (`workouts.json`).
 ///

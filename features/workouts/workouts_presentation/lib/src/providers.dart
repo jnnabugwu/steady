@@ -34,15 +34,15 @@ DateTime Function() workoutsClock(Ref ref) => DateTime.now;
 typedef RecordedWorkoutTypesReader =
     ResultFuture<List<RecordedWorkoutType>> Function({required DateTime since});
 
-/// Where the recorded workout types come from: `null` by default (no Health,
-/// as on the Mac and in tests that don't bind it), so the screens fall back
-/// to Apple's list. `app/lib/providers.dart` binds it to
-/// `healthKitRepositoryProvider` on iOS, since this feature never sees the
-/// Health data layer.
+/// Where the recorded workout types come from: the workout week's one Health
+/// source, [workoutsHealthKitRepositoryProvider], so `null` where there's no
+/// Health (the Mac, and tests that don't bind it) and the screens fall back
+/// to Apple's list. Tests may override it alone.
 ///
 /// `keepAlive`: cheap and stateless.
 @Riverpod(keepAlive: true)
-RecordedWorkoutTypesReader? workoutTypesReader(Ref ref) => null;
+RecordedWorkoutTypesReader? workoutTypesReader(Ref ref) =>
+    ref.watch(workoutsHealthKitRepositoryProvider)?.recordedWorkoutTypes;
 
 /// The workout types Apple Health has for the person from the last 90 days,
 /// most recorded first. Empty when there's none, when Health isn't bound or
@@ -99,3 +99,12 @@ bool workoutSetupOffered(Ref ref) {
   final data = ref.watch(workoutsControllerProvider);
   return data.value?.plan.isEmpty ?? false;
 }
+/// Where the workout week reads Apple Health's workouts from, or `null`
+/// where there's no Health (macOS, and tests that don't bind it).
+///
+/// Typed against `health_sync_domain` only. `app/lib/providers.dart` binds
+/// it to the app's one `healthKitRepositoryProvider`.
+///
+/// `keepAlive`: cheap and stateless.
+@Riverpod(keepAlive: true)
+HealthKitRepository? workoutsHealthKitRepository(Ref ref) => null;

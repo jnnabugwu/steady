@@ -49,6 +49,7 @@ import 'package:steady/usage_sharing.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -472,9 +473,16 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     );
   }
 
-  void _refreshHealth() => unawaited(
-    ref.read(healthAccessControllerProvider.notifier).refreshHealthData(),
-  );
+  void _refreshHealth() {
+    unawaited(
+      ref.read(healthAccessControllerProvider.notifier).refreshHealthData(),
+    );
+    // A workout recorded while Steady was away (#294): the workout week
+    // reads Health's workouts again.
+    if (ref.read(workoutsSupportAvailableProvider)) {
+      ref.invalidate(recordedWorkoutsProvider);
+    }
+  }
 
   @override
   void dispose() {

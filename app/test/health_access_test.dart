@@ -16,6 +16,7 @@ import 'package:steady/health_access.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// The Apple Health wiring (#75): bound on iOS only, read live and **never
 /// written** to the shared, iCloud-synced store (App Store 5.1.3(ii)), and
@@ -149,6 +150,34 @@ void main() {
 
       expect((await container.read(totals.future))[yesterday]?.steps, 9000);
       expect(health.dailyTotalsCalls, before + 1);
+    });
+
+    test('granting access reads the workouts again (#294)', () async {
+      final container = ProviderContainer.test(
+        overrides: [
+          ...appProviderOverridesFor(isIOS: false),
+          healthKitRepositoryProvider.overrideWithValue(health),
+          workoutsSupportAvailableProvider.overrideWithValue(true),
+        ],
+      );
+      final read = recordedWorkoutsProvider(today, today);
+      container.listen(read, (_, _) {});
+      // Read before the sheet: nothing yet.
+      expect((await container.read(read.future)).workouts, isEmpty);
+
+      health.workouts.add(
+        HealthWorkout(
+          activityType: 'tennis',
+          start: today.add(const Duration(hours: 8)),
+          end: today.add(const Duration(hours: 9)),
+          durationSeconds: 3600,
+        ),
+      );
+      await container
+          .read(healthAccessControllerProvider.notifier)
+          .requestHealthAccess();
+
+      expect((await container.read(read.future)).workouts, hasLength(1));
     });
 
     test('unavailable Health reads nothing', () async {
