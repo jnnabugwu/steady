@@ -102,6 +102,17 @@ String coachWeekLabel(DateTime first, DateTime last) {
       : '$from – ${shortMonth(last)} ${last.day}';
 }
 
+/// Whether [CoachNudgeCard] shows anything: on the iPhone, with a weekly
+/// check-in ready, once the coach's availability has been read. Today's
+/// column leaves the card out when this is `false`, so a hidden card takes
+/// no spacing; the card uses it too, so the two never disagree.
+bool coachNudgeShows(WidgetRef ref) {
+  if (!ref.watch(coachSupportAvailableProvider)) return false;
+  if (ref.watch(coachNudgeProvider).value == null) return false;
+  final availability = ref.watch(coachAvailabilityProvider);
+  return !(availability.isLoading && !availability.hasValue);
+}
+
 /// The Today screen's coach nudge (`TodayScreen.coachNudge`, iPhone only).
 ///
 /// Offers the weekly check-in ([coachNudgeProvider]). Where the coach can
@@ -122,15 +133,9 @@ class CoachNudgeCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(coachSupportAvailableProvider)) {
-      return const SizedBox.shrink();
-    }
-    final week = ref.watch(coachNudgeProvider).value;
-    if (week == null) return const SizedBox.shrink();
+    if (!coachNudgeShows(ref)) return const SizedBox.shrink();
+    final week = ref.watch(coachNudgeProvider).value!;
     final availability = ref.watch(coachAvailabilityProvider);
-    if (availability.isLoading && !availability.hasValue) {
-      return const SizedBox.shrink();
-    }
     final failure = switch (availability) {
       // No consent yet: offered as usual; "Talk now" asks first.
       AsyncError(error: CoachConsentNotGivenFailure()) => null,
