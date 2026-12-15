@@ -46,3 +46,9 @@ String earlyCoachOfferCode(Ref ref) => '';
 /// `keepAlive`: a constant for the app's lifetime.
 @Riverpod(keepAlive: true)
 bool subscriptionSupportAvailable(Ref ref) => false;
+
+/// Whether this copy is a TestFlight or App Review install (Apple doesn't
+/// tell them apart), where the paywall offers a way past it (steady#308).
+/// `false` unless app/ binds it.
+@Riverpod(keepAlive: true)
+Future<bool> testBuild(Ref ref) async => false;

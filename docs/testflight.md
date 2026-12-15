@@ -124,6 +124,11 @@ TestFlight → Test Information:
   6. Regulation: Steady is not a regulated medical device (declared No in App Store Connect), does not diagnose or treat anything, and contains no protected third-party material. Cal AI is named only as a compatible data source.
   ```
 
+- **Add to the review notes, from the build with #308:** "The subscription is on the paywall
+  (Coach tab, or Settings → Subscription → See plans). Sandbox builds, including review, also
+  show a 'Continue free (test build)' button under it; App Store installs don't." Change
+  answer 1 above too: it still says there are no in-app purchases, which hasn't been true
+  since 1.1.0.
 - **Screen recording** (Apple requires it for 2.1 and it must start with launching the app):
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:
@@ -181,7 +186,7 @@ The answers (all **not linked to the user's identity** and **not used for tracki
 | Data type | Declare? | Why |
 |---|---|---|
 | **Health & Fitness → Health** | Yes | Calories eaten and active/resting energy from Apple Health (and an imported Cal AI total) go into the coach's week context, and so do the craving check-ins (counts, time of day, and the reason picked from a fixed list). |
-| **Health & Fitness → Fitness** | Yes | Steps from Apple Health, in the same context. |
+| **Health & Fitness → Fitness** | Yes | Steps from Apple Health, in the same context (App Functionality). **Also Analytics, from the first build that records the workout events** (decided 2026-12-14): the `workout_answered` yes/no (whether a planned workout was marked done) and the item count in `workout_plan_saved`. Not linked, not tracking. |
 | **User Content → Other User Content** | Yes | What the person types to the coach. Apple's "Other User Content" covers user-generated content not in the other categories. |
 | **Identifiers → Device ID** | Yes | The App Attest key id is a per-install key the proxy keeps (with its counter, in Upstash Redis, up to 180 days unused) to verify requests and count the daily limit. The key id itself isn't the IDFA or IDFV and isn't tied to the person. Declared because the proxy keeps it longer than real time; fraud prevention and security are App Functionality in Apple's definitions. The narrower reading (a per-install attestation key isn't a "device-level ID") was considered and not taken: under-declaring is the riskier mistake. Once the paywall ships, the same answer also covers the IDFV that RevenueCat's iOS SDK sends with every request (`docs/technical_decisions.md`, the paywall decision's consequences); add Analytics as a purpose if RevenueCat support says they use it for that. |
 | **Usage Data → Product Interaction** | Yes: **Analytics**, not linked, not tracking | The anonymous usage events (a check-in saved, an import finished, and so on). |
@@ -219,6 +224,24 @@ attributes. If that reading changes, Purchase History becomes "Linked to you".
 - "Collected" rests on Anthropic's 30-day retention. If Steady ever moves to zero data
   retention with Anthropic, revisit.
 
+**Checked 2026-12-14 (workout week, #296): decided; the answer must be entered before the workout week ships.**
+Workouts are read from Apple Health on the iPhone, and the plan, links and "yes" answers stay in
+device-only files. None of that goes to the proxy or Anthropic, and the reminders are local
+notifications. What does go to PostHog, if usage sharing is on: `workout_plan_saved` (`items` 1 to 5,
+`from`, a label for where it was saved), `workout_answered` (`yes`) and
+`workout_reminders_changed` (`morning`, `evening`, yes/no each). Never a workout's type, name, time
+or day. The App Privacy answers in App Store Connect haven't been changed yet (see below).
+- **Decided 2026-12-14: keep `workout_answered` and declare Fitness for Analytics** (not linked
+  to identity, not used for tracking). `workout_answered` says whether a planned workout happened,
+  and `workout_plan_saved` carries how many items a plan has, so both count as Fitness data
+  collected for Analytics. The table above has the row. It applies from the first build that
+  records the workout events; until then nothing about workouts is collected.
+- **To do, by Jordan, before that release ships:** enter the Fitness-for-Analytics answer in App
+  Store Connect (App Privacy). **Not entered yet.** Mark it "Entered" here, with the date, only
+  after it's done.
+- **This holds only while workouts stay out of the coach's week context.** If they go in, change
+  Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
+
 **Settled 2026-12-12** (1.2.0, #204):
 
 - Food estimates: a described meal's text and the estimate are Health, like the rest of the
@@ -227,7 +250,7 @@ attributes. If that reading changes, Purchase History becomes "Linked to you".
 - Barcode lookups (Open Food Facts) add no data type. The number identifies a product, not the
   person, and what it says about the person (what they ate) is already declared as Health.
 - Read a label and saved foods stay on the phone, so they add nothing.
-- Health, Fitness, Other User Content and Photos or Videos are App Functionality only: no
+- Health, Fitness (steps), Other User Content and Photos or Videos are App Functionality only: no
   Health value or anything the person wrote reaches the usage events.
 
 ## 7. External testers and Beta App Review

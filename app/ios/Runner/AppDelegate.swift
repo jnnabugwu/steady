@@ -2,6 +2,7 @@ import CloudKit
 import Flutter
 import StoreKit
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -15,6 +16,10 @@ import UIKit
     // installed last and passes everything else to the food estimates'.
     SteadyFoodEstimates.install()
     SteadyCheckInReminder.install()
+    // The workout reminders' (#295), after both: it handles only its own two
+    // categories and passes everything else down to them.
+    SteadyWorkoutReminder.install()
+    SteadyNotificationCategories.register()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -26,6 +31,7 @@ import UIKit
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
+    SteadyWorkoutReminder.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
     SteadyLabelReaderChannel.register(with: engineBridge.pluginRegistry)
     SteadyBarcodeChannel.register(with: engineBridge.pluginRegistry)
@@ -100,6 +106,9 @@ private enum SteadyCoachSubscriptionChannel {
 ///   available or isn't verified, a `sandboxReceipt` App Store receipt still
 ///   marks a TestFlight install, and anything else is `unknown`, which
 ///   sends nothing.
+/// - `appTransaction` returns a sandbox install's signed `AppTransaction`
+///   (its JWS), or `nil`. The Dart side is `MethodChannelProxyInstallProof`
+///   in `packages/shared/steady_proxy`.
 private enum SteadyInstallChannel {
   static func register(messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "steady/install", binaryMessenger: messenger)
@@ -107,10 +116,23 @@ private enum SteadyInstallChannel {
       switch call.method {
       case "source":
         Task { @MainActor in result(await source()) }
+      case "appTransaction":
+        Task { @MainActor in result(await sandboxAppTransaction()) }
       default:
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// The signed `AppTransaction` of a sandbox (TestFlight or App Review)
+  /// install, which the proxy accepts in place of a subscription; `nil` on
+  /// an App Store install, so it sends nothing.
+  private static func sandboxAppTransaction() async -> String? {
+    guard let verification = try? await AppTransaction.shared,
+      case .verified(let transaction) = verification,
+      transaction.environment == .sandbox
+    else { return nil }
+    return verification.jwsRepresentation
   }
 
   private static func source() async -> String {
@@ -216,5 +238,18 @@ private enum SteadyAccountChannel {
           FlutterError(code: "openSettingsFailed", message: "Could not open Settings", details: nil))
       }
     }
+  }
+}
+
+/// Every notification category with actions, registered in one call.
+/// `setNotificationCategories` replaces the whole set, so no channel calls it
+/// on its own: a second call could drop the first's categories, and the
+/// check-in reminder's lock-screen answers (#211) with them. Called at launch
+/// and before the workout reminders schedule (#295). The food estimates'
+/// category has no actions, so it isn't registered.
+enum SteadyNotificationCategories {
+  static func register() {
+    UNUserNotificationCenter.current().setNotificationCategories(
+      SteadyWorkoutReminder.categories.union([SteadyCheckInReminder.category]))
   }
 }

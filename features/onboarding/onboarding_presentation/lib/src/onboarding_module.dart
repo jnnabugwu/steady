@@ -9,8 +9,11 @@ import 'package:onboarding_presentation/src/onboarding_flow_state.dart';
 import 'package:onboarding_presentation/src/onboarding_screens.dart';
 import 'package:onboarding_presentation/src/onboarding_source.dart';
 import 'package:onboarding_presentation/src/onboarding_widgets.dart';
+import 'package:onboarding_presentation/src/workout_setup.dart';
+import 'package:onboarding_presentation/src/workout_week_screen.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_domain/workouts_domain.dart';
 
 /// Onboarding: ten screens, one decision each, with the cairn as the
 /// progress bar (docs/design/onboarding.md). Opens on the screen the person
@@ -34,6 +37,9 @@ class OnboardingModule extends ConsumerWidget {
     required this.onHealthRequested,
     required this.onConsentRequested,
     this.onStepShown,
+    this.workouts,
+    this.onWorkoutRemindersChosen,
+    this.onWorkoutRemindersRead,
     super.key,
   });
 
@@ -69,6 +75,26 @@ class OnboardingModule extends ConsumerWidget {
   /// person left off), then each one moved to, forward or back. The app
   /// sends `onboarding_step_viewed`. Optional: nothing happens without it.
   final void Function(OnboardingStep step)? onStepShown;
+
+  /// Where this device has the workout week (#293): screen 5's activity
+  /// chips become the plan, from what Apple Health recorded. The app reads
+  /// Health and stores the plan; `null` keeps the plain chips. Never asks
+  /// for days.
+  final OnboardingWorkouts? workouts;
+
+  /// Screen 9's morning and evening workout reminder switches, shown only
+  /// when screen 5 made a plan. Called on each change with both switches'
+  /// state; completes with whether the change is allowed (the app asks for
+  /// notification permission when one is turned on). `false` puts the
+  /// switch back off. Scheduling is the reminders' own (#295).
+  final Future<bool> Function({required bool morning, required bool evening})?
+  onWorkoutRemindersChosen;
+
+  /// Screen 9's switches as stored, read when it shows (so coming back to
+  /// it shows what was turned on). `null`, or an answer of `null`, shows
+  /// both off.
+  final Future<({bool morning, bool evening})?> Function()?
+  onWorkoutRemindersRead;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -109,6 +135,9 @@ class OnboardingModule extends ConsumerWidget {
                   onHealthRequested: onHealthRequested,
                   onConsentRequested: onConsentRequested,
                   onStepShown: onStepShown,
+                  workouts: workouts,
+                  onWorkoutRemindersChosen: onWorkoutRemindersChosen,
+                  onWorkoutRemindersRead: onWorkoutRemindersRead,
                 ),
                 _ => null,
               },
@@ -131,8 +160,16 @@ class _Flow extends ConsumerStatefulWidget {
     required this.onHealthRequested,
     required this.onConsentRequested,
     required this.onStepShown,
+    required this.workouts,
+    required this.onWorkoutRemindersChosen,
+    required this.onWorkoutRemindersRead,
   });
 
+  final OnboardingWorkouts? workouts;
+  final Future<bool> Function({required bool morning, required bool evening})?
+  onWorkoutRemindersChosen;
+  final Future<({bool morning, bool evening})?> Function()?
+  onWorkoutRemindersRead;
   final OnboardingFlowState flow;
   final void Function() onFinished;
   final void Function(OnboardingStep? at) onLeft;
@@ -158,17 +195,85 @@ class _FlowState extends ConsumerState<_Flow> {
 
   OnboardingFlowState get _flow => widget.flow;
 
+  /// Screen 5's starting point (Health's recorded types and the stored
+  /// plan), read each time the screen comes up: Health's sheet may have
+  /// just been answered.
+  Future<WorkoutSetup>? _setup;
+
+  /// Whether screen 5 made a plan, for screen 9's reminders. `null` until
+  /// known.
+  bool? _hasPlan;
+
+  /// Whether the plan's last save failed: screen 5 says so and stays.
+  bool _planSaveFailed = false;
+
   @override
   void initState() {
     super.initState();
     widget.onStepShown?.call(_flow.step);
+    _loadSetupFor(_flow.step);
   }
 
   @override
   void didUpdateWidget(_Flow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.flow.step != _flow.step) widget.onStepShown?.call(_flow.step);
+    if (oldWidget.flow.step != _flow.step) {
+      _planSaveFailed = false;
+      widget.onStepShown?.call(_flow.step);
+      _loadSetupFor(_flow.step);
+    }
   }
+
+  Future<WorkoutSetup> _readSetup() async {
+    try {
+      return await widget.workouts!.load();
+    } on Object catch (error, stack) {
+      _report(error, stack, 'while reading the workout plan');
+      return WorkoutSetup.empty;
+    }
+  }
+
+  void _loadSetupFor(OnboardingStep step) {
+    if (widget.workouts == null) return;
+    if (step == OnboardingStep.week) {
+      _setup = _readSetup();
+    } else if (step == OnboardingStep.firstWeek && _hasPlan == null) {
+      unawaited(
+        _readSetup().then((setup) {
+          if (mounted) setState(() => _hasPlan = !setup.plan.isEmpty);
+        }),
+      );
+    }
+  }
+
+  void _answerWeek(
+    WorkoutPlan plan,
+    Map<String, String?> links,
+    WeekendShape? weekends,
+  ) => unawaited(
+    _whileBusy(() async {
+      try {
+        await widget.workouts!.save(plan, links);
+        _hasPlan = !plan.isEmpty;
+        if (mounted) setState(() => _planSaveFailed = false);
+      } on Object catch (error, stack) {
+        _report(error, stack, 'while saving the workout plan');
+        // Stay on screen 5 with the failure line, so nobody moves on
+        // believing the plan was stored.
+        if (mounted) setState(() => _planSaveFailed = true);
+        return;
+      }
+      if (!mounted) return;
+      // About me's activities come from the plan, so the coach's About me
+      // stays in step.
+      unawaited(
+        _controller.answerYourWeek(
+          activities: activitiesFromPlan(plan, links),
+          weekends: weekends,
+        ),
+      );
+    }),
+  );
 
   Future<void> _whileBusy(Future<void> Function() action) async {
     if (_busy) return;
@@ -186,8 +291,11 @@ class _FlowState extends ConsumerState<_Flow> {
     }
   }
 
-  void _skip(OnboardingStep step) =>
-      unawaited(_controller.skipOnboardingStep(step));
+  void _skip(OnboardingStep step) {
+    // Screen 9 asks again whether there's a plan.
+    if (step == OnboardingStep.week) _hasPlan = null;
+    unawaited(_controller.skipOnboardingStep(step));
+  }
 
   void _complete(OnboardingStep step) =>
       unawaited(_controller.completeOnboardingStep(step));
@@ -286,6 +394,7 @@ class _FlowState extends ConsumerState<_Flow> {
 
   Widget _screen(OnboardingStep step) {
     final saveFailed = _flow.saveFailure != null;
+    final weekSaveFailed = saveFailed || _planSaveFailed;
     final aboutMe = _flow.aboutMe;
     return switch (step) {
       OnboardingStep.firstStone => FirstStoneScreen(
@@ -323,6 +432,14 @@ class _FlowState extends ConsumerState<_Flow> {
         onConnect: _connectHealth,
         onSkip: () => _skip(step),
       ),
+      OnboardingStep.week when widget.workouts != null => WorkoutWeekScreen(
+        setup: _setup ??= _readSetup(),
+        initial: aboutMe,
+        busy: _busy,
+        saveFailed: weekSaveFailed,
+        onAnswer: _answerWeek,
+        onSkip: () => _skip(step),
+      ),
       OnboardingStep.week => WeekScreen(
         initial: aboutMe,
         saveFailed: saveFailed,
@@ -357,6 +474,11 @@ class _FlowState extends ConsumerState<_Flow> {
         suggestions: firstWeekSuggestions(aboutMe),
         saveFailed: saveFailed,
         onContinue: () => _complete(step),
+        // Only when screen 5 made a plan.
+        onRemindersChosen: widget.workouts != null && (_hasPlan ?? false)
+            ? widget.onWorkoutRemindersChosen
+            : null,
+        onRemindersRead: widget.onWorkoutRemindersRead,
       ),
       OnboardingStep.cairn => CairnScreen(
         stones: _flow.cairn,

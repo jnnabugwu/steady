@@ -159,6 +159,20 @@ class FakeHealthKitRepository implements HealthKitRepository {
   ) => throw UnimplementedError();
 
   @override
+  ResultFuture<Unit> requestWorkoutAccess() => throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthWorkout>> workoutsBetween(
+    DateTime start,
+    DateTime end,
+  ) => throw UnimplementedError();
+
+  @override
+  ResultFuture<List<RecordedWorkoutType>> recordedWorkoutTypes({
+    required DateTime since,
+  }) => throw UnimplementedError();
+
+  @override
   ResultFuture<bool> hasSteadyFoodEntries() => throw UnimplementedError();
 }
 

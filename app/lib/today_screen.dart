@@ -25,6 +25,11 @@
 ///    (`todayHealthPromptProvider`, `cal_ai_health_card.dart`). The tiles'
 ///    empty card follows screen 2's answer (`todayMetricsEmptyHintProvider`,
 ///    `onboarding.dart`).
+/// 5b. The workout week, [TodayScreen.workouts] (#294), under the tiles and
+///    above the food: workouts' `TodayWorkoutsCard`, iPhone only, shown
+///    once there's a plan or a workout this week. While there's no plan, the
+///    invite to plan it, [TodayScreen.workoutSetup] (#292), shows under the
+///    food instead, until "Not now"; never both.
 /// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
 ///    the router puts food_log's `FoodTodayCard` there, the food logged in
 ///    Steady today, grouped by meal, under the day's protein, carbs and fat
@@ -41,15 +46,18 @@ library;
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:coach_presentation/coach_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/onboarding.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// The Today screen. See the library comment for its sections.
 ///
@@ -79,6 +87,8 @@ class TodayScreen extends ConsumerWidget {
     this.coachNudge,
     this.announcement,
     this.foodLog,
+    this.workoutSetup,
+    this.workouts,
     super.key,
   });
 
@@ -110,6 +120,18 @@ class TodayScreen extends ConsumerWidget {
   /// `null` for none. The router passes food_log's `FoodTodayCard`, which
   /// renders nothing where food logging isn't bound (the Mac).
   final Widget Function(DateTime day)? foodLog;
+
+  /// The invite to plan the workout week (#292), under Today's food, or
+  /// `null` for none. Shown only while there's no plan and it wasn't
+  /// answered "Not now"; [workouts]' card is left out meanwhile.
+  final Widget? workoutSetup;
+
+  /// The workout week's card (#294), under the metric tiles and above the
+  /// food, for the day shown, or `null` for none. The router passes
+  /// workouts' `TodayWorkoutsCard`, which renders nothing where the workout
+  /// week isn't bound (the Mac) and until there's a plan or a workout this
+  /// week.
+  final Widget Function(DateTime day)? workouts;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -152,6 +174,31 @@ class TodayScreen extends ConsumerWidget {
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
+    // The workouts card and the invite to plan the week never show
+    // together: with no plan the invite comes first (until "Not now"), and
+    // the card shows once there's a plan, or a workout this week after the
+    // invite was put off.
+    final offerWorkoutSetup =
+        workoutSetup != null && ref.watch(workoutSetupOfferedProvider);
+    final showWorkouts =
+        !offerWorkoutSetup && ref.watch(todayWorkoutsVisibleProvider(today));
+    // The other optional cards are left out of the column when they'd show
+    // nothing, so its 12 px spacing never leaves a blank gap. Each check is
+    // the one its card uses, given the arguments the router passes it.
+    final showFood =
+        foodLog != null &&
+        foodTodayCardShows(
+          ref,
+          day: today,
+          compact: ref.watch(todayFoodCardCompactProvider),
+          // The router gives the card no Log food button (#229).
+          hasLogFood: false,
+          macrosEaten: macrosEatenOn(today, health),
+        );
+    final showCalAi =
+        ref.watch(todayHealthPromptProvider(today)) ==
+        TodayHealthPrompt.calAiCard;
+    final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
       child: Stack(
@@ -226,12 +273,24 @@ class TodayScreen extends ConsumerWidget {
                                   : null,
                               emptyHint: emptyHint,
                             ),
-                            // Sizes to nothing on the Mac.
-                            ?foodLog?.call(today),
-                            // Sizes to nothing on the Mac, and once Health
-                            // has calories eaten.
-                            CalAiHealthCard(date: today),
-                            ?coachNudge,
+                            // Left out of the column (so its spacing goes
+                            // too) on the Mac, and with no plan and no
+                            // workout this week.
+                            if (workouts case final slot? when showWorkouts)
+                              slot(today),
+                            // Left out on the Mac, and for the compact
+                            // card with nothing to show.
+                            if (showFood) foodLog!(today),
+                            // The invite, in place of the workouts card above
+                            // (never both). Left out while it shows nothing,
+                            // so the column's spacing leaves no blank gap.
+                            if (offerWorkoutSetup) workoutSetup!,
+                            // Left out on the Mac, and once Health has
+                            // calories eaten.
+                            if (showCalAi) CalAiHealthCard(date: today),
+                            // Left out on the Mac, and unless the weekly
+                            // check-in is ready.
+                            if (showCoachNudge) coachNudge!,
                           ],
                         ),
                       ),

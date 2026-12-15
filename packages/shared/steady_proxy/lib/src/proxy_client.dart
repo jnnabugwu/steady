@@ -103,6 +103,7 @@ class SteadyProxyClient {
     required this._appAttest,
     required this._keyStore,
     this._subscriptionProof,
+    this._installProof,
     http.Client? client,
     this.requestTimeout = const Duration(seconds: 20),
   }) : _client = client ?? http.Client(),
@@ -112,6 +113,7 @@ class SteadyProxyClient {
   final AppAttest _appAttest;
   final AppAttestKeyStore _keyStore;
   final ProxySubscriptionProof? _subscriptionProof;
+  final ProxyInstallProof? _installProof;
   final http.Client _client;
   final bool _ownsClient;
 
@@ -143,6 +145,9 @@ class SteadyProxyClient {
   /// request before it is over, and returns what [onResponse] made of the
   /// answer.
   ///
+  /// [body] also gets a test install's signed `AppTransaction` (or `null`),
+  /// to put under [SteadyProxyWire.appTransactionField].
+  ///
   /// [body] builds the request's bytes from the subscription's signed
   /// transaction (or `null`), once: put it under
   /// [SteadyProxyWire.subscriptionField] ([proxySubscriptionJson]). The
@@ -166,7 +171,11 @@ class SteadyProxyClient {
   Future<T> send<T>({
     required String path,
     required ProxyCall call,
-    required Uint8List Function(String? signedTransaction) body,
+    required Uint8List Function(
+      String? signedTransaction,
+      String? appTransaction,
+    )
+    body,
     required Future<ProxyOutcome<T>> Function(http.StreamedResponse response)
     onResponse,
     Map<String, String> headers = const {},
@@ -189,8 +198,9 @@ class SteadyProxyClient {
       final base = _config.baseUrl;
       if (base == null) throw const ProxyNotConfiguredFailure();
       final signedTransaction = await _signedTransaction();
+      final appTransaction = await _appTransaction();
       call.check();
-      final bytes = body(signedTransaction);
+      final bytes = body(signedTransaction, appTransaction);
       final auth = await _auth();
       call.check();
       Future<ProxyOutcome<T>> post(Map<String, String> authHeaders) async {
@@ -286,9 +296,10 @@ class SteadyProxyClient {
           headers: const {'accept': 'application/json'},
           responseTimeout: wait,
           guard: guard,
-          body: (signedTransaction) => utf8.encode(
+          body: (signedTransaction, appTransaction) => utf8.encode(
             jsonEncode({
               ...json,
+              SteadyProxyWire.appTransactionField: ?appTransaction,
               if (signedTransaction != null)
                 SteadyProxyWire.subscriptionField: proxySubscriptionJson(
                   signedTransaction,
@@ -341,6 +352,15 @@ class SteadyProxyClient {
   Future<String?> _signedTransaction() async {
     try {
       return await _subscriptionProof?.signedTransaction();
+    } on Object {
+      return null;
+    }
+  }
+
+  /// A test install's signed app transaction, or `null`. Never a failure.
+  Future<String?> _appTransaction() async {
+    try {
+      return await _installProof?.appTransaction();
     } on Object {
       return null;
     }

@@ -26,8 +26,31 @@ List<String> _everyString() => [
   OnboardingCopy.healthReason,
   OnboardingCopy.healthPreviewCaption,
   OnboardingCopy.healthConnect,
+  OnboardingCopy.healthSampleWeek,
+  OnboardingCopy.healthSampleWorkouts,
+  OnboardingCopy.healthSamplePlan,
+  for (final (name, line) in OnboardingCopy.healthSampleRows) ...[name, line],
+  OnboardingCopy.fromHealthHeading,
+  OnboardingCopy.somethingElseHeading,
+  OnboardingCopy.recordedWorkouts(14, 3),
+  OnboardingCopy.recordedWorkouts(1, null),
+  OnboardingCopy.timesPerWeek(null),
+  OnboardingCopy.timesPerWeek(3),
+  OnboardingCopy.fewerTimes('Tennis'),
+  OnboardingCopy.moreTimes('Tennis'),
+  OnboardingCopy.timesPerWeekLabel('Tennis', null),
+  OnboardingCopy.timesPerWeekLabel('Tennis', 3),
+  OnboardingCopy.planFull,
+  OnboardingCopy.remindersHeading,
+  OnboardingCopy.reminderMorning,
+  OnboardingCopy.reminderMorningDetail,
+  OnboardingCopy.reminderEvening,
+  OnboardingCopy.reminderEveningDetail,
+  OnboardingCopy.remindersNotAllowed,
+  OnboardingCopy.aboutMeActivitiesFromPlan,
   OnboardingCopy.weekTitle,
   OnboardingCopy.weekReason,
+  OnboardingCopy.weekFrequencyReason,
   OnboardingCopy.activitiesHeading,
   OnboardingCopy.weekendsHeading,
   for (final a in OnboardingActivity.values) OnboardingCopy.activity(a),
@@ -71,6 +94,16 @@ void main() {
   test('no streaks, and the coach is never "Plus" or an upgrade', () {
     final banned = RegExp(
       'streak|in a row|plus|upgrade|premium',
+      caseSensitive: false,
+    );
+    for (final text in _everyString()) {
+      expect(text, isNot(matches(banned)), reason: text);
+    }
+  });
+
+  test('the workout plan never says behind, or asks for days', () {
+    final banned = RegExp(
+      'behind|catch up|overdue|which days|what days|every day|failed',
       caseSensitive: false,
     );
     for (final text in _everyString()) {

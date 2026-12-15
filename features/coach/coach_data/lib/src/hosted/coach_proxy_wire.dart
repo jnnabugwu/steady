@@ -38,6 +38,7 @@ abstract final class CoachProxyWire {
 Uint8List encodeCoachRequest(
   CoachRequest request, {
   String? signedTransaction,
+  String? appTransaction,
 }) {
   final summary = request.kind == CoachRequestKind.summary;
   return utf8.encode(
@@ -53,6 +54,7 @@ Uint8List encodeCoachRequest(
         SteadyProxyWire.subscriptionField: proxySubscriptionJson(
           signedTransaction,
         ),
+      SteadyProxyWire.appTransactionField: ?appTransaction,
     }),
   );
 }

@@ -7,6 +7,84 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## A workout week: a plan, linked to Apple Health, with opt-in reminders (2026-12-14)
+
+**Status: decided, not built.** Mockups only. Background: the 2026-12-14 product strategy call
+(`docs/research/feedback_2026-12-14_product_strategy_call.md`).
+
+**Why it came up.** Steps show how much someone moved, not which workouts they did. Jordan's
+weekly look back (Friday to Thursday) keeps asking "how many times did I work out this week? Did
+I play tennis 3 times?", and nothing in Steady answers it. The call's advice was to pull workouts
+in rather than build a workout app, and to keep the feature free.
+
+**Decision:**
+
+1. **Workouts are read from Apple Health, iPhone only.** A new HealthKit read (`HKWorkout`: its
+   activity type, start, duration and energy), read live like steps and never written to the
+   synced store (CLAUDE.md §1, §7). Steady never writes a workout to Health.
+2. **A plan: up to 5 items a week.** Each has a name the person chooses ("Lift"), how many times
+   a week (1–7) and, optionally, which days. No durations, calories or other goals: only "how many
+   times". The week is Friday to Thursday, like the cairn.
+3. **Links come from the person's own workouts.** Steady lists the workout types Apple Health has
+   for them (recent history), and they choose which plan item each counts toward, or "not in the
+   plan". A type seen for the first time asks once. With no workouts in Health, they pick from
+   Apple's full list instead.
+4. **A "yes" counts.** For a planned workout Health didn't record (no watch, or it wasn't worn),
+   the person can say they did it. That answer is kept in Steady only, on the phone, and shown
+   apart from a recorded workout (a dashed stone, not a solid one). It is never written to Apple
+   Health, so it never shows up in Apple Fitness.
+5. **Two reminders, both opt-in, separate from the check-in reminder.** Off until the person turns
+   them on, offered when they first save a plan. Local notifications only, scheduled on the phone,
+   like the check-in reminder (#211):
+   - **Morning:** what's planned today, or what's left when the week is running out. It says
+     what's left, never what someone is "behind" on.
+   - **Evening:** "Did you get X in?", with Yes / Not today on the lock screen. Only for an item
+     planned for *today* that Health didn't record. Items with no fixed days never trigger it.
+   At most one of each a day, and none when there's nothing to say. They're separate notifications
+   from the check-in reminder, at a different time, because its three lock-screen actions are
+   already used.
+6. **Free.** Gate on usage, not on features (the call's advice). Nothing here calls a model.
+7. **Where it shows:** a "This week's workouts" card on Today (under the tiles) and a Workouts view
+   on the Week tab: plan items by day, plus "Other" for anything recorded that isn't in the plan.
+8. **Set up in onboarding, without days.** No new screens. Screen 4 asks for workouts with the
+   rest of Apple Health, so a new install sees Health's sheet once. Screen 5's activity chips
+   become the plan: rows from the workouts the person has recorded, each with a suggested number of
+   times a week (Apple's list when Health has none). It never asks which days; days are set later
+   from the plan. Screen 9 offers the two reminders, both off. People who already finished
+   onboarding get a short setup from Today: a line saying why, Health's sheet for workouts only,
+   then the plan with suggestions and the reminders.
+
+**Consequences:**
+
+- **iOS shows Health's permission sheet again** for workouts, a new read type. It's asked from a
+  screen that says why (the first saved plan), never at launch (CLAUDE.md §1).
+- **New device-only files:** the plan, the links and the "yes" answers. They read as health data,
+  so like cravings they're never in SwiftData/CloudKit (App Store 5.1.3(ii)) and stay in the
+  person's own device backup. The Mac (parked) never sees them.
+- **No streaks or scores.** "2 of 3" is shown as stones on the days they happened; empty days are
+  never red or "missed", and the copy never says behind.
+- **What leaves the phone:** nothing new for the feature itself. If the coach's week context later
+  includes workouts, that changes what's sent to Anthropic and needs `PRIVACY.md`, the App Privacy
+  answers and possibly a consent version bump first. New usage events go in `AnalyticsEvent` and
+  `PRIVACY.md`'s list.
+
+**Alternatives considered:**
+
+- **Only Apple Health counts (no "yes").** Simpler, with nothing new stored, but it leaves anyone
+  without a watch with an empty card, and misses workouts the watch didn't record (often lifting).
+  The evening question would have nothing to do.
+- **Writing a "yes" to Apple Health as a workout.** It would show in Apple Fitness, but it would
+  need a duration and energy nobody measured, and a new write permission.
+- **Mapping Apple's full list of workout types up front.** Dozens of types most people never
+  record. Building the links from what they actually record is shorter and matches their data.
+- **Merging the evening question into the check-in reminder.** One notification fewer, but its
+  three actions are already the check-in's answers.
+- **Asking every evening about flexible items** (no fixed days) until the week's count is met.
+  That's nagging.
+- **Making it paid.** The call's advice: let people use the whole thing, and charge for usage.
+
+---
+
 ## Logging weight writes it to Apple Health (2026-12-08)
 
 **Decision:** Today's weight card gets a "Log weight" button that opens a ruler (`ui_kit`'s

@@ -234,10 +234,9 @@ void main() {
     );
 
     Future<HealthDayTotals> today(InMemoryHealthKitRepository r) async =>
-        (await r.dailyTotals(
-          day,
-          day,
-        ) as Ok<List<HealthDayTotals>>).value.single;
+        (await r.dailyTotals(day, day) as Ok<List<HealthDayTotals>>)
+            .value
+            .single;
 
     test("saved food is Steady's own, next to other apps'", () async {
       final r = repo();
@@ -370,10 +369,8 @@ void main() {
     test('an invalid entry saves nothing', () async {
       final r = repo();
       expect(
-        (await r.saveFoodEntries([
-          entry('a', 200),
-          entry('b', 0),
-        ]) as Err<Unit>).failure,
+        (await r.saveFoodEntries([entry('a', 200), entry('b', 0)]) as Err<Unit>)
+            .failure,
         isA<ValidationFailure>(),
       );
       expect(r.foodEntries, isEmpty);
@@ -431,12 +428,77 @@ void main() {
       ]);
       expect(ids(await r.steadyFoodEntriesBetween(day, day)), ['today']);
       expect(
-        (await r.steadyFoodEntriesBetween(
-          now,
-          DateTime(2026, 11, 25),
-        ) as Err<List<HealthFoodEntry>>).failure,
+        (await r.steadyFoodEntriesBetween(now, DateTime(2026, 11, 25))
+                as Err<List<HealthFoodEntry>>)
+            .failure,
         isA<ValidationFailure>(),
       );
     });
+  });
+
+  group('workouts', () {
+    HealthWorkout workout(String type, DateTime start) => HealthWorkout(
+      activityType: type,
+      start: start,
+      end: start.add(const Duration(hours: 1)),
+      durationSeconds: 3600,
+    );
+
+    test(
+      'workoutsBetween returns those that started in range, oldest first',
+      () async {
+        final health = InMemoryHealthKitRepository(
+          clock: () => DateTime(2026, 12, 14),
+        );
+        health.workouts.addAll([
+          workout('yoga', DateTime(2026, 12, 12)),
+          workout('tennis', DateTime(2026, 12, 10)),
+          workout('running', DateTime(2026, 12)),
+        ]);
+        final result = await health.workoutsBetween(
+          DateTime(2026, 12, 9),
+          DateTime(2026, 12, 13),
+        );
+        expect(
+          (result as Ok<List<HealthWorkout>>).value.map((w) => w.activityType),
+          ['tennis', 'yoga'],
+        );
+        final types = await health.recordedWorkoutTypes(
+          since: DateTime(2026, 11),
+        );
+        expect((types as Ok<List<RecordedWorkoutType>>).value, hasLength(3));
+      },
+    );
+
+    test(
+      'recordedWorkoutTypes is an Err when failing, even for a future since',
+      () async {
+        final health = InMemoryHealthKitRepository(
+          clock: () => DateTime(2026, 12, 14),
+        )..failure = const UnknownFailure('x');
+        expect(
+          await health.recordedWorkoutTypes(since: DateTime(2027)),
+          isA<Err<List<RecordedWorkoutType>>>(),
+        );
+      },
+    );
+
+    test(
+      'a failure and a reversed range are Errs; asking is counted',
+      () async {
+        final health = InMemoryHealthKitRepository();
+        expect(
+          await health.workoutsBetween(DateTime(2026, 2), DateTime(2026)),
+          isA<Err<List<HealthWorkout>>>(),
+        );
+        await health.requestWorkoutAccess();
+        expect(health.requestWorkoutAccessCalls, 1);
+        health.failure = const UnknownFailure('x');
+        expect(
+          await health.workoutsBetween(DateTime(2026), DateTime(2026, 2)),
+          isA<Err<List<HealthWorkout>>>(),
+        );
+      },
+    );
   });
 }

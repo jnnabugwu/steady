@@ -31,6 +31,10 @@ abstract final class SteadyProxyWire {
   /// assertion covers it.
   static const String subscriptionField = 'subscription';
 
+  /// The body field for a test install's signed `AppTransaction`
+  /// (`ProxyInstallProof`), a plain string.
+  static const String appTransactionField = 'appTransaction';
+
   /// The proxy's `attestation_failed` code: re-attest once and retry.
   static const String attestationFailed = 'attestation_failed';
 }

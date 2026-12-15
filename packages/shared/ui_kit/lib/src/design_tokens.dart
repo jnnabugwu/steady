@@ -178,6 +178,17 @@ abstract final class SteadyColors {
 
   /// The ground shadow under the tortoise, black at 0.45.
   static const mascotShadow = Color.fromRGBO(0, 0, 0, 0.45);
+
+  // --- Workouts (the workout week, #294) ---
+
+  /// A workout Apple Health recorded: the stones on Today's workout card and
+  /// the pills on the Week tab. The mascot's olive-sage, so it sits with the
+  /// tortoise and apart from the metric colours.
+  static const workout = mascotOliveSage;
+
+  /// [workout] at about 35% alpha, for a planned day with nothing on it. A
+  /// quiet outline, never a warning colour: an empty day is not "missed".
+  static const workoutDimmed = Color(0x598E9C78);
 }
 
 /// Type scale from §10 (Pass 02).

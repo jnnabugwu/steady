@@ -156,6 +156,7 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
+import 'package:failures/failures.dart';
 import 'package:food_log_data/food_log_data.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
@@ -179,6 +180,10 @@ import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:workout_reminder_data/workout_reminder_data.dart';
+import 'package:workout_reminder_presentation/workout_reminder_presentation.dart';
+import 'package:workouts_data/workouts_data.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'providers.g.dart';
 
@@ -353,6 +358,23 @@ Future<File> onboardingFile() async =>
 Future<File> reminderFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/reminder.json');
 
+/// The device-only workout week (#291): `workouts.json` in the application
+/// support directory, next to `onboarding.json`. The plan, the links from
+/// Apple Health's workout types and the person's "yes" answers. Kept out of
+/// Steady's CloudKit and synced storage (never SwiftData), but part of the
+/// person's own iCloud Backup, like cravings. Never written to Apple Health.
+/// Looked up on first use.
+Future<File> workoutsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/workouts.json');
+
+/// The device-only workout reminders' settings (#295):
+/// `workout_reminders.json` in the application support directory, next to
+/// `reminder.json`. Each reminder on or off, and its time. Never synced.
+/// Looked up on first use.
+Future<File> workoutRemindersFile() async => File(
+  '${(await getApplicationSupportDirectory()).path}/workout_reminders.json',
+);
+
 /// The device-only record of which announcements were seen:
 /// `announcements.json` in the application support directory, next to
 /// `onboarding.json`. Never synced. Looked up on first use.
@@ -447,6 +469,55 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     reminderCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
     ),
+    // The workout week (#291): the plan, links and "yes" answers in a
+    // device-only file. Workouts themselves are read live from Health.
+    workoutsSupportAvailableProvider.overrideWithValue(true),
+    workoutsRepositoryProvider.overrideWith(
+      (ref) => FileWorkoutsRepository.locatedBy(workoutsFile),
+    ),
+    // The workout reminders (#295): their own notifications and device-only
+    // settings, apart from the check-in reminder. A lock-screen "yes" is
+    // saved through the workout week's own controller, so the week updates;
+    // Health's workouts are read live and never stored.
+    workoutReminderSupportAvailableProvider.overrideWithValue(true),
+    workoutReminderSchedulerProvider.overrideWith(
+      (ref) => MethodChannelWorkoutReminderScheduler(),
+    ),
+    workoutReminderSettingsRepositoryProvider.overrideWith(
+      (ref) =>
+          FileWorkoutReminderSettingsRepository.locatedBy(workoutRemindersFile),
+    ),
+    workoutReminderReadWorkoutsDataProvider.overrideWith(
+      (ref) => ref.watch(workoutsRepositoryProvider).read,
+    ),
+    workoutReminderReadHealthWorkoutsProvider.overrideWith((ref) {
+      final health = ref.watch(healthKitRepositoryProvider);
+      return (from, to) async {
+        if (health == null) return const <HealthWorkout>[];
+        return switch (await health.workoutsBetween(from, to)) {
+          Ok(:final value) => value,
+          Err() => const <HealthWorkout>[],
+        };
+      };
+    }),
+    // Each saved lock-screen "yes" is a `workout_answered` usage event, as
+    // a Yes on Today's card is: never which workout, or when.
+    workoutReminderSaveYesProvider.overrideWith(
+      (ref) => (date, planItemId) async {
+        final saved = await ref
+            .read(workoutsControllerProvider.notifier)
+            .answerYes(date, planItemId);
+        switch (saved) {
+          case Ok():
+            ref
+                .read(analyticsProvider)
+                .record(AnalyticsEvent.workoutAnswered(yes: true));
+            return const Ok(unit);
+          case Err(:final failure):
+            return Err(failure);
+        }
+      },
+    ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(
       (ref) =>
@@ -482,6 +553,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     appAttestKeyStoreProvider.overrideWith(
       (ref) => FileAppAttestKeyStore.locatedBy(appAttestKeyFile),
     ),
+    testBuildProvider.overrideWith(
+      (ref) async =>
+          await const MethodChannelInstallSource().read() ==
+          InstallSource.testFlight,
+    ),
     // The proxy's transport, one for every caller (#198).
     steadyProxyClientProvider.overrideWith((ref) {
       final client = SteadyProxyClient(
@@ -496,6 +572,8 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
             SteadySubscriptionIds.yearlyProduct,
           ],
         ),
+        // A test install's record, in place of a subscription (#308).
+        installProof: MethodChannelProxyInstallProof(),
       );
       ref.onDispose(client.close);
       return client;
@@ -654,6 +732,12 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
   // The history's live Health read: the app's one Health source, so `null`
   // (no Health) everywhere but iOS. Read only, never written anywhere.
   metricsHealthKitRepositoryProvider.overrideWith(
+    (ref) => ref.watch(healthKitRepositoryProvider),
+  ),
+  // The workout week's live read of Health's workouts (#294) and the plan
+  // screens' recorded types (#292, `workoutTypesReaderProvider` derives from
+  // it): the same one Health source, `null` off iOS. Read only.
+  workoutsHealthKitRepositoryProvider.overrideWith(
     (ref) => ref.watch(healthKitRepositoryProvider),
   ),
 ];

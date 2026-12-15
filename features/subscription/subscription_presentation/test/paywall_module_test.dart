@@ -53,6 +53,43 @@ void main() {
     return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
   }
 
+  testWidgets('an App Store install has no way past the paywall', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.byKey(const Key('paywallContinueTestBuild')), findsNothing);
+    expect(find.byKey(const Key('paywallBuy')), findsOneWidget);
+  });
+
+  testWidgets('a test build keeps the purchase path and can continue free', (
+    tester,
+  ) async {
+    await pumpWithStore(
+      tester,
+      store,
+      PaywallModule(
+        onSubscribed: () => subscribed++,
+        onNotNow: () => notNow++,
+        onLinkRequested: links.add,
+        privacyPolicyUrl: privacy,
+      ),
+      overrides: [testBuildProvider.overrideWith((ref) async => true)],
+    );
+    expect(find.byKey(const Key('paywallBuy')), findsOneWidget);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(PaywallModule)),
+    );
+    expect(container.read(coachNeedsSubscriptionProvider), isTrue);
+
+    final button = find.byKey(const Key('paywallContinueTestBuild'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(subscribed, 1);
+    expect(container.read(coachNeedsSubscriptionProvider), isFalse);
+  });
+
   testWidgets('shows what Apple requires, from the store', (tester) async {
     await pump(tester);
     final text = allText(tester);

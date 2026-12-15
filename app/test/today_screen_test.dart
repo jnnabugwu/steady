@@ -1,4 +1,5 @@
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:coach_presentation/coach_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
@@ -8,10 +9,14 @@ import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_domain/testing.dart';
+import 'package:workouts_domain/workouts_domain.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 void main() {
   // Thursday 2026-10-22 at 21:00, the artboard's evening; its week starts
@@ -280,32 +285,152 @@ void main() {
     expect(settingsRequests, 1);
   });
 
-  testWidgets('the coach nudge slot shows what it is given', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          ...appProviderOverrides,
-          checkInClockProvider.overrideWithValue(() => now),
-        ],
-        child: ShadcnApp(
-          theme: steadyTheme,
-          home: TodayScreen(
-            onSettingsRequested: () {},
-            onOpenAccountSettings: () {},
-            onCravingRequested: () {},
-            onConnectHealthRequested: () {},
-            coachNudge: const Text('coach slot', key: Key('coachSlot')),
+  group('the coach nudge slot', () {
+    Future<void> pumpNudge(
+      WidgetTester tester, {
+      required WeeklyReadiness? nudge,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...appProviderOverrides,
+            checkInClockProvider.overrideWithValue(() => now),
+            coachSupportAvailableProvider.overrideWithValue(true),
+            coachNudgeProvider.overrideWith((ref) async => nudge),
+            coachAvailabilityProvider.overrideWith((ref) async => unit),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: TodayScreen(
+              onSettingsRequested: () {},
+              onOpenAccountSettings: () {},
+              onCravingRequested: () {},
+              onConnectHealthRequested: () {},
+              coachNudge: const Text('coach slot', key: Key('coachSlot')),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
+    }
 
-    expect(find.byKey(const Key('coachSlot')), findsOneWidget);
-    // Below the metrics.
-    expect(
-      tester.getTopLeft(find.byKey(const Key('coachSlot'))).dy,
-      greaterThan(tester.getTopLeft(find.byType(TodayMetricTiles)).dy),
-    );
+    testWidgets('shows below the metrics when the check-in is ready', (
+      tester,
+    ) async {
+      await pumpNudge(
+        tester,
+        nudge: WeeklyReadiness(
+          first: DateTime(2026, 10, 16),
+          last: DateTime(2026, 10, 22),
+          daysWithCheckIn: 5,
+        ),
+      );
+
+      expect(find.byKey(const Key('coachSlot')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const Key('coachSlot'))).dy,
+        greaterThan(tester.getTopLeft(find.byType(TodayMetricTiles)).dy),
+      );
+    });
+
+    // Left out of the column, so its spacing leaves no blank gap.
+    testWidgets('is left out when there is no nudge', (tester) async {
+      await pumpNudge(tester, nudge: null);
+      expect(find.byKey(const Key('coachSlot')), findsNothing);
+    });
+
+    testWidgets('is left out where the coach is not bound', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...appProviderOverrides,
+            checkInClockProvider.overrideWithValue(() => now),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: TodayScreen(
+              onSettingsRequested: () {},
+              onOpenAccountSettings: () {},
+              onCravingRequested: () {},
+              onConnectHealthRequested: () {},
+              coachNudge: const Text('coach slot', key: Key('coachSlot')),
+              foodLog: (_) => const Text('food', key: Key('foodSlot')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('coachSlot')), findsNothing);
+      // Food logging isn't bound either (the Mac): its slot goes too.
+      expect(find.byKey(const Key('foodSlot')), findsNothing);
+      // Nor is Health, so there's no Cal AI card and no gap for it.
+      expect(find.byType(CalAiHealthCard), findsNothing);
+    });
+  });
+
+  group('the workouts slot (#294)', () {
+    Future<void> pumpSlot(
+      WidgetTester tester, {
+      required bool supported,
+      required WorkoutsData data,
+    }) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...appProviderOverrides,
+            checkInClockProvider.overrideWithValue(() => now),
+            workoutsSupportAvailableProvider.overrideWithValue(supported),
+            workoutsRepositoryProvider.overrideWithValue(
+              InMemoryWorkoutsRepository(data),
+            ),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: TodayScreen(
+              onSettingsRequested: () {},
+              onOpenAccountSettings: () {},
+              onCravingRequested: () {},
+              onConnectHealthRequested: () {},
+              workouts: (_) => const Text('workouts', key: Key('wSlot')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('is left out where the workout week is not bound', (
+      tester,
+    ) async {
+      await pumpSlot(
+        tester,
+        supported: false,
+        data: const WorkoutsData(
+          plan: WorkoutPlan(
+            items: [PlanItem(id: 'a', name: 'Tennis', timesPerWeek: 2)],
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wSlot')), findsNothing);
+    });
+
+    testWidgets('is left out with no plan and no workout', (tester) async {
+      await pumpSlot(tester, supported: true, data: WorkoutsData.empty);
+      expect(find.byKey(const Key('wSlot')), findsNothing);
+    });
+
+    testWidgets('shows with a plan', (tester) async {
+      await pumpSlot(
+        tester,
+        supported: true,
+        data: const WorkoutsData(
+          plan: WorkoutPlan(
+            items: [PlanItem(id: 'a', name: 'Tennis', timesPerWeek: 2)],
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('wSlot')), findsOneWidget);
+    });
   });
 }

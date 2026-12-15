@@ -93,9 +93,14 @@ class FoodTodayCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(foodLogSupportAvailableProvider)) {
-      return const SizedBox.shrink();
-    }
+    final shows = foodTodayCardShows(
+      ref,
+      day: day,
+      compact: compact,
+      hasLogFood: onLogFood != null,
+      macrosEaten: macrosEaten,
+    );
+    if (!shows) return const SizedBox.shrink();
     final entries = ref.watch(foodEntriesForDayProvider(foodDay(day)));
     final meals = foodMealsOf(entries.value ?? const []);
     final waiting = ref.watch(pendingMealsProvider);
@@ -108,15 +113,6 @@ class FoodTodayCard extends ConsumerWidget {
       final totals? when !foodMacrosAreEmpty(totals) => totals,
       _ => null,
     };
-    if (compact &&
-        onLogFood == null &&
-        rows.isEmpty &&
-        macros == null &&
-        !entries.isLoading &&
-        !entries.hasError &&
-        !cantReadWaiting) {
-      return const SizedBox.shrink();
-    }
 
     final logFood = onLogFood;
     return GlassCard(
@@ -227,6 +223,37 @@ class FoodTodayCard extends ConsumerWidget {
 
 /// Saved meals and waiting ones, in the order they were eaten (a waiting
 /// meal's time is when it was taken or described).
+/// Whether [FoodTodayCard] shows anything for [day], with the same
+/// arguments the card gets. Today's column leaves the card out when this is
+/// `false`, so a hidden card takes no spacing; the card uses it too, so the
+/// two never disagree.
+///
+/// `false` where food logging isn't bound (the Mac), and for the compact
+/// (Cal AI) form with no button, nothing logged or waiting, no macros, and
+/// nothing still reading or failed.
+bool foodTodayCardShows(
+  WidgetRef ref, {
+  required DateTime day,
+  required bool compact,
+  required bool hasLogFood,
+  required FoodMacroTotals? macrosEaten,
+}) {
+  if (!ref.watch(foodLogSupportAvailableProvider)) return false;
+  if (!compact || hasLogFood) return true;
+  final entries = ref.watch(foodEntriesForDayProvider(foodDay(day)));
+  final waiting = ref.watch(pendingMealsProvider);
+  final hasMacros = switch (macrosEaten) {
+    final totals? => !foodMacrosAreEmpty(totals),
+    null => false,
+  };
+  return foodMealsOf(entries.value ?? const []).isNotEmpty ||
+      (waiting.value ?? const []).isNotEmpty ||
+      hasMacros ||
+      entries.isLoading ||
+      entries.hasError ||
+      (waiting.hasError && !waiting.hasValue);
+}
+
 List<({FoodMeal? meal, PendingMeal? pending})> _rowsOf(
   List<FoodMeal> meals,
   List<PendingMeal> pending,

@@ -6,6 +6,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:subscription_domain/subscription_domain.dart';
 import 'package:subscription_presentation/src/early_coach_offer_card.dart';
 import 'package:subscription_presentation/src/paywall_copy.dart';
+import 'package:subscription_presentation/src/providers.dart';
 import 'package:subscription_presentation/src/subscription_controller.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -116,6 +117,12 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
 
   void _restore() =>
       unawaited(_run((c) => c.restoreSubscription(), isRestore: true));
+
+  /// Past the paywall without buying, on a test build.
+  void _continueTestBuild() {
+    ref.read(testBuildUnlockProvider.notifier).continueFreeOnTestBuild();
+    widget.onSubscribed();
+  }
 
   /// The plans, the small print, or why there are none: what the offer
   /// shows once the store has answered.
@@ -307,6 +314,18 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                       child: const Center(child: Text(PaywallCopy.notNow)),
                     ),
                   ),
+                  // TestFlight and App Review only, under the whole purchase
+                  // path, which reviewers have to be able to use.
+                  if (ref.watch(testBuildProvider).value ?? false) ...[
+                    const SizedBox(height: 10),
+                    GhostButton(
+                      key: const Key('paywallContinueTestBuild'),
+                      onPressed: _busy ? null : _continueTestBuild,
+                      child: const Center(
+                        child: Text(PaywallCopy.continueTestBuild),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 18),
                   const Text(PaywallCopy.cancelAnytime, style: SteadyType.body),
                   const SizedBox(height: 8),

@@ -8,6 +8,10 @@ void main() {
       final events = [
         AnalyticsEvent.healthConnected(steps: true, caloriesEaten: false),
         AnalyticsEvent.checkInLogged(status: 'partial'),
+        for (final from in WorkoutPlanSource.values)
+          AnalyticsEvent.workoutPlanSaved(items: 3, from: from),
+        AnalyticsEvent.workoutAnswered(yes: true),
+        AnalyticsEvent.workoutRemindersChanged(morning: true, evening: false),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
         for (final method in FoodLogMethod.values)
@@ -103,6 +107,33 @@ void main() {
               'method': 'voice',
               'items': 4,
               'edited': false,
+            }),
+      );
+      expect(
+        AnalyticsEvent.workoutPlanSaved(
+          items: 3,
+          from: WorkoutPlanSource.onboarding,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'workout_plan_saved')
+            .having((e) => e.properties, 'properties', {
+              'items': 3,
+              'from': 'onboarding',
+            }),
+      );
+      expect(
+        AnalyticsEvent.workoutAnswered(yes: false),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'workout_answered')
+            .having((e) => e.properties, 'properties', {'yes': false}),
+      );
+      expect(
+        AnalyticsEvent.workoutRemindersChanged(morning: false, evening: true),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'workout_reminders_changed')
+            .having((e) => e.properties, 'properties', {
+              'morning': false,
+              'evening': true,
             }),
       );
       expect(

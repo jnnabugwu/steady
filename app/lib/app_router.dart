@@ -119,14 +119,17 @@ import 'package:steady/apple_health_card.dart';
 import 'package:steady/developer_card.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
+import 'package:steady/onboarding_workouts.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
 import 'package:steady/story_share.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
+import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'app_router.g.dart';
 
@@ -175,6 +178,9 @@ GoRouter router(Ref ref) {
             TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
             TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
+            TypedGoRoute<WorkoutPlanRoute>(path: 'workouts/plan'),
+            TypedGoRoute<WorkoutLinksRoute>(path: 'workouts/links'),
+            TypedGoRoute<WorkoutSetupRoute>(path: 'workouts/setup'),
           ],
         ),
       ],
@@ -402,6 +408,18 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
+      // The workout week (#294): renders nothing where it isn't bound (the
+      // Mac) and until there's a plan or a workout this week. "Plan" opens
+      // the plan screen (#292); each answer to its question is a usage
+      // event (which one, never which workout).
+      workouts: (day) => TodayWorkoutsCard(
+        day: day,
+        onOpenPlan: () =>
+            unawaited(const WorkoutPlanRoute().push<void>(context)),
+        onAnswered: ({required yes}) => container
+            .read(analyticsProvider)
+            .record(AnalyticsEvent.workoutAnswered(yes: yes)),
+      ),
       // Today's food (#202): renders nothing where food logging isn't
       // bound (the Mac). Its form follows screen 2's answer, and the day's
       // macros come from the same Health read as the tiles (#232).
@@ -462,6 +480,14 @@ class HomeRoute extends GoRouteData with $HomeRoute {
             },
           );
         },
+      ),
+      // Today's invite to plan the workout week (#292), for people who
+      // finished onboarding without one. Left out once there's a plan, after
+      // "Not now", while the workouts card shows (a workout this week) and
+      // where the workout week isn't bound (`TodayScreen`).
+      workoutSetup: WorkoutSetupCard(
+        onPlanRequested: () =>
+            unawaited(const WorkoutSetupRoute().push<void>(context)),
       ),
       onConnectHealthRequested: () {
         _tapped(context, AnalyticsButton.connectHealth);
@@ -555,6 +581,15 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return MetricsHistoryModule(
+      // The workout week (#294), under the week's tiles: renders nothing
+      // where it isn't bound (the Mac). "Edit plan" opens the plan screen.
+      workouts: Consumer(
+        builder: (context, ref, _) => WeekWorkoutsCard(
+          day: ref.watch(checkInTodayProvider),
+          onEditPlan: () =>
+              unawaited(const WorkoutPlanRoute().push<void>(context)),
+        ),
+      ),
       onImportRequested: () {
         _tapped(context, AnalyticsButton.importPdf);
         unawaited(_import(context, container));
@@ -616,6 +651,14 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         ),
       // The evening check-in notification (#211). Renders nothing on macOS.
       const CheckInReminderSettingsCard(),
+      // The workout plan and what counts toward it (#292). Renders nothing
+      // where the workout week isn't bound.
+      WorkoutsSettingsCard(
+        onEditPlanRequested: () =>
+            unawaited(const WorkoutPlanRoute().push<void>(context)),
+        onWhatCountsRequested: () =>
+            unawaited(const WorkoutLinksRoute().push<void>(context)),
+      ),
       const AppleHealthCard(),
       // Both render nothing on macOS.
       const CravingSettingsCard(),
@@ -713,12 +756,18 @@ class AboutMeRoute extends GoRouteData with $AboutMeRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
-    return AboutMeModule(
-      onBack: () =>
-          context.canPop() ? context.pop() : const SettingsRoute().go(context),
-      // Today's tracking-driven cards all read this one provider.
-      onAboutMeChanged: () =>
-          container.invalidate(onboardingFoodTrackingProvider),
+    // A workout plan sets the activities (#293), so About me shows them
+    // from the plan rather than as chips to edit.
+    return Consumer(
+      builder: (context, ref, _) => AboutMeModule(
+        onBack: () => context.canPop()
+            ? context.pop()
+            : const SettingsRoute().go(context),
+        // Today's tracking-driven cards all read this one provider.
+        onAboutMeChanged: () =>
+            container.invalidate(onboardingFoodTrackingProvider),
+        planActivities: ref.watch(aboutMePlanActivitiesProvider).value,
+      ),
     );
   }
 }
@@ -782,9 +831,32 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
       },
       onSourceChosen: (code) =>
           analytics.record(AnalyticsEvent.onboardingSource(source: code)),
-      onHealthRequested: () => container
-          .read(healthAccessControllerProvider.notifier)
-          .requestHealthAccess(),
+      // Existing users were shown Health's sheet before workouts were read,
+      // so `requestHealthAccess` won't ask them again: ask for workouts
+      // alone too (a no-op where iOS has already shown it).
+      onHealthRequested: () async {
+        final access = container.read(healthAccessControllerProvider.notifier);
+        await access.requestHealthAccess();
+        final workouts = await access.requestWorkoutAccess();
+        if (workouts case Err(:final failure)) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: failure,
+              library: 'app_router',
+              context: ErrorDescription('while asking for workout access'),
+            ),
+          );
+        }
+      },
+      // Screen 5's plan and screen 9's reminders (#293).
+      workouts: onboardingWorkoutsFor(container),
+      onWorkoutRemindersChosen: ({required morning, required evening}) =>
+          changeWorkoutReminderSwitches(
+            container,
+            morning: morning,
+            evening: evening,
+          ),
+      onWorkoutRemindersRead: () => readWorkoutReminderSwitches(container),
       // Screen 8: the paywall first while not subscribed, then consent.
       onConsentRequested: () =>
           _unlockCoach(context, from: CoachEntry.onboarding),
@@ -975,7 +1047,10 @@ Future<bool> _unlockPaid(
     status: container.read(subscriptionStatusControllerProvider.future),
   );
   if (!context.mounted) return false;
-  if (needsSubscription && !await _openPaywall(context, from: from)) {
+  // "Continue free (test build)" lasts until the app is closed (#308).
+  if (needsSubscription &&
+      !container.read(testBuildUnlockProvider) &&
+      !await _openPaywall(context, from: from)) {
     return false;
   }
   if (await consentGiven(container)) return true;
@@ -1009,11 +1084,16 @@ Future<bool> _openPaywall(
   required CoachEntry from,
 }) async {
   final analytics = _analytics(context);
-  final subscribed = await const PaywallRoute().push<bool>(context) ?? false;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final unlocked = await const PaywallRoute().push<bool>(context) ?? false;
   analytics.record(
-    AnalyticsEvent.paywallClosed(from: from, subscribed: subscribed),
+    AnalyticsEvent.paywallClosed(
+      from: from,
+      // Continuing free on a test build isn't a subscription.
+      subscribed: unlocked && !container.read(testBuildUnlockProvider),
+    ),
   );
-  return subscribed;
+  return unlocked;
 }
 
 /// `/subscribe`: Steady's paywall ([PaywallModule], #183), iPhone only.
@@ -1547,6 +1627,127 @@ class SavedFoodsRoute extends GoRouteData with $SavedFoodsRoute {
     onBack: () =>
         context.canPop() ? context.pop() : const HomeRoute().go(context),
   );
+}
+
+/// Where the workout week isn't bound (the Mac), `/`; else `null`.
+String? _homeWhereNoWorkouts(BuildContext context) =>
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(workoutsSupportAvailableProvider)
+    ? null
+    : const HomeRoute().location;
+
+/// `/workouts/plan`: the plan screen, "Your week" ([WorkoutPlanModule],
+/// #292), iPhone only. Opened from Settings → Workouts, Today's workouts
+/// card ("Plan") and the Week tab ("Edit plan").
+///
+/// Nested under [HomeRoute], so Today is beneath it on a cold start, and
+/// presented on the root navigator over the shell, like [SavedFoodsRoute],
+/// so it opens the same way from any tab. Redirects home where the workout
+/// week isn't bound.
+///
+/// The two reminder switches are rendered by the module; they read and save
+/// through the reminders' own controller (#295, `workout_reminders.dart`).
+/// A save sends `workout_plan_saved` (`from: edit`) and keeps About me's
+/// activities in step (`workoutPlanSaved`).
+class WorkoutPlanRoute extends GoRouteData with $WorkoutPlanRoute {
+  /// Creates the route.
+  const WorkoutPlanRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoWorkouts(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return WorkoutPlanModule(
+      onBack: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
+      onWhatCountsRequested: () =>
+          unawaited(const WorkoutLinksRoute().push<void>(context)),
+      onSaved: () =>
+          unawaited(workoutPlanSaved(container, from: WorkoutPlanSource.edit)),
+      onRemindersRead: () => readWorkoutReminderSwitches(container),
+      onRemindersChanged: ({required morning, required evening}) =>
+          changeWorkoutReminderSwitches(
+            container,
+            morning: morning,
+            evening: evening,
+          ),
+    );
+  }
+}
+
+/// `/workouts/links`: "What counts" ([WorkoutLinksModule], #292), iPhone
+/// only: which plan item each workout type counts toward. Opened from the
+/// plan screen and Settings → Workouts. Presented like [WorkoutPlanRoute].
+class WorkoutLinksRoute extends GoRouteData with $WorkoutLinksRoute {
+  /// Creates the route.
+  const WorkoutLinksRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoWorkouts(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => WorkoutLinksModule(
+    onBack: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+  );
+}
+
+/// `/workouts/setup`: the setup from Today's "Plan your workout week" card
+/// ([WorkoutSetupModule], #292), iPhone only: why, Health's sheet for
+/// workouts only, then the plan with suggestions. Presented like
+/// [WorkoutPlanRoute]; leaving or saving pops back to Today.
+class WorkoutSetupRoute extends GoRouteData with $WorkoutSetupRoute {
+  /// Creates the route.
+  const WorkoutSetupRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoWorkouts(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return WorkoutSetupModule(
+      // Health's sheet for workouts alone, from the screen that says why.
+      onWorkoutAccessRequested: () async {
+        await container
+            .read(healthAccessControllerProvider.notifier)
+            .requestWorkoutAccess();
+      },
+      onFinished: () {
+        unawaited(workoutPlanSaved(container, from: WorkoutPlanSource.setup));
+        leave();
+      },
+      onLeft: leave,
+      onRemindersRead: () => readWorkoutReminderSwitches(container),
+      onRemindersChanged: ({required morning, required evening}) =>
+          changeWorkoutReminderSwitches(
+            container,
+            morning: morning,
+            evening: evening,
+          ),
+    );
+  }
 }
 
 /// Opens the Settings app (`openSettingsURLString`, through the account

@@ -10,8 +10,8 @@ import HealthKit
 /// Store guideline 5.1.3(ii)).
 ///
 /// Steady asks to read step count, active energy, basal energy, body mass
-/// (weight, #128) and dietary energy (calories eaten, logged by apps like
-/// Cal AI, #138). It writes two things (#199): body mass, a weight the
+/// (weight, #128), dietary energy (calories eaten, logged by apps like
+/// Cal AI, #138) and workouts (#290, read only: Steady never writes one). It writes two things (#199): body mass, a weight the
 /// person enters on Steady's Log weight screen, and food the person saves in
 /// Steady (dietary energy, plus protein, carbohydrates and fat when the entry
 /// has them). Writing is asked for separately, on the first save of each
@@ -27,6 +27,15 @@ import HealthKit
 ///   so there is no "allowed" or "denied" answer to give.
 /// - `requestAuthorization` shows the read-permission sheet if needed and
 ///   returns `nil` once it's dismissed (or at once, if it was shown before).
+/// - `requestWorkoutAccess` shows the sheet for reading workouts alone, if
+///   iOS hasn't shown it for them. Returns `nil`. (`authorizationStatus`
+///   deliberately doesn't count workouts, so it stays `requested` for people
+///   who answered before workouts were read.)
+/// - `workoutsBetween({start, end})`, epoch milliseconds, returns one
+///   `{type, start, end, durationSeconds, activeKcal?, source?}` map per
+///   `HKWorkout` that started in the range, oldest first. `type` is Steady's
+///   stable code (`workoutCode`); an unmapped type is `other`, never
+///   dropped. `activeKcal` and `source` are absent when not recorded.
 /// - `dailyTotals({start, end})`, both `yyyy-MM-dd`, inclusive, returns one
 ///   `{date, steps, activeKcal, basalKcal, weightKg, eatenKcalSteady,
 ///   eatenKcalOther, proteinGSteady, proteinGOther, carbsGSteady,
@@ -123,7 +132,19 @@ private final class HealthKitHandler {
   private static let carbs = HKQuantityType(.dietaryCarbohydrates)
   private static let fat = HKQuantityType(.dietaryFatTotal)
 
+  private static let workoutType = HKObjectType.workoutType()
+
+  /// What `requestAuthorization` asks to read: the five daily types and
+  /// workouts (#290).
   private static let readTypes: Set<HKObjectType> = [
+    stepCount, activeEnergy, basalEnergy, bodyMass, dietaryEnergy, workoutType,
+  ]
+
+  /// What `authorizationStatus` checks: the five types from before workouts,
+  /// so someone who already answered the sheet isn't shown "Connect Apple
+  /// Health" again for the new type. Workouts are asked for on their own
+  /// (`requestWorkoutAccess`), from the screen that needs them.
+  private static let statusTypes: Set<HKObjectType> = [
     stepCount, activeEnergy, basalEnergy, bodyMass, dietaryEnergy,
   ]
 
@@ -135,6 +156,10 @@ private final class HealthKitHandler {
       authorizationStatus(result)
     case "requestAuthorization":
       requestAuthorization(result)
+    case "requestWorkoutAccess":
+      requestWorkoutAccess(result)
+    case "workoutsBetween":
+      workoutsBetween(call.arguments, result)
     case "dailyTotals":
       dailyTotals(call.arguments, result)
     case "preferredWeightUnit":
@@ -174,7 +199,7 @@ private final class HealthKitHandler {
       result("unavailable")
       return
     }
-    store.getRequestStatusForAuthorization(toShare: [], read: Self.readTypes) { status, error in
+    store.getRequestStatusForAuthorization(toShare: [], read: Self.statusTypes) { status, error in
       DispatchQueue.main.async {
         if let error = error {
           result(
@@ -211,6 +236,128 @@ private final class HealthKitHandler {
         result(nil)
       }
     }
+  }
+
+  /// Shows the sheet for reading workouts alone, if iOS hasn't shown it for
+  /// them. Never writes (`toShare: []`).
+  private func requestWorkoutAccess(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    store.requestAuthorization(toShare: [], read: [Self.workoutType]) { _, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          result(
+            FlutterError(
+              code: "authorizationFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        result(nil)
+      }
+    }
+  }
+
+  /// Steady's stable code for a workout type. Only the types people commonly
+  /// plan are named; every other type, including ones Apple adds later, is
+  /// `other`, never dropped. A code never changes meaning once shipped.
+  private static func workoutCode(_ type: HKWorkoutActivityType) -> String {
+    switch type {
+    case .running: return "running"
+    case .walking: return "walking"
+    case .hiking: return "hiking"
+    case .cycling: return "cycling"
+    case .swimming: return "swimming"
+    case .traditionalStrengthTraining: return "traditionalStrengthTraining"
+    case .functionalStrengthTraining: return "functionalStrengthTraining"
+    case .coreTraining: return "coreTraining"
+    case .highIntensityIntervalTraining: return "highIntensityIntervalTraining"
+    case .crossTraining: return "crossTraining"
+    case .mixedCardio: return "mixedCardio"
+    case .yoga: return "yoga"
+    case .pilates: return "pilates"
+    case .barre: return "barre"
+    case .flexibility: return "flexibility"
+    case .elliptical: return "elliptical"
+    case .rowing: return "rowing"
+    case .stairClimbing: return "stairClimbing"
+    case .dance: return "dance"
+    case .tennis: return "tennis"
+    case .pickleball: return "pickleball"
+    case .badminton: return "badminton"
+    case .tableTennis: return "tableTennis"
+    case .soccer: return "soccer"
+    case .basketball: return "basketball"
+    case .volleyball: return "volleyball"
+    case .golf: return "golf"
+    case .boxing: return "boxing"
+    case .kickboxing: return "kickboxing"
+    case .martialArts: return "martialArts"
+    case .climbing: return "climbing"
+    default: return "other"
+    }
+  }
+
+  /// `workoutsBetween({start, end})`, epoch milliseconds: every workout that
+  /// started from `start` up to `end`, oldest first, as `{type, start, end,
+  /// durationSeconds, activeKcal?, source?}`. Read live, nothing kept.
+  private func workoutsBetween(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    guard let args = arguments as? [String: Any],
+      let startMs = (args["start"] as? NSNumber)?.doubleValue,
+      let endMs = (args["end"] as? NSNumber)?.doubleValue,
+      startMs <= endMs
+    else {
+      result(
+        FlutterError(
+          code: "invalidArguments",
+          message: "Expected {start, end} in epoch milliseconds, start not after end",
+          details: nil))
+      return
+    }
+    let predicate = HKQuery.predicateForSamples(
+      withStart: Date(timeIntervalSince1970: startMs / 1000),
+      end: Date(timeIntervalSince1970: endMs / 1000), options: .strictStartDate)
+    let query = HKSampleQuery(
+      sampleType: Self.workoutType, predicate: predicate, limit: HKObjectQueryNoLimit,
+      sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+    ) { _, samples, error in
+      DispatchQueue.main.async {
+        if let error = error {
+          // No access reads as empty, like the other types (HealthKit never
+          // says whether read access was granted).
+          if Self.isEmptyResult(error, notDeterminedIsEmpty: true) {
+            result([[String: Any]]())
+            return
+          }
+          result(
+            FlutterError(code: "queryFailed", message: error.localizedDescription, details: nil))
+          return
+        }
+        let rows: [[String: Any]] = (samples ?? []).compactMap { sample in
+          guard let workout = sample as? HKWorkout else { return nil }
+          var row: [String: Any] = [
+            "type": Self.workoutCode(workout.workoutActivityType),
+            "start": Int(workout.startDate.timeIntervalSince1970 * 1000),
+            "end": Int(workout.endDate.timeIntervalSince1970 * 1000),
+            "durationSeconds": Int(workout.duration.rounded()),
+          ]
+          if let kcal = workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
+            .sumQuantity()?.doubleValue(for: .kilocalorie())
+          {
+            row["activeKcal"] = Int(kcal.rounded())
+          }
+          let name = workout.sourceRevision.source.name
+          if !name.isEmpty { row["source"] = name }
+          return row
+        }
+        result(rows)
+      }
+    }
+    store.execute(query)
   }
 
   private func preferredWeightUnit(_ result: @escaping FlutterResult) {

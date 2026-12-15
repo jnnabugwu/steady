@@ -100,6 +100,50 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
   /// How many times [dailyTotals] has been called.
   int dailyTotalsCalls = 0;
 
+  /// The workouts in Health, as [workoutsBetween] reads them.
+  final List<HealthWorkout> workouts = [];
+
+  /// How many times [requestWorkoutAccess] has been called.
+  int requestWorkoutAccessCalls = 0;
+
+  @override
+  ResultFuture<Unit> requestWorkoutAccess() async {
+    requestWorkoutAccessCalls++;
+    return _or(() => unit);
+  }
+
+  @override
+  ResultFuture<List<HealthWorkout>> workoutsBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    if (start.isAfter(end)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return Ok(
+      workouts
+          .where((w) => !w.start.isBefore(start) && !w.start.isAfter(end))
+          .toList()
+        ..sort((a, b) => a.start.compareTo(b.start)),
+    );
+  }
+
+  @override
+  ResultFuture<List<RecordedWorkoutType>> recordedWorkoutTypes({
+    required DateTime since,
+  }) async {
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    final now = _clock();
+    if (since.isAfter(now)) return const Ok([]);
+    return switch (await workoutsBetween(since, now)) {
+      Ok(:final value) => Ok(recordedWorkoutTypesOf(value)),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
   @override
   ResultFuture<bool> isAvailable() async =>
       _or(() => status != HealthAuthorizationStatus.unavailable);

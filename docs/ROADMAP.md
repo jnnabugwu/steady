@@ -201,6 +201,32 @@ was moved to a later release (2026-12-12, #233). Before review: the privacy chec
 
 ---
 
+## Planned: a workout week
+
+Decided 2026-12-14, not built, no version number yet. Steps show how much someone moved, not
+which workouts they did. Steady will let the person set a plan of up to five items a week
+("Lift, 3 times"), pull the matching workouts in from Apple Health, and show the week as stones
+on the days they happened. Free, iPhone only. Tracking issue: #297.
+
+- **Health links:** each plan item counts the workout types the person chooses from what Apple
+  Health has for them. For a planned workout Health didn't record (no watch, or not worn), they
+  can say they did it; that stays on the phone, shown apart from a recorded one, and is never
+  written to Apple Health.
+- **Two opt-in reminders**, off until turned on: a morning note on what's planned, and an evening
+  "Did you get X in?" answered on the lock screen. They're separate from the check-in reminder.
+- **Private:** workouts are read from Apple Health on the iPhone, and the plan and answers stay
+  on it (in the phone's own device backup like any app data, never in Steady's CloudKit store, and
+Apple Health keeps its own copy of its workouts). Steady sends none of it anywhere; the only thing
+that leaves is three anonymous usage events of counts and yes/nos, if usage sharing is on
+(`docs/PRIVACY.md`); the App Privacy label will list Fitness for analytics (decided 2026-12-14,
+to be entered in App Store Connect before that release). Asking to read workouts is a new Health permission
+  sheet, shown from a screen that says why.
+- **No streaks or scores.** Empty days are never "missed", and the copy never says behind.
+
+Decision record: `docs/technical_decisions.md`, "A workout week".
+
+---
+
 ## Later, not scheduled
 
 - **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity, #234):

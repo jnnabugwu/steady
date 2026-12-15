@@ -69,6 +69,7 @@ class _SubscriptionSettingsCardState
     if (!ref.watch(subscriptionSupportAvailableProvider)) {
       return const SizedBox.shrink();
     }
+    final testBuild = ref.watch(testBuildProvider).value ?? false;
     final status = ref.watch(subscriptionStatusControllerProvider);
     final value = status.value;
     final notConfigured =
@@ -113,6 +114,14 @@ class _SubscriptionSettingsCardState
                 child: SteadySkeleton.line(width: 180, height: 14),
               ),
             },
+            if (testBuild) ...[
+              const SizedBox(height: 8),
+              const Text(
+                PaywallCopy.testBuildNote,
+                key: Key('subscriptionTestBuildNote'),
+                style: SteadyType.body,
+              ),
+            ],
             if (!notConfigured) ...[
               const SizedBox(height: 14),
               Wrap(
