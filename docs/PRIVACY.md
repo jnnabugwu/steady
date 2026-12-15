@@ -338,6 +338,22 @@ it's what your Mac shows. Steady:
   a short summary of each coach session, and a summary may mention a number the coach
   discussed.
 
+**Workouts (planned, not in any released version).** A workout week is decided but not built.
+When it ships, on iPhone and with your permission, Steady will also read your workouts from
+Apple Health (the type, start, duration and energy of each) to show which planned workouts
+happened this week. Same rules as above: read fresh each time, never saved by Steady, never put in
+iCloud storage, and Steady never writes a workout to Apple Health. What Steady does keep, **on
+that iPhone only**, like craving check-ins (not in iCloud storage, not synced, included in an
+iCloud Backup of the phone like any other app data): your workout plan (the names you give and how
+many times a week, and days if you set them), which of your Health workout types count toward which
+plan item, and the "yes" you give for a planned workout Health didn't record. A "yes" is never
+written to Apple Health. **Your workouts, plan, links and answers are never sent anywhere by
+Steady:** not to the coach, not to Steady's servers, and they never go into Steady's iCloud (CloudKit)
+storage. The workout reminders are local notifications scheduled on the iPhone. The only thing about
+workouts that leaves the phone is the short list of anonymous usage events below (counts and
+yes/nos), if usage sharing is on (see "Anonymous usage events"). If workouts ever go into the coach,
+this policy, the App Privacy answers and the coach's consent are updated first.
+
 Apple Health keeps its own copy of this data, and syncs it through iCloud if you've turned
 on Health in iCloud. That's Apple's storage, managed in the Health app and your iCloud
 settings, not Steady's. You can turn off Steady's access at any time in the Health app or in
@@ -376,9 +392,15 @@ any time.
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
   photographed, added by hand, read from a label, scanned from a barcode, found by a search,
   saved food or recent food), how many items were saved, and whether you changed any item before saving
-  (never what you ate, its name, an amount, calories or any other nutrition number). Each event also carries the app version, the iPhone model, the iOS
+  (never what you ate, its name, an amount, calories or any other nutrition number). Planned,
+  with the workout week and not in any released version: when you save a workout plan, how many
+  items it has and where you saved it from (first-run introduction, the short setup from Today,
+  or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
+  whether each of the two workout reminders is on (yes or no, never a time). Never a workout's type,
+  name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
-- **What's never sent:** your calories, steps, weight or any other Health value, what you
+- **What's never sent:** your calories, steps, weight or any other Health value (workouts
+  included), what you
   ate, your
   check-in dates, anything about a craving beyond reaching the end, anything you or the coach
   wrote, your name, email or Apple ID. There's no screen recording and no tracking across
