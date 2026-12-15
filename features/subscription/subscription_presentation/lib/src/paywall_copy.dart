@@ -85,6 +85,18 @@ abstract final class PaywallCopy {
       'Once Apple confirms the code, your two weeks start. Tap Check again '
       'if the coach hasn’t opened.';
 
+  /// The paywall's link for a code from the founder (or anyone else with
+  /// one): opens Apple's own redemption sheet.
+  static const haveCode = 'Have a code?';
+
+  /// After the sheet from [haveCode]: Apple finishes on its own time.
+  static const afterCodeRedeemed =
+      'Once Apple confirms the code, your free time starts. Tap Check again '
+      'if the coach hasn’t opened.';
+
+  /// Reading the status again after a redemption.
+  static const checkAgain = 'Check again';
+
   /// The button, when a free trial is offered.
   static const startTrial = 'Start free week';
 
