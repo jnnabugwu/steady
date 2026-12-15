@@ -24,6 +24,10 @@ dependencies:
   shadcn_flutter: ^0.0.53
   ui_kit:
     path: ../../../packages/shared/ui_kit
+  # The plan's shape only (PlanItem, WorkoutPlan): another feature's domain,
+  # never workouts_data or workouts_presentation (CLAUDE.md §3).
+  workouts_domain:
+    path: ../../workouts/workouts_domain
 
 dev_dependencies:
   build_runner: ^2.16.2

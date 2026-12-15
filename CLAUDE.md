@@ -750,6 +750,18 @@ onboarding), nothing is read, and `OnboardingRoute` redirects home.
 - `onHealthRequested` calls `requestHealthAccess` (§1).
 - `onConsentRequested` is `_askCoachConsent` (below).
 
+**The workout plan (#293).** Screen 4's one Health sheet already asks for workouts, and its
+sample of Today gets a small workouts card. Screen 5's activity chips become the plan
+(`WorkoutWeekScreen`): rows from the workout types Health recorded in the last 90 days
+(`recordedWorkoutTypes`) with a suggested times a week, "—" meaning not in the plan (stored as
+a link to nothing, so it isn't asked again); without Health, the chips add rows. It never asks
+for days. `OnboardingModule` stays callbacks-only: `workouts` (`OnboardingWorkouts`: `load`,
+`save`) and `onWorkoutRemindersChosen` are wired in `app/lib/onboarding_workouts.dart`;
+`onboarding_presentation` depends on `workouts_domain` for the plan's shape only. About me's
+`activities` come from the plan (`activitiesFromPlan`), and Settings → About me shows them
+instead of chips while a plan exists. Screen 9's morning and evening switches (both off) show
+only when screen 5 made a plan.
+
 Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
 Week's header has the import button for everyone.
 
