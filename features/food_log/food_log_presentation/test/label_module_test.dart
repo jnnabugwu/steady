@@ -195,9 +195,7 @@ void main() {
     expect(text('foodLogByHand'), findsOneWidget);
   });
 
-  testWidgets('the + sheet offers Read a label after Describe it', (
-    tester,
-  ) async {
+  testWidgets('the + sheet offers Read a label under Photo', (tester) async {
     final picked = <String>[];
     await pumpFood(
       tester,
@@ -217,8 +215,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     double top(String key) => tester.getTopLeft(text(key)).dy;
-    expect(top('addSheetDescribe'), lessThan(top('addSheetLabel')));
-    expect(top('addSheetLabel'), lessThan(top('addSheetByHand')));
+    expect(top('addSheetPhotoGroup'), top('addSheetDescribe')); // one row
+    await tester.tap(text('addSheetPhotoGroup'));
+    await tester.pumpAndSettle();
     await tester.tap(text('addSheetLabel'));
     expect(picked, ['label']);
   });

@@ -664,13 +664,17 @@ unchanged, since both sit on one line). **Settings keeps its branch, with no tab
 gears in Today's and Week's headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
-no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's
-`AddSheet` through `showAddSheet`, over the shell; its rows scroll when taller than the
-screen): Describe it, Search foods (#285), Scan a barcode (#238), Read a
-label (#239) and Add by hand (Log food), saved and recent foods (#237, `AddSheet.savedFoods`,
-below), "Having a craving?" (iPhone) and "Import a Cal AI PDF". Snap a photo (#230) is its
-first row where `foodPhotosAvailableProvider` is `true`.
-Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
+no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
+scrolls when taller than the screen). **Grouped in 1.3.2 (#310):** three tiles under "Log food" in
+one row, about a third of the screen. **Photo** opens a short list in place (Snap a photo (#230)
+where `foodPhotosAvailableProvider` is `true`, Scan a barcode (#238), Read a label (#239));
+**Describe** goes straight to Log food; **Search** opens a search row (it looks like a field and
+opens Search foods (#285), where the typing happens) and Add by hand. One group is open at a time,
+and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows saved
+and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
+chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. "Having a
+craving?" (iPhone) and "Import Cal AI PDF" are two links at the bottom. The callbacks, the
+`AddSheetChoice` values and the usage events are unchanged. Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, inside the tab).
 `CheckInRoute` (`/checkin/<date>`) and `CravingRoute` (`/craving`, iPhone only) are nested

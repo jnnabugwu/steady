@@ -383,6 +383,9 @@ void main() {
       expect(location(container), '/');
       await tester.tap(find.byKey(const Key('glassTabBarAdd')));
       await tester.pumpAndSettle();
+      // Photo opens barcode and label, but no Snap a photo.
+      await tapKey(tester, 'addSheetPhotoGroup');
+      expect(find.byKey(const Key('addSheetBarcode')), findsOneWidget);
       expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
     });
 
@@ -399,6 +402,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('glassTabBarAdd')));
       await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
       expect(location(container), '/food/photo');
       expect(find.byType(FoodPhotoModule), findsOneWidget);
@@ -431,6 +435,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('glassTabBarAdd')));
       await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
       expect(find.byType(PaywallModule), findsOneWidget);
       await tapKey(tester, 'paywallNotNow');
@@ -451,6 +456,7 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('glassTabBarAdd')));
       await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
       await tapKey(tester, 'foodPhotoDescribe');
       expect(location(container), '/food/log');
@@ -476,7 +482,9 @@ void main() {
       await tester.tap(find.byKey(const Key('glassTabBarAdd')));
       await tester.pumpAndSettle();
       final id = saved.foods.values.single.id;
-      await tapKey(tester, 'foodPortion-two');
+      // The portion is one pill that cycles: 1×, 1½×, 2×.
+      await tapKey(tester, 'foodPortionCycle');
+      await tapKey(tester, 'foodPortionCycle');
       await tapKey(tester, 'savedFood-$id');
 
       expect(location(container), '/');

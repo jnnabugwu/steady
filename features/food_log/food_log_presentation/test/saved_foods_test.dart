@@ -155,12 +155,13 @@ void main() {
     late List<QuickLogged> logged;
     late int edits;
 
-    Future<void> pump(WidgetTester tester) => pumpFood(
+    Future<void> pump(WidgetTester tester, {bool compact = false}) => pumpFood(
       tester,
       fakes,
       Scaffold(
         child: SingleChildScrollView(
           child: SavedFoodsSection(
+            compact: compact,
             onLogged: logged.add,
             onEditRequested: () => edits++,
             onHealthWriteRequested: askWrite,
@@ -209,6 +210,30 @@ void main() {
       await tester.pumpAndSettle();
       expect(logged.single.entries.single.kcal, 310);
       expect(fakes.log.entries.values.single.amount, '2 × 1 cup');
+    });
+
+    testWidgets('compact (the + sheet, #310): chips in one row, the amount as '
+        'one pill that cycles, and a tap logs it', (tester) async {
+      fakes.log.access = FoodWriteAccess.allowed;
+      await logEarlier('Latte', '12 oz', 190, 8);
+      await pump(tester, compact: true);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('savedFoodsChips')), findsOneWidget);
+      expect(find.byKey(const Key('foodPortion-two')), findsNothing);
+      expect(find.text('Oatmeal'), findsOneWidget);
+      expect(find.text('Latte'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
+      await tapKey(tester, 'foodPortionCycle');
+      expect(find.text('1½×'), findsOneWidget);
+      await tapKey(tester, 'foodPortionCycle');
+      await tapKey(tester, 'foodPortionCycle');
+      expect(find.text('½×'), findsOneWidget); // two, then around to half
+      await tapKey(tester, 'foodPortionCycle');
+      await tapKey(tester, 'foodPortionCycle');
+      await tapKey(tester, 'savedFood-oats');
+      await tester.pumpAndSettle();
+      expect(logged.single.entries.single.kcal, 233); // 155 × 1.5
+      expect(fakes.log.entries.values.length, 2);
     });
 
     testWidgets('Health write off: says where, with Open Settings', (
