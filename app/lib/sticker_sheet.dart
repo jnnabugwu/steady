@@ -25,35 +25,117 @@ import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
 
-/// Opens the sticker picker for the week containing [day] (local midnight).
-Future<void> showStickerSheet(BuildContext context, {required DateTime day}) =>
-    showOverlay<void>(
-      context,
-      const DialogConfiguration(),
-      builder: (_) => StickerSheet(day: DateTime(day.year, day.month, day.day)),
-    ).future;
+/// Opens the sticker picker for the week containing [day] (local midnight),
+/// as its own dialog. [first] is the sticker to start on, when it has
+/// something to show (a finished workout's button opens
+/// [StickerKind.oneWorkout]).
+Future<void> showStickerSheet(
+  BuildContext context, {
+  required DateTime day,
+  StickerKind first = StickerKind.justHim,
+}) => showOverlay<void>(
+  context,
+  const DialogConfiguration(),
+  builder: (_) =>
+      StickerSheet(day: DateTime(day.year, day.month, day.day), first: first),
+).future;
 
-/// The sticker picker dialog.
-class StickerSheet extends ConsumerStatefulWidget {
-  /// Creates the picker for the week containing [day].
-  const StickerSheet({required this.day, super.key});
+/// The sticker picker as its own dialog: a title and [StickerPicker].
+class StickerSheet extends StatelessWidget {
+  /// Creates the dialog for the week containing [day].
+  const StickerSheet({
+    required this.day,
+    this.first = StickerKind.justHim,
+    super.key,
+  });
 
   /// Today, at local midnight.
   final DateTime day;
 
-  @override
-  ConsumerState<StickerSheet> createState() => _StickerSheetState();
-}
+  /// The sticker to start on.
+  final StickerKind first;
 
-class _StickerSheetState extends ConsumerState<StickerSheet> {
   static const _dialogWidth = 320.0;
 
+  @override
+  Widget build(BuildContext context) {
+    return ModalBackdrop(
+      theme: ModalBackdropTheme(
+        borderRadius: BorderRadius.circular(SteadyRadii.card),
+        barrierColor: SteadyColors.bgBase.withValues(alpha: 0.8),
+      ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: SteadyColors.bgCard,
+          borderRadius: BorderRadius.circular(SteadyRadii.card),
+        ),
+        child: GlassCard(
+          child: SizedBox(
+            width: _dialogWidth,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text('Sticker'.toUpperCase(), style: SteadyType.eyebrow),
+                      const Text(
+                        'Put Steady on your photo',
+                        style: SteadyType.cardTitle,
+                      ),
+                    ],
+                  ),
+                  StickerPicker(
+                    day: day,
+                    first: first,
+                    onClose: () => unawaited(closeOverlay<void>(context)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Choose a sticker and its colour, then copy it or share it. Tap the
+/// preview to copy and hold it to share, as the buttons do. Used by
+/// [StickerSheet] and by Share your week's Stickers tab.
+class StickerPicker extends ConsumerStatefulWidget {
+  /// Creates the picker for the week containing [day].
+  const StickerPicker({
+    required this.day,
+    this.first = StickerKind.justHim,
+    this.onClose,
+    super.key,
+  });
+
+  /// Today, at local midnight.
+  final DateTime day;
+
+  /// The sticker to start on.
+  final StickerKind first;
+
+  /// Called by the Close button, which is left out when `null`.
+  final VoidCallback? onClose;
+
+  @override
+  ConsumerState<StickerPicker> createState() => _StickerPickerState();
+}
+
+class _StickerPickerState extends ConsumerState<StickerPicker> {
   final GlobalKey _artKey = GlobalKey();
   final GlobalKey _shareKey = GlobalKey();
   final TextEditingController _line = TextEditingController();
 
   // Pure local UI state (CLAUDE.md §4).
-  StickerKind _kind = StickerKind.justHim;
+  late StickerKind _kind = widget.first;
   StickerInk _ink = StickerInk.white;
   bool _busy = false;
   String? _message;
@@ -124,158 +206,130 @@ class _StickerSheetState extends ConsumerState<StickerSheet> {
     final drawn = kind != null && available.contains(kind);
     final ready = week != null && drawn && !_busy;
 
-    return ModalBackdrop(
-      theme: ModalBackdropTheme(
-        borderRadius: BorderRadius.circular(SteadyRadii.card),
-        barrierColor: SteadyColors.bgBase.withValues(alpha: 0.8),
-      ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: SteadyColors.bgCard,
-          borderRadius: BorderRadius.circular(SteadyRadii.card),
-        ),
-        child: GlassCard(
-          child: SizedBox(
-            width: _dialogWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Text('Sticker'.toUpperCase(), style: SteadyType.eyebrow),
-                    const Text(
-                      'Put Steady on your photo',
-                      style: SteadyType.cardTitle,
-                    ),
-                    const Text(
-                      'Copy it, then paste it onto your own photo or video '
-                      'in Instagram Stories.',
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        GestureDetector(
+          // Tap copies, hold shares (#315): the buttons do the same.
+          key: const Key('stickerTapTarget'),
+          behavior: HitTestBehavior.opaque,
+          onTap: ready && ref.read(stickerPasteboardProvider) != null
+              ? () => unawaited(_copy(kind))
+              : null,
+          onLongPress: ready ? () => unawaited(_share(kind)) : null,
+          child: Semantics(
+            label: 'Sticker preview. Tap to copy, hold to share.',
+            child: Container(
+              key: const Key('stickerPreview'),
+              height: 200,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2A302F),
+                borderRadius: BorderRadius.circular(SteadyRadii.tile),
+              ),
+              child: week == null || kind == null || !drawn
+                  ? Text(
+                      kind == StickerKind.heSays ? 'Type what he says' : '',
                       style: SteadyType.body,
-                    ),
-                  ],
-                ),
-                Container(
-                  key: const Key('stickerPreview'),
-                  height: 200,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2A302F),
-                    borderRadius: BorderRadius.circular(SteadyRadii.tile),
-                  ),
-                  child: week == null || kind == null || !drawn
-                      ? Text(
-                          kind == StickerKind.heSays ? 'Type what he says' : '',
-                          style: SteadyType.body,
-                        )
-                      : FittedBox(
-                          child: RepaintBoundary(
-                            key: _artKey,
-                            child: StickerArt(
-                              key: const Key('stickerArt'),
-                              kind: kind,
-                              week: week,
-                              ink: _ink,
-                              line: _line.text,
-                            ),
-                          ),
-                        ),
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final k in StickerKind.values)
-                      if (k == StickerKind.heSays || available.contains(k))
-                        _chip(k, selected: k == kind),
-                  ],
-                ),
-                if (kind == StickerKind.heSays)
-                  TextField(
-                    key: const Key('stickerLine'),
-                    controller: _line,
-                    placeholder: const Text('A short line (28 characters)'),
-                    inputFormatters: [
-                      LengthLimitingTextInputFormatter(stickerLineMaxChars),
-                    ],
-                    onChanged: (_) => setState(() {}),
-                  ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    for (final ink in StickerInk.values)
-                      GestureDetector(
-                        key: Key('stickerInk_${ink.name}'),
-                        onTap: () => setState(() => _ink = ink),
-                        child: Semantics(
-                          label: 'Text colour ${ink.name}',
-                          selected: ink == _ink,
-                          child: Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: ink.color,
-                              border: Border.all(
-                                color: ink == _ink
-                                    ? SteadyColors.textPrimary
-                                    : const Color(0x33FFFFFF),
-                                width: ink == _ink ? 3 : 1,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                if (_message case final message?)
-                  Text(message, style: SteadyType.body),
-                if (_failure case final failure?)
-                  Text(
-                    "Couldn't do that: ${failure.message}",
-                    style: SteadyType.body,
-                  ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    OutlineButton(
-                      key: const Key('stickerCloseButton'),
-                      onPressed: () => unawaited(closeOverlay<void>(context)),
-                      child: const Text('Close'),
-                    ),
-                    if (ref.watch(stickerPasteboardProvider) != null)
-                      Expanded(
-                        child: PrimaryButton(
-                          key: const Key('stickerCopyButton'),
-                          onPressed: ready
-                              ? () => unawaited(_copy(kind))
-                              : null,
-                          alignment: Alignment.center,
-                          child: const Text('Copy'),
-                        ),
-                      ),
-                    Expanded(
-                      child: KeyedSubtree(
-                        key: _shareKey,
-                        child: OutlineButton(
-                          key: const Key('stickerShareButton'),
-                          onPressed: ready
-                              ? () => unawaited(_share(kind))
-                              : null,
-                          child: const Center(child: Text('Share')),
+                    )
+                  : FittedBox(
+                      child: RepaintBoundary(
+                        key: _artKey,
+                        child: StickerArt(
+                          key: const Key('stickerArt'),
+                          kind: kind,
+                          week: week,
+                          ink: _ink,
+                          line: _line.text,
                         ),
                       ),
                     ),
-                  ],
-                ),
-              ],
             ),
           ),
         ),
-      ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final k in StickerKind.values)
+              if (k == StickerKind.heSays || available.contains(k))
+                _chip(k, selected: k == kind),
+          ],
+        ),
+        if (kind == StickerKind.heSays)
+          TextField(
+            key: const Key('stickerLine'),
+            controller: _line,
+            placeholder: const Text('A short line (28 characters)'),
+            inputFormatters: [
+              LengthLimitingTextInputFormatter(stickerLineMaxChars),
+            ],
+            onChanged: (_) => setState(() {}),
+          ),
+        Row(
+          spacing: 8,
+          children: [
+            for (final ink in StickerInk.values)
+              GestureDetector(
+                key: Key('stickerInk_${ink.name}'),
+                onTap: () => setState(() => _ink = ink),
+                child: Semantics(
+                  label: 'Text colour ${ink.name}',
+                  selected: ink == _ink,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ink.color,
+                      border: Border.all(
+                        color: ink == _ink
+                            ? SteadyColors.textPrimary
+                            : const Color(0x33FFFFFF),
+                        width: ink == _ink ? 3 : 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (_message case final message?) Text(message, style: SteadyType.body),
+        if (_failure case final failure?)
+          Text("Couldn't do that: ${failure.message}", style: SteadyType.body),
+        Row(
+          spacing: 8,
+          children: [
+            if (widget.onClose case final onClose?)
+              OutlineButton(
+                key: const Key('stickerCloseButton'),
+                onPressed: onClose,
+                child: const Text('Close'),
+              ),
+            if (ref.watch(stickerPasteboardProvider) != null)
+              Expanded(
+                child: PrimaryButton(
+                  key: const Key('stickerCopyButton'),
+                  onPressed: ready ? () => unawaited(_copy(kind)) : null,
+                  alignment: Alignment.center,
+                  child: const Text('Copy'),
+                ),
+              ),
+            Expanded(
+              child: KeyedSubtree(
+                key: _shareKey,
+                child: OutlineButton(
+                  key: const Key('stickerShareButton'),
+                  onPressed: ready ? () => unawaited(_share(kind)) : null,
+                  child: const Center(child: Text('Share')),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -338,7 +392,7 @@ class _StickerSheetState extends ConsumerState<StickerSheet> {
         );
         setState(() {
           _busy = false;
-          _message = 'Copied. Now paste it in Instagram Stories.';
+          _message = 'Copied, paste it on your story';
         });
       case Err(:final failure):
         setState(() {

@@ -32,7 +32,12 @@ import 'package:ui_kit/ui_kit.dart';
 /// [onCheckInCompleted]. Knows nothing about routing (CLAUDE.md §5).
 class CheckInCard extends ConsumerWidget {
   /// Creates the check-in card for [date].
-  const CheckInCard({required this.date, this.onCheckInCompleted, super.key});
+  const CheckInCard({
+    required this.date,
+    this.onCheckInCompleted,
+    this.onShareStone,
+    super.key,
+  });
 
   /// The day to check in for. Any time of day is accepted; it is normalized
   /// to midnight before keying [checkInControllerProvider].
@@ -41,6 +46,11 @@ class CheckInCard extends ConsumerWidget {
   /// Called once after a check-in is logged successfully. Not called when
   /// logging fails.
   final void Function()? onCheckInCompleted;
+
+  /// Called when "Share a stone" is tapped, or `null` for no button. The
+  /// button shows once the day has a status and looks the same whichever it
+  /// is: logged, partial or skipped (#315).
+  final void Function()? onShareStone;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -139,6 +149,33 @@ class CheckInCard extends ConsumerWidget {
                         ),
                     ],
                   ),
+                  if (current != null && onShareStone != null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Semantics(
+                        button: true,
+                        label: 'Share a stone',
+                        child: GestureDetector(
+                          key: const Key('checkInShareStone'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap: onShareStone,
+                          child: const SizedBox(
+                            height: 44,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Share a stone',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                  color: SteadyColors.accentTealHover,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
       ),

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
+import 'package:steady/sticker_art.dart';
 import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/sticker_sheet.dart';
 import 'package:steady/stickers.dart';
@@ -196,7 +197,7 @@ void main() {
       shared = [];
     });
 
-    Future<void> openSheet(WidgetTester tester) async {
+    Future<void> openToday(WidgetTester tester) async {
       final ratio = tester.view.devicePixelRatio;
       tester.view.physicalSize = const Size(390, 844) * ratio;
       addTearDown(tester.view.resetPhysicalSize);
@@ -238,11 +239,17 @@ void main() {
       );
       await tester.runAsync(() => sink.status);
       await tester.pumpAndSettle();
+    }
+
+    Future<void> openSheet(WidgetTester tester, {bool tab = true}) async {
+      await openToday(tester);
       await tester.ensureVisible(find.byKey(const Key('cairnWeekShareButton')));
       await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('storyStickersButton')));
-      await tester.pumpAndSettle();
+      if (tab) {
+        await tester.tap(find.byKey(const Key('storyTab_stickers')));
+        await tester.pumpAndSettle();
+      }
     }
 
     Future<void> tapAndWait(
@@ -251,6 +258,7 @@ void main() {
       bool Function() done, {
       int settle = 0,
     }) async {
+      await tester.ensureVisible(find.byKey(Key(key)));
       await tester.runAsync(() async {
         await tester.tap(find.byKey(Key(key)));
         final deadline = DateTime.now().add(const Duration(seconds: 10));
@@ -262,11 +270,81 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('Share your week has Card and Stickers tabs, 44 px tall; Card '
+        'is the card', (tester) async {
+      await openSheet(tester, tab: false);
+      expect(find.byKey(const Key('storyShareButton')), findsOneWidget);
+      expect(find.byType(StickerPicker), findsNothing);
+      expect(tester.getSize(find.byKey(const Key('storyTab_card'))).height, 44);
+      expect(postHog.sent('button_tapped').last, {'button': 'shareStory'});
+
+      await tester.tap(find.byKey(const Key('storyTab_stickers')));
+      await tester.pumpAndSettle();
+      expect(find.byType(StickerPicker), findsOneWidget);
+      expect(find.byKey(const Key('storyShareButton')), findsNothing);
+      expect(postHog.sent('button_tapped').last, {
+        'button': 'shareStickersTab',
+      });
+
+      await tester.tap(find.byKey(const Key('storyTab_card')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('storyShareButton')), findsOneWidget);
+    });
+
+    testWidgets('tap the preview copies, hold it shares', (tester) async {
+      await openSheet(tester);
+      await tester.ensureVisible(find.byKey(const Key('stickerTapTarget')));
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const Key('stickerTapTarget')));
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (pasteboard.copied.isEmpty && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(pasteboard.copied, hasLength(1));
+      expect(find.text('Copied, paste it on your story'), findsOneWidget);
+
+      // The hold's timer runs on the test clock, outside runAsync.
+      await tester.longPress(find.byKey(const Key('stickerTapTarget')));
+      await tester.runAsync(() async {
+        final deadline = DateTime.now().add(const Duration(seconds: 10));
+        while (shared.isEmpty && DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(shared, hasLength(1));
+    });
+
+    group('Share a stone, on Today', () {
+      testWidgets('shows after any answer and opens on Week stones', (
+        tester,
+      ) async {
+        await openToday(tester);
+        // Today has a check-in for the 4th–6th but none for the 8th.
+        expect(find.byKey(const Key('checkInShareStone')), findsNothing);
+        await tester.tap(find.byKey(const Key('checkInButton_skipped')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const Key('checkInShareStone')));
+        await tester.tap(find.byKey(const Key('checkInShareStone')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(StickerSheet), findsOneWidget);
+        expect(postHog.sent('button_tapped').last, {'button': 'shareStone'});
+        // Skipped isn't a stone, but 3 earlier days are: Week stones first.
+        final art = tester.widget<StickerArt>(
+          find.byKey(const Key('stickerArt')),
+        );
+        expect(art.kind, StickerKind.weekStones);
+      });
+    });
+
     testWidgets('opens from the Story card, with only what has something '
         'to show', (tester) async {
       await openSheet(tester);
 
-      expect(find.byType(StickerSheet), findsOneWidget);
+      expect(find.byType(StickerPicker), findsOneWidget);
       expect(find.byKey(const Key('sticker_justHim')), findsOneWidget);
       expect(find.byKey(const Key('sticker_weekStones')), findsOneWidget);
       expect(find.byKey(const Key('sticker_heSays')), findsOneWidget);

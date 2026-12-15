@@ -236,6 +236,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
   bool _health = true;
   bool _weight = true;
   bool _sharing = false;
+  bool _stickers = false;
   Failure? _shareFailure;
 
   @override
@@ -291,172 +292,209 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
         child: GlassCard(
           child: SizedBox(
             width: _dialogWidth,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 14,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Text('Story'.toUpperCase(), style: SteadyType.eyebrow),
-                    const Text('Share your week', style: SteadyType.cardTitle),
-                    const Text(
-                      "A Story-sized picture. You choose what's on it.",
-                      style: SteadyType.body,
-                    ),
-                  ],
-                ),
-                Center(
-                  child: SizedBox(
-                    width: _previewWidth,
-                    height:
-                        _previewWidth *
-                        StoryCard.logicalSize.height /
-                        StoryCard.logicalSize.width,
-                    child: SteadyLoading(
-                      loading: !loaded && !week.hasError,
-                      label: 'Loading your week',
-                      skeleton: const SteadySkeleton.box(),
-                      child: switch (week) {
-                        AsyncError(:final error) => Center(
-                          child: Text(
-                            error is Failure
-                                ? "Couldn't load this week: ${error.message}"
-                                : "Couldn't load this week.",
-                            textAlign: TextAlign.center,
-                            style: SteadyType.body,
-                          ),
-                        ),
-                        AsyncValue(:final value?) when loaded => ClipRRect(
-                          borderRadius: BorderRadius.circular(SteadyRadii.tile),
-                          child: FittedBox(
-                            child: RepaintBoundary(
-                              key: _cardKey,
-                              child: StoryCard(
-                                key: const Key('storyCard'),
-                                day: day,
-                                week: value,
-                                metrics: metrics,
-                                liveCaloriesEaten: liveEaten,
-                                addedCaloriesEaten: addedEaten,
-                                weight: weight,
-                                showEaten: _eaten,
-                                showHealth: _health,
-                                showWeight: _weight,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Text('Story'.toUpperCase(), style: SteadyType.eyebrow),
+                      const Text(
+                        'Share your week',
+                        style: SteadyType.cardTitle,
+                      ),
+                      Text(
+                        _stickers
+                            ? 'Copy one, then paste it onto your own photo or '
+                                  'video in Instagram Stories.'
+                            : "A Story-sized picture. You choose what's on it.",
+                        style: SteadyType.body,
+                      ),
+                    ],
+                  ),
+                  _tabs(),
+                  if (_stickers)
+                    StickerPicker(
+                      day: widget.day,
+                      onClose: () => unawaited(closeOverlay<void>(context)),
+                    )
+                  else ...[
+                    Center(
+                      child: SizedBox(
+                        width: _previewWidth,
+                        height:
+                            _previewWidth *
+                            StoryCard.logicalSize.height /
+                            StoryCard.logicalSize.width,
+                        child: SteadyLoading(
+                          loading: !loaded && !week.hasError,
+                          label: 'Loading your week',
+                          skeleton: const SteadySkeleton.box(),
+                          child: switch (week) {
+                            AsyncError(:final error) => Center(
+                              child: Text(
+                                error is Failure
+                                    ? "Couldn't load this week: "
+                                          '${error.message}'
+                                    : "Couldn't load this week.",
+                                textAlign: TextAlign.center,
+                                style: SteadyType.body,
                               ),
                             ),
-                          ),
-                        ),
-                        _ => null,
-                      },
-                    ),
-                  ),
-                ),
-                if (hasEaten)
-                  _switch(
-                    key: 'storyEatenSwitch',
-                    label: 'Calories eaten',
-                    value: _eaten,
-                    onChanged: loaded
-                        ? (v) => setState(() => _eaten = v)
-                        : null,
-                  ),
-                if (hasHealth)
-                  _switch(
-                    key: 'storyHealthSwitch',
-                    label: 'Burned and steps',
-                    value: _health,
-                    onChanged: loaded
-                        ? (v) => setState(() => _health = v)
-                        : null,
-                  ),
-                if (hasWeight)
-                  _switch(
-                    key: 'storyWeightSwitch',
-                    label: 'Weight change',
-                    hint: weight == null
-                        ? 'Needs a weigh-in from about a week ago'
-                        : '% change only, never your weight',
-                    value: _weight && weight != null,
-                    onChanged: loaded && weight != null
-                        ? (v) => setState(() => _weight = v)
-                        : null,
-                  ),
-                // A way into the stickers (#314) until the share screen's
-                // Card / Stickers tabs (#315) replace it.
-                Center(
-                  child: GhostButton(
-                    key: const Key('storyStickersButton'),
-                    onPressed: _sharing
-                        ? null
-                        : () {
-                            // The dialog's context is gone once it closes;
-                            // the root navigator's stays.
-                            final navigator = Navigator.of(
-                              context,
-                              rootNavigator: true,
-                            ).context;
-                            unawaited(
-                              closeOverlay<void>(navigator).then((_) {
-                                if (navigator.mounted) {
-                                  unawaited(
-                                    showStickerSheet(
-                                      navigator,
-                                      day: widget.day,
-                                    ),
-                                  );
-                                }
-                              }),
-                            );
-                          },
-                    child: const Text('Make a sticker instead'),
-                  ),
-                ),
-                if (_shareFailure case final failure?)
-                  Text(
-                    "Couldn't share: ${failure.message}",
-                    style: SteadyType.body,
-                  ),
-                Row(
-                  spacing: 8,
-                  children: [
-                    OutlineButton(
-                      key: const Key('storyCancelButton'),
-                      onPressed: _sharing
-                          ? null
-                          : () => unawaited(closeOverlay<void>(context)),
-                      child: const Text('Cancel'),
-                    ),
-                    Expanded(
-                      child: KeyedSubtree(
-                        key: _shareButtonKey,
-                        child: PrimaryButton(
-                          key: const Key('storyShareButton'),
-                          onPressed: loaded && !_sharing
-                              ? () => unawaited(
-                                  _share(
-                                    eaten: hasEaten,
-                                    health: hasHealth,
-                                    weight: weight != null,
+                            AsyncValue(:final value?) when loaded => ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                SteadyRadii.tile,
+                              ),
+                              child: FittedBox(
+                                child: RepaintBoundary(
+                                  key: _cardKey,
+                                  child: StoryCard(
+                                    key: const Key('storyCard'),
+                                    day: day,
+                                    week: value,
+                                    metrics: metrics,
+                                    liveCaloriesEaten: liveEaten,
+                                    addedCaloriesEaten: addedEaten,
+                                    weight: weight,
+                                    showEaten: _eaten,
+                                    showHealth: _health,
+                                    showWeight: _weight,
                                   ),
-                                )
-                              : null,
-                          alignment: Alignment.center,
-                          child: Text(_sharing ? 'Sharing…' : 'Share'),
+                                ),
+                              ),
+                            ),
+                            _ => null,
+                          },
                         ),
                       ),
                     ),
+                    if (hasEaten)
+                      _switch(
+                        key: 'storyEatenSwitch',
+                        label: 'Calories eaten',
+                        value: _eaten,
+                        onChanged: loaded
+                            ? (v) => setState(() => _eaten = v)
+                            : null,
+                      ),
+                    if (hasHealth)
+                      _switch(
+                        key: 'storyHealthSwitch',
+                        label: 'Burned and steps',
+                        value: _health,
+                        onChanged: loaded
+                            ? (v) => setState(() => _health = v)
+                            : null,
+                      ),
+                    if (hasWeight)
+                      _switch(
+                        key: 'storyWeightSwitch',
+                        label: 'Weight change',
+                        hint: weight == null
+                            ? 'Needs a weigh-in from about a week ago'
+                            : '% change only, never your weight',
+                        value: _weight && weight != null,
+                        onChanged: loaded && weight != null
+                            ? (v) => setState(() => _weight = v)
+                            : null,
+                      ),
+                    if (_shareFailure case final failure?)
+                      Text(
+                        "Couldn't share: ${failure.message}",
+                        style: SteadyType.body,
+                      ),
+                    Row(
+                      spacing: 8,
+                      children: [
+                        OutlineButton(
+                          key: const Key('storyCancelButton'),
+                          onPressed: _sharing
+                              ? null
+                              : () => unawaited(closeOverlay<void>(context)),
+                          child: const Text('Cancel'),
+                        ),
+                        Expanded(
+                          child: KeyedSubtree(
+                            key: _shareButtonKey,
+                            child: PrimaryButton(
+                              key: const Key('storyShareButton'),
+                              onPressed: loaded && !_sharing
+                                  ? () => unawaited(
+                                      _share(
+                                        eaten: hasEaten,
+                                        health: hasHealth,
+                                        weight: weight != null,
+                                      ),
+                                    )
+                                  : null,
+                              alignment: Alignment.center,
+                              child: Text(_sharing ? 'Sharing…' : 'Share'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  Widget _tabs() => Row(
+    spacing: 8,
+    children: [
+      for (final (stickers, label) in [(false, 'Card'), (true, 'Stickers')])
+        Expanded(
+          child: Semantics(
+            button: true,
+            selected: _stickers == stickers,
+            label: label,
+            child: GestureDetector(
+              key: Key('storyTab_${stickers ? 'stickers' : 'card'}'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _sharing || _stickers == stickers
+                  ? null
+                  : () {
+                      setState(() => _stickers = stickers);
+                      if (stickers) {
+                        ref
+                            .read(analyticsProvider)
+                            .record(
+                              AnalyticsEvent.buttonTapped(
+                                AnalyticsButton.shareStickersTab,
+                              ),
+                            );
+                      }
+                    },
+              child: Container(
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(SteadyRadii.tile),
+                  color: _stickers == stickers
+                      ? SteadyColors.accentTealTint(0.25)
+                      : null,
+                  border: Border.all(
+                    color: _stickers == stickers
+                        ? SteadyColors.accentTeal
+                        : const Color(0x33FFFFFF),
+                  ),
+                ),
+                child: Text(label, style: SteadyType.body),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 
   Widget _switch({
     required String key,
