@@ -8,10 +8,8 @@ import 'package:workouts_presentation/src/workout_widgets.dart';
 /// The app's answer to a reminder switch flipped: both switches' new state
 /// in, whether it's now so out. `false` (iOS doesn't let Steady notify, or
 /// it couldn't be saved) leaves the switches as they were.
-typedef WorkoutRemindersChange = Future<bool> Function({
-  required bool morning,
-  required bool evening,
-});
+typedef WorkoutRemindersChange =
+    Future<bool> Function({required bool morning, required bool evening});
 
 /// Reads the switches as stored, or `null` when they can't be read (they
 /// then show off).

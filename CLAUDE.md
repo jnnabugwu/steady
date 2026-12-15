@@ -714,7 +714,11 @@ workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the We
 with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers
 plus Health's workouts, live, never stored); the app re-reads Health's workouts on every resume
 (`recordedWorkoutsProvider`). They show only with a plan or a workout this week, never a streak
-or "missed". The card's one question ("Did you get X in today?") saves a "yes" through
+or "missed". **Past seven (#312):** a row draws one stone per workout up to seven; from eight Today's card
+shows a number ("8×", "8 this week · 5 planned") and the Week tab a day's count inside its stone and
+"8×" beside the row's name (`workout_count.dart`, one rule for both). The plan stays 1 to 7 a week; only
+what's counted isn't capped, and the wording never says "extra" or "over".
+The card's one question ("Did you get X in today?") saves a "yes" through
 `workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
 Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
 the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.

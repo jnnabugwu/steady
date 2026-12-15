@@ -94,7 +94,16 @@ class WorkoutStone extends StatelessWidget {
 class WorkoutCell extends StatelessWidget {
   /// Creates a cell. [planned] outlines a day the item is planned for that
   /// has nothing on it yet; [mark] is what's on the day.
-  const WorkoutCell({required this.mark, this.planned = false, super.key});
+  const WorkoutCell({
+    required this.mark,
+    this.planned = false,
+    this.count = 1,
+    super.key,
+  });
+
+  /// How many workouts the day holds. From 2, the number is drawn inside
+  /// the pill (#312); 0 or 1 draws the pill alone.
+  final int count;
 
   /// What the day holds.
   final WorkoutMark mark;
@@ -105,20 +114,38 @@ class WorkoutCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const radius = 10.0;
+    final many = count > 1 && mark != WorkoutMark.empty;
+    final inset = EdgeInsets.symmetric(horizontal: 5, vertical: many ? 6 : 9);
+    Widget number(Color color) => Center(
+      child: Text(
+        '$count',
+        style: SteadyType.body.copyWith(
+          fontSize: 12,
+          height: 1,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
     final pill = switch (mark) {
-      WorkoutMark.recorded => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+      WorkoutMark.recorded => Padding(
+        padding: inset,
         child: DecoratedBox(
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: SteadyColors.workout,
             borderRadius: BorderRadius.all(Radius.circular(8)),
           ),
+          child: many ? number(SteadyColors.bgScreen) : null,
         ),
       ),
-      WorkoutMark.saidYes => const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 5, vertical: 9),
+      WorkoutMark.saidYes => Padding(
+        padding: inset,
         child: CustomPaint(
-          painter: DashedOutlinePainter(color: SteadyColors.workout, radius: 8),
+          painter: const DashedOutlinePainter(
+            color: SteadyColors.workout,
+            radius: 8,
+          ),
+          child: many ? number(SteadyColors.workout) : null,
         ),
       ),
       WorkoutMark.empty => null,

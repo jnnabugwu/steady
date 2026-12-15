@@ -8,6 +8,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/testing.dart';
 import 'package:workouts_domain/workouts_domain.dart';
+import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
@@ -407,6 +408,110 @@ void main() {
       expect(formatWorkoutDuration(120 * 60), '2 h');
       expect(formatWorkoutDuration(10), '1 min');
       expect(formatThousandsInt(1920), '1,920');
+    });
+  });
+
+  group('more than seven in a week (#312)', () {
+    // Lift is planned 5 times; each test records some of them, two a day
+    // on Friday and Monday.
+    const planned = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 5);
+
+    List<HealthWorkout> lifts(int n) => [
+      // Fri 11 (twice), Sat 12, Sun 13, Mon 14 (twice), Tue 15, Wed 16, ...
+      for (var i = 0; i < n; i++)
+        workout(
+          'traditionalStrengthTraining',
+          DateTime(
+            2026,
+            12,
+            const [11, 11, 12, 13, 14, 14, 15, 16, 16][i],
+            7 + i,
+          ),
+        ),
+    ];
+
+    setUp(() {
+      repo.data = const WorkoutsData(
+        plan: WorkoutPlan(items: [planned]),
+        links: {'traditionalStrengthTraining': 'lift'},
+      );
+    });
+
+    test('the rule: a full row of seven, then a number', () {
+      expect(isManyWorkouts(7), isFalse);
+      expect(isManyWorkouts(8), isTrue);
+      expect(workoutManyLabel(8), '8×');
+    });
+
+    testWidgets('seven: stones and "of", no number', (tester) async {
+      health.workouts = lifts(7);
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('7 of 5'), findsOneWidget);
+      expect(find.byType(WorkoutStone), findsNWidgets(7));
+      expect(find.byKey(const Key('workoutMany_lift')), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Lift: 7 of 5 this week')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('eight: one number instead of stones, "planned", no scoring', (
+      tester,
+    ) async {
+      health.workouts = lifts(8);
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('workoutMany_lift')), findsOneWidget);
+      expect(find.text('8×'), findsOneWidget);
+      expect(find.text('8 this week · 5 planned'), findsOneWidget);
+      expect(find.byType(WorkoutStone), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Lift: 8 this week, 5 planned')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('extra'), findsNothing);
+      expect(find.textContaining('over'), findsNothing);
+      expect(find.textContaining('missed'), findsNothing);
+    });
+
+    testWidgets('a "yes" still adds to the note, and counts toward eight', (
+      tester,
+    ) async {
+      health.workouts = lifts(7);
+      repo.data = repo.data.withAnswer(
+        WorkoutAnswer(
+          date: DateTime(2026, 12, 17),
+          planItemId: 'lift',
+          answeredAt: DateTime(2026, 12, 17, 21),
+        ),
+      );
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(
+        find.text('8 this week · 5 planned · 1 you said yes to'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Week: two in a day show their count, an 8th shows 8× by the '
+        'name', (tester) async {
+      health.workouts = lifts(8);
+      await pump(tester, WeekWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('weekWorkoutsMany')), findsOneWidget);
+      expect(find.text('8×'), findsOneWidget);
+      // Fri 11 and Mon 14 hold two each; no other day holds more than one.
+      expect(find.text('2'), findsNWidgets(2));
+      expect(find.text('3'), findsNothing);
+      expect(
+        find.bySemanticsLabel(RegExp('Lift: 8 this week, 5 planned')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Week: seven shows no number by the name, but still a double '
+        'day', (tester) async {
+      health.workouts = lifts(7);
+      await pump(tester, WeekWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('weekWorkoutsMany')), findsNothing);
+      expect(find.text('2'), findsNWidgets(2));
     });
   });
 }
