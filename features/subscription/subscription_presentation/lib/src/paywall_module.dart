@@ -81,6 +81,9 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
   bool _restoring = false;
   String? _message;
 
+  /// Whether Apple's code sheet has been shown, so Check again appears.
+  bool _codeSheetShown = false;
+
   Future<void> _run(
     Future<Result<SubscriptionStatus>> Function(SubscriptionStatusController)
     call, {
@@ -117,6 +120,43 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
 
   void _restore() =>
       unawaited(_run((c) => c.restoreSubscription(), isRestore: true));
+
+  /// Apple's own redemption sheet, for a code from the founder. Apple
+  /// finishes on its own time, so the status is read again after it closes.
+  Future<void> _redeemCode() async {
+    setState(() {
+      _busy = true;
+      _restoring = false;
+      _message = null;
+    });
+    final controller = ref.read(subscriptionStatusControllerProvider.notifier);
+    final result = await controller.redeemOfferCode();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _codeSheetShown = result is Ok;
+      _message = switch (result) {
+        Ok() => PaywallCopy.afterCodeRedeemed,
+        Err(:final failure) => PaywallCopy.failure(failure),
+      };
+    });
+    _subscribedYet();
+  }
+
+  Future<void> _checkAgain() async {
+    setState(() => _busy = true);
+    await ref
+        .read(subscriptionStatusControllerProvider.notifier)
+        .refreshSubscription();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _subscribedYet();
+  }
+
+  void _subscribedYet() {
+    final status = ref.read(subscriptionStatusControllerProvider).value;
+    if (status != null && status.isActive) widget.onSubscribed();
+  }
 
   /// Past the paywall without buying, on a test build.
   void _continueTestBuild() {
@@ -340,6 +380,21 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                         onPressed: _busy ? null : _restore,
                         child: const Text(PaywallCopy.restore),
                       ),
+                      GhostButton(
+                        key: const Key('paywallHaveCode'),
+                        onPressed: _busy
+                            ? null
+                            : () => unawaited(_redeemCode()),
+                        child: const Text(PaywallCopy.haveCode),
+                      ),
+                      if (_codeSheetShown)
+                        GhostButton(
+                          key: const Key('paywallCheckAgain'),
+                          onPressed: _busy
+                              ? null
+                              : () => unawaited(_checkAgain()),
+                          child: const Text(PaywallCopy.checkAgain),
+                        ),
                       GhostButton(
                         key: const Key('paywallTerms'),
                         onPressed: () =>
