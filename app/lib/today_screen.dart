@@ -46,9 +46,11 @@ library;
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:coach_presentation/coach_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -180,6 +182,23 @@ class TodayScreen extends ConsumerWidget {
         workoutSetup != null && ref.watch(workoutSetupOfferedProvider);
     final showWorkouts =
         !offerWorkoutSetup && ref.watch(todayWorkoutsVisibleProvider(today));
+    // The other optional cards are left out of the column when they'd show
+    // nothing, so its 12 px spacing never leaves a blank gap. Each check is
+    // the one its card uses, given the arguments the router passes it.
+    final showFood =
+        foodLog != null &&
+        foodTodayCardShows(
+          ref,
+          day: today,
+          compact: ref.watch(todayFoodCardCompactProvider),
+          // The router gives the card no Log food button (#229).
+          hasLogFood: false,
+          macrosEaten: macrosEatenOn(today, health),
+        );
+    final showCalAi =
+        ref.watch(todayHealthPromptProvider(today)) ==
+        TodayHealthPrompt.calAiCard;
+    final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
       child: Stack(
@@ -259,16 +278,19 @@ class TodayScreen extends ConsumerWidget {
                             // workout this week.
                             if (workouts case final slot? when showWorkouts)
                               slot(today),
-                            // Sizes to nothing on the Mac.
-                            ?foodLog?.call(today),
+                            // Left out on the Mac, and for the compact
+                            // card with nothing to show.
+                            if (showFood) foodLog!(today),
                             // The invite, in place of the workouts card above
                             // (never both). Left out while it shows nothing,
                             // so the column's spacing leaves no blank gap.
                             if (offerWorkoutSetup) workoutSetup!,
-                            // Sizes to nothing on the Mac, and once Health
-                            // has calories eaten.
-                            CalAiHealthCard(date: today),
-                            ?coachNudge,
+                            // Left out on the Mac, and once Health has
+                            // calories eaten.
+                            if (showCalAi) CalAiHealthCard(date: today),
+                            // Left out on the Mac, and unless the weekly
+                            // check-in is ready.
+                            if (showCoachNudge) coachNudge!,
                           ],
                         ),
                       ),
