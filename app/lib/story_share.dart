@@ -179,21 +179,18 @@ class StoryCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 8,
-                children: [
-                  SteadyTortoise(size: 28, animateStones: false),
-                  Text(
-                    'Steady',
-                    style: TextStyle(
-                      fontFamilyFallback: SteadyType.fontFamilyFallback,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: SteadyColors.textPrimary,
-                    ),
+              // Just the word: the tortoise is on the week's cairn (#316), so
+              // there's one of him on the card.
+              const Center(
+                child: Text(
+                  'Steady',
+                  style: TextStyle(
+                    fontFamilyFallback: SteadyType.fontFamilyFallback,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: SteadyColors.textPrimary,
                   ),
-                ],
+                ),
               ),
             ],
           ),
