@@ -12,12 +12,21 @@ import 'package:ui_kit/src/design_tokens.dart';
 ///
 /// Drawn in the coach card's colours (the teal tint), so it reads as part
 /// of the coach rather than as a warning. Screen readers hear [text].
+///
+/// [short] draws "Paid" instead, for a place too narrow for the word
+/// (the + sheet's tiles, #310). Screen readers still hear [text].
 class PaidBadge extends StatelessWidget {
   /// Creates the badge.
-  const PaidBadge({super.key});
+  const PaidBadge({this.short = false, super.key});
+
+  /// Whether to draw [shortText] instead of [text].
+  final bool short;
 
   /// The badge's wording.
   static const text = 'Subscription';
+
+  /// What [short] draws.
+  static const shortText = 'Paid';
 
   @override
   Widget build(BuildContext context) {
@@ -30,12 +39,12 @@ class PaidBadge extends StatelessWidget {
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
           border: Border.all(color: SteadyColors.coachCardBorder),
         ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           child: Text(
-            text,
+            short ? shortText : text,
             maxLines: 1,
-            style: TextStyle(
+            style: const TextStyle(
               fontFamily: SteadyType.fontFamily,
               fontFamilyFallback: SteadyType.fontFamilyFallback,
               fontSize: 12,

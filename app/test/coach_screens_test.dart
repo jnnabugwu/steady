@@ -276,11 +276,13 @@ void main() {
 
       await tapKey(tester, 'foodLogClose');
       await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetSearchGroup');
       await tapKey(tester, 'addSheetByHand');
       expect(find.byKey(const Key('foodLogByHand')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
       await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetSearchGroup');
       await tapKey(tester, 'addSheetSearch');
       expect(location(container), '/food/log');
       expect(

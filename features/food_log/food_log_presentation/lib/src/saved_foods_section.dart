@@ -37,8 +37,14 @@ class SavedFoodsSection extends ConsumerStatefulWidget {
     required this.onHealthWriteRequested,
     required this.onOpenSettings,
     this.query,
+    this.compact = false,
     super.key,
   });
+
+  /// The + sheet's grouped form (#310): a header with the portion as one
+  /// pill that cycles, and the foods as one row of chips that scrolls
+  /// sideways, instead of a picker and a list.
+  final bool compact;
 
   /// Only the foods matching this, or `null` for all.
   final String? query;
@@ -165,52 +171,138 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
           padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
           child: Divider(),
         ),
-        Row(
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  FoodLogCopy.savedAndRecent,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
-                    fontWeight: FontWeight.w600,
+        if (widget.compact) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    FoodLogCopy.savedAndRecent.toUpperCase(),
+                    style: SteadyType.eyebrow,
                   ),
                 ),
+              ),
+              if (savedFoods.isNotEmpty && query == null)
+                GhostButton(
+                  key: const Key('savedFoodsEdit'),
+                  onPressed: busy ? null : widget.onEditRequested,
+                  child: const Text(FoodLogCopy.editSaved),
+                ),
+              _PortionPill(
+                portion: _portion,
+                enabled: !busy,
+                onChanged: (portion) => setState(() => _portion = portion),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          SteadyLoading(
+            loading: firstRead || busy,
+            label: busy ? FoodLogCopy.loggingLabel : FoodLogCopy.savedAndRecent,
+            skeleton: const _ChipsSkeleton(),
+            child: firstRead
+                ? null
+                : SingleChildScrollView(
+                    key: const Key('savedFoodsChips'),
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Row(
+                      spacing: 6,
+                      children: [
+                        for (final food in savedFoods)
+                          _FoodChip(
+                            key: Key('savedFood-${food.id}'),
+                            food: foodPortionOf(food.toDraft(), _portion),
+                            enabled: !busy,
+                            onPressed: () => unawaited(
+                              _log(
+                                () => _controller.logSavedFood(
+                                  food,
+                                  _portion,
+                                  askWrite: widget.onHealthWriteRequested,
+                                ),
+                              ),
+                            ),
+                          ),
+                        for (final (i, food) in recentFoods.indexed)
+                          _FoodChip(
+                            key: Key('recentFood-$i'),
+                            food: foodPortionOf(food.toDraft(), _portion),
+                            enabled: !busy,
+                            onPressed: () => unawaited(
+                              _log(
+                                () => _controller.logRecentFood(
+                                  food,
+                                  _portion,
+                                  askWrite: widget.onHealthWriteRequested,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          if (failed)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                saved.hasError
+                    ? FoodLogCopy.savedFoodsFailed
+                    : FoodLogCopy.healthFailed,
+                key: const Key('savedFoodsReadFailed'),
+                style: _caption,
               ),
             ),
-            if (savedFoods.isNotEmpty && query == null)
-              GhostButton(
-                key: const Key('savedFoodsEdit'),
-                onPressed: busy ? null : widget.onEditRequested,
-                child: const Text(FoodLogCopy.editSaved),
-              ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        _PortionPicker(
-          portion: _portion,
-          enabled: !busy,
-          onChanged: (portion) => setState(() => _portion = portion),
-        ),
-        const SizedBox(height: 4),
-        SteadyLoading(
-          loading: firstRead || busy,
-          label: busy ? FoodLogCopy.loggingLabel : FoodLogCopy.savedAndRecent,
-          skeleton: const _RowsSkeleton(),
-          child: firstRead
-              ? null
-              : ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxHeight: SavedFoodsSection.maxListHeight,
-                  ),
-                  child: ListView(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    children: rows,
+        ] else ...[
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    FoodLogCopy.savedAndRecent,
+                    style: SteadyType.body.copyWith(
+                      color: SteadyColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-        ),
+              ),
+              if (savedFoods.isNotEmpty && query == null)
+                GhostButton(
+                  key: const Key('savedFoodsEdit'),
+                  onPressed: busy ? null : widget.onEditRequested,
+                  child: const Text(FoodLogCopy.editSaved),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          _PortionPicker(
+            portion: _portion,
+            enabled: !busy,
+            onChanged: (portion) => setState(() => _portion = portion),
+          ),
+          const SizedBox(height: 4),
+          SteadyLoading(
+            loading: firstRead || busy,
+            label: busy ? FoodLogCopy.loggingLabel : FoodLogCopy.savedAndRecent,
+            skeleton: const _RowsSkeleton(),
+            child: firstRead
+                ? null
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxHeight: SavedFoodsSection.maxListHeight,
+                    ),
+                    child: ListView(
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      children: rows,
+                    ),
+                  ),
+          ),
+        ],
         if (logging case AsyncError(:final error)) ...[
           const SizedBox(height: 6),
           Text(
@@ -385,6 +477,162 @@ class _PortionPicker extends StatelessWidget {
               ),
             ),
           ),
+      ],
+    ),
+  );
+}
+
+/// One saved or recent food as a chip in the + sheet's compact row (#310):
+/// its name, its calories at the picked amount and a plus. A tap logs it.
+class _FoodChip extends StatelessWidget {
+  const _FoodChip({
+    required this.food,
+    required this.enabled,
+    required this.onPressed,
+    super.key,
+  });
+
+  final FoodItemDraft food;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = food.name ?? FoodLogCopy.unnamedFood;
+    final kcal = foodKcalLabel(food.kcal, about: food.estimated);
+    final detail = food.amount == null
+        ? '$kcal cal'
+        : '${food.amount} · $kcal cal';
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: 'Log $name, $detail',
+      excludeSemantics: true,
+      child: Clickable(
+        enabled: enabled,
+        onPressed: onPressed,
+        mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, maxWidth: 240),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: SteadyColors.glassControlFill,
+              borderRadius: BorderRadius.circular(SteadyRadii.pill),
+              border: Border.all(color: SteadyColors.glassControlBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  Flexible(
+                    child: Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SteadyType.body.copyWith(
+                        color: SteadyColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(kcal, style: SteadyType.body),
+                  const Icon(
+                    LucideIcons.plus,
+                    size: 16,
+                    color: SteadyColors.accentTeal,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The portion as one pill ("1×") that goes to the next one on a tap:
+/// ½, 1, 1½, 2, then ½ again.
+class _PortionPill extends StatelessWidget {
+  const _PortionPill({
+    required this.portion,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final FoodPortion portion;
+  final bool enabled;
+  final ValueChanged<FoodPortion> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const all = FoodPortion.values;
+    final next = all[(portion.index + 1) % all.length];
+    final text = '${portion.label}×';
+    return Semantics(
+      button: true,
+      label: '${FoodLogCopy.portionLabel}: $text. Tap for ${next.label}×',
+      excludeSemantics: true,
+      child: Clickable(
+        key: const Key('foodPortionCycle'),
+        enabled: enabled,
+        onPressed: () => onChanged(next),
+        mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 56, minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: SteadyColors.coachCardFill,
+                borderRadius: BorderRadius.circular(SteadyRadii.pill),
+                border: Border.all(color: SteadyColors.accentTeal),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      text,
+                      style: SteadyType.body.copyWith(
+                        color: SteadyColors.textPrimary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Icon(
+                      LucideIcons.chevronDown,
+                      size: 14,
+                      color: SteadyColors.accentTeal,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The chips' placeholder while the first read runs: two pills.
+class _ChipsSkeleton extends StatelessWidget {
+  const _ChipsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 8),
+    child: Row(
+      spacing: 6,
+      children: [
+        Expanded(child: SteadySkeleton.line()),
+        Expanded(child: SteadySkeleton.line(widthFactor: 0.8)),
       ],
     ),
   );

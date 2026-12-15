@@ -249,32 +249,36 @@ void main() {
     expect(settings, 1);
   });
 
-  testWidgets('the + sheet offers Scan a barcode before Read a label', (
-    tester,
-  ) async {
-    final picked = <String>[];
-    await pumpFood(
-      tester,
-      fakes,
-      Scaffold(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: AddSheet(
-            onDescribeRequested: () => picked.add('describe'),
-            onBarcodeRequested: () => picked.add('barcode'),
-            onLabelRequested: () => picked.add('label'),
-            onAddByHandRequested: () => picked.add('byHand'),
-            onImportRequested: () => picked.add('import'),
-            onClosed: () => picked.add('closed'),
+  testWidgets(
+    'the + sheet offers Scan a barcode before Read a label, under Photo',
+    (tester) async {
+      final picked = <String>[];
+      await pumpFood(
+        tester,
+        fakes,
+        Scaffold(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: AddSheet(
+              onDescribeRequested: () => picked.add('describe'),
+              onBarcodeRequested: () => picked.add('barcode'),
+              onLabelRequested: () => picked.add('label'),
+              onAddByHandRequested: () => picked.add('byHand'),
+              onImportRequested: () => picked.add('import'),
+              onClosed: () => picked.add('closed'),
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    double top(String k) => tester.getTopLeft(key(k)).dy;
-    expect(top('addSheetDescribe'), lessThan(top('addSheetBarcode')));
-    expect(top('addSheetBarcode'), lessThan(top('addSheetLabel')));
-    await tester.tap(key('addSheetBarcode'));
-    expect(picked, ['barcode']);
-  });
+      );
+      await tester.pumpAndSettle();
+      double top(String k) => tester.getTopLeft(key(k)).dy;
+      // Photo's list holds both, barcode first (#310).
+      expect(top('addSheetPhotoGroup'), lessThan(top('addSheetImport')));
+      await tester.tap(key('addSheetPhotoGroup'));
+      await tester.pumpAndSettle();
+      expect(top('addSheetBarcode'), lessThan(top('addSheetLabel')));
+      await tester.tap(key('addSheetBarcode'));
+      expect(picked, ['barcode']);
+    },
+  );
 }

@@ -14,7 +14,11 @@ void main() {
     WidgetTester tester, {
     bool needsSubscription = false,
     bool photo = false,
+    bool search = false,
+    bool barcode = false,
+    bool label = false,
     bool craving = true,
+    Widget? savedFoods,
   }) async {
     await pumpFood(
       tester,
@@ -24,8 +28,12 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: AddSheet(
             needsSubscription: needsSubscription,
+            savedFoods: savedFoods,
             onPhotoRequested: photo ? () => picked.add('photo') : null,
             onDescribeRequested: () => picked.add('describe'),
+            onSearchRequested: search ? () => picked.add('search') : null,
+            onBarcodeRequested: barcode ? () => picked.add('barcode') : null,
+            onLabelRequested: label ? () => picked.add('label') : null,
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
             onImportRequested: () => picked.add('import'),
@@ -37,63 +45,148 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('subscribed: no badges; the rows in order', (tester) async {
-    await pump(tester);
-    expect(find.byType(PaidBadge), findsNothing);
-    final rows = [
+  bool shown(String key) => find.byKey(Key(key)).evaluate().isNotEmpty;
+
+  testWidgets('closed: three tiles and two links; the lists are not built', (
+    tester,
+  ) async {
+    await pump(tester, photo: true, search: true, barcode: true, label: true);
+    for (final key in [
+      'addSheetPhotoGroup',
       'addSheetDescribe',
-      'addSheetByHand',
+      'addSheetSearchGroup',
       'addSheetCraving',
       'addSheetImport',
-    ];
+    ]) {
+      expect(shown(key), isTrue, reason: key);
+    }
+    for (final key in [
+      'addSheetPhoto',
+      'addSheetBarcode',
+      'addSheetLabel',
+      'addSheetSearch',
+      'addSheetByHand',
+    ]) {
+      expect(shown(key), isFalse, reason: key);
+    }
     final tops = [
-      for (final key in rows) tester.getTopLeft(find.byKey(Key(key))).dy,
+      for (final key in ['addSheetPhotoGroup', 'addSheetCraving'])
+        tester.getTopLeft(find.byKey(Key(key))).dy,
     ];
     expect(tops, orderedEquals([...tops]..sort()));
+    expect(find.byType(PaidBadge), findsNothing);
   });
 
-  testWidgets('not subscribed: the paid rows carry the badge, by hand does '
-      'not', (tester) async {
-    await pump(tester, needsSubscription: true, photo: true);
-    expect(find.byType(PaidBadge), findsNWidgets(2));
-    for (final key in ['addSheetPhoto', 'addSheetDescribe']) {
-      expect(
-        find.descendant(
-          of: find.byKey(Key(key)),
-          matching: find.byType(PaidBadge),
-        ),
-        findsOneWidget,
-      );
+  testWidgets('Photo opens its three options, and a second tap closes them', (
+    tester,
+  ) async {
+    await pump(tester, photo: true, barcode: true, label: true);
+    await tapKey(tester, 'addSheetPhotoGroup');
+    for (final key in ['addSheetPhoto', 'addSheetBarcode', 'addSheetLabel']) {
+      expect(shown(key), isTrue, reason: key);
     }
+    await tapKey(tester, 'addSheetBarcode');
+    await tapKey(tester, 'addSheetLabel');
+    await tapKey(tester, 'addSheetPhoto');
+    expect(picked, ['barcode', 'label', 'photo']);
+    await tapKey(tester, 'addSheetPhotoGroup');
+    expect(shown('addSheetPhoto'), isFalse);
+  });
+
+  testWidgets('Search opens the search row and Add by hand; opening it '
+      'closes Photo', (tester) async {
+    await pump(tester, photo: true, search: true);
+    await tapKey(tester, 'addSheetPhotoGroup');
+    await tapKey(tester, 'addSheetSearchGroup');
+    expect(shown('addSheetPhoto'), isFalse);
+    expect(shown('addSheetSearch'), isTrue);
+    await tapKey(tester, 'addSheetSearch');
+    await tapKey(tester, 'addSheetByHand');
+    expect(picked, ['search', 'byHand']);
+  });
+
+  testWidgets('Describe goes straight in, with no list', (tester) async {
+    await pump(tester, photo: true);
+    await tapKey(tester, 'addSheetDescribe');
+    expect(picked, ['describe']);
+    expect(shown('addSheetPhoto'), isFalse);
+  });
+
+  testWidgets('without Snap a photo, a barcode or a label there is no Photo '
+      'tile; with only a barcode, only that option', (tester) async {
+    await pump(tester);
+    expect(shown('addSheetPhotoGroup'), isFalse);
+    expect(find.text('Photo'), findsNothing);
+    await pump(tester, barcode: true);
+    await tapKey(tester, 'addSheetPhotoGroup');
+    expect(shown('addSheetBarcode'), isTrue);
+    expect(shown('addSheetPhoto'), isFalse);
+    expect(shown('addSheetLabel'), isFalse);
+  });
+
+  testWidgets('not subscribed: Describe and Snap a photo carry the badge, '
+      'the free options do not', (tester) async {
+    await pump(
+      tester,
+      needsSubscription: true,
+      photo: true,
+      barcode: true,
+      search: true,
+    );
+    expect(find.byType(PaidBadge), findsOneWidget);
     expect(
       find.descendant(
-        of: find.byKey(const Key('addSheetByHand')),
+        of: find.byKey(const Key('addSheetDescribe')),
+        matching: find.byType(PaidBadge),
+      ),
+      findsOneWidget,
+    );
+    await tapKey(tester, 'addSheetPhotoGroup');
+    expect(find.byType(PaidBadge), findsNWidgets(2));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('addSheetPhoto')),
+        matching: find.byType(PaidBadge),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('addSheetBarcode')),
         matching: find.byType(PaidBadge),
       ),
       findsNothing,
     );
   });
 
-  testWidgets('no Snap a photo until it exists; no craving row where it '
-      'is not bound', (tester) async {
+  testWidgets('no craving link where it is not bound', (tester) async {
     await pump(tester, craving: false);
-    expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
-    expect(find.byKey(const Key('addSheetCraving')), findsNothing);
-    expect(find.text('Snap a photo'), findsNothing);
+    expect(shown('addSheetCraving'), isFalse);
+    expect(shown('addSheetImport'), isTrue);
   });
 
-  testWidgets('each row calls its callback', (tester) async {
+  testWidgets('the links and close call their callbacks', (tester) async {
     await pump(tester);
-    for (final key in [
-      'addSheetDescribe',
-      'addSheetByHand',
-      'addSheetCraving',
-      'addSheetImport',
-      'addSheetClose',
-    ]) {
+    for (final key in ['addSheetCraving', 'addSheetImport', 'addSheetClose']) {
       await tapKey(tester, key);
     }
-    expect(picked, ['describe', 'byHand', 'craving', 'import', 'closed']);
+    expect(picked, ['craving', 'import', 'closed']);
+  });
+
+  testWidgets('saved and recent foods show closed, hide while a group is '
+      'open, and sit above the links (#237, #310)', (tester) async {
+    await pump(
+      tester,
+      search: true,
+      savedFoods: const SizedBox(key: Key('savedFoodsSlot'), height: 40),
+    );
+    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
+    expect(top('addSheetDescribe'), lessThan(top('savedFoodsSlot')));
+    expect(top('savedFoodsSlot'), lessThan(top('addSheetCraving')));
+    await tapKey(tester, 'addSheetSearchGroup');
+    expect(shown('savedFoodsSlot'), isFalse);
+    await tapKey(tester, 'addSheetSearchGroup');
+    expect(shown('savedFoodsSlot'), isTrue);
   });
 
   testWidgets('showAddSheet completes with the choice, or null when the '
@@ -112,6 +205,8 @@ void main() {
 
     var choice = open();
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('addSheetSearchGroup')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('addSheetByHand')));
     await tester.pumpAndSettle();
     expect(await choice, AddSheetChoice.byHand);
@@ -122,30 +217,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(await choice, isNull);
     expect(find.byKey(const Key('addSheet')), findsNothing);
-  });
-
-  testWidgets('saved and recent foods sit after Add by hand, before the '
-      'craving and import rows (#237)', (tester) async {
-    await pumpFood(
-      tester,
-      FoodFakes(),
-      Scaffold(
-        child: Align(
-          alignment: Alignment.bottomCenter,
-          child: AddSheet(
-            onDescribeRequested: () {},
-            onAddByHandRequested: () {},
-            onCravingRequested: () {},
-            onImportRequested: () {},
-            onClosed: () {},
-            savedFoods: const SizedBox(key: Key('savedFoodsSlot'), height: 40),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    double top(String key) => tester.getTopLeft(find.byKey(Key(key))).dy;
-    expect(top('addSheetByHand'), lessThan(top('savedFoodsSlot')));
-    expect(top('savedFoodsSlot'), lessThan(top('addSheetCraving')));
   });
 }

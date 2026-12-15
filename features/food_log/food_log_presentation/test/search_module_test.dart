@@ -187,9 +187,7 @@ void main() {
     expect(fakes.foodSearch.searched, hasLength(2));
   });
 
-  testWidgets('the + sheet offers Search foods after Describe it', (
-    tester,
-  ) async {
+  testWidgets('the + sheet offers Search foods under Search', (tester) async {
     final picked = <String>[];
     await pumpFood(
       tester,
@@ -210,8 +208,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     double top(String k) => tester.getTopLeft(key(k)).dy;
-    expect(top('addSheetDescribe'), lessThan(top('addSheetSearch')));
-    expect(top('addSheetSearch'), lessThan(top('addSheetBarcode')));
+    expect(top('addSheetDescribe'), top('addSheetSearchGroup')); // one row
+    await tester.tap(key('addSheetSearchGroup'));
+    await tester.pumpAndSettle();
+    expect(top('addSheetSearch'), lessThan(top('addSheetByHand')));
     await tester.tap(key('addSheetSearch'));
     expect(picked, ['search']);
   });

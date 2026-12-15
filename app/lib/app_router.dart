@@ -254,6 +254,7 @@ Future<void> _openAddSheet(BuildContext context) async {
     builder: (context, choose) => Consumer(
       builder: (context, ref, _) => AddSheet(
         savedFoods: SavedFoodsSection(
+          compact: true,
           onLogged: (food) {
             logged = food;
             choose(null);
