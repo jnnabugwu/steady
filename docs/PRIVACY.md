@@ -389,7 +389,7 @@ any time.
   what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
-  other app); and which of its switches were on (yes or no, never the numbers on it). From
+  other app); which of its switches were on (yes or no, never the numbers on it); and, from the version with the dancing Story video, which dance it had (still, two-step, hop or shimmy). From
   version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
   photographed, added by hand, read from a label, scanned from a barcode, found by a search,

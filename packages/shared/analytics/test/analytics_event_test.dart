@@ -239,7 +239,28 @@ void main() {
               'eaten': true,
               'health': false,
               'weight': true,
+              'dance': 'none',
             }),
+      );
+      expect(
+        AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          eaten: true,
+          health: true,
+          weight: false,
+          dance: 'hop',
+        ).properties['dance'],
+        'hop',
+      );
+      expect(
+        () => AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          eaten: true,
+          health: true,
+          weight: false,
+          dance: 'moonwalk',
+        ),
+        throwsA(isA<AssertionError>()),
       );
       expect(
         AnalyticsEvent.storyShared(
@@ -253,6 +274,7 @@ void main() {
           'eaten': false,
           'health': false,
           'weight': false,
+          'dance': 'none',
         },
       );
       // Only a fixed label, never the app's own identifier.

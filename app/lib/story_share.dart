@@ -25,11 +25,13 @@ import 'package:analytics/analytics.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/sticker_sheet.dart';
+import 'package:steady/story_video.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Opens the Story share dialog for the week containing [day] (local
@@ -81,6 +83,8 @@ class StoryCard extends StatelessWidget {
     required this.showEaten,
     required this.showHealth,
     required this.showWeight,
+    this.dance,
+    this.danceTime,
     super.key,
   });
 
@@ -124,6 +128,14 @@ class StoryCard extends StatelessWidget {
   /// Whether the weight card shows.
   final bool showWeight;
 
+  /// The dance the tortoise does above the week (#316), or `null` for the
+  /// still card, which has no tortoise on it.
+  final TortoiseDance? dance;
+
+  /// Where the dance is, 0 to 1 over one loop. The video render drives it;
+  /// the preview loops it.
+  final ValueListenable<double>? danceTime;
+
   @override
   Widget build(BuildContext context) {
     final tiles = todayMetricTileRow(
@@ -158,6 +170,24 @@ class StoryCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         spacing: 10,
                         children: [
+                          if (dance case final dance?)
+                            if (danceTime case final time?)
+                              // He stands on top of the week, a little
+                              // overlapping its edge (#316).
+                              Transform.translate(
+                                offset: const Offset(0, 24),
+                                child: Align(
+                                  // Over the cairn, left of the week's text.
+                                  alignment: const Alignment(-0.42, 0),
+                                  child: ValueListenableBuilder<double>(
+                                    valueListenable: time,
+                                    builder: (_, t, _) => PosedTortoise(
+                                      pose: tortoiseDanceAt(dance, t),
+                                      size: 150,
+                                    ),
+                                  ),
+                                ),
+                              ),
                           GlassCard(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 18,
@@ -222,7 +252,8 @@ class StoryShareDialog extends ConsumerStatefulWidget {
   ConsumerState<StoryShareDialog> createState() => _StoryShareDialogState();
 }
 
-class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
+class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
+    with SingleTickerProviderStateMixin {
   /// The preview's width; the card is scaled into it.
   static const _previewWidth = 180.0;
 
@@ -240,6 +271,30 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
   bool _weight = true;
   bool _sharing = false;
   bool _stickers = false;
+  TortoiseDance? _dance;
+  double? _videoProgress;
+  final ValueNotifier<double> _danceTime = ValueNotifier(0);
+  late final AnimationController _loop = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: storyVideoSeconds),
+  )..addListener(() => _danceTime.value = _loop.value);
+
+  @override
+  void dispose() {
+    _loop.dispose();
+    _danceTime.dispose();
+    super.dispose();
+  }
+
+  /// The dance that applies: none with Reduce Motion on, with the weight
+  /// change on the card (a dance beside a weight drop reads as cheering it),
+  /// or where there's no video encoder (the Mac).
+  TortoiseDance? _effectiveDance({required bool weightShown}) {
+    if (ref.read(storyVideoEncoderProvider) == null) return null;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return null;
+    return weightShown ? null : _dance;
+  }
+
   Failure? _shareFailure;
 
   @override
@@ -281,6 +336,13 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
     final change = weeklyWeightChange(health, day);
     final weight = change is WeightChangeKnown ? change : null;
     final loaded = week is AsyncData<WeekCardData> && stored.hasValue;
+    final weightShown = _weight && weight != null;
+    final dance = _effectiveDance(weightShown: weightShown);
+    _syncLoop(playing: dance != null && !_sharing);
+    final canDance =
+        ref.watch(storyVideoEncoderProvider) != null &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
+        !weightShown;
 
     return ModalBackdrop(
       theme: ModalBackdropTheme(
@@ -366,6 +428,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                                     showEaten: _eaten,
                                     showHealth: _health,
                                     showWeight: _weight,
+                                    dance: dance,
+                                    danceTime: _danceTime,
                                   ),
                                 ),
                               ),
@@ -375,6 +439,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                         ),
                       ),
                     ),
+                    if (canDance) _danceRow(),
                     if (hasEaten)
                       _switch(
                         key: 'storyEatenSwitch',
@@ -431,11 +496,16 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                                         eaten: hasEaten,
                                         health: hasHealth,
                                         weight: weight != null,
+                                        dance: dance,
                                       ),
                                     )
                                   : null,
                               alignment: Alignment.center,
-                              child: Text(_sharing ? 'Sharing…' : 'Share'),
+                              child: Text(switch (_videoProgress) {
+                                final done? =>
+                                  'Making your video… ${(done * 100).round()}%',
+                                null => _sharing ? 'Sharing…' : 'Share',
+                              }),
                             ),
                           ),
                         ),
@@ -450,6 +520,70 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
       ),
     );
   }
+
+  /// Plays or stops the preview's loop. Never during a share: the render
+  /// drives the dance then.
+  void _syncLoop({required bool playing}) {
+    if (playing == _loop.isAnimating) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (playing) {
+        _loop.repeat();
+      } else {
+        _loop.stop();
+      }
+    });
+  }
+
+  /// Still, or one of the three dances: the same whatever the week was.
+  Widget _danceRow() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: [
+      Text('Dance'.toUpperCase(), style: SteadyType.eyebrow),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (dance, label) in [
+            (null, 'Still'),
+            (TortoiseDance.twoStep, 'Two-step'),
+            (TortoiseDance.hop, 'Hop'),
+            (TortoiseDance.shimmy, 'Shimmy'),
+          ])
+            Semantics(
+              button: true,
+              selected: _dance == dance,
+              label: label,
+              child: GestureDetector(
+                key: Key('storyDance_${storyDanceLabel(dance)}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _sharing ? null : () => setState(() => _dance = dance),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(SteadyRadii.tile),
+                    color: _dance == dance
+                        ? SteadyColors.accentTealTint(0.25)
+                        : null,
+                    border: Border.all(
+                      color: _dance == dance
+                          ? SteadyColors.accentTeal
+                          : const Color(0x33FFFFFF),
+                    ),
+                  ),
+                  child: Text(label, style: SteadyType.body),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
 
   Widget _tabs() => Row(
     spacing: 8,
@@ -533,6 +667,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
     required bool eaten,
     required bool health,
     required bool weight,
+    TortoiseDance? dance,
   }) async {
     final origin = _globalRect(_shareButtonKey);
     final analytics = ref.read(analyticsProvider);
@@ -546,21 +681,27 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
       _sharing = true;
       _shareFailure = null;
     });
-    // The PNG lives only in this call: rendered, handed to the share sheet,
-    // then dropped.
-    final rendered = await renderWeekCardPng(
-      _cardKey,
-      pixelRatio: StoryCard.pixelRatio,
-    );
-    if (!mounted) return;
-    final result = switch (rendered) {
-      Ok(value: final png) => await sharer(
-        png: png,
-        fileName: storyCardFileName(widget.day),
-        origin: origin,
-      ),
-      Err(:final failure) => Err<ShareOutcome>(failure),
-    };
+    final ResultFuture<ShareOutcome> shareResult;
+    if (dance == null) {
+      // The PNG lives only in this call: rendered, handed to the share
+      // sheet, then dropped.
+      final rendered = await renderWeekCardPng(
+        _cardKey,
+        pixelRatio: StoryCard.pixelRatio,
+      );
+      if (!mounted) return;
+      shareResult = switch (rendered) {
+        Ok(value: final png) => sharer(
+          png: png,
+          fileName: storyCardFileName(widget.day),
+          origin: origin,
+        ),
+        Err(:final failure) => Future.value(Err<ShareOutcome>(failure)),
+      };
+    } else {
+      shareResult = _shareVideo(origin);
+    }
+    final result = await shareResult;
     if (!mounted) return;
     switch (result) {
       case Ok(value: final outcome):
@@ -577,6 +718,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
             eaten: shown.eaten,
             health: shown.health,
             weight: shown.weight,
+            dance: storyDanceLabel(dance),
           ),
         );
         if (outcome.status == ShareStatus.dismissed) {
@@ -591,6 +733,44 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
           _sharing = false;
           _shareFailure = failure;
         });
+    }
+  }
+
+  /// Renders the dance frame by frame, encodes it on the phone, hands the
+  /// MP4 to the share sheet and deletes it. Nothing is kept.
+  ResultFuture<ShareOutcome> _shareVideo(Rect? origin) async {
+    final encoder = ref.read(storyVideoEncoderProvider);
+    final sharer = ref.read(storyVideoSharerProvider);
+    if (encoder == null) {
+      return const Err(UnknownFailure('Video is not available here.'));
+    }
+    setState(() => _videoProgress = 0);
+    final video = await renderDanceVideo(
+      encoder: encoder,
+      boundaryKey: _cardKey,
+      setTime: (t) => _danceTime.value = t,
+      pixelRatio: StoryCard.pixelRatio,
+      frames: ref.read(storyVideoFramesProvider),
+      onProgress: (done) {
+        if (mounted) setState(() => _videoProgress = done);
+      },
+    );
+    if (mounted) setState(() => _videoProgress = null);
+    switch (video) {
+      case Err(:final failure):
+        return Err(failure);
+      case Ok(value: final path):
+        try {
+          if (!mounted) return const Err(UnknownFailure('Closed.'));
+          return await sharer(
+            path: path,
+            fileName: storyVideoFileName(widget.day),
+            origin: origin,
+          );
+        } finally {
+          await encoder.delete(path);
+          await deleteVideoFile(path);
+        }
     }
   }
 

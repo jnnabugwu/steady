@@ -723,6 +723,15 @@ The card's one question ("Did you get X in today?") saves a "yes" through
 Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
 the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
 
+**The dancing Story card (#316).** The Card tab has a Dance row: Still (default, today's PNG), Two-step, Hop,
+Shimmy. A dance shares a 1080×1920, 3 s, 24 fps looping H.264 MP4: `renderDanceVideo` (`app/lib/story_video.dart`)
+draws each frame of the real `StoryCard` (a `PosedTortoise` standing on the week card; `tortoiseDanceAt`, `ui_kit`,
+pure and periodic) and hands it to `StoryVideoEncoder` (`steady/story_video`, `StoryVideoChannel.swift`,
+`AVAssetWriter`, the encoder choice recorded in that file's header); the MP4 is a temp file deleted after the
+share sheet. **Still only** with Reduce Motion on, with the weight change on the card (a dance beside a weight drop
+reads as cheering it) and where no encoder is bound (the Mac). The tail is left off while he dances. `story_shared`
+gains `dance` (`storyDances`). Stickers stay still pictures.
+
 **Stickers (#314).** A sticker is a see-through PNG for the person's own photo in Instagram Stories
 or any app: nine of them (`StickerKind`, `app/lib/stickers.dart`, pure: what each reads, and whether
 it has anything to show: one with nothing is left out, never blank), drawn on the phone from `ui_kit`'s
