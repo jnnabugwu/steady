@@ -46,6 +46,11 @@
   is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
   "Logging weight writes it to Apple Health" and "Voice food logging writes to Apple Health,
   and is paid".
+  **Planned, not built (2026-12-14): a third read, workouts** (`HKWorkout`: activity type,
+  start, duration, energy), live like steps and never stored in the synced store; Steady never
+  writes a workout to Health (§7, "The workout plan"; `docs/technical_decisions.md`, "A workout
+  week"). Workouts are not part of the coach's week context, and if they ever are, that changes
+  what's sent (§7, §11), `docs/PRIVACY.md` and the App Privacy answers first.
   The permission sheet is never shown at launch. Three calls show it, each from a screen
   that says why: `requestHealthAccess` (`app/lib/health_access.dart`) asks to read, from
   onboarding's screen 4, Settings → Apple Health, Today's "Connect Apple Health" and the
@@ -244,6 +249,14 @@ steady/
 │   │   ├── reminder_data/           # steady/checkin_reminder channel, reminder.json
 │   │   └── reminder_presentation/   # ReminderSync (saves answers, schedules the week),
 │   │                                # CheckInReminderSettingsCard and its controller
+│   ├── workouts/                   # PLANNED, not built (#297; decided 2026-12-14, free, iPhone
+│   │   │                            # only): the workout week. A plan (up to 5 items, times a
+│   │   │                            # week), links to Apple Health workouts and "yes" answers,
+│   │   │                            # device-only (§7). Package names follow the FFCA pattern;
+│   │   │                            # the split is provisional until the first issue lands
+│   │   ├── workouts_domain/
+│   │   ├── workouts_data/
+│   │   └── workouts_presentation/
 │   ├── subscription/               # iPhone only: the coach's subscription (#179). Nothing
 │   │   │                            # stored by Steady: the store is the record
 │   │   ├── subscription_domain/     # SubscriptionStatus, SubscriptionOffer,
@@ -495,6 +508,7 @@ copy:
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
+| The workout week's repository and support providers (planned, not built; `workouts_presentation`, bound on iOS only) | `keepAlive: true` (planned) | Same reasoning as the reminder's: cheap, and the file store owns the queue that serialises its writes. Screen controllers are auto-dispose; families are never `keepAlive`. |
 | `coachNudgeDismissalProvider` ("Not tonight") | `keepAlive: true` | Holds the day the nudge was dismissed; it has to outlive Today's rebuilds. In memory only, so a relaunch shows the nudge again. |
 | `coachConsentGivenProvider` (the `CoachConsentGiven` AsyncNotifier) | `keepAlive: true` | The one consent answer every coach request checks (§11); a settled `true` for the current consent version is the only yes (`isCoachConsentGiven`). |
 | `coachSessionControllerProvider(kind, sessionId)` | auto-dispose family, plus a `KeepAliveLink` while `endCoachSession` runs | Keyed by a fresh id per opening, so a session still writing its summary after its screen closed is never reused; the link is closed in `finally`. |
@@ -1226,6 +1240,22 @@ synced, in the person's own device backup. Missing or unreadable reads as empty,
 write replaces it. Names are unique (saving one again updates it). Recents are never stored:
 they're read from Health each time. Settings → Saved foods → Delete removes the file.
 
+**The workout plan is device-only too** (planned, not built; #297). The plan (up to 5 items:
+name, times a week, optional days), the links from Apple Health workout types to plan items and
+the "yes" answers for planned workouts Health didn't record are kept in a device-only file in
+app support, next to `onboarding.json` (its name and shape are set when it's built): never
+SwiftData/CloudKit, never synced, in the person's own device backup. They read as health data, like
+cravings (5.1.3(ii)). The file is left in the person's own device backup, and Apple Health keeps
+its own copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
+read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
+sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
+yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
+`workout_reminders_changed` (`morning`, `evening`), in `AnalyticsEvent` (built). Decided 2026-12-14:
+Fitness is declared for Analytics (not linked, not tracking) in the App Privacy answers, from the
+first build that records these events; Jordan enters it in App Store Connect before that release
+ships, not yet entered (`docs/testflight.md` §6). Decision record:
+`docs/technical_decisions.md`, "A workout week".
+
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
 `onboarding.json`; missing or unreadable reads as nothing seen.
@@ -1282,6 +1312,14 @@ delegate is installed in `didFinishLaunchingWithOptions`, because an answer can 
 in the background with no Flutter engine; it records the answer and Dart saves it on the next
 run (`ReminderSync`, at launch, resume, after each check-in and on `answersArrived`). The Dart
 side is `MethodChannelReminderScheduler` in `reminder_data`.
+
+**The workout reminders' native code** (planned, not built; #297) follows the check-in
+reminder's pattern: a runner-adjacent channel in `app/ios/Runner/` for opt-in local notifications
+(a morning one, and an evening "Did you get X in?" with Yes / Not today on the lock screen), scheduled
+on the phone, separate from the check-in reminder's notifications and its three actions. The
+notification-center delegates chain as the food estimates' does (each handles only its own
+category and passes the rest on), and an answer given with no Flutter engine running waits natively
+until Dart saves it. Channel name and files are set when it's built.
 
 **Background estimates' native code** (#231) is `app/ios/Runner/FoodEstimateChannel.swift` on
 `steady/food_estimates`, runner-adjacent like HealthKit: the notification permission (shared
@@ -1419,6 +1457,10 @@ and the profiles are regenerated (#148), so it signs.
   the shared store is the same SwiftData plugin on both targets, and everything else is
   in-memory. `dailyMetricStoreProvider` picks the store: in-memory by default, so tests
   built from `appProviderOverrides` need no native plugin, and SwiftData in `main.dart`.
+- The workout week (planned, not built; #297) is bound on iOS only, in the same block: a
+  support flag (`false` by default) and its repository over a device-only file, the workouts read
+  through `healthKitRepositoryProvider` (the app's one Health source, never a second instance).
+  Unbound elsewhere, so the Mac gets nothing. Names are set when it's built.
 - Onboarding is bound on iOS only, in the same block as the coach's consent store:
   `onboardingRepositoryProvider` to `FileOnboardingRepository` on `onboarding.json`
   (`onboardingFile`), and `onboardingSupportAvailableProvider` (declared in
