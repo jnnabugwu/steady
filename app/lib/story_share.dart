@@ -29,6 +29,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/sticker_sheet.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Opens the Story share dialog for the week containing [day] (local
@@ -386,6 +387,36 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog> {
                         ? (v) => setState(() => _weight = v)
                         : null,
                   ),
+                // A way into the stickers (#314) until the share screen's
+                // Card / Stickers tabs (#315) replace it.
+                Center(
+                  child: GhostButton(
+                    key: const Key('storyStickersButton'),
+                    onPressed: _sharing
+                        ? null
+                        : () {
+                            // The dialog's context is gone once it closes;
+                            // the root navigator's stays.
+                            final navigator = Navigator.of(
+                              context,
+                              rootNavigator: true,
+                            ).context;
+                            unawaited(
+                              closeOverlay<void>(navigator).then((_) {
+                                if (navigator.mounted) {
+                                  unawaited(
+                                    showStickerSheet(
+                                      navigator,
+                                      day: widget.day,
+                                    ),
+                                  );
+                                }
+                              }),
+                            );
+                          },
+                    child: const Text('Make a sticker instead'),
+                  ),
+                ),
                 if (_shareFailure case final failure?)
                   Text(
                     "Couldn't share: ${failure.message}",

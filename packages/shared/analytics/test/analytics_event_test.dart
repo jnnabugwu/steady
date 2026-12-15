@@ -122,6 +122,15 @@ void main() {
             }),
       );
       expect(
+        AnalyticsEvent.stickerCopied(sticker: 'justHim', way: 'copy'),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'sticker_copied')
+            .having((e) => e.properties, 'properties', {
+              'sticker': 'justHim',
+              'way': 'copy',
+            }),
+      );
+      expect(
         AnalyticsEvent.workoutAnswered(yes: false),
         isA<AnalyticsEvent>()
             .having((e) => e.name, 'name', 'workout_answered')
