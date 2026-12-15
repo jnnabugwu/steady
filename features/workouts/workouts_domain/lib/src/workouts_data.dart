@@ -1,0 +1,108 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:workouts_domain/src/workout_answer.dart';
+import 'package:workouts_domain/src/workout_plan.dart';
+
+part 'workouts_data.freezed.dart';
+
+/// Everything the workout week keeps on this phone (`workouts.json`): the
+/// plan, the links and the answers.
+///
+/// The `with…` methods hold the rules, so the file store and the in-memory
+/// one can't differ on them.
+@freezed
+abstract class WorkoutsData with _$WorkoutsData {
+  /// Creates the stored data.
+  const factory WorkoutsData({
+    @Default(WorkoutPlan.empty) WorkoutPlan plan,
+
+    /// Health workout type code to a plan item's id, or `null` for "not in
+    /// the plan". A type with **no entry** is unlinked: the person hasn't
+    /// chosen yet, so it's asked once.
+    @Default(<String, String?>{}) Map<String, String?> links,
+
+    /// The person's "yes" answers, oldest first.
+    @Default(<WorkoutAnswer>[]) List<WorkoutAnswer> answers,
+  }) = _WorkoutsData;
+
+  const WorkoutsData._();
+
+  /// No plan, no links, no answers: what a missing or unreadable file reads as.
+  static const empty = WorkoutsData();
+
+  /// Whether the person has chosen for [activityType], including "not in the
+  /// plan".
+  bool isLinked(String activityType) => links.containsKey(activityType);
+
+  /// The plan item [activityType] counts toward, or `null` when it's not in
+  /// the plan or unlinked (see [isLinked]).
+  String? planItemIdFor(String activityType) => links[activityType];
+
+  /// Those of [activityTypes] with no choice yet, in order, once each.
+  List<String> unlinkedOf(Iterable<String> activityTypes) => {
+    for (final t in activityTypes)
+      if (!isLinked(t)) t,
+  }.toList();
+
+  /// Replaces the plan. A link to an item that's gone becomes unlinked (the
+  /// person is asked again), and answers for it are dropped.
+  WorkoutsData withPlan(WorkoutPlan next) {
+    final ids = {for (final item in next.items) item.id};
+    return WorkoutsData(
+      plan: next,
+      links: {
+        for (final e in links.entries)
+          if (e.value == null || ids.contains(e.value)) e.key: e.value,
+      },
+      answers: [
+        for (final a in answers)
+          if (ids.contains(a.planItemId)) a,
+      ],
+    );
+  }
+
+  /// Links [activityType] to the plan item [planItemId], or to "not in the
+  /// plan" when it's `null`. An id that's not in the plan is ignored.
+  WorkoutsData withLink(String activityType, String? planItemId) {
+    if (planItemId != null && plan.itemById(planItemId) == null) return this;
+    return copyWith(links: {...links, activityType: planItemId});
+  }
+
+  /// Adds [answer], replacing one for the same day and item. An item that's
+  /// not in the plan is ignored.
+  WorkoutsData withAnswer(WorkoutAnswer answer) {
+    if (plan.itemById(answer.planItemId) == null) return this;
+    // Oldest first, as documented: a replacement for an older day goes back
+    // in its place, not to the end. The sort is stable (index tie-break).
+    final next = [
+      for (final a in answers)
+        if (!a.sameSlot(answer)) a,
+      answer,
+    ];
+    final order = {for (var i = 0; i < next.length; i++) next[i]: i};
+    next.sort((a, b) {
+      final byDay = _localDay(a.date).compareTo(_localDay(b.date));
+      return byDay != 0 ? byDay : order[a]!.compareTo(order[b]!);
+    });
+    return copyWith(answers: next);
+  }
+
+  /// Takes back the answer for [planItemId] on [date], if there is one.
+  WorkoutsData withoutAnswer(DateTime date, String planItemId) {
+    final probe = WorkoutAnswer(
+      date: date,
+      planItemId: planItemId,
+      answeredAt: date,
+    );
+    return copyWith(
+      answers: [
+        for (final a in answers)
+          if (!a.sameSlot(probe)) a,
+      ],
+    );
+  }
+}
+
+DateTime _localDay(DateTime d) {
+  final local = d.toLocal();
+  return DateTime(local.year, local.month, local.day);
+}

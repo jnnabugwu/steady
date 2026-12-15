@@ -59,6 +59,7 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/usage_sharing.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'health_access.g.dart';
 
@@ -142,10 +143,21 @@ class HealthAccessController extends _$HealthAccessController {
   Future<Result<Unit>> requestWorkoutAccess() => _requestingWorkouts ??=
       _askWorkouts().whenComplete(() => _requestingWorkouts = null);
 
-  Future<Result<Unit>> _askWorkouts() {
+  Future<Result<Unit>> _askWorkouts() async {
     final health = ref.read(healthKitRepositoryProvider);
-    if (health == null) return Future.value(const Ok(unit));
-    return health.requestWorkoutAccess();
+    if (health == null) return const Ok(unit);
+    final result = await health.requestWorkoutAccess();
+    // Newly allowed workouts show at once, not at the next resume.
+    if (result is Ok<Unit>) _refreshWorkouts();
+    return result;
+  }
+
+  /// Reads Health's workouts again, for the workout week (#294): a read made
+  /// before the sheet was answered is cached empty. A no-op where the
+  /// workout week isn't bound.
+  void _refreshWorkouts() {
+    if (!ref.mounted || !ref.read(workoutsSupportAvailableProvider)) return;
+    ref.invalidate(recordedWorkoutsProvider);
   }
 
   /// Domain event: FoodWriteAccessRequested.
@@ -216,6 +228,7 @@ class HealthAccessController extends _$HealthAccessController {
       ref
         ..invalidate(healthDayTotalsProvider)
         ..invalidate(healthWeightUnitProvider);
+      _refreshWorkouts();
       await _reportHealthConnected(health);
     }
   }

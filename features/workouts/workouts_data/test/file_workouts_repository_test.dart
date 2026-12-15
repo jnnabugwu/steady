@@ -1,0 +1,222 @@
+// The JSON fixtures are one line each, as they are on disk.
+// ignore_for_file: lines_longer_than_80_chars
+
+import 'dart:io';
+
+import 'package:failures/failures.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workouts_data/testing.dart';
+import 'package:workouts_data/workouts_data.dart';
+import 'package:workouts_domain/testing.dart';
+import 'package:workouts_domain/workouts_domain.dart';
+
+const lift = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 3, days: [1, 3]);
+const tennis = PlanItem(id: 'tennis', name: 'Tennis', timesPerWeek: 2);
+
+void main() {
+  group('InMemoryWorkoutsRepository', () {
+    runWorkoutsRepositoryContractTests(InMemoryWorkoutsRepository.new);
+  });
+
+  group('FileWorkoutsRepository', () {
+    late Directory dir;
+    late File file;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('workouts_test');
+      file = File('${dir.path}/nested/workouts.json');
+    });
+
+    tearDown(() => dir.delete(recursive: true));
+
+    group('contract', () {
+      // A fresh file per test: setUp above runs first for each.
+      runWorkoutsRepositoryContractTests(
+        () => FileWorkoutsRepository(
+          File(
+            '${dir.path}/contract-${DateTime.now().microsecondsSinceEpoch}.json',
+          ),
+        ),
+      );
+    });
+
+    test('a missing file reads as no plan, and nothing is written', () async {
+      final repo = FileWorkoutsRepository(file);
+      expect(await repo.read(), isOkWith(WorkoutsData.empty));
+      expect(file.existsSync(), isFalse);
+    });
+
+    test('everything survives a relaunch, and no .tmp is left', () async {
+      final repo = FileWorkoutsRepository(file);
+      await repo.savePlan(const WorkoutPlan(items: [lift, tennis]));
+      await repo.linkWorkoutType('tennis', 'tennis');
+      await repo.linkWorkoutType('running', null);
+      final answer = WorkoutAnswer(
+        date: DateTime(2026, 12, 5),
+        planItemId: 'lift',
+        answeredAt: DateTime.utc(2026, 12, 5, 21, 30),
+      );
+      await repo.saveAnswer(answer);
+      final reread = await FileWorkoutsRepository(file).read();
+      final data = (reread as Ok<WorkoutsData>).value;
+      expect(data.plan.items, [lift, tennis]);
+      expect(data.links, {'tennis': 'tennis', 'running': null});
+      expect(data.answers.single.date, DateTime(2026, 12, 5));
+      expect(
+        data.answers.single.answeredAt.isAtSameMomentAs(answer.answeredAt),
+        isTrue,
+      );
+      expect(File('${file.path}.tmp').existsSync(), isFalse);
+    });
+
+    test('concurrent writes are applied one after another', () async {
+      final repo = FileWorkoutsRepository(file);
+      await repo.savePlan(const WorkoutPlan(items: [lift]));
+      await Future.wait([
+        for (var d = 1; d <= 6; d++)
+          repo.saveAnswer(
+            WorkoutAnswer(
+              date: DateTime(2026, 12, d),
+              planItemId: 'lift',
+              answeredAt: DateTime.utc(2026, 12, d),
+            ),
+          ),
+      ]);
+      final data = ((await repo.read()) as Ok<WorkoutsData>).value;
+      expect(data.answers, hasLength(6));
+    });
+
+    test('does not write health data or anything outside its file', () async {
+      final repo = FileWorkoutsRepository(file);
+      await repo.savePlan(const WorkoutPlan(items: [lift]));
+      expect(file.parent.listSync().map((e) => e.path), [file.path]);
+    });
+
+    for (final (name, bytes) in [
+      ('not JSON', 'nope'.codeUnits),
+      ('not UTF-8', [0xff, 0xfe, 0x00]),
+      ('no version', '{"plan":{"items":[]},"links":{},"answers":[]}'.codeUnits),
+      (
+        'a version below 1',
+        '{"version":0,"plan":{"items":[]},"links":{},"answers":[]}'.codeUnits,
+      ),
+      ('a section missing', '{"version":1,"plan":{"items":[]}}'.codeUnits),
+      (
+        'an item with times a week out of range',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":9,"days":[]}]},"links":{},"answers":[]}'
+            .codeUnits,
+      ),
+      (
+        'an item with no name',
+        '{"version":1,"plan":{"items":[{"id":"a","name":" ","timesPerWeek":1,"days":[]}]},"links":{},"answers":[]}'
+            .codeUnits,
+      ),
+      (
+        'more than 5 items',
+        '{"version":1,"plan":{"items":[${[for (var i = 0; i < 6; i++) '{"id":"$i","name":"N","timesPerWeek":1,"days":[]}'].join(',')}]},"links":{},"answers":[]}'
+            .codeUnits,
+      ),
+      (
+        'a link that is not a string or null',
+        '{"version":1,"plan":{"items":[]},"links":{"tennis":3},"answers":[]}'
+            .codeUnits,
+      ),
+      (
+        'an impossible answer date',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-02-30","planItemId":"a","answeredAt":"2026-12-05T21:00:00.000Z"}]}'
+            .codeUnits,
+      ),
+      (
+        'an impossible answeredAt',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"2026-02-30T21:00:00.000Z"}]}'
+            .codeUnits,
+      ),
+      (
+        'an answeredAt that is not a timestamp',
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"yesterday"}]}'
+            .codeUnits,
+      ),
+    ]) {
+      test('$name reads as no plan', () async {
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(bytes);
+        expect(
+          await FileWorkoutsRepository(file).read(),
+          isOkWith(WorkoutsData.empty),
+        );
+      });
+    }
+
+    test('a newer version with the same fields still reads', () async {
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        '{"version":2,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"yoga":null},"answers":[],"extra":1}',
+      );
+      final data =
+          ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+              .value;
+      expect(data.plan.items.single.name, 'A');
+      expect(data.isLinked('yoga'), isTrue);
+    });
+
+    test(
+      'a link or answer to an item that is not in the plan is dropped',
+      () async {
+        await file.parent.create(recursive: true);
+        await file.writeAsString(
+          '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"tennis":"gone","yoga":null},"answers":[{"date":"2026-12-05","planItemId":"gone","answeredAt":"2026-12-05T21:00:00.000Z"}]}',
+        );
+        final data =
+            ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+                .value;
+        expect(data.isLinked('tennis'), isFalse);
+        expect(data.isLinked('yoga'), isTrue);
+        expect(data.answers, isEmpty);
+      },
+    );
+
+    test('a save replaces an unreadable file', () async {
+      await file.parent.create(recursive: true);
+      await file.writeAsString('nope');
+      final repo = FileWorkoutsRepository(file);
+      await repo.savePlan(const WorkoutPlan(items: [lift]));
+      final data = ((await repo.read()) as Ok<WorkoutsData>).value;
+      expect(data.plan.items, [lift]);
+    });
+
+    test('a locate that throws is a storage failure', () async {
+      final repo = FileWorkoutsRepository.locatedBy(
+        () async => throw StateError('no directory'),
+      );
+      expect(
+        await repo.read(),
+        isA<Err<WorkoutsData>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<WorkoutsStorageFailure>(),
+        ),
+      );
+    });
+
+    test('a path that cannot be written is a storage failure', () async {
+      // A directory where the file should be.
+      await Directory(file.path).create(recursive: true);
+      final repo = FileWorkoutsRepository(file);
+      expect(
+        await repo.read(),
+        isA<Err<WorkoutsData>>().having(
+          (e) => e.failure,
+          'failure',
+          isA<WorkoutsStorageFailure>(),
+        ),
+      );
+      expect(
+        await repo.savePlan(const WorkoutPlan(items: [lift])),
+        isA<Err<WorkoutsData>>(),
+      );
+    });
+  });
+}
+
+Matcher isOkWith(Object? value) =>
+    isA<Ok<Object?>>().having((ok) => ok.value, 'value', value);

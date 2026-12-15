@@ -33,6 +33,9 @@ import 'package:steady/providers.dart';
 import 'package:subscription_data/subscription_data.dart';
 import 'package:subscription_domain/subscription_domain.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
+import 'package:workouts_data/workouts_data.dart';
+import 'package:workouts_domain/workouts_domain.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// Guards the DI wiring in `lib/providers.dart`, built from the **real**
 /// [appProviderOverrides] list rather than hand-picked fakes, so a broken
@@ -404,6 +407,48 @@ void main() {
           .logCheckIn(date, CheckInStatus.logged);
       final row = (await store.getByDate(date) as Ok<DailyMetric?>).value;
       expect(row?.loggingStatus, LoggingStatus.logged);
+    });
+
+    test('iOS binds the device-only file store on workouts.json; elsewhere '
+        'the workout week is unbound', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(ios.read(workoutsSupportAvailableProvider), isTrue);
+      final repository = ios.read(workoutsRepositoryProvider);
+      expect(repository, isA<FileWorkoutsRepository>());
+      expect(ios.read(workoutsRepositoryProvider), same(repository));
+
+      // No file: no plan, and reading writes nothing.
+      final file = File('${support.path}/workouts.json');
+      expect(await repository.read(), isA<Ok<WorkoutsData>>());
+      expect(file.existsSync(), isFalse);
+
+      const lift = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 3);
+      await ios
+          .read(workoutsControllerProvider.notifier)
+          .savePlan(const WorkoutPlan(items: [lift]));
+      expect(file.existsSync(), isTrue);
+      // A fresh launch reads the same file.
+      final relaunch = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final data = await relaunch.read(workoutsControllerProvider.future);
+      expect(data.plan.items, [lift]);
+
+      // The plan and links screens read recorded types through the app's one
+      // Health source (#292), never a second instance.
+      expect(ios.read(workoutTypesReaderProvider), isNotNull);
+
+      final other = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      );
+      expect(other.read(workoutsSupportAvailableProvider), isFalse);
+      expect(other.read(workoutTypesReaderProvider), isNull);
+      expect(
+        () => other.read(workoutsRepositoryProvider),
+        throwsA(isA<ProviderException>()),
+      );
     });
 
     test('a damaged onboarding.json counts as done', () async {

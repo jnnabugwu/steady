@@ -143,6 +143,18 @@ dependencies:
   ui_kit:
     path: ../packages/shared/ui_kit
   url_launcher: ^6.3.2
+  workout_reminder_data:
+    path: ../features/workout_reminder/workout_reminder_data
+  workout_reminder_domain:
+    path: ../features/workout_reminder/workout_reminder_domain
+  workout_reminder_presentation:
+    path: ../features/workout_reminder/workout_reminder_presentation
+  workouts_data:
+    path: ../features/workouts/workouts_data
+  workouts_domain:
+    path: ../features/workouts/workouts_domain
+  workouts_presentation:
+    path: ../features/workouts/workouts_presentation
 
 dev_dependencies:
   build_runner: ^2.16.2
