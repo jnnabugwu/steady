@@ -5,6 +5,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart' show workoutTypeName;
 import 'package:workouts_presentation/src/providers.dart';
+import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
 import 'package:workouts_presentation/src/workout_week_state.dart';
@@ -194,9 +195,8 @@ class _View extends StatelessWidget {
             _GridRow(
               key: Key('weekWorkoutsRow_${item.item.id}'),
               label: item.item.name,
-              semantics:
-                  '${item.item.name}: ${item.count} of '
-                  '${item.item.timesPerWeek} this week',
+              many: isManyWorkouts(item.count) ? item.count : null,
+              semantics: workoutCountSemantics(item),
               cells: [
                 for (final d in days)
                   WorkoutCell(
@@ -205,6 +205,11 @@ class _View extends StatelessWidget {
                         : item.saidYes.any((a) => _sameDay(a.date, d))
                         ? WorkoutMark.saidYes
                         : WorkoutMark.empty,
+                    count:
+                        item.recorded
+                            .where((w) => _sameDay(w.start, d))
+                            .length +
+                        item.saidYes.where((a) => _sameDay(a.date, d)).length,
                     planned: item.item.plannedOn(d.weekday),
                   ),
               ],
@@ -213,6 +218,9 @@ class _View extends StatelessWidget {
             _GridRow(
               key: const Key('weekWorkoutsRow_other'),
               label: state.hasPlan ? 'Other' : 'Workouts',
+              many: isManyWorkouts((state.hasPlan ? others : workouts).length)
+                  ? (state.hasPlan ? others : workouts).length
+                  : null,
               semantics: state.hasPlan
                   ? 'Other: ${others.length} this week'
                   : '${workouts.length} this week',
@@ -225,6 +233,9 @@ class _View extends StatelessWidget {
                         )
                         ? WorkoutMark.recorded
                         : WorkoutMark.empty,
+                    count: (state.hasPlan ? others : workouts)
+                        .where((w) => _sameDay(w.start, d))
+                        .length,
                   ),
               ],
             ),
@@ -277,8 +288,12 @@ class _GridRow extends StatelessWidget {
     required this.label,
     required this.semantics,
     required this.cells,
+    this.many,
     super.key,
   });
+
+  /// The row's number once it's past a full row of seven (#312), or `null`.
+  final int? many;
 
   final String label;
   final String semantics;
@@ -298,14 +313,31 @@ class _GridRow extends StatelessWidget {
                 width: 108,
                 child: Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SteadyType.body.copyWith(
-                      fontSize: 15,
-                      color: SteadyColors.textPrimary,
-                    ),
+                  child: Row(
+                    spacing: 6,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: SteadyType.body.copyWith(
+                            fontSize: 15,
+                            color: SteadyColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                      if (many case final n?)
+                        Text(
+                          workoutManyLabel(n),
+                          key: const Key('weekWorkoutsMany'),
+                          style: SteadyType.body.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: SteadyColors.accentTealHover,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),

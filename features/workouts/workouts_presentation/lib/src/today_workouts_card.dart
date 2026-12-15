@@ -5,6 +5,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/src/providers.dart';
+import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
 import 'package:workouts_presentation/src/workout_week_state.dart';
@@ -193,6 +194,7 @@ class _ItemRow extends StatelessWidget {
     final plan = item.item;
     final recorded = item.recorded.length;
     final yes = item.saidYes.length;
+    final many = isManyWorkouts(item.count);
     final stones = item.count > plan.timesPerWeek
         ? item.count
         : plan.timesPerWeek;
@@ -202,13 +204,13 @@ class _ItemRow extends StatelessWidget {
       if (!doneToday && plan.plannedOn(state.day.weekday)) 'planned for today',
     ];
     final summary =
-        '${item.count} of ${plan.timesPerWeek}'
-        '${notes.isEmpty ? '' : ' · ${notes.join(' · ')}'}';
+        workoutCountSummary(item) +
+        (notes.isEmpty ? '' : ' · ${notes.join(' · ')}');
     return Semantics(
       container: true,
       label:
-          '${plan.name}: ${item.count} of ${plan.timesPerWeek} this week'
-          '${yes > 0 ? ', $yes you said yes to' : ''}',
+          workoutCountSemantics(item) +
+          (yes > 0 ? ', $yes you said yes to' : ''),
       child: ExcludeSemantics(
         child: Row(
           key: Key('workoutRow_${plan.id}'),
@@ -236,21 +238,43 @@ class _ItemRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              alignment: WrapAlignment.end,
-              children: [
-                for (var i = 0; i < stones; i++)
-                  WorkoutStone(
-                    mark: i < recorded
-                        ? WorkoutMark.recorded
-                        : i < recorded + yes
-                        ? WorkoutMark.saidYes
-                        : WorkoutMark.empty,
+            if (many)
+              Column(
+                key: Key('workoutMany_${plan.id}'),
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    workoutManyLabel(item.count),
+                    style: SteadyType.metricValue.copyWith(
+                      fontSize: 28,
+                      color: SteadyColors.accentTealHover,
+                    ),
                   ),
-              ],
-            ),
+                  Text(
+                    'this week',
+                    style: SteadyType.body.copyWith(
+                      fontSize: 11,
+                      color: SteadyColors.textTertiary,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  for (var i = 0; i < stones; i++)
+                    WorkoutStone(
+                      mark: i < recorded
+                          ? WorkoutMark.recorded
+                          : i < recorded + yes
+                          ? WorkoutMark.saidYes
+                          : WorkoutMark.empty,
+                    ),
+                ],
+              ),
           ],
         ),
       ),
