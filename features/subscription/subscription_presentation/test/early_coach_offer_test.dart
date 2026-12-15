@@ -97,6 +97,22 @@ void main() {
     );
   });
 
+  // The founder's code: anyone can open Apple's sheet from the paywall and
+  // type it; nothing about the code is in the build.
+  testWidgets('Have a code? shows for everyone, opens Apple’s sheet, and '
+      'Check again opens the coach once Apple confirms', (tester) async {
+    await pump(tester, usedCoach: false, code: '');
+    expect(card, findsNothing);
+    await tapKey(tester, 'paywallHaveCode');
+    expect(store.offerCodeSheetCalls, 1);
+    expect(find.text(PaywallCopy.afterCodeRedeemed), findsOneWidget);
+    expect(subscribed, 0);
+
+    store.redeemOfferCode(SubscriptionPlan.yearly);
+    await tapKey(tester, 'paywallCheckAgain');
+    expect(subscribed, 1);
+  });
+
   testWidgets('a failed read of the flag is no offer', (tester) async {
     final flag = InMemoryEarlyCoachUserRepository(decided: true)
       ..failNextWith = const EarlyCoachUserStorageFailure('disk');
