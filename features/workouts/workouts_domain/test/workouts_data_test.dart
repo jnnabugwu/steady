@@ -9,7 +9,6 @@ const tennis = PlanItem(id: 'tennis', name: 'Tennis', timesPerWeek: 2);
 WorkoutAnswer yes(String id, DateTime day) =>
     WorkoutAnswer(date: day, planItemId: id, answeredAt: day);
 
-
 /// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
 /// where the zone is UTC (no such instant exists).
 DateTime? utcOffTheLocalDay() {

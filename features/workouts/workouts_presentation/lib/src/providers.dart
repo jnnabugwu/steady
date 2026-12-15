@@ -99,6 +99,7 @@ bool workoutSetupOffered(Ref ref) {
   final data = ref.watch(workoutsControllerProvider);
   return data.value?.plan.isEmpty ?? false;
 }
+
 /// Where the workout week reads Apple Health's workouts from, or `null`
 /// where there's no Health (macOS, and tests that don't bind it).
 ///

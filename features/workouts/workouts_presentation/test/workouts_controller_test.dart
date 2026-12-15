@@ -7,7 +7,6 @@ import 'package:workouts_presentation/workouts_presentation.dart';
 
 const lift = PlanItem(id: 'lift', name: 'Lift', timesPerWeek: 3);
 
-
 /// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
 /// where the zone is UTC (no such instant exists).
 DateTime? utcOffTheLocalDay() {

@@ -1,3 +1,6 @@
+// What each type is called on screen is `workoutTypeName`, in
+// workouts_domain, so onboarding names them the same way.
+
 /// The workout type codes Steady names (the ones `HealthKitChannel.swift`
 /// maps), in the order Apple's list is shown. **Apple's list** for the plan
 /// and links screens when Health has no workouts to learn from: any other
@@ -35,44 +38,6 @@ const List<String> appleWorkoutTypes = [
   'martialArts',
   'climbing',
 ];
-
-const Map<String, String> _names = {
-  'running': 'Running',
-  'walking': 'Walking',
-  'hiking': 'Hiking',
-  'cycling': 'Cycling',
-  'swimming': 'Swimming',
-  'traditionalStrengthTraining': 'Traditional strength training',
-  'functionalStrengthTraining': 'Functional strength training',
-  'coreTraining': 'Core training',
-  'highIntensityIntervalTraining': 'HIIT',
-  'crossTraining': 'Cross training',
-  'mixedCardio': 'Mixed cardio',
-  'yoga': 'Yoga',
-  'pilates': 'Pilates',
-  'barre': 'Barre',
-  'flexibility': 'Flexibility',
-  'elliptical': 'Elliptical',
-  'rowing': 'Rowing',
-  'stairClimbing': 'Stair climbing',
-  'dance': 'Dance',
-  'tennis': 'Tennis',
-  'pickleball': 'Pickleball',
-  'badminton': 'Badminton',
-  'tableTennis': 'Table tennis',
-  'soccer': 'Soccer',
-  'basketball': 'Basketball',
-  'volleyball': 'Volleyball',
-  'golf': 'Golf',
-  'boxing': 'Boxing',
-  'kickboxing': 'Kickboxing',
-  'martialArts': 'Martial arts',
-  'climbing': 'Climbing',
-};
-
-/// What a workout type is called on screen. `other`, or a code a later
-/// Steady names, reads as "Other workout", never as the raw code.
-String workoutTypeName(String code) => _names[code] ?? 'Other workout';
 
 /// How many weeks the recorded types are read over: 90 days.
 const double workoutHistoryWeeks = 90 / 7;

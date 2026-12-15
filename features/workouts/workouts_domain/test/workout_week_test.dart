@@ -35,7 +35,6 @@ WorkoutWeek week({
   window: window,
 );
 
-
 /// A UTC instant on local 2026-12-05 whose UTC day is not the 5th, or `null`
 /// where the zone is UTC (no such instant exists).
 DateTime? utcOffTheLocalDay() {

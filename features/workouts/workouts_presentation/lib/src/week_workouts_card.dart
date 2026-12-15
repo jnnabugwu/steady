@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_domain/workouts_domain.dart' show workoutTypeName;
 import 'package:workouts_presentation/src/providers.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';

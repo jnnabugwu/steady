@@ -9,7 +9,6 @@ import 'package:workouts_presentation/src/providers.dart';
 import 'package:workouts_presentation/src/workout_copy.dart';
 import 'package:workouts_presentation/src/workout_plan_editor.dart';
 import 'package:workouts_presentation/src/workout_reminders_card.dart';
-import 'package:workouts_presentation/src/workout_types.dart';
 import 'package:workouts_presentation/src/workout_widgets.dart';
 import 'package:workouts_presentation/src/workouts_controller.dart';
 

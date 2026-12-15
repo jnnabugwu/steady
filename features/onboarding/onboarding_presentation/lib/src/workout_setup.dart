@@ -92,30 +92,6 @@ int? suggestedTimesPerWeek(int count) {
   return perWeek > 7 ? 7 : perWeek;
 }
 
-const _names = <String, String>{
-  'traditionalStrengthTraining': 'Strength training',
-  'functionalStrengthTraining': 'Functional strength',
-  'highIntensityIntervalTraining': 'HIIT',
-  'walking': 'Walking',
-  'hiking': 'Hiking',
-  'running': 'Running',
-  'cycling': 'Cycling',
-  'swimming': 'Swimming',
-  'yoga': 'Yoga',
-  'tennis': 'Tennis',
-  'tableTennis': 'Table tennis',
-};
-
-/// The plain name for a Health type [code]: a known one, else its camelCase
-/// split into words ("martialArts" is "Martial arts").
-String workoutTypeName(String code) {
-  if (_names[code] case final name?) return name;
-  final words = code
-      .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
-      .trim();
-  return words.isEmpty ? code : words[0].toUpperCase() + words.substring(1);
-}
-
 /// The About me activity a Health type [code] stands for.
 OnboardingActivity activityForTypeCode(String code) => switch (code) {
   'tennis' => OnboardingActivity.tennis,

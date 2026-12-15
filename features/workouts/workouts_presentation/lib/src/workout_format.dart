@@ -1,16 +1,3 @@
-import 'package:health_sync_domain/health_sync_domain.dart';
-
-/// A name for a Health workout type code: `traditionalStrengthTraining` is
-/// "Traditional strength training", [otherWorkoutType] is "Other workout".
-String workoutTypeName(String activityType) {
-  if (activityType == otherWorkoutType) return 'Other workout';
-  final words = activityType
-      .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
-      .trim();
-  if (words.isEmpty) return 'Workout';
-  return words[0].toUpperCase() + words.substring(1);
-}
-
 /// "42 min", "1 h 5 min", "2 h". Under a minute is "1 min": a workout never
 /// reads as nothing.
 String formatWorkoutDuration(int seconds) {

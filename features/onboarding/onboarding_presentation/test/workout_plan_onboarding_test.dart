@@ -90,7 +90,10 @@ void main() {
     expect(suggestedTimesPerWeek(26), 2);
     expect(suggestedTimesPerWeek(6), isNull);
     expect(suggestedTimesPerWeek(500), 7);
-    expect(workoutTypeName('traditionalStrengthTraining'), 'Strength training');
+    expect(
+      workoutTypeName('traditionalStrengthTraining'),
+      'Traditional strength training',
+    );
     expect(workoutTypeName('martialArts'), 'Martial arts');
   });
 

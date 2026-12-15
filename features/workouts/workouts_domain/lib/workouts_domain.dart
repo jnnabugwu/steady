@@ -8,6 +8,7 @@ library;
 
 export 'src/workout_answer.dart';
 export 'src/workout_plan.dart';
+export 'src/workout_type_names.dart';
 export 'src/workout_week.dart';
 export 'src/workouts_data.dart';
 export 'src/workouts_repository.dart';
