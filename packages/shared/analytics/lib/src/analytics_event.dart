@@ -360,6 +360,10 @@ enum WorkoutPlanSource {
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.
 const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
 
+/// The dances [AnalyticsEvent.storyShared] names (#316): `none` for the
+/// still card, else the video's dance.
+const storyDances = {'none', 'twoStep', 'hop', 'shimmy'};
+
 /// The kinds of app [AnalyticsEvent.storyShared] names, never an app's own
 /// identifier: `app/lib/story_share.dart` maps the share sheet's answer to
 /// one of these.
@@ -433,15 +437,19 @@ final class AnalyticsEvent {
   /// `unknown` where the platform doesn't say), and when shared, [app] is
   /// the kind of app it went to, one of [storyShareApps]. Plus which of the
   /// card's numbers were on it: calories [eaten], [health] (burned and
-  /// steps) and [weight] (the % change). Labels and yes/nos only.
+  /// steps) and [weight] (the % change), and which [dance] the video had,
+  /// one of [storyDances] (`none` for the still card). Labels and yes/nos
+  /// only.
   factory AnalyticsEvent.storyShared({
     required String outcome,
     required bool eaten,
     required bool health,
     required bool weight,
     String? app,
+    String dance = 'none',
   }) {
     assert(storyShareOutcomes.contains(outcome), 'Unknown outcome: $outcome');
+    assert(storyDances.contains(dance), 'Unknown dance: $dance');
     assert(app == null || storyShareApps.contains(app), 'Unknown app: $app');
     return AnalyticsEvent._('story_shared', {
       'outcome': outcome,
@@ -449,6 +457,7 @@ final class AnalyticsEvent {
       'eaten': eaten,
       'health': health,
       'weight': weight,
+      'dance': dance,
     });
   }
 

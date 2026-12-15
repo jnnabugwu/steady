@@ -176,6 +176,7 @@ import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/sticker_pasteboard.dart';
+import 'package:steady/story_video.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
@@ -436,6 +437,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Stickers (#314): a PNG on the pasteboard, local only.
     stickerPasteboardProvider.overrideWithValue(
       MethodChannelStickerPasteboard(),
+    ),
+    // The Story card's dancing video (#316): encoded on the phone.
+    storyVideoEncoderProvider.overrideWithValue(
+      MethodChannelStoryVideoEncoder(),
     ),
     cravingSupportAvailableProvider.overrideWithValue(true),
     cravingRepositoryProvider.overrideWith(

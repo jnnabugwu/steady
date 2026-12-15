@@ -226,6 +226,9 @@ abstract final class _Geometry {
   );
 
   static const headCenter = Offset(81, 64.8);
+
+  /// Where the head meets the shell: it nods and shakes about here.
+  static const neck = Offset(74, 66);
   static const headRadius = 9.0;
 
   static const eyeCenter = Offset(83.6, 62.6);
@@ -309,12 +312,13 @@ abstract final class _Geometry {
 void _paintStone(
   Canvas canvas,
   int index, {
+  double dx = 0,
   double dy = 0,
   double rockAngle = 0,
   double opacity = 1,
 }) {
   final stone = _Geometry.stones[index];
-  final base = stone.center.translate(0, stone.ry + dy);
+  final base = stone.center.translate(dx, stone.ry + dy);
   canvas
     ..save()
     // Rock about the stone's bottom, as if on the stone under it.
@@ -338,12 +342,20 @@ class _TortoisePainter extends CustomPainter {
     required this.stones,
     required this.dropFrom,
     required this.drop,
+    this.pose = TortoisePose.rest,
+    this.tail = true,
   }) : super(repaint: drop);
 
   final bool small;
   final int stones;
   final int dropFrom;
   final Animation<double> drop;
+
+  /// How the parts are posed (a dance frame); at rest, the usual tortoise.
+  final TortoisePose pose;
+
+  /// Whether the tail is drawn. A dancing tortoise leaves it off.
+  final bool tail;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -352,40 +364,79 @@ class _TortoisePainter extends CustomPainter {
       ..save()
       ..scale(size.height / view.height)
       ..translate(-view.left, -view.top);
+    _paintShadow(canvas);
+    // The body and the stones it carries move together, then the stones a
+    // beat behind (the pose's own offsets).
+    final ground = _Geometry.shadow.center;
+    canvas
+      ..save()
+      ..translate(pose.dx, pose.dy)
+      ..translate(ground.dx, ground.dy)
+      ..rotate(pose.rotation)
+      ..scale(pose.scaleX, pose.scaleY)
+      ..translate(-ground.dx, -ground.dy);
     _paintBody(canvas);
     if (!small) {
-      final pose = _dropPose(drop.value);
+      final drop = _dropPose(this.drop.value);
       for (var i = 0; i < stones; i++) {
         if (i < dropFrom) {
-          _paintStone(canvas, i);
+          _paintStone(
+            canvas,
+            i,
+            dx: pose.stoneDx[i],
+            dy: pose.stoneDy[i],
+            rockAngle: pose.stoneAngle[i],
+          );
         } else {
           _paintStone(
             canvas,
             i,
-            dy: pose.dy,
-            rockAngle: pose.angle,
-            opacity: pose.opacity,
+            dx: pose.stoneDx[i],
+            dy: drop.dy + pose.stoneDy[i],
+            rockAngle: drop.angle + pose.stoneAngle[i],
+            opacity: drop.opacity,
           );
         }
       }
     }
-    canvas.restore();
+    canvas
+      ..restore()
+      ..restore();
+  }
+
+  void _paintShadow(Canvas canvas) {
+    final c = _Geometry.shadow.center;
+    canvas
+      ..save()
+      ..translate(c.dx, c.dy)
+      ..scale(pose.shadowScale, 1)
+      ..translate(-c.dx, -c.dy)
+      ..drawOval(_Geometry.shadow, Paint()..color = SteadyColors.mascotShadow)
+      ..restore();
   }
 
   void _paintBody(Canvas canvas) {
     Paint fill(Color color) => Paint()..color = color;
 
+    if (tail) {
+      canvas.drawPath(_Geometry.tail(), fill(SteadyColors.mascotSage));
+    }
+    // The legs lift on their own (a step, a tuck in the air).
     canvas
-      ..drawOval(_Geometry.shadow, fill(SteadyColors.mascotShadow))
-      ..drawPath(_Geometry.tail(), fill(SteadyColors.mascotSage))
+      ..save()
+      ..translate(0, -pose.backLegLift)
       ..drawRRect(
         RRect.fromRectAndRadius(_Geometry.backLeg, _Geometry.legRadius),
         fill(SteadyColors.mascotOliveSage),
       )
+      ..restore()
+      ..save()
+      ..translate(0, -pose.frontLegLift)
       ..drawRRect(
         RRect.fromRectAndRadius(_Geometry.frontLeg, _Geometry.legRadius),
         fill(SteadyColors.mascotOliveSage),
       )
+      ..restore()
       ..drawOval(_Geometry.rim, fill(SteadyColors.mascotShellRim));
 
     // The dome: the top half of the ellipse, lit from above.
@@ -419,6 +470,12 @@ class _TortoisePainter extends CustomPainter {
         fill(SteadyColors.mascotShellHighlight),
       )
       ..restore()
+      // The head nods and shakes about the neck.
+      ..save()
+      ..translate(pose.headDx, 0)
+      ..translate(_Geometry.neck.dx, _Geometry.neck.dy)
+      ..rotate(pose.headNod)
+      ..translate(-_Geometry.neck.dx, -_Geometry.neck.dy)
       ..drawCircle(
         _Geometry.headCenter,
         _Geometry.headRadius,
@@ -429,25 +486,29 @@ class _TortoisePainter extends CustomPainter {
         small ? _Geometry.smallEyeRadius : _Geometry.eyeRadius,
         fill(SteadyColors.bgBase),
       );
-    if (small) return;
-    canvas
-      ..drawCircle(
-        _Geometry.catchlightCenter,
-        _Geometry.catchlightRadius,
-        fill(SteadyColors.textPrimary),
-      )
-      ..drawPath(
-        _Geometry.smile(),
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.9
-          ..strokeCap = StrokeCap.round
-          ..color = SteadyColors.mascotSageDeep,
-      );
+    if (!small) {
+      canvas
+        ..drawCircle(
+          _Geometry.catchlightCenter,
+          _Geometry.catchlightRadius,
+          fill(SteadyColors.textPrimary),
+        )
+        ..drawPath(
+          _Geometry.smile(),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 0.9
+            ..strokeCap = StrokeCap.round
+            ..color = SteadyColors.mascotSageDeep,
+        );
+    }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_TortoisePainter oldDelegate) =>
+      oldDelegate.pose != pose ||
+      oldDelegate.tail != tail ||
       oldDelegate.small != small ||
       oldDelegate.stones != stones ||
       oldDelegate.dropFrom != dropFrom ||
@@ -475,4 +536,224 @@ class _StonePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StonePainter oldDelegate) => oldDelegate.index != index;
+}
+
+/// How the tortoise's parts are posed in one frame of a dance (#316), in the
+/// drawing's own units (the tortoise is about 100 wide). [rest] is the usual
+/// tortoise. The stones follow the body, then move by their own offsets, so
+/// they can lag a beat behind.
+@immutable
+class TortoisePose {
+  /// Creates a pose; every field defaults to rest.
+  const TortoisePose({
+    this.dx = 0,
+    this.dy = 0,
+    this.rotation = 0,
+    this.scaleX = 1,
+    this.scaleY = 1,
+    this.backLegLift = 0,
+    this.frontLegLift = 0,
+    this.headNod = 0,
+    this.headDx = 0,
+    this.shadowScale = 1,
+    this.stoneDx = const [0, 0, 0],
+    this.stoneDy = const [0, 0, 0],
+    this.stoneAngle = const [0, 0, 0],
+  });
+
+  /// Standing still.
+  static const rest = TortoisePose();
+
+  /// The body's sideways and vertical move (up is negative).
+  final double dx;
+
+  /// See [dx].
+  final double dy;
+
+  /// The body's tilt, in radians, about its feet.
+  final double rotation;
+
+  /// Squash and stretch, about the feet.
+  final double scaleX;
+
+  /// See [scaleX].
+  final double scaleY;
+
+  /// How far the back and front legs lift (a step, or a tuck).
+  final double backLegLift;
+
+  /// See [backLegLift].
+  final double frontLegLift;
+
+  /// The head's nod, in radians, about the neck.
+  final double headNod;
+
+  /// The head's sideways shake.
+  final double headDx;
+
+  /// The ground shadow's width, 1 at rest.
+  final double shadowScale;
+
+  /// Each stone's own offset from the body, bottom first.
+  final List<double> stoneDx;
+
+  /// See [stoneDx].
+  final List<double> stoneDy;
+
+  /// Each stone's own rocking, in radians.
+  final List<double> stoneAngle;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TortoisePose &&
+      other.dx == dx &&
+      other.dy == dy &&
+      other.rotation == rotation &&
+      other.scaleX == scaleX &&
+      other.scaleY == scaleY &&
+      other.backLegLift == backLegLift &&
+      other.frontLegLift == frontLegLift &&
+      other.headNod == headNod &&
+      other.headDx == headDx &&
+      other.shadowScale == shadowScale &&
+      _same(other.stoneDx, stoneDx) &&
+      _same(other.stoneDy, stoneDy) &&
+      _same(other.stoneAngle, stoneAngle);
+
+  @override
+  int get hashCode => Object.hash(
+    dx,
+    dy,
+    rotation,
+    scaleX,
+    scaleY,
+    backLegLift,
+    frontLegLift,
+    headNod,
+    headDx,
+    shadowScale,
+    Object.hashAll(stoneDx),
+    Object.hashAll(stoneDy),
+    Object.hashAll(stoneAngle),
+  );
+
+  static bool _same(List<double> a, List<double> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+}
+
+/// The three dances of the Story card's video (#316). The same dance
+/// whatever the week was, so it's never a reward for a good one.
+enum TortoiseDance {
+  /// Sways side to side, the legs step in turn, the head nods.
+  twoStep,
+
+  /// A squash-and-stretch hop, the shadow shrinking as he lifts.
+  hop,
+
+  /// A fast side-to-side wiggle and a quick head shake.
+  shimmy,
+}
+
+/// The pose [dance] has at [t], 0 to 1 over one loop. It is periodic:
+/// `tortoiseDanceAt(d, 0) == tortoiseDanceAt(d, 1)` (to rounding), so the
+/// clip loops without a jump. The stones sit higher, so they move a little
+/// more than the shell, each a beat behind the one below.
+TortoisePose tortoiseDanceAt(TortoiseDance dance, double t) {
+  const tau = 2 * math.pi;
+  double wave(double cycles, [double lag = 0]) =>
+      math.sin(tau * (cycles * t - lag));
+  double up(double v) => v > 0 ? v : 0;
+  List<double> stones(double Function(int i) f) => [
+    for (var i = 0; i < 3; i++) f(i),
+  ];
+
+  switch (dance) {
+    case TortoiseDance.twoStep:
+      // Three sways in the clip, each a left-right pair of steps.
+      final sway = wave(3);
+      return TortoisePose(
+        dx: 1.6 * sway,
+        rotation: 0.05 * sway,
+        backLegLift: 2.4 * up(sway),
+        frontLegLift: 2.4 * up(-sway),
+        headNod: 0.1 * wave(6),
+        stoneDx: stones((i) => (0.8 + 0.5 * i) * wave(3, 0.06 * (i + 1))),
+        stoneAngle: stones((i) => (0.04 + 0.02 * i) * wave(3, 0.06 * (i + 1))),
+      );
+    case TortoiseDance.hop:
+      // Two hops: crouch, lift, land.
+      final s = wave(2);
+      final air = up(s);
+      final crouch = up(-s);
+      return TortoisePose(
+        dy: -9 * air,
+        scaleY: 1 - 0.09 * crouch + 0.06 * air,
+        scaleX: 1 + 0.07 * crouch - 0.04 * air,
+        backLegLift: 3 * air,
+        frontLegLift: 3 * air,
+        shadowScale: 1 - 0.35 * air,
+        stoneDy: stones((i) => -(1.2 + 0.8 * i) * up(wave(2, 0.07 * (i + 1)))),
+        stoneAngle: stones((i) => (0.03 + 0.02 * i) * wave(2, 0.07 * (i + 1))),
+      );
+    case TortoiseDance.shimmy:
+      final w = wave(8);
+      return TortoisePose(
+        dx: 1.2 * w,
+        rotation: 0.025 * w,
+        headDx: 1.3 * wave(12),
+        stoneDx: stones((i) => (0.7 + 0.5 * i) * wave(8, 0.05 * (i + 1))),
+        stoneAngle: stones((i) => (0.05 + 0.03 * i) * wave(16, 0.05 * i)),
+      );
+  }
+}
+
+/// A tortoise [size] tall in [pose], for a dance frame (#316). It leaves the
+/// tail off by default, as it is while he dances. Not animated by itself:
+/// whoever renders the clip drives [pose].
+class PosedTortoise extends StatelessWidget {
+  /// Creates a posed tortoise carrying [stones] of its three.
+  const PosedTortoise({
+    required this.pose,
+    this.size = 120,
+    this.stones = SteadyTortoise.maxStones,
+    this.tail = false,
+    super.key,
+  });
+
+  /// The pose to draw.
+  final TortoisePose pose;
+
+  /// The height.
+  final double size;
+
+  /// How many stones it carries, 0 to 3.
+  final int stones;
+
+  /// Whether to draw the tail.
+  final bool tail;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      image: true,
+      label: 'A tortoise dancing',
+      excludeSemantics: true,
+      child: CustomPaint(
+        size: Size(SteadyTortoise.widthFor(size), size),
+        painter: _TortoisePainter(
+          small: false,
+          stones: stones,
+          dropFrom: stones,
+          drop: const AlwaysStoppedAnimation<double>(1),
+          pose: pose,
+          tail: tail,
+        ),
+      ),
+    );
+  }
 }

@@ -22,6 +22,7 @@
 		F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE6950000000000000002 /* WorkoutReminderChannel.swift */; };
 		F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000004 /* FoodPhotoChannel.swift */; };
 		F00DE5720000000000000003 /* StickerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5720000000000000004 /* StickerChannel.swift */; };
+		F00DE5730000000000000003 /* StoryVideoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5730000000000000004 /* StoryVideoChannel.swift */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -70,6 +71,7 @@
 		F00DE6950000000000000002 /* WorkoutReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReminderChannel.swift; sourceTree = "<group>"; };
 		F00DE5710000000000000004 /* FoodPhotoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodPhotoChannel.swift; sourceTree = "<group>"; };
 		F00DE5720000000000000004 /* StickerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerChannel.swift; sourceTree = "<group>"; };
+		F00DE5730000000000000004 /* StoryVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryVideoChannel.swift; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -153,6 +155,7 @@
 				F00DE6950000000000000002 /* WorkoutReminderChannel.swift */,
 				F00DE5710000000000000004 /* FoodPhotoChannel.swift */,
 				F00DE5720000000000000004 /* StickerChannel.swift */,
+				F00DE5730000000000000004 /* StoryVideoChannel.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -324,6 +327,7 @@
 				F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */,
 				F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */,
 				F00DE5720000000000000003 /* StickerChannel.swift in Sources */,
+				F00DE5730000000000000003 /* StoryVideoChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
