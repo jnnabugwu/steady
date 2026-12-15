@@ -528,7 +528,8 @@ copy:
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
-| The workout week's repository and support providers (planned, not built; `workouts_presentation`, bound on iOS only) | `keepAlive: true` (planned) | Same reasoning as the reminder's: cheap, and the file store owns the queue that serialises its writes. Screen controllers are auto-dispose; families are never `keepAlive`. |
+| `workoutsRepositoryProvider`, `workoutsSupportAvailableProvider`, `workoutsHealthKitRepositoryProvider` and `workoutTypesReaderProvider` (`workouts_presentation`; bound on iOS only), `workoutsControllerProvider` | `keepAlive: true` | Same reasoning as the reminder's: cheap, and the file store owns the queue that serialises its writes. `workoutWeekStateProvider(day)` and the screens' providers are auto-dispose; families are never `keepAlive`. |
+| `workoutSetupDismissalProvider` (Today's invite, "Not now") and `workoutQuestionDismissalsProvider` (the card's "Not today") | `keepAlive: true` | In memory only, like "Not tonight": they outlive Today's rebuilds, and a relaunch asks again. |
 | `coachNudgeDismissalProvider` ("Not tonight") | `keepAlive: true` | Holds the day the nudge was dismissed; it has to outlive Today's rebuilds. In memory only, so a relaunch shows the nudge again. |
 | `coachConsentGivenProvider` (the `CoachConsentGiven` AsyncNotifier) | `keepAlive: true` | The one consent answer every coach request checks (§11); a settled `true` for the current consent version is the only yes (`isCoachConsentGiven`). |
 | `coachSessionControllerProvider(kind, sessionId)` | auto-dispose family, plus a `KeepAliveLink` while `endCoachSession` runs | Keyed by a fresh id per opening, so a session still writing its summary after its screen closed is never reused; the link is closed in `finally`. |
@@ -711,6 +712,35 @@ plus Health's workouts, live, never stored); the app re-reads Health's workouts 
 (`recordedWorkoutsProvider`). They show only with a plan or a workout this week, never a streak
 or "missed". The card's one question ("Did you get X in today?") saves a "yes" through
 `workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
+Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
+the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
+
+**Planning the week (#292).** Three routes, nested under `HomeRoute`, on the root navigator over
+the shell, redirecting home where the workout week isn't bound: `WorkoutPlanRoute`
+(`/workouts/plan`, `WorkoutPlanModule`, opened from Today's card, the Week view and Settings →
+Workouts), `WorkoutLinksRoute` (`/workouts/links`, "What counts") and `WorkoutSetupRoute`
+(`/workouts/setup`, `WorkoutSetupModule`, from Today's invite: why, Health's sheet for workouts
+alone, then the plan with suggestions). Today's invite (`WorkoutSetupCard`, the
+`TodayScreen.workoutSetup` slot, under Food) shows while there's no plan and it wasn't answered
+"Not now" (`workoutSetupOfferedProvider`); **it and the workouts card never show together**: the
+invite stands in for the card until there's a plan or it's put off (`TodayScreen`), and a slot
+that shows nothing is left out of the column. After a save on the plan screen or the setup, the
+router calls `workoutPlanSaved` (`app/lib/onboarding_workouts.dart`): `workout_plan_saved`
+(`items`, `from: edit | setup`; onboarding's screen 5 sends `from: onboarding`) and About me's
+activities rewritten from the plan (`activitiesFromPlan`), so the coach's About me follows it.
+
+- **Plan item ids** have one scheme, `newPlanItemId` (`workouts_domain`):
+  `w<microseconds>-<sequence>`, made by onboarding's screen 5, the plan screen and the setup for
+  an item new to the plan. Never derived from a name or a workout type, so a new item can't pick
+  up an old one's links or answers; an item keeps its id through every edit, which is what keeps
+  its links and "yes" answers.
+- **Workout type names** have one source, `workoutTypeName` (`workouts_domain`), for the plan
+  screens, Today's card, the Week view and onboarding.
+- **The reminder switches** (the plan screen, the setup and onboarding's screen 9) read what's
+  stored (`readWorkoutReminderSwitches`) and save each flip at once through the reminders'
+  controller (`changeWorkoutReminderSwitches`, `app/lib/workout_reminders.dart`). A switch moves
+  only once it's saved; a no from iOS (or a failed save) leaves it off with a quiet line saying
+  notifications are off. A saved change is `workout_reminders_changed` (`morning`, `evening`).
 
 The tiles' empty-week text follows screen 2 too: `todayMetricsEmptyHintProvider` passes
 metrics' `TodayMetricsEmptyHint` in, so metrics_presentation never sees onboarding.
@@ -772,8 +802,9 @@ for days. `OnboardingModule` stays callbacks-only: `workouts` (`OnboardingWorkou
 `save`) and `onWorkoutRemindersChosen` are wired in `app/lib/onboarding_workouts.dart`;
 `onboarding_presentation` depends on `workouts_domain` for the plan's shape only. About me's
 `activities` come from the plan (`activitiesFromPlan`), and Settings → About me shows them
-instead of chips while a plan exists. Screen 9's morning and evening switches (both off) show
-only when screen 5 made a plan.
+instead of chips while a plan exists. Screen 9's morning and evening switches (off unless already
+on) show only when screen 5 made a plan, wired to the reminders like the plan screen's
+(`onWorkoutRemindersChosen`, `onWorkoutRemindersRead`; "Planning the week", above).
 
 Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
 Week's header has the import button for everyone.
@@ -1289,13 +1320,12 @@ synced, in the person's own device backup. Missing or unreadable reads as empty,
 write replaces it. Names are unique (saving one again updates it). Recents are never stored:
 they're read from Health each time. Settings → Saved foods → Delete removes the file.
 
-**The workout plan is device-only too** (planned, not built; #297). The plan (up to 5 items:
+**The workout plan is device-only too** (#297). The plan (up to 5 items:
 name, times a week, optional days), the links from Apple Health workout types to plan items and
-the "yes" answers for planned workouts Health didn't record are kept in a device-only file in
-app support, next to `onboarding.json` (its name and shape are set when it's built): never
-SwiftData/CloudKit, never synced, in the person's own device backup. They read as health data, like
-cravings (5.1.3(ii)). The file is left in the person's own device backup, and Apple Health keeps
-its own copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
+the "yes" answers for planned workouts Health didn't record are kept in `workouts.json` ("The
+workout week is device-only too", below): never SwiftData/CloudKit, never synced, in the person's
+own device backup. They read as health data, like cravings (5.1.3(ii)). Apple Health keeps its own
+copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
 read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
 sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
 yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
@@ -1385,7 +1415,10 @@ instead of replacing it, since the check-in reminder sets its own at launch. The
 `MethodChannelWorkoutReminderScheduler`. Which days get which notification is Dart's, a pure
 function (`workoutReminderNotices`), rescheduled by `WorkoutReminderSync` at launch, resume, a
 lock-screen answer and every change to the plan or a "yes" (`main.dart`). The app-layer API the
-plan screens and onboarding call is `app/lib/workout_reminders.dart` (`setWorkoutReminders`).
+plan screens and onboarding call is `app/lib/workout_reminders.dart` (`setWorkoutReminders`; the
+switches go through `changeWorkoutReminderSwitches` and `readWorkoutReminderSwitches`). A
+lock-screen "yes", once saved (`workoutReminderSaveYesProvider`, `app/lib/providers.dart`), is a
+`workout_answered` usage event (`yes: true`), as a Yes on Today's card is.
 
 **Background estimates' native code** (#231) is `app/ios/Runner/FoodEstimateChannel.swift` on
 `steady/food_estimates`, runner-adjacent like HealthKit: the notification permission (shared
@@ -1523,10 +1556,6 @@ and the profiles are regenerated (#148), so it signs.
   the shared store is the same SwiftData plugin on both targets, and everything else is
   in-memory. `dailyMetricStoreProvider` picks the store: in-memory by default, so tests
   built from `appProviderOverrides` need no native plugin, and SwiftData in `main.dart`.
-- The workout week (planned, not built; #297) is bound on iOS only, in the same block: a
-  support flag (`false` by default) and its repository over a device-only file, the workouts read
-  through `healthKitRepositoryProvider` (the app's one Health source, never a second instance).
-  Unbound elsewhere, so the Mac gets nothing. Names are set when it's built.
 - Onboarding is bound on iOS only, in the same block as the coach's consent store:
   `onboardingRepositoryProvider` to `FileOnboardingRepository` on `onboarding.json`
   (`onboardingFile`), and `onboardingSupportAvailableProvider` (declared in
@@ -1570,6 +1599,10 @@ and the profiles are regenerated (#148), so it signs.
 - The workout week is bound on iOS only, in the same block (#291):
   `workoutsSupportAvailableProvider` to `true` and `workoutsRepositoryProvider` to
   `FileWorkoutsRepository` on `workouts.json` (`workoutsFile`). Unbound elsewhere.
+  Its Health reads go through `workoutsHealthKitRepositoryProvider`, bound in the shared list
+  to `healthKitRepositoryProvider` (the app's one Health source, so `null` off iOS);
+  `workoutTypesReaderProvider` (the plan screens' recorded types) derives from it, so there's
+  one binding, not two. The workout reminders (#295) are bound in the same block.
   `bootstrap_test.dart` runs the iOS binding against a real temp directory.
 - Providers for headless features have no `*_presentation` package to live in, so
   they're declared directly in `app/lib/providers.dart`: `healthKitRepositoryProvider`

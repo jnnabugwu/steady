@@ -500,14 +500,23 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         };
       };
     }),
+    // Each saved lock-screen "yes" is a `workout_answered` usage event, as
+    // a Yes on Today's card is: never which workout, or when.
     workoutReminderSaveYesProvider.overrideWith(
-      (ref) =>
-          (date, planItemId) async => switch (await ref
-              .read(workoutsControllerProvider.notifier)
-              .answerYes(date, planItemId)) {
-            Ok() => const Ok(unit),
-            Err(:final failure) => Err(failure),
-          },
+      (ref) => (date, planItemId) async {
+        final saved = await ref
+            .read(workoutsControllerProvider.notifier)
+            .answerYes(date, planItemId);
+        switch (saved) {
+          case Ok():
+            ref
+                .read(analyticsProvider)
+                .record(AnalyticsEvent.workoutAnswered(yes: true));
+            return const Ok(unit);
+          case Err(:final failure):
+            return Err(failure);
+        }
+      },
     ),
     // Today's announcement is for people with the reminder off.
     reminderSettingsChangedProvider.overrideWith(

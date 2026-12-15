@@ -155,7 +155,14 @@ void main() {
     testWidgets('asks about an item planned today with nothing recorded', (
       tester,
     ) async {
-      final container = await pump(tester, TodayWorkoutsCard(day: monday));
+      final answers = <bool>[];
+      final container = await pump(
+        tester,
+        TodayWorkoutsCard(
+          day: monday,
+          onAnswered: ({required yes}) => answers.add(yes),
+        ),
+      );
       expect(
         find.text("Did you get Tennis in today? Apple Health doesn't have it."),
         findsOneWidget,
@@ -174,16 +181,25 @@ void main() {
         findsOneWidget,
       );
       expect(container.read(workoutsControllerProvider).value, repo.data);
+      expect(answers, [true]);
     });
 
     testWidgets('Not today drops the question and stores nothing', (
       tester,
     ) async {
-      await pump(tester, TodayWorkoutsCard(day: monday));
+      final answers = <bool>[];
+      await pump(
+        tester,
+        TodayWorkoutsCard(
+          day: monday,
+          onAnswered: ({required yes}) => answers.add(yes),
+        ),
+      );
       await tester.tap(find.byKey(const Key('workoutQuestionNotToday')));
       await tester.pump(const Duration(seconds: 1));
       expect(find.byKey(const Key('workoutQuestionYes')), findsNothing);
       expect(repo.data.answers, isEmpty);
+      expect(answers, [false]);
       // The card itself stays, with no "missed" anywhere.
       expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
     });
@@ -218,10 +234,19 @@ void main() {
     });
 
     testWidgets('a failed save keeps the question and says so', (tester) async {
-      await pump(tester, TodayWorkoutsCard(day: monday));
+      final answers = <bool>[];
+      await pump(
+        tester,
+        TodayWorkoutsCard(
+          day: monday,
+          onAnswered: ({required yes}) => answers.add(yes),
+        ),
+      );
       repo.failWith = const WorkoutsStorageFailure('disk');
       await tester.tap(find.byKey(const Key('workoutQuestionYes')));
       await tester.pump(const Duration(seconds: 1));
+      // Not saved, so not an answer.
+      expect(answers, isEmpty);
       expect(find.byKey(const Key('workoutQuestionError')), findsOneWidget);
       expect(find.byKey(const Key('workoutQuestionYes')), findsOneWidget);
     });

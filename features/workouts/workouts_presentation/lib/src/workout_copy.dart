@@ -93,6 +93,11 @@ abstract final class WorkoutCopy {
   static const eveningDetail =
       'Asks about a planned workout Health didn’t record';
 
+  /// Under the switches when one couldn't be turned on: notifications are
+  /// off for Steady, or it couldn't be saved. Onboarding says the same.
+  static const remindersNotAllowed =
+      'Notifications are off for Steady. You can turn them on in Settings.';
+
   // Links screen.
   /// The links screen's title.
   static const linksTitle = 'What counts';

@@ -12,6 +12,7 @@ late RecordingOnboardingRepository repository;
 late List<(WorkoutPlan, Map<String, String?>)> saved;
 late List<(bool, bool)> reminderCalls;
 bool remindersAllowed = true;
+({bool morning, bool evening})? storedReminders;
 bool saveThrows = false;
 
 Future<void> pump(
@@ -54,6 +55,7 @@ Future<void> pump(
                 reminderCalls.add((morning, evening));
                 return remindersAllowed;
               },
+          onWorkoutRemindersRead: () async => storedReminders,
         ),
       ),
     ),
@@ -155,7 +157,7 @@ void main() {
     final (plan, links) = saved.single;
     expect(plan.items.map((i) => (i.name, i.timesPerWeek)), [
       ('Tennis', 4),
-      ('Strength training', 2),
+      ('Traditional strength training', 2),
     ]);
     expect(plan.items.every((i) => i.days.isEmpty), isTrue);
     expect(links.containsKey('walking'), isTrue);
@@ -358,6 +360,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(reminderCalls, [(true, false)]);
     expect(tester.widget<Switch>(morning).value, isTrue);
+  });
+
+  testWidgets('screen 9 shows the reminders as stored, coming back to it', (
+    tester,
+  ) async {
+    storedReminders = (morning: false, evening: true);
+    addTearDown(() => storedReminders = null);
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.firstWeek),
+      setup: _yogaPlan,
+    );
+    final morning = find.byKey(const Key('onboardingReminderMorning'));
+    final evening = find.byKey(const Key('onboardingReminderEvening'));
+    expect(tester.widget<Switch>(morning).value, isFalse);
+    expect(tester.widget<Switch>(evening).value, isTrue);
+    await tester.tap(morning);
+    await tester.pumpAndSettle();
+    expect(reminderCalls, [(true, true)]);
   });
 
   testWidgets('screen 9 has no reminders without a plan', (tester) async {

@@ -27,8 +27,7 @@ class WorkoutPlanModule extends ConsumerStatefulWidget {
     required this.onBack,
     required this.onWhatCountsRequested,
     this.onSaved,
-    this.remindersMorning = false,
-    this.remindersEvening = false,
+    this.onRemindersRead,
     this.onRemindersChanged,
     super.key,
   });
@@ -42,16 +41,13 @@ class WorkoutPlanModule extends ConsumerStatefulWidget {
   /// Called after the plan is stored. The app decides what follows.
   final VoidCallback? onSaved;
 
-  /// Whether the morning reminder is on now, passed in.
-  final bool remindersMorning;
+  /// Reads the reminder switches as stored, when the screen opens.
+  final WorkoutRemindersRead? onRemindersRead;
 
-  /// Whether the evening reminder is on now, passed in.
-  final bool remindersEvening;
-
-  /// A reminder switch changed. `null` hides the switches. Settings and
-  /// scheduling aren't this feature's (#295).
-  final void Function({required bool morning, required bool evening})?
-  onRemindersChanged;
+  /// A reminder switch flipped: saves and schedules, answering whether it's
+  /// now so (`WorkoutRemindersCard`). `null` hides the switches. Settings and
+  /// scheduling aren't this feature's (#295); the app wires them.
+  final WorkoutRemindersChange? onRemindersChanged;
 
   @override
   ConsumerState<WorkoutPlanModule> createState() => _WorkoutPlanModuleState();
@@ -62,14 +58,9 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
   var _saving = false;
   var _saved = false;
   Failure? _problem;
-  late bool _morning = widget.remindersMorning;
-  late bool _evening = widget.remindersEvening;
   var _ids = 0;
 
-  String _newId() {
-    final now = ref.read(workoutsClockProvider)();
-    return 'w${now.microsecondsSinceEpoch}-${_ids++}';
-  }
+  String _newId() => newPlanItemId(ref.read(workoutsClockProvider)(), _ids++);
 
   Future<void> _save() async {
     final draft = _draft;
@@ -200,16 +191,9 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
                 if (widget.onRemindersChanged case final onChanged?) ...[
                   const SizedBox(height: 12),
                   WorkoutRemindersCard(
-                    morning: _morning,
-                    evening: _evening,
                     enabled: !_saving,
-                    onChanged: ({required morning, required evening}) {
-                      setState(() {
-                        _morning = morning;
-                        _evening = evening;
-                      });
-                      onChanged(morning: morning, evening: evening);
-                    },
+                    onRead: widget.onRemindersRead,
+                    onChanged: onChanged,
                   ),
                 ],
               ],

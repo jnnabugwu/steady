@@ -27,9 +27,9 @@
 ///    `onboarding.dart`).
 /// 5b. The workout week, [TodayScreen.workouts] (#294), under the tiles and
 ///    above the food: workouts' `TodayWorkoutsCard`, iPhone only, shown
-///    once there's a plan or a workout this week. Until then, the invite to
-///    plan it, [TodayScreen.workoutSetup] (#292), shows under the food
-///    instead; never both.
+///    once there's a plan or a workout this week. While there's no plan, the
+///    invite to plan it, [TodayScreen.workoutSetup] (#292), shows under the
+///    food instead, until "Not now"; never both.
 /// 6. Today's food, [TodayScreen.foodLog] (#202), right under the tiles:
 ///    the router puts food_log's `FoodTodayCard` there, the food logged in
 ///    Steady today, grouped by meal, under the day's protein, carbs and fat
@@ -120,8 +120,8 @@ class TodayScreen extends ConsumerWidget {
   final Widget Function(DateTime day)? foodLog;
 
   /// The invite to plan the workout week (#292), under Today's food, or
-  /// `null` for none. Shown only while there's no plan, it wasn't answered
-  /// "Not now", and [workouts]' card isn't showing.
+  /// `null` for none. Shown only while there's no plan and it wasn't
+  /// answered "Not now"; [workouts]' card is left out meanwhile.
   final Widget? workoutSetup;
 
   /// The workout week's card (#294), under the metric tiles and above the
@@ -172,7 +172,14 @@ class TodayScreen extends ConsumerWidget {
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
-    final showWorkouts = ref.watch(todayWorkoutsVisibleProvider(today));
+    // The workouts card and the invite to plan the week never show
+    // together: with no plan the invite comes first (until "Not now"), and
+    // the card shows once there's a plan, or a workout this week after the
+    // invite was put off.
+    final offerWorkoutSetup =
+        workoutSetup != null && ref.watch(workoutSetupOfferedProvider);
+    final showWorkouts =
+        !offerWorkoutSetup && ref.watch(todayWorkoutsVisibleProvider(today));
 
     return Scaffold(
       child: Stack(
@@ -254,15 +261,10 @@ class TodayScreen extends ConsumerWidget {
                               slot(today),
                             // Sizes to nothing on the Mac.
                             ?foodLog?.call(today),
-                            // The invite, only while the workouts card above
-                            // isn't showing (no plan and no workout this
-                            // week), so the two never show together. Left
-                            // out while it shows nothing, so the column's
-                            // spacing leaves no blank gap.
-                            if (workoutSetup != null &&
-                                !showWorkouts &&
-                                ref.watch(workoutSetupOfferedProvider))
-                              workoutSetup!,
+                            // The invite, in place of the workouts card above
+                            // (never both). Left out while it shows nothing,
+                            // so the column's spacing leaves no blank gap.
+                            if (offerWorkoutSetup) workoutSetup!,
                             // Sizes to nothing on the Mac, and once Health
                             // has calories eaten.
                             CalAiHealthCard(date: today),

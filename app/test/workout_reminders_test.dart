@@ -12,12 +12,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:steady/providers.dart';
+import 'package:steady/usage_sharing.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:workout_reminder_data/workout_reminder_data.dart';
 import 'package:workout_reminder_domain/workout_reminder_domain.dart';
 import 'package:workout_reminder_presentation/workout_reminder_presentation.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
+
+import 'helpers/fake_post_hog.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +40,8 @@ void main() {
   );
 
   late Directory support;
+  late FakePostHogClient postHogClient;
+  late PostHogAnalytics postHog;
   late List<MethodCall> reminderCalls;
   late List<Map<Object?, Object?>> pending;
   late String permission;
@@ -45,11 +50,25 @@ void main() {
     overrides: [
       ...appProviderOverridesFor(isIOS: true),
       workoutReminderClockProvider.overrideWithValue(() => now),
+      // Usage events through the real sink (an App Store install, sharing
+      // on) to a fake PostHog client.
+      postHogAnalyticsProvider.overrideWithValue(postHog),
     ],
   );
 
+  /// What reached PostHog, once the sink has set up.
+  Future<List<List<Object>>> sent() async {
+    await postHog.status;
+    return [
+      for (final (name, properties) in postHogClient.captured)
+        [name, properties],
+    ];
+  }
+
   setUp(() {
     support = Directory.systemTemp.createTempSync('steady_support');
+    postHogClient = FakePostHogClient();
+    postHog = sharingPostHog(postHogClient);
     reminderCalls = [];
     pending = [];
     permission = 'notDetermined';
@@ -186,6 +205,13 @@ void main() {
     expect(pending, isEmpty, reason: 'cleared once saved');
     expect(reminderCalls.map((c) => c.method), contains('clearAnswers'));
     expect(lastSchedule(), isEmpty);
+    // The answer is a usage event: yes, never which workout or when.
+    expect(await sent(), [
+      [
+        'workout_answered',
+        {'yes': true},
+      ],
+    ]);
     // It is in the workout week's own file, not the reminder's.
     expect(
       File('${support.path}/workouts.json').readAsStringSync(),
@@ -220,4 +246,51 @@ void main() {
     final view = await readWorkoutReminders(c);
     expect(view?.settings.morningEnabled, isFalse);
   });
+
+  test('the switches on screen: a saved change is a usage event with both '
+      'switches, and only the flipped one changes', () async {
+    final c = ios();
+    expect(await readWorkoutReminderSwitches(c), (
+      morning: false,
+      evening: false,
+    ));
+    expect(
+      await changeWorkoutReminderSwitches(c, morning: false, evening: true),
+      isTrue,
+    );
+    expect(await readWorkoutReminderSwitches(c), (
+      morning: false,
+      evening: true,
+    ));
+    expect(await sent(), [
+      [
+        'workout_reminders_changed',
+        {'morning': false, 'evening': true},
+      ],
+    ]);
+  });
+
+  test(
+    'the switches on screen: a no from iOS answers false, sends nothing',
+    () async {
+      final c = ios();
+      messenger.setMockMethodCallHandler(reminderChannel, (call) async {
+        reminderCalls.add(call);
+        return switch (call.method) {
+          'permission' || 'requestPermission' => 'denied',
+          'pendingAnswers' => <Object?>[],
+          _ => null,
+        };
+      });
+      expect(
+        await changeWorkoutReminderSwitches(c, morning: true, evening: false),
+        isFalse,
+      );
+      expect(await sent(), isEmpty);
+      expect(await readWorkoutReminderSwitches(c), (
+        morning: false,
+        evening: false,
+      ));
+    },
+  );
 }

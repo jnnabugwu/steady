@@ -39,6 +39,7 @@ class OnboardingModule extends ConsumerWidget {
     this.onStepShown,
     this.workouts,
     this.onWorkoutRemindersChosen,
+    this.onWorkoutRemindersRead,
     super.key,
   });
 
@@ -89,6 +90,12 @@ class OnboardingModule extends ConsumerWidget {
   final Future<bool> Function({required bool morning, required bool evening})?
   onWorkoutRemindersChosen;
 
+  /// Screen 9's switches as stored, read when it shows (so coming back to
+  /// it shows what was turned on). `null`, or an answer of `null`, shows
+  /// both off.
+  final Future<({bool morning, bool evening})?> Function()?
+  onWorkoutRemindersRead;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flow = ref.watch(onboardingControllerProvider);
@@ -130,6 +137,7 @@ class OnboardingModule extends ConsumerWidget {
                   onStepShown: onStepShown,
                   workouts: workouts,
                   onWorkoutRemindersChosen: onWorkoutRemindersChosen,
+                  onWorkoutRemindersRead: onWorkoutRemindersRead,
                 ),
                 _ => null,
               },
@@ -154,11 +162,14 @@ class _Flow extends ConsumerStatefulWidget {
     required this.onStepShown,
     required this.workouts,
     required this.onWorkoutRemindersChosen,
+    required this.onWorkoutRemindersRead,
   });
 
   final OnboardingWorkouts? workouts;
   final Future<bool> Function({required bool morning, required bool evening})?
   onWorkoutRemindersChosen;
+  final Future<({bool morning, bool evening})?> Function()?
+  onWorkoutRemindersRead;
   final OnboardingFlowState flow;
   final void Function() onFinished;
   final void Function(OnboardingStep? at) onLeft;
@@ -467,6 +478,7 @@ class _FlowState extends ConsumerState<_Flow> {
         onRemindersChosen: widget.workouts != null && (_hasPlan ?? false)
             ? widget.onWorkoutRemindersChosen
             : null,
+        onRemindersRead: widget.onWorkoutRemindersRead,
       ),
       OnboardingStep.cairn => CairnScreen(
         stones: _flow.cairn,

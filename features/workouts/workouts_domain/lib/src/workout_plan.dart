@@ -5,6 +5,19 @@ part 'workout_plan.freezed.dart';
 /// The most items a plan holds.
 const int workoutPlanMaxItems = 5;
 
+/// A new plan item's id, the one scheme for every screen that adds an item
+/// (onboarding's screen 5, the plan screen and the setup from Today):
+/// `w<microseconds since epoch at [now]>-<sequence>`, with [sequence]
+/// counting up within one screen so two items added in the same instant
+/// differ. Never derived from the item's name or workout type, so a new
+/// item can't pick up the Health links or "yes" answers an old, removed
+/// item left under the same id.
+///
+/// An item keeps its id for life: every edit (name, times, days) and every
+/// screen copies it, which is what keeps its links and answers attached.
+String newPlanItemId(DateTime now, int sequence) =>
+    'w${now.microsecondsSinceEpoch}-$sequence';
+
 /// One thing the person plans to do in a week ("Lift", 3 times). Only "how
 /// many times": there are no durations, calories or other goals
 /// (`docs/technical_decisions.md`, "A workout week", point 2).

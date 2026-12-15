@@ -29,15 +29,26 @@ import 'package:workouts_presentation/src/workouts_controller.dart';
 /// gone. One question at a time.
 ///
 /// Knows no routes: [onOpenPlan] is the "Plan" link, or `null` for none.
+/// [onAnswered] hears each answer to the question (the app records the
+/// usage event), after a Yes is saved or on Not today.
 class TodayWorkoutsCard extends ConsumerWidget {
   /// Creates the card for [day].
-  const TodayWorkoutsCard({required this.day, this.onOpenPlan, super.key});
+  const TodayWorkoutsCard({
+    required this.day,
+    this.onOpenPlan,
+    this.onAnswered,
+    super.key,
+  });
 
   /// The day shown, normalised to local midnight.
   final DateTime day;
 
   /// Called when "Plan" is tapped, or `null` for no link.
   final void Function()? onOpenPlan;
+
+  /// The question was answered: `yes` for a saved Yes, `false` for Not
+  /// today. Never which workout.
+  final void Function({required bool yes})? onAnswered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,16 +79,23 @@ class TodayWorkoutsCard extends ConsumerWidget {
           ],
         ),
       ),
-      child: value == null ? null : _Card(state: value, onOpenPlan: onOpenPlan),
+      child: value == null
+          ? null
+          : _Card(state: value, onOpenPlan: onOpenPlan, onAnswered: onAnswered),
     );
   }
 }
 
 class _Card extends ConsumerWidget {
-  const _Card({required this.state, required this.onOpenPlan});
+  const _Card({
+    required this.state,
+    required this.onOpenPlan,
+    required this.onAnswered,
+  });
 
   final WorkoutWeekState state;
   final void Function()? onOpenPlan;
+  final void Function({required bool yes})? onAnswered;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -143,6 +161,7 @@ class _Card extends ConsumerWidget {
               key: ValueKey('workoutQuestion_${question.item.id}'),
               item: question.item,
               day: state.day,
+              onAnswered: onAnswered,
             ),
           ],
           if (extras.isNotEmpty) ...[
@@ -285,10 +304,16 @@ class _AlsoChip extends StatelessWidget {
 /// "Did you get X in today? Apple Health doesn't have it." with Yes and Not
 /// today. Either answer takes the question away.
 class _Question extends ConsumerStatefulWidget {
-  const _Question({required this.item, required this.day, super.key});
+  const _Question({
+    required this.item,
+    required this.day,
+    required this.onAnswered,
+    super.key,
+  });
 
   final PlanItem item;
   final DateTime day;
+  final void Function({required bool yes})? onAnswered;
 
   @override
   ConsumerState<_Question> createState() => _QuestionState();
@@ -307,6 +332,7 @@ class _QuestionState extends ConsumerState<_Question> {
     final result = await ref
         .read(workoutsControllerProvider.notifier)
         .answerYes(widget.day, widget.item.id);
+    if (result is Ok<WorkoutsData>) widget.onAnswered?.call(yes: true);
     if (!mounted) return;
     setState(() {
       _saving = false;
@@ -316,9 +342,12 @@ class _QuestionState extends ConsumerState<_Question> {
     });
   }
 
-  void _notToday() => ref
-      .read(workoutQuestionDismissalsProvider.notifier)
-      .answerNotToday(widget.day, widget.item.id);
+  void _notToday() {
+    ref
+        .read(workoutQuestionDismissalsProvider.notifier)
+        .answerNotToday(widget.day, widget.item.id);
+    widget.onAnswered?.call(yes: false);
+  }
 
   @override
   Widget build(BuildContext context) {

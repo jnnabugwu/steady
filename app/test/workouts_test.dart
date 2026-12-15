@@ -48,11 +48,8 @@ void main() {
         if (workouts) ...[
           workoutsSupportAvailableProvider.overrideWithValue(true),
           workoutsRepositoryProvider.overrideWithValue(store),
-          // The same binding the app's iOS list makes.
-          workoutTypesReaderProvider.overrideWith(
-            (ref) =>
-                ref.watch(healthKitRepositoryProvider)?.recordedWorkoutTypes,
-          ),
+          // The recorded types come through the workout week's one Health
+          // source, which the shared list binds to `health` (as on iOS).
         ],
       ],
     );
@@ -109,6 +106,8 @@ void main() {
     final container = await pumpApp(tester);
 
     expect(find.text('Plan your workout week'), findsOneWidget);
+    // With no plan, the invite stands in for the workouts card.
+    expect(find.byKey(const Key('todayWorkoutsCard')), findsNothing);
     await tapKey(tester, 'workoutSetupPlan');
     expect(location(container), '/workouts/setup');
     expect(tabBar, findsNothing);
@@ -124,7 +123,42 @@ void main() {
     expect(store.data.plan.items.map((i) => i.name), ['Tennis', 'Walking']);
     expect(store.data.links.keys, containsAll(['tennis', 'walking']));
     expect(find.byKey(const Key('workoutSetupCard')), findsNothing);
+    // Once there's a plan, the card takes its place.
+    expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
   });
+
+  testWidgets('"Not now" with a workout this week shows the card instead', (
+    tester,
+  ) async {
+    health.workouts.add(workout('tennis', 0));
+    await pumpApp(tester);
+    expect(find.byKey(const Key('workoutSetupCard')), findsOneWidget);
+    expect(find.byKey(const Key('todayWorkoutsCard')), findsNothing);
+    await tapKey(tester, 'workoutSetupNotNow');
+    expect(find.byKey(const Key('workoutSetupCard')), findsNothing);
+    expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
+  });
+
+  testWidgets(
+    "Today's \"Plan\" and the Week tab's \"Edit plan\" open the plan",
+    (tester) async {
+      store.data = const WorkoutsData(
+        plan: WorkoutPlan(
+          items: [PlanItem(id: 't', name: 'Tennis', timesPerWeek: 3)],
+        ),
+      );
+      final container = await pumpApp(tester);
+      await tapKey(tester, 'todayWorkoutsPlanLink');
+      expect(location(container), '/workouts/plan');
+      expect(find.byType(WorkoutPlanModule), findsOneWidget);
+
+      container.read(routerProvider).go('/week');
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'weekWorkoutsEditPlan');
+      expect(location(container), '/workouts/plan');
+      expect(find.byType(WorkoutPlanModule), findsOneWidget);
+    },
+  );
 
   testWidgets('"Not now" hides the invite, and the setup can be left', (
     tester,

@@ -18,16 +18,17 @@
 /// Launch, resume, an answer arriving and every change to the plan or "yes"
 /// answers already sync from `main.dart`.
 ///
-/// **Usage events are not recorded here.** Docs PR #298 adds
-/// `AnalyticsEvent`s for the workout week; they go where the app wires
-/// each callback: `setWorkoutReminders`' caller (the switch), and
-/// `WorkoutReminderSync.syncWorkoutReminders`' `savedDays` (a lock-screen
-/// "yes", which `app/lib/main.dart`'s `_syncWorkoutReminders` sees).
+/// The switches on screen go through [changeWorkoutReminderSwitches] and
+/// [readWorkoutReminderSwitches], the shape the switches' callbacks take.
+/// A change that's saved sends `workout_reminders_changed` (whether each is
+/// on now, never a time); a lock-screen "yes" sends `workout_answered`
+/// where it's saved (`workoutReminderSaveYesProvider`, `providers.dart`).
 library;
 
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:analytics/analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:workout_reminder_presentation/workout_reminder_presentation.dart';
 
@@ -48,6 +49,49 @@ Future<WorkoutReminderChange> setWorkoutReminders(
   return await container
       .read(workoutReminderSettingsControllerProvider.notifier)
       .setWorkoutReminders(morning: morning, evening: evening);
+}
+
+/// A switch flipped on the plan screen, the setup from Today or onboarding's
+/// screen 9: both switches' new state in, whether that's now so out. Only
+/// the one that differs from what's stored is changed, so a stale screen
+/// can't flip the other. `false` (iOS doesn't let Steady notify, or it
+/// couldn't be saved) leaves the switch off on screen, with its quiet line.
+/// A saved change sends `workout_reminders_changed`.
+Future<bool> changeWorkoutReminderSwitches(
+  ProviderContainer container, {
+  required bool morning,
+  required bool evening,
+}) async {
+  final stored = (await readWorkoutReminders(container))?.settings;
+  final result = await setWorkoutReminders(
+    container,
+    morning: stored?.morningEnabled == morning ? null : morning,
+    evening: stored?.eveningEnabled == evening ? null : evening,
+  );
+  if (result != WorkoutReminderChange.saved) return false;
+  final now = await readWorkoutReminders(container);
+  container
+      .read(analyticsProvider)
+      .record(
+        AnalyticsEvent.workoutRemindersChanged(
+          morning: now?.settings.morningEnabled ?? morning,
+          evening: now?.settings.eveningEnabled ?? evening,
+        ),
+      );
+  return true;
+}
+
+/// The switches as stored, for a screen showing them, or `null` where the
+/// reminders aren't bound or can't be read (the switches then show off).
+Future<({bool morning, bool evening})?> readWorkoutReminderSwitches(
+  ProviderContainer container,
+) async {
+  final view = await readWorkoutReminders(container);
+  if (view == null) return null;
+  return (
+    morning: view.settings.morningEnabled,
+    evening: view.settings.eveningEnabled,
+  );
 }
 
 /// The switches and iOS's permission, or `null` where the reminders aren't

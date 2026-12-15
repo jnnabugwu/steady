@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/src/first_stone.dart';
 import 'package:onboarding_presentation/src/onboarding_copy.dart';
@@ -563,6 +565,7 @@ class FirstWeekScreen extends StatefulWidget {
     required this.saveFailed,
     required this.onContinue,
     this.onRemindersChosen,
+    this.onRemindersRead,
     super.key,
   });
 
@@ -582,6 +585,10 @@ class FirstWeekScreen extends StatefulWidget {
   final Future<bool> Function({required bool morning, required bool evening})?
   onRemindersChosen;
 
+  /// The switches as stored, read once when the screen shows (with the
+  /// switches). `null`, or an answer of `null`, leaves both off.
+  final Future<({bool morning, bool evening})?> Function()? onRemindersRead;
+
   @override
   State<FirstWeekScreen> createState() => _FirstWeekScreenState();
 }
@@ -592,9 +599,54 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
   bool _asking = false;
   bool _notAllowed = false;
 
+  /// A switch was flipped before the read answered: the read mustn't undo it.
+  bool _touched = false;
+
+  /// Whether the stored switches were asked for: once, as soon as the
+  /// switches show (they can appear after the first build, once screen 5's
+  /// plan is known).
+  bool _readStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _readWhenShown();
+  }
+
+  @override
+  void didUpdateWidget(FirstWeekScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _readWhenShown();
+  }
+
+  void _readWhenShown() {
+    if (_readStarted || widget.onRemindersChosen == null) return;
+    final read = widget.onRemindersRead;
+    if (read == null) return;
+    _readStarted = true;
+    unawaited(_read(read));
+  }
+
+  Future<void> _read(
+    Future<({bool morning, bool evening})?> Function() read,
+  ) async {
+    ({bool morning, bool evening})? stored;
+    try {
+      stored = await read();
+    } on Object {
+      stored = null;
+    }
+    if (!mounted || _touched || stored == null) return;
+    setState(() {
+      _morning = stored!.morning;
+      _evening = stored.evening;
+    });
+  }
+
   Future<void> _change({bool? morning, bool? evening}) async {
     final choose = widget.onRemindersChosen;
     if (choose == null || _asking) return;
+    _touched = true;
     final nextMorning = morning ?? _morning;
     final nextEvening = evening ?? _evening;
     setState(() {

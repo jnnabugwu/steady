@@ -291,8 +291,13 @@ class _PlanState extends State<_Plan> {
       ...widget.setup.links,
     };
     final ids = <String>{};
+    // A row new to the plan gets an id the one way every screen makes them
+    // (`newPlanItemId`); a stored item keeps its own, so its links and
+    // answers survive.
+    final now = DateTime.now();
+    var sequence = 0;
     for (final row in _all) {
-      final id = row.itemId ?? 'plan_${row.key}';
+      final id = row.itemId ?? newPlanItemId(now, sequence++);
       // Two Health types can share one plan item: it's sent once.
       if (row.times != null && ids.add(id)) {
         items.add(PlanItem(id: id, name: row.name, timesPerWeek: row.times!));

@@ -89,16 +89,16 @@ enum _Step { why, plan }
 ///
 /// Callbacks only (CLAUDE.md §5): [onWorkoutAccessRequested] shows Health's
 /// sheet (the app wires `requestWorkoutAccess`), [onFinished] after a save,
-/// [onLeft] for "Not now" or back, and [onRemindersChanged] with the
-/// switches' values after a save (the reminder unit, #295, wires it).
+/// [onLeft] for "Not now" or back, and [onRemindersRead] /
+/// [onRemindersChanged] for the two switches, which save as they're flipped
+/// (the reminder unit, #295, wired by the app).
 class WorkoutSetupModule extends ConsumerStatefulWidget {
   /// Creates the setup.
   const WorkoutSetupModule({
     required this.onWorkoutAccessRequested,
     required this.onFinished,
     required this.onLeft,
-    this.remindersMorning = false,
-    this.remindersEvening = false,
+    this.onRemindersRead,
     this.onRemindersChanged,
     super.key,
   });
@@ -113,16 +113,12 @@ class WorkoutSetupModule extends ConsumerStatefulWidget {
   /// The person left without saving.
   final VoidCallback onLeft;
 
-  /// Whether the morning reminder starts on, passed in.
-  final bool remindersMorning;
+  /// Reads the reminder switches as stored.
+  final WorkoutRemindersRead? onRemindersRead;
 
-  /// Whether the evening reminder starts on, passed in.
-  final bool remindersEvening;
-
-  /// Called after a save with both switches' values. `null` hides the
-  /// switches.
-  final void Function({required bool morning, required bool evening})?
-  onRemindersChanged;
+  /// A reminder switch flipped: saves and schedules, answering whether it's
+  /// now so (`WorkoutRemindersCard`). `null` hides the switches.
+  final WorkoutRemindersChange? onRemindersChanged;
 
   @override
   ConsumerState<WorkoutSetupModule> createState() => _WorkoutSetupModuleState();
@@ -143,14 +139,9 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
   /// Every type Health had, for linking the removed ones to "not in the plan".
   List<String> _recorded = const [];
 
-  late bool _morning = widget.remindersMorning;
-  late bool _evening = widget.remindersEvening;
   var _ids = 0;
 
-  String _newId() {
-    final now = ref.read(workoutsClockProvider)();
-    return 'w${now.microsecondsSinceEpoch}-${_ids++}';
-  }
+  String _newId() => newPlanItemId(ref.read(workoutsClockProvider)(), _ids++);
 
   Future<void> _continue() async {
     setState(() => _reading = true);
@@ -240,7 +231,6 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
     }
     if (!mounted) return;
     setState(() => _saving = false);
-    widget.onRemindersChanged?.call(morning: _morning, evening: _evening);
     widget.onFinished();
   }
 
@@ -342,14 +332,11 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
             ],
           ),
         ],
-        if (widget.onRemindersChanged != null)
+        if (widget.onRemindersChanged case final onChanged?)
           WorkoutRemindersCard(
-            morning: _morning,
-            evening: _evening,
-            onChanged: ({required morning, required evening}) => setState(() {
-              _morning = morning;
-              _evening = evening;
-            }),
+            enabled: !_saving,
+            onRead: widget.onRemindersRead,
+            onChanged: onChanged,
           ),
         if (_items.isEmpty)
           const Text(

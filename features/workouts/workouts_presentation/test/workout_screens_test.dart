@@ -72,12 +72,14 @@ void main() {
   group('plan screen', () {
     Widget plan({
       VoidCallback? onSaved,
-      void Function({required bool morning, required bool evening})? reminders,
+      WorkoutRemindersChange? reminders,
+      WorkoutRemindersRead? readReminders,
       VoidCallback? onCounts,
     }) => WorkoutPlanModule(
       onBack: () {},
       onWhatCountsRequested: onCounts ?? () {},
       onSaved: onSaved,
+      onRemindersRead: readReminders,
       onRemindersChanged: reminders,
     );
 
@@ -88,8 +90,9 @@ void main() {
       await pump(
         tester,
         plan(
-          reminders: ({required morning, required evening}) {
+          reminders: ({required morning, required evening}) async {
             calls.add((morning, evening));
+            return true;
           },
         ),
       );
@@ -100,6 +103,31 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, [(false, true)]);
       expect(tester.widget<Switch>(key('workoutEveningSwitch')).value, isTrue);
+      expect(key('workoutRemindersNotAllowed'), findsNothing);
+    });
+
+    testWidgets('the switches start as stored, and a no keeps one off', (
+      tester,
+    ) async {
+      final calls = <(bool, bool)>[];
+      await pump(
+        tester,
+        plan(
+          readReminders: () async => (morning: true, evening: false),
+          reminders: ({required morning, required evening}) async {
+            calls.add((morning, evening));
+            return false;
+          },
+        ),
+      );
+      expect(tester.widget<Switch>(key('workoutMorningSwitch')).value, isTrue);
+      expect(tester.widget<Switch>(key('workoutEveningSwitch')).value, isFalse);
+      await tester.tap(key('workoutEveningSwitch'));
+      await tester.pumpAndSettle();
+      expect(calls, [(true, true)]);
+      // Notifications are off: the switch stays off, and the line says so.
+      expect(tester.widget<Switch>(key('workoutEveningSwitch')).value, isFalse);
+      expect(key('workoutRemindersNotAllowed'), findsOneWidget);
     });
 
     testWidgets('adds a workout, names it, steps its count and saves', (
@@ -368,7 +396,7 @@ void main() {
 
     Widget setup({
       required List<String> log,
-      void Function({required bool morning, required bool evening})? reminders,
+      WorkoutRemindersChange? reminders,
     }) => WorkoutSetupModule(
       onWorkoutAccessRequested: () async => log.add('access'),
       onFinished: () => log.add('finished'),
@@ -393,8 +421,10 @@ void main() {
         tester,
         setup(
           log: log,
-          reminders: ({required morning, required evening}) =>
-              calls.add((morning, evening)),
+          reminders: ({required morning, required evening}) async {
+            calls.add((morning, evening));
+            return true;
+          },
         ),
       );
       expect(find.text(WorkoutCopy.whyBody), findsOneWidget);

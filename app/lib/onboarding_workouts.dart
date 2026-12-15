@@ -8,19 +8,24 @@
 ///   `save` stores the plan and each type's link ("not in the plan" is a
 ///   link to nothing, so a row left at "—" is never asked about again).
 ///   `null` where there's no workout week (the Mac, tests that don't bind it).
-/// - [chooseWorkoutReminders]: screen 9's switches. **A stub, awaiting
-///   #295**, which owns the reminders' settings and scheduling.
+/// - Screen 9's switches are the reminders' own (#295):
+///   `changeWorkoutReminderSwitches` and `readWorkoutReminderSwitches` in
+///   `workout_reminders.dart`, wired by the router.
 /// - [aboutMePlanActivitiesProvider]: Settings → About me's activities,
 ///   derived from the plan, so the two stay in step.
-///
-/// Analytics: none recorded here. Where each belongs once `AnalyticsEvent`
-/// has them (docs PR #298): a plan saved from screen 5 in [_save] (item
-/// count, whether it came from Health), a reminder switch changed in
-/// [chooseWorkoutReminders], and the sample card needs none.
+/// - [workoutPlanSaved]: after a plan is stored anywhere (screen 5, the
+///   setup from Today, the plan screen): sends `workout_plan_saved` (the
+///   item count and where from, never what's in it) and, outside
+///   onboarding (which saves its own About me), writes About me's
+///   activities from the plan (`activitiesFromPlan`), so the coach's About
+///   me follows the plan.
 library;
 
+import 'dart:developer' as developer;
+
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:onboarding_domain/onboarding_domain.dart';
@@ -78,23 +83,66 @@ Future<void> _save(
     final linked = await controller.linkWorkoutType(key, value);
     if (linked case Err(:final failure)) throw failure;
   }
+  // Onboarding writes About me's activities itself (`answerYourWeek`).
+  await workoutPlanSaved(container, from: WorkoutPlanSource.onboarding);
 }
 
-/// Screen 9's reminder switches: **a stub, awaiting #295** (reminder
-/// settings and scheduling). It stores and schedules nothing, so it answers
-/// `false`: the switches stay off rather than say a reminder is set that
-/// isn't. #295 replaces this with: save the two switches, schedule through
-/// its scheduler, and ask notification permission (the one the check-in
-/// reminder uses) when one is turned on, answering whether it's allowed.
-Future<bool> chooseWorkoutReminders({
-  required bool morning,
-  required bool evening,
+/// A workout plan was stored, [from] where: sends `workout_plan_saved` (an
+/// empty plan sends nothing: the event counts 1 to 5 items) and, outside
+/// onboarding, keeps About me's activities in step with the plan. An About
+/// me that can't be read or saved is logged and left as it was: the plan is
+/// saved either way, and About me shows the plan's activities regardless
+/// ([aboutMePlanActivitiesProvider]).
+Future<void> workoutPlanSaved(
+  ProviderContainer container, {
+  required WorkoutPlanSource from,
 }) async {
-  debugPrint(
-    'workout reminders chosen (morning: $morning, evening: $evening): '
-    'not stored yet, awaiting #295',
+  if (!container.read(workoutsSupportAvailableProvider)) return;
+  final WorkoutsData data;
+  try {
+    data = await container.read(workoutsControllerProvider.future);
+  } on Object {
+    return;
+  }
+  if (data.plan.isEmpty) return;
+  container
+      .read(analyticsProvider)
+      .record(
+        AnalyticsEvent.workoutPlanSaved(
+          items: data.plan.items.length,
+          from: from,
+        ),
+      );
+  if (from == WorkoutPlanSource.onboarding) return;
+  if (!container.read(onboardingSupportAvailableProvider)) return;
+  final repository = container.read(onboardingRepositoryProvider);
+  final activities = activitiesFromPlan(data.plan, data.links);
+  final AboutMe aboutMe;
+  switch (await repository.read()) {
+    case Ok(:final value):
+      aboutMe = value.aboutMe;
+    case Err(failure: OnboardingUnreadableFailure()):
+      aboutMe = AboutMe.empty;
+    case Err(:final failure):
+      developer.log(
+        'About me not updated from the plan: ${failure.message}',
+        name: 'steady',
+      );
+      return;
+  }
+  if (setEquals(aboutMe.activities, activities)) return;
+  final saved = await repository.saveAboutMe(
+    aboutMe.copyWith(activities: activities),
   );
-  return false;
+  if (saved case Err(:final failure)) {
+    developer.log(
+      'About me not updated from the plan: ${failure.message}',
+      name: 'steady',
+    );
+    return;
+  }
+  // Anything showing About me reads it again.
+  container.invalidate(aboutMeControllerProvider);
 }
 
 /// The About me activities the stored plan sets, or `null` with no plan (or
