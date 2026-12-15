@@ -167,41 +167,44 @@ class _AddSheetState extends State<AddSheet> {
             ),
             Padding(
               padding: const EdgeInsets.only(right: 8, top: 4),
-              child: Row(
-                spacing: 8,
-                children: [
-                  if (hasPhotoGroup)
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: [
+                    if (hasPhotoGroup)
+                      Expanded(
+                        child: _Tile(
+                          key: const Key('addSheetPhotoGroup'),
+                          icon: LucideIcons.camera,
+                          title: 'Photo',
+                          detail: 'Snap, scan, label',
+                          expanded: open == _OpenGroup.photo,
+                          onPressed: () => _toggle(_OpenGroup.photo),
+                        ),
+                      ),
                     Expanded(
                       child: _Tile(
-                        key: const Key('addSheetPhotoGroup'),
-                        icon: LucideIcons.camera,
-                        title: 'Photo',
-                        detail: 'Snap · scan · label',
-                        expanded: open == _OpenGroup.photo,
-                        onPressed: () => _toggle(_OpenGroup.photo),
+                        key: const Key('addSheetDescribe'),
+                        icon: LucideIcons.mic,
+                        title: 'Describe',
+                        detail: 'Say or type',
+                        paid: widget.needsSubscription,
+                        onPressed: widget.onDescribeRequested,
                       ),
                     ),
-                  Expanded(
-                    child: _Tile(
-                      key: const Key('addSheetDescribe'),
-                      icon: LucideIcons.mic,
-                      title: 'Describe',
-                      detail: 'Say or type',
-                      paid: widget.needsSubscription,
-                      onPressed: widget.onDescribeRequested,
+                    Expanded(
+                      child: _Tile(
+                        key: const Key('addSheetSearchGroup'),
+                        icon: LucideIcons.search,
+                        title: 'Search',
+                        detail: 'Find or add',
+                        expanded: open == _OpenGroup.search,
+                        onPressed: () => _toggle(_OpenGroup.search),
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _Tile(
-                      key: const Key('addSheetSearchGroup'),
-                      icon: LucideIcons.search,
-                      title: 'Search',
-                      detail: 'Find · by hand',
-                      expanded: open == _OpenGroup.search,
-                      onPressed: () => _toggle(_OpenGroup.search),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -343,7 +346,7 @@ class _Tile extends StatelessWidget {
                       ),
                       const Spacer(),
                       if (paid)
-                        const PaidBadge()
+                        const PaidBadge(short: true)
                       else if (expanded != null)
                         Icon(
                           isOpen
