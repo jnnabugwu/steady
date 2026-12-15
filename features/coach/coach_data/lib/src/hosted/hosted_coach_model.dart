@@ -100,8 +100,11 @@ class HostedCoachModel implements CoachModel {
         call: call,
         guard: _requireConsent,
         headers: const {'accept': 'text/event-stream'},
-        body: (signedTransaction) =>
-            encodeCoachRequest(request, signedTransaction: signedTransaction),
+        body: (signedTransaction, appTransaction) => encodeCoachRequest(
+          request,
+          signedTransaction: signedTransaction,
+          appTransaction: appTransaction,
+        ),
         onResponse: (response) => _streamReply(response, call, (snapshot) {
           if (!call.isCancelled) out.add(Ok(snapshot));
         }),

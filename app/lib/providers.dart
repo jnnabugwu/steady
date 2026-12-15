@@ -553,6 +553,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     appAttestKeyStoreProvider.overrideWith(
       (ref) => FileAppAttestKeyStore.locatedBy(appAttestKeyFile),
     ),
+    testBuildProvider.overrideWith(
+      (ref) async =>
+          await const MethodChannelInstallSource().read() ==
+          InstallSource.testFlight,
+    ),
     // The proxy's transport, one for every caller (#198).
     steadyProxyClientProvider.overrideWith((ref) {
       final client = SteadyProxyClient(
@@ -567,6 +572,8 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
             SteadySubscriptionIds.yearlyProduct,
           ],
         ),
+        // A test install's record, in place of a subscription (#308).
+        installProof: MethodChannelProxyInstallProof(),
       );
       ref.onDispose(client.close);
       return client;

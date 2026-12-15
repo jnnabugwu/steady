@@ -835,7 +835,11 @@ the coach"; past sessions stay readable), the nudge's "Talk now", onboarding's s
 Settings switch and a session opened without consent. On a phone where the coach was used on
 1.0 (`earlyCoachOfferProvider`, #188) and the build has `EARLY_COACH_OFFER_CODE`, the paywall
 also shows `EarlyCoachOfferCard`: two weeks free, the code, and Apple's redemption sheet
-(`redeemOfferCode`). Settings → Subscription
+(`redeemOfferCode`). **On a TestFlight or App Review install** (both sandbox, `testBuildProvider`)
+the paywall adds "Continue free (test build)" under the whole purchase path, which unlocks until
+the app closes (`testBuildUnlockProvider`); the request carries the install's signed
+`AppTransaction` and the proxy lets it through (#308, steady-backend#23). App Store installs see
+and send nothing new. Settings → Subscription
 (`SubscriptionSettingsCard`) has the state, Manage, See plans and Restore. An unknown answer (no
 store key, an outage) never locks the coach: the proxy checks the subscription itself (#182).
 

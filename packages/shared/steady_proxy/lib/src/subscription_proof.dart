@@ -62,3 +62,48 @@ class MethodChannelProxySubscriptionProof implements ProxySubscriptionProof {
     }
   }
 }
+
+/// Apple's signed record of a test install (StoreKit's `AppTransaction`), so
+/// the proxy can let TestFlight and App Review through without a subscription
+/// (steady-backend#23). `SteadyProxyClient` reads it once per request.
+///
+/// Returns the JWS only on a sandbox install; an App Store install, or
+/// anything unreadable, is `null` and nothing extra is sent.
+abstract interface class ProxyInstallProof {
+  /// The signed app transaction of a sandbox install, or `null`.
+  Future<String?> appTransaction();
+}
+
+/// [ProxyInstallProof] over the `steady/install` channel, iPhone only. The
+/// native side is `SteadyInstallChannel` in `app/ios/Runner/AppDelegate.swift`,
+/// which answers only for a sandbox install; change both together.
+class MethodChannelProxyInstallProof implements ProxyInstallProof {
+  /// Creates the reader. [channel] is for tests.
+  MethodChannelProxyInstallProof({
+    MethodChannel? channel,
+    this.timeout = const Duration(seconds: 2),
+  }) : _channel = channel ?? const MethodChannel(channelName);
+
+  /// The channel's name.
+  static const String channelName = 'steady/install';
+
+  /// The method that returns the JWS.
+  static const String appTransactionMethod = 'appTransaction';
+
+  /// The longest wait for StoreKit's answer.
+  final Duration timeout;
+
+  final MethodChannel _channel;
+
+  @override
+  Future<String?> appTransaction() async {
+    try {
+      final jws = await _channel
+          .invokeMethod<Object?>(appTransactionMethod)
+          .timeout(timeout);
+      return jws is String && jws.isNotEmpty ? jws : null;
+    } on Object {
+      return null;
+    }
+  }
+}

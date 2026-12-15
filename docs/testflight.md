@@ -124,6 +124,11 @@ TestFlight → Test Information:
   6. Regulation: Steady is not a regulated medical device (declared No in App Store Connect), does not diagnose or treat anything, and contains no protected third-party material. Cal AI is named only as a compatible data source.
   ```
 
+- **Add to the review notes, from the build with #308:** "The subscription is on the paywall
+  (Coach tab, or Settings → Subscription → See plans). Sandbox builds, including review, also
+  show a 'Continue free (test build)' button under it; App Store installs don't." Change
+  answer 1 above too: it still says there are no in-app purchases, which hasn't been true
+  since 1.1.0.
 - **Screen recording** (Apple requires it for 2.1 and it must start with launching the app):
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:

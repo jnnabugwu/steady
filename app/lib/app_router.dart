@@ -1047,7 +1047,10 @@ Future<bool> _unlockPaid(
     status: container.read(subscriptionStatusControllerProvider.future),
   );
   if (!context.mounted) return false;
-  if (needsSubscription && !await _openPaywall(context, from: from)) {
+  // "Continue free (test build)" lasts until the app is closed (#308).
+  if (needsSubscription &&
+      !container.read(testBuildUnlockProvider) &&
+      !await _openPaywall(context, from: from)) {
     return false;
   }
   if (await consentGiven(container)) return true;
@@ -1081,11 +1084,16 @@ Future<bool> _openPaywall(
   required CoachEntry from,
 }) async {
   final analytics = _analytics(context);
-  final subscribed = await const PaywallRoute().push<bool>(context) ?? false;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final unlocked = await const PaywallRoute().push<bool>(context) ?? false;
   analytics.record(
-    AnalyticsEvent.paywallClosed(from: from, subscribed: subscribed),
+    AnalyticsEvent.paywallClosed(
+      from: from,
+      // Continuing free on a test build isn't a subscription.
+      subscribed: unlocked && !container.read(testBuildUnlockProvider),
+    ),
   );
-  return subscribed;
+  return unlocked;
 }
 
 /// `/subscribe`: Steady's paywall ([PaywallModule], #183), iPhone only.
