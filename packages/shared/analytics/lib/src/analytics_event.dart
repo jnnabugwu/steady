@@ -355,6 +355,24 @@ const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
 /// one of these.
 const storyShareApps = {'instagram', 'messages', 'photos', 'other'};
 
+/// The stickers [AnalyticsEvent.stickerCopied] names (#314), by a fixed
+/// label: never what a sticker says or any number on it.
+const stickerLabels = {
+  'justHim',
+  'weekStones',
+  'heSays',
+  'bigAndLoud',
+  'threeInARow',
+  'workoutGrid',
+  'oneWorkout',
+  'dateStamp',
+  'tuckedIn',
+};
+
+/// How a sticker left Steady: put on the pasteboard, or handed to the share
+/// sheet.
+const stickerWays = {'copy', 'share'};
+
 /// The most [AnalyticsEvent.screenLeft] reports, in seconds: a day. A screen
 /// left open longer than that says nothing more.
 const maxScreenSeconds = 86400;
@@ -534,6 +552,18 @@ final class AnalyticsEvent {
     'items': items,
     'from': from.name,
   });
+
+  /// A sticker (#314) was copied to the pasteboard or sent to the share
+  /// sheet: [sticker] is one of [stickerLabels], [way] one of
+  /// [stickerWays]. Never what it says, its colour or a number on it.
+  factory AnalyticsEvent.stickerCopied({
+    required String sticker,
+    required String way,
+  }) {
+    assert(stickerLabels.contains(sticker), 'Unknown sticker: $sticker');
+    assert(stickerWays.contains(way), 'Unknown way: $way');
+    return AnalyticsEvent._('sticker_copied', {'sticker': sticker, 'way': way});
+  }
 
   /// A planned workout Health didn't record was answered: [yes] for "Yes",
   /// otherwise "Not today". Never which workout, or when.

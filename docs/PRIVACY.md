@@ -398,7 +398,9 @@ any time.
   with the workout week and not in any released version: when you save a workout plan, how many
   items it has and where you saved it from (first-run introduction, the short setup from Today,
   or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
-  whether each of the two workout reminders is on (yes or no, never a time). Never a workout's type,
+  whether each of the two workout reminders is on (yes or no, never a time); and, when you copy
+  a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
+  whether you copied or shared it, never what it says, its colour or a number on it. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value (workouts

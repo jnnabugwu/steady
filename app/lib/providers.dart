@@ -175,6 +175,7 @@ import 'package:speech_data/speech_data.dart';
 import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
+import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:steady_proxy/steady_proxy.dart';
 import 'package:subscription_data/subscription_data.dart';
@@ -431,6 +432,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Speech-to-text (#201): on device only, the audio never kept or sent.
     speechRecognizerProvider.overrideWith(
       (ref) => MethodChannelSpeechRecognizer(),
+    ),
+    // Stickers (#314): a PNG on the pasteboard, local only.
+    stickerPasteboardProvider.overrideWithValue(
+      MethodChannelStickerPasteboard(),
     ),
     cravingSupportAvailableProvider.overrideWithValue(true),
     cravingRepositoryProvider.overrideWith(

@@ -723,6 +723,17 @@ The card's one question ("Did you get X in today?") saves a "yes" through
 Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
 the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
 
+**Stickers (#314).** A sticker is a see-through PNG for the person's own photo in Instagram Stories
+or any app: nine of them (`StickerKind`, `app/lib/stickers.dart`, pure: what each reads, and whether
+it has anything to show: one with nothing is left out, never blank), drawn on the phone from `ui_kit`'s
+tortoise and stones (`sticker_art.dart`, no image assets) and picked in `StickerSheet`
+(`sticker_sheet.dart`, opened from the Story dialog's "Make a sticker instead" until the Card /
+Stickers tabs, #315, replace it). **Copy** goes through `StickerPasteboard` (`sticker_pasteboard.dart`,
+`steady/sticker`, `StickerChannel.swift`): the PNG as the pasteboard's one item, local only (no Universal
+Clipboard) and expiring in 10 minutes; no Meta App ID (#33 stays deferred). **Share** reuses
+`weekCardSharerProvider`. Left off on purpose: weight, cravings, coach text, streaks, "missed".
+`sticker_copied` (`sticker` from `stickerLabels`, `way`: copy or share) is in `AnalyticsEvent` and PRIVACY.md.
+
 **Planning the week (#292).** Three routes, nested under `HomeRoute`, on the root navigator over
 the shell, redirecting home where the workout week isn't bound: `WorkoutPlanRoute`
 (`/workouts/plan`, `WorkoutPlanModule`, opened from Today's card, the Week view and Settings →
