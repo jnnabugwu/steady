@@ -21,6 +21,22 @@ abstract final class HealthKitChannel {
   /// `null`; errors are `FlutterError`s.
   static const requestAuthorizationMethod = 'requestAuthorization';
 
+  /// No arguments. Shows the read-permission sheet for workouts alone, if
+  /// iOS hasn't shown it for them. Returns `null`. [authorizationStatusMethod]
+  /// deliberately doesn't count workouts, so it stays `requested` for people
+  /// who answered before workouts were read.
+  static const requestWorkoutAccessMethod = 'requestWorkoutAccess';
+
+  /// Arguments `{start: int, end: int}`, epoch milliseconds, start not after
+  /// end. Returns one map per `HKWorkout` that started in the range, oldest
+  /// first: `{type: String, start: int, end: int, durationSeconds: int,
+  /// activeKcal: int?, source: String?}`. `type` is Steady's stable code
+  /// (`running`, `tennis`, ...); a type Steady doesn't name is `other`, never
+  /// dropped. `activeKcal` and `source` are absent or `null` when not
+  /// recorded. An empty list means none, or no read access (HealthKit never
+  /// says which).
+  static const workoutsBetweenMethod = 'workoutsBetween';
+
   /// Arguments `{start: 'yyyy-MM-dd', end: 'yyyy-MM-dd'}`, inclusive local
   /// calendar days. Returns a list with one map per day:
   /// `{date: 'yyyy-MM-dd', steps: int?, activeKcal: int?, basalKcal: int?,
@@ -188,6 +204,56 @@ List<HealthFoodEntry> healthFoodEntriesFromWire(Object? raw) {
       else
         throw FormatException('Expected each entry to be a map', row),
   ];
+}
+
+/// Decodes the `workoutsBetween` reply, oldest first. Throws
+/// [FormatException] if it isn't a list of maps in the documented shape. A
+/// workout whose `type` is missing or empty is `other`, not dropped.
+List<HealthWorkout> healthWorkoutsFromWire(Object? raw) {
+  if (raw is! List<Object?>) {
+    throw FormatException('Expected a list of workouts', raw);
+  }
+  final workouts = [
+    for (final row in raw)
+      if (row is Map<Object?, Object?>)
+        HealthWorkout(
+          activityType: switch (row['type']) {
+            final String type when type.isNotEmpty => type,
+            _ => otherWorkoutType,
+          },
+          start: _instant(row, 'start'),
+          end: _instant(row, 'end'),
+          durationSeconds:
+              _count(row, 'durationSeconds') ??
+              (throw FormatException('Expected "durationSeconds"', row)),
+          activeKcal: _count(row, 'activeKcal'),
+          sourceName: switch (_optionalString(row, 'source')) {
+            final String name when name.isNotEmpty => name,
+            _ => null,
+          },
+        )
+      else
+        throw FormatException('Expected each workout to be a map', row),
+  ];
+  return workouts..sort((a, b) => a.start.compareTo(b.start));
+}
+
+/// The types in [workouts] with how many of each, most recorded first, ties
+/// by code.
+List<RecordedWorkoutType> recordedWorkoutTypesOf(
+  Iterable<HealthWorkout> workouts,
+) {
+  final counts = <String, int>{};
+  for (final w in workouts) {
+    counts[w.activityType] = (counts[w.activityType] ?? 0) + 1;
+  }
+  return [
+    for (final e in counts.entries)
+      RecordedWorkoutType(activityType: e.key, count: e.value),
+  ]..sort((a, b) {
+    final byCount = b.count.compareTo(a.count);
+    return byCount != 0 ? byCount : a.activityType.compareTo(b.activityType);
+  });
 }
 
 String _string(Map<Object?, Object?> row, String key) {

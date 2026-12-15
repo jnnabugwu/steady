@@ -72,6 +72,157 @@ void main() {
     }
   });
 
+  // These tests check our side of the wire format. The replies are written
+  // from our reading of what HealthKitChannel.swift sends, not recorded from
+  // a device: a fake that mirrors our assumption. Real Watch workouts are the
+  // device check in app/integration_test/healthkit_channel_test.dart.
+  group('workouts', () {
+    final start = DateTime.utc(2026, 12, 11, 10);
+    final end = DateTime.utc(2026, 12, 18, 10);
+
+    Map<String, Object?> row({
+      Object? type = 'tennis',
+      int at = 1000,
+      Object? activeKcal = 320.4,
+      Object? source = 'Apple Watch',
+    }) => {
+      'type': type,
+      'start': at,
+      'end': at + 3600000,
+      'durationSeconds': 3500,
+      'activeKcal': activeKcal,
+      'source': source,
+    };
+
+    test(
+      'requestWorkoutAccess calls its own method, with no arguments',
+      () async {
+        answer((_) => null);
+        expect(okValue(await repository.requestWorkoutAccess()), unit);
+        expect(calls.single.method, 'requestWorkoutAccess');
+        expect(calls.single.arguments, isNull);
+      },
+    );
+
+    test('workoutsBetween sends epoch milliseconds and decodes rows', () async {
+      answer((_) => [row(at: 2000), row(type: 'running')]);
+      final workouts = okValue(await repository.workoutsBetween(start, end));
+      expect(calls.single.method, 'workoutsBetween');
+      expect(calls.single.arguments, {
+        'start': start.millisecondsSinceEpoch,
+        'end': end.millisecondsSinceEpoch,
+      });
+      // Sorted oldest first even if the native side didn't.
+      expect(workouts.map((w) => w.activityType), ['running', 'tennis']);
+      final tennis = workouts.last;
+      expect(tennis.start, DateTime.fromMillisecondsSinceEpoch(2000));
+      expect(tennis.duration, const Duration(seconds: 3500));
+      expect(tennis.activeKcal, 320);
+      expect(tennis.sourceName, 'Apple Watch');
+    });
+
+    test(
+      'energy and source not recorded are null, not zero or empty',
+      () async {
+        answer((_) => [row(activeKcal: null, source: null), row(source: '')]);
+        final workouts = okValue(await repository.workoutsBetween(start, end));
+        expect(workouts.first.activeKcal, isNull);
+        expect(workouts.first.sourceName, isNull);
+        expect(workouts.last.sourceName, isNull);
+      },
+    );
+
+    test('a type the app does not name is kept, as other', () async {
+      answer((_) => [row(type: 'other'), row(type: null), row(type: '')]);
+      final workouts = okValue(await repository.workoutsBetween(start, end));
+      expect(workouts, hasLength(3));
+      expect(workouts.map((w) => w.activityType).toSet(), {otherWorkoutType});
+    });
+
+    test('an empty reply is an empty list', () async {
+      answer((_) => <Object?>[]);
+      expect(okValue(await repository.workoutsBetween(start, end)), isEmpty);
+    });
+
+    test('start after end is a ValidationFailure and sends nothing', () async {
+      answer((_) => <Object?>[]);
+      expect(
+        errFailure(await repository.workoutsBetween(end, start)),
+        isA<ValidationFailure>(),
+      );
+      expect(calls, isEmpty);
+    });
+
+    test('a reply in the wrong shape is an UnknownFailure', () async {
+      answer((_) => 'nope');
+      expect(
+        errFailure(await repository.workoutsBetween(start, end)),
+        isA<UnknownFailure>(),
+      );
+      answer((_) => [row()..remove('durationSeconds')]);
+      expect(
+        errFailure(await repository.workoutsBetween(start, end)),
+        isA<UnknownFailure>(),
+      );
+      answer((_) => ['not a map']);
+      expect(
+        errFailure(await repository.workoutsBetween(start, end)),
+        isA<UnknownFailure>(),
+      );
+    });
+
+    test('a platform error is a PlatformChannelFailure', () async {
+      throwPlatform('queryFailed', 'boom');
+      expect(
+        errFailure(await repository.workoutsBetween(start, end)),
+        isA<PlatformChannelFailure>(),
+      );
+      throwPlatform('unavailable');
+      expect(
+        errFailure(await repository.requestWorkoutAccess()),
+        isA<PlatformChannelFailure>(),
+      );
+    });
+
+    test('recordedWorkoutTypes counts types, most recorded first', () async {
+      final now = DateTime.utc(2026, 12, 14, 12);
+      repository = MethodChannelHealthKitRepository(clock: () => now);
+      answer(
+        (_) => [
+          row(at: 1),
+          row(type: 'running', at: 2),
+          row(at: 3),
+          row(type: 'yoga', at: 4),
+          row(type: 'running', at: 5),
+          row(at: 6),
+        ],
+      );
+      final since = DateTime.utc(2026, 9, 14);
+      final types = okValue(
+        await repository.recordedWorkoutTypes(since: since),
+      );
+      expect(types, const [
+        RecordedWorkoutType(activityType: 'tennis', count: 3),
+        RecordedWorkoutType(activityType: 'running', count: 2),
+        RecordedWorkoutType(activityType: 'yoga', count: 1),
+      ]);
+      expect(calls.single.arguments, {
+        'start': since.millisecondsSinceEpoch,
+        'end': now.millisecondsSinceEpoch,
+      });
+    });
+
+    test('recordedWorkoutTypes passes a read failure on', () async {
+      throwPlatform('queryFailed');
+      expect(
+        errFailure(
+          await repository.recordedWorkoutTypes(since: DateTime(2026)),
+        ),
+        isA<PlatformChannelFailure>(),
+      );
+    });
+  });
+
   group('requestAuthorization', () {
     test('Ok(unit) when the native side completes', () async {
       answer((_) => null);

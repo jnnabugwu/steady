@@ -72,6 +72,24 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               parentNavigatorKey: SavedFoodsRoute.$parentNavigatorKey,
               factory: $SavedFoodsRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'workouts/plan',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: WorkoutPlanRoute.$parentNavigatorKey,
+              factory: $WorkoutPlanRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'workouts/links',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: WorkoutLinksRoute.$parentNavigatorKey,
+              factory: $WorkoutLinksRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'workouts/setup',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: WorkoutSetupRoute.$parentNavigatorKey,
+              factory: $WorkoutSetupRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -341,6 +359,69 @@ mixin $SavedFoodsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/food/saved');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $WorkoutPlanRoute on GoRouteData {
+  static WorkoutPlanRoute _fromState(GoRouterState state) =>
+      const WorkoutPlanRoute();
+
+  @override
+  String get location => GoRouteData.$location('/workouts/plan');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $WorkoutLinksRoute on GoRouteData {
+  static WorkoutLinksRoute _fromState(GoRouterState state) =>
+      const WorkoutLinksRoute();
+
+  @override
+  String get location => GoRouteData.$location('/workouts/links');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $WorkoutSetupRoute on GoRouteData {
+  static WorkoutSetupRoute _fromState(GoRouterState state) =>
+      const WorkoutSetupRoute();
+
+  @override
+  String get location => GoRouteData.$location('/workouts/setup');
 
   @override
   void go(BuildContext context) => context.go(location);

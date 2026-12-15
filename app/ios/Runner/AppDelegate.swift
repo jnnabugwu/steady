@@ -15,6 +15,9 @@ import UIKit
     // installed last and passes everything else to the food estimates'.
     SteadyFoodEstimates.install()
     SteadyCheckInReminder.install()
+    // The workout reminders' (#295), after both: it handles only its own two
+    // categories and passes everything else down to them.
+    SteadyWorkoutReminder.install()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
@@ -26,6 +29,7 @@ import UIKit
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
+    SteadyWorkoutReminder.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
     SteadyLabelReaderChannel.register(with: engineBridge.pluginRegistry)
     SteadyBarcodeChannel.register(with: engineBridge.pluginRegistry)

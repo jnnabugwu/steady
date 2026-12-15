@@ -16,6 +16,7 @@ import 'package:steady/health_access.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:ui_kit/ui_kit.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 /// The Apple Health wiring (#75): bound on iOS only, read live and **never
 /// written** to the shared, iCloud-synced store (App Store 5.1.3(ii)), and
@@ -149,6 +150,34 @@ void main() {
 
       expect((await container.read(totals.future))[yesterday]?.steps, 9000);
       expect(health.dailyTotalsCalls, before + 1);
+    });
+
+    test('granting access reads the workouts again (#294)', () async {
+      final container = ProviderContainer.test(
+        overrides: [
+          ...appProviderOverridesFor(isIOS: false),
+          healthKitRepositoryProvider.overrideWithValue(health),
+          workoutsSupportAvailableProvider.overrideWithValue(true),
+        ],
+      );
+      final read = recordedWorkoutsProvider(today, today);
+      container.listen(read, (_, _) {});
+      // Read before the sheet: nothing yet.
+      expect((await container.read(read.future)).workouts, isEmpty);
+
+      health.workouts.add(
+        HealthWorkout(
+          activityType: 'tennis',
+          start: today.add(const Duration(hours: 8)),
+          end: today.add(const Duration(hours: 9)),
+          durationSeconds: 3600,
+        ),
+      );
+      await container
+          .read(healthAccessControllerProvider.notifier)
+          .requestHealthAccess();
+
+      expect((await container.read(read.future)).workouts, hasLength(1));
     });
 
     test('unavailable Health reads nothing', () async {
@@ -301,6 +330,61 @@ void main() {
       );
     },
   );
+
+  group('requestWorkoutAccess (#290)', () {
+    late InMemoryHealthKitRepository health;
+    late ProviderContainer container;
+
+    setUp(() {
+      // Allowed the other types before workouts were read.
+      health = InMemoryHealthKitRepository(
+        status: HealthAuthorizationStatus.requested,
+      );
+      container = ProviderContainer.test(
+        overrides: [
+          ...appProviderOverridesFor(isIOS: false),
+          healthKitRepositoryProvider.overrideWithValue(health),
+        ],
+      );
+    });
+
+    Future<Result<Unit>> ask() => container
+        .read(healthAccessControllerProvider.notifier)
+        .requestWorkoutAccess();
+
+    test(
+      'asks for workouts alone, without the read sheet or any write',
+      () async {
+        expect(await ask(), isA<Ok<Unit>>());
+        expect(health.requestWorkoutAccessCalls, 1);
+        expect(health.requestAuthorizationCalls, 0);
+        expect(health.requestFoodWriteAccessCalls, 0);
+        expect(health.requestWeightWriteAccessCalls, 0);
+        expect(health.saveFoodEntriesCalls, isEmpty);
+        expect(health.savedWeights, isEmpty);
+      },
+    );
+
+    test('overlapping calls join the running one', () async {
+      await Future.wait([ask(), ask()]);
+      expect(health.requestWorkoutAccessCalls, 1);
+    });
+
+    test('a failure comes back as an Err', () async {
+      health.failure = const UnknownFailure('boom');
+      expect(await ask(), isA<Err<Unit>>());
+    });
+
+    test('where Health is not bound it is a no-op Ok', () async {
+      final mac = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      );
+      final result = await mac
+          .read(healthAccessControllerProvider.notifier)
+          .requestWorkoutAccess();
+      expect(result, isA<Ok<Unit>>());
+    });
+  });
 
   group('no Health code path writes the shared store (5.1.3(ii))', () {
     late _WriteForbiddenDailyMetricRepository store;

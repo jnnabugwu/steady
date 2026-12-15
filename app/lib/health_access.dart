@@ -26,6 +26,11 @@
 /// (`authorizationStatus`, from `getRequestStatusForAuthorization`), and
 /// iOS never shows it twice for the same types anyway.
 ///
+/// **Workouts are read-only** (#290): `requestAuthorization` includes them in
+/// the read set, and [HealthAccessController.requestWorkoutAccess] asks for
+/// them alone. Nothing here reads or stores a workout; that's
+/// `HealthKitRepository.workoutsBetween`, live, by whoever shows them.
+///
 /// **Writing food is asked on the first save, never at launch** (#199):
 /// [HealthAccessController.requestFoodWriteAccess] asks to write (and read)
 /// dietary energy, protein, carbohydrates and fat, all four together, the
@@ -54,6 +59,7 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/usage_sharing.dart';
+import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'health_access.g.dart';
 
@@ -77,6 +83,7 @@ class HealthAccessController extends _$HealthAccessController {
   Future<void>? _refreshing;
   Future<void>? _requesting;
   Future<Result<HealthWriteStatus>>? _requestingFoodWrite;
+  Future<Result<Unit>>? _requestingWorkouts;
   var _reportedThisLaunch = false;
 
   @override
@@ -120,6 +127,38 @@ class HealthAccessController extends _$HealthAccessController {
     if (_refreshing case final running?) await running;
     await _refresh(ask: true);
   }().whenComplete(() => _requesting = null);
+
+  /// Domain event: WorkoutAccessRequested.
+  ///
+  /// Shows Health's read sheet for workouts alone, if iOS hasn't shown it
+  /// for them (#290): for people who allowed the other types before
+  /// workouts were read. [requestHealthAccess] asks for workouts too, but
+  /// only when the sheet was never shown, and the status it checks leaves
+  /// workouts out on purpose (so nobody sees "Connect Apple Health" again
+  /// for the new type). Called only from a screen that says why Steady
+  /// reads workouts, never at launch. Reads and writes nothing itself;
+  /// `Ok` means the request completed, not that it was allowed.
+  /// `Ok` too where Health isn't bound (macOS). A call while one is running
+  /// joins it.
+  Future<Result<Unit>> requestWorkoutAccess() => _requestingWorkouts ??=
+      _askWorkouts().whenComplete(() => _requestingWorkouts = null);
+
+  Future<Result<Unit>> _askWorkouts() async {
+    final health = ref.read(healthKitRepositoryProvider);
+    if (health == null) return const Ok(unit);
+    final result = await health.requestWorkoutAccess();
+    // Newly allowed workouts show at once, not at the next resume.
+    if (result is Ok<Unit>) _refreshWorkouts();
+    return result;
+  }
+
+  /// Reads Health's workouts again, for the workout week (#294): a read made
+  /// before the sheet was answered is cached empty. A no-op where the
+  /// workout week isn't bound.
+  void _refreshWorkouts() {
+    if (!ref.mounted || !ref.read(workoutsSupportAvailableProvider)) return;
+    ref.invalidate(recordedWorkoutsProvider);
+  }
 
   /// Domain event: FoodWriteAccessRequested.
   ///
@@ -189,6 +228,7 @@ class HealthAccessController extends _$HealthAccessController {
       ref
         ..invalidate(healthDayTotalsProvider)
         ..invalidate(healthWeightUnitProvider);
+      _refreshWorkouts();
       await _reportHealthConnected(health);
     }
   }

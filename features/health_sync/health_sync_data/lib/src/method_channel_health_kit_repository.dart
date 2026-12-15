@@ -61,6 +61,50 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
       });
 
   @override
+  ResultFuture<Unit> requestWorkoutAccess() =>
+      _call('Could not ask for workout access to Apple Health', () async {
+        await _channel.invokeMethod<void>(
+          HealthKitChannel.requestWorkoutAccessMethod,
+        );
+        return unit;
+      });
+
+  @override
+  ResultFuture<List<HealthWorkout>> workoutsBetween(
+    DateTime start,
+    DateTime end,
+  ) async {
+    if (start.isAfter(end)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return await _call(
+      'Could not read workouts from Apple Health',
+      () async => healthWorkoutsFromWire(
+        await _channel.invokeMethod<Object?>(
+          HealthKitChannel.workoutsBetweenMethod,
+          {
+            'start': start.millisecondsSinceEpoch,
+            'end': end.millisecondsSinceEpoch,
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<RecordedWorkoutType>>> recordedWorkoutTypes({
+    required DateTime since,
+  }) async {
+    // Counted here from the same read, so there's one native query shape.
+    final now = _clock();
+    if (since.isAfter(now)) return const Ok([]);
+    return switch (await workoutsBetween(since, now)) {
+      Ok(:final value) => Ok(recordedWorkoutTypesOf(value)),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  @override
   ResultFuture<List<HealthDayTotals>> dailyTotals(
     DateTime start,
     DateTime end,
