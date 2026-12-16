@@ -153,32 +153,54 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('the card dances the shimmy, with no picker', (tester) async {
+  Future<void> tap(WidgetTester tester, String key) async {
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pump();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pump();
+  }
+
+  testWidgets('the Card offers Still and the three dances, Shimmy first '
+      'picked', (tester) async {
     await openStory(tester);
     for (final key in ['none', 'twoStep', 'hop', 'shimmy']) {
-      expect(find.byKey(Key('storyDance_$key')), findsNothing);
+      expect(find.byKey(Key('storyDance_$key')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(Key('storyDance_$key'))).height,
+        greaterThanOrEqualTo(44),
+      );
     }
     expect(find.byKey(const Key('storyTab_stickers')), findsNothing);
     expect(find.byType(PosedTortoise), findsOneWidget);
+    await tap(tester, 'storyDance_none');
+    await settle(tester);
+    expect(find.byType(PosedTortoise), findsNothing);
+    await tap(tester, 'storyDance_hop');
+    await settle(tester);
+    expect(find.byType(PosedTortoise), findsOneWidget);
   });
 
-  testWidgets('with Reduce Motion on the card is still', (tester) async {
+  testWidgets('with Reduce Motion on there is no picker and the card is '
+      'still', (tester) async {
     await openStory(tester, reduceMotion: true);
+    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
     expect(find.byType(PosedTortoise), findsNothing);
   });
 
-  testWidgets('without a video encoder (the Mac) the card is still', (
+  testWidgets('without a video encoder (the Mac) there is no picker', (
     tester,
   ) async {
     await openStory(tester, encoderBound: false);
+    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
     expect(find.byType(PosedTortoise), findsNothing);
   });
 
-  testWidgets('the shimmy plays with the weight change on the card too', (
+  testWidgets('the dance plays with the weight change on the card too', (
     tester,
   ) async {
     await openStory(tester, withWeight: true);
     expect(find.byKey(const Key('storyWeightSwitch')), findsOneWidget);
+    expect(find.byKey(const Key('storyDance_hop')), findsOneWidget);
     expect(find.byType(PosedTortoise), findsOneWidget);
   });
 
