@@ -266,9 +266,9 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   bool _health = true;
   bool _weight = true;
   bool _sharing = false;
-  // Shimmy only for now (decided 2026-12-15); the picker and the other two
-  // dances come back later.
-  static const TortoiseDance _dance = TortoiseDance.shimmy;
+  // The shimmy is the default, so the dance shows on a first open; Still is
+  // one tap away.
+  TortoiseDance? _dance = TortoiseDance.shimmy;
   double? _videoProgress;
   final ValueNotifier<double> _danceTime = ValueNotifier(0);
   late final AnimationController _loop = AnimationController(
@@ -292,6 +292,56 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   }
 
   Failure? _shareFailure;
+
+  /// Still, or one of the three dances: the same whatever the week was.
+  Widget _danceRow() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: 6,
+    children: [
+      Text('Dance'.toUpperCase(), style: SteadyType.eyebrow),
+      Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final (dance, label) in [
+            (null, 'Still'),
+            (TortoiseDance.twoStep, 'Two-step'),
+            (TortoiseDance.hop, 'Hop'),
+            (TortoiseDance.shimmy, 'Shimmy'),
+          ])
+            Semantics(
+              button: true,
+              selected: _dance == dance,
+              label: label,
+              child: GestureDetector(
+                key: Key('storyDance_${storyDanceLabel(dance)}'),
+                behavior: HitTestBehavior.opaque,
+                onTap: _sharing ? null : () => setState(() => _dance = dance),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(SteadyRadii.tile),
+                    color: _dance == dance
+                        ? SteadyColors.accentTealTint(0.25)
+                        : null,
+                    border: Border.all(
+                      color: _dance == dance
+                          ? SteadyColors.accentTeal
+                          : const Color(0x33FFFFFF),
+                    ),
+                  ),
+                  child: Text(label, style: SteadyType.body),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +384,9 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     final loaded = week is AsyncData<WeekCardData> && stored.hasValue;
     final dance = _effectiveDance();
     _syncLoop(playing: dance != null && !_sharing);
+    final canDance =
+        ref.watch(storyVideoEncoderProvider) != null &&
+        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
 
     return ModalBackdrop(
       theme: ModalBackdropTheme(
@@ -421,6 +474,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                         ),
                       ),
                     ),
+                    if (canDance) _danceRow(),
                     if (hasEaten)
                       _switch(
                         key: 'storyEatenSwitch',
