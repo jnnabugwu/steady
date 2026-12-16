@@ -8,9 +8,7 @@ void main() {
     theme: steadyTheme,
     home: Builder(
       builder: (context) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(disableAnimations: reducedMotion),
+        data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
         child: Center(child: CheckInTortoise(dances: dances)),
       ),
     ),

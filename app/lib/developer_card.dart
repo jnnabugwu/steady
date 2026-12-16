@@ -15,21 +15,9 @@ import 'package:ui_kit/ui_kit.dart';
 List<Widget> developerSettingsSections({
   bool debugBuild = kDebugMode,
   bool? hasNativeStore,
-  VoidCallback? onFilmWithCharles,
 }) {
   final native = hasNativeStore ?? (Platform.isIOS || Platform.isMacOS);
-  return debugBuild && native
-      ? [
-          const DeveloperCard(),
-          // Debug only until the video can be shared (#328, #329).
-          if (onFilmWithCharles != null)
-            OutlineButton(
-              key: const Key('filmWithCharlesButton'),
-              onPressed: onFilmWithCharles,
-              child: const Text('Film with Charles (debug)'),
-            ),
-        ]
-      : const [];
+  return debugBuild && native ? const [DeveloperCard()] : const [];
 }
 
 /// "Developer (debug builds only)": one button that pushes the full

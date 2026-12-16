@@ -39,7 +39,7 @@ class CheckInCard extends ConsumerStatefulWidget {
   const CheckInCard({
     required this.date,
     this.onCheckInCompleted,
-    this.onShareStone,
+    this.onDanceWithCharles,
     super.key,
   });
 
@@ -54,7 +54,7 @@ class CheckInCard extends ConsumerStatefulWidget {
   /// Called when "Share a stone" is tapped, or `null` for no button. The
   /// button shows once the day has a status and looks the same whichever it
   /// is: logged, partial or skipped (#315).
-  final void Function()? onShareStone;
+  final void Function()? onDanceWithCharles;
 
   @override
   ConsumerState<CheckInCard> createState() => _CheckInCardState();
@@ -73,7 +73,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
   @override
   Widget build(BuildContext context) {
     final date = widget.date;
-    final onShareStone = widget.onShareStone;
+    final onDanceWithCharles = widget.onDanceWithCharles;
     // Family key normalized to midnight (CLAUDE.md §4): one provider per
     // calendar day.
     final day = DateTime(date.year, date.month, date.day);
@@ -170,22 +170,22 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                         ),
                     ],
                   ),
-                  if (current != null && onShareStone != null)
+                  if (current != null && onDanceWithCharles != null)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: Semantics(
                         button: true,
-                        label: 'Share a stone',
+                        label: 'Dance with Charles',
                         child: GestureDetector(
-                          key: const Key('checkInShareStone'),
+                          key: const Key('checkInDance'),
                           behavior: HitTestBehavior.opaque,
-                          onTap: onShareStone,
+                          onTap: onDanceWithCharles,
                           child: const SizedBox(
                             height: 44,
                             child: Align(
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                'Share a stone',
+                                'Dance with Charles',
                                 style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w500,

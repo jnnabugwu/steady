@@ -28,7 +28,7 @@ class CheckInModule extends StatelessWidget {
   const CheckInModule({
     required this.date,
     required this.onCheckInCompleted,
-    this.onShareStone,
+    this.onDanceWithCharles,
     super.key,
   });
 
@@ -41,7 +41,7 @@ class CheckInModule extends StatelessWidget {
   final void Function() onCheckInCompleted;
 
   /// Called by the card's "Share a stone" (#315), or `null` for none.
-  final void Function()? onShareStone;
+  final void Function()? onDanceWithCharles;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +64,7 @@ class CheckInModule extends StatelessWidget {
                   CheckInCard(
                     date: day,
                     onCheckInCompleted: onCheckInCompleted,
-                    onShareStone: onShareStone,
+                    onDanceWithCharles: onDanceWithCharles,
                   ),
                   CairnWeekCard(date: day),
                   // Entry point for the week share card until a week view
