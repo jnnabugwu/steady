@@ -437,6 +437,7 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       MethodChannelDanceCameraPermissions(),
     ),
     danceCameraFactoryProvider.overrideWithValue(PluginDanceCamera.new),
+    danceVideoPickerProvider.overrideWithValue(MethodChannelDanceVideoPicker()),
     danceVideoComposerProvider.overrideWithValue(
       MethodChannelDanceVideoComposer(),
     ),

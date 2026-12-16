@@ -14,6 +14,15 @@ enum DanceLens {
   back,
 }
 
+/// Where a video came from.
+enum DanceSource {
+  /// Filmed in Steady.
+  filmed,
+
+  /// Chosen from the person's library.
+  chosen,
+}
+
 /// Where the tortoise stands on the video, in fractions of the frame, so it
 /// means the same on the preview and on the saved video.
 @freezed
@@ -44,7 +53,8 @@ abstract class DancePlacement with _$DancePlacement {
       );
 }
 
-/// A video just filmed: a temporary file, deleted when the screen closes.
+/// A video to put the tortoise on: a temporary file, deleted when the screen
+/// closes.
 @freezed
 abstract class DanceRecording with _$DanceRecording {
   /// Creates the recording.
@@ -54,5 +64,6 @@ abstract class DanceRecording with _$DanceRecording {
     required bool sound,
     required DanceLens lens,
     required DancePlacement placement,
+    @Default(DanceSource.filmed) DanceSource source,
   }) = _DanceRecording;
 }

@@ -70,9 +70,6 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _delete = ref.read(danceRecordingDeleterProvider);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(_flow.checkDanceCamera());
-    });
   }
 
   @override
@@ -235,6 +232,13 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
   @override
   Widget build(BuildContext context) {
     ref.listen(danceCameraFlowProvider, (previous, next) {
+      // A chosen video's copy is this screen's to delete.
+      if (next is DanceCameraPlacing) {
+        _recordedPath = next.video.path;
+        _placement = const DancePlacement();
+      } else if (next is DanceCameraStart && previous is! DanceCameraStart) {
+        _deleteFiles();
+      }
       if (next is DanceCameraReady) {
         // Not straight after a failure, which would retry forever.
         if (next.problem == null) unawaited(_openCamera());
@@ -247,7 +251,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     return Scaffold(
       headers: [
         AppBar(
-          title: const Text('Film with Charles'),
+          title: const Text('Dance with Charles'),
           leading: [
             Semantics(
               label: 'Close',
@@ -266,6 +270,18 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: switch (state) {
+            DanceCameraStart(:final problem) => _message(
+              title: 'Put Charles on your video',
+              body:
+                  problem?.message ??
+                  'He dances wherever you put him. The video is made on this '
+                      'iPhone. Choosing one needs no permission.',
+              action: 'Film a video',
+              key: 'danceFilm',
+              onPressed: () => unawaited(_flow.filmDanceVideo()),
+              secondary: ('Choose a video', _choose),
+            ),
+            DanceCameraPlacing(:final video) => _placing(video),
             DanceCameraChecking() => const SizedBox.shrink(),
             DanceCameraExplaining() => _message(
               title: 'Film a video for Charles to dance on',
@@ -285,6 +301,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               action: restricted ? null : 'Open Settings',
               key: 'danceCameraSettings',
               onPressed: widget.onOpenSettings,
+              secondary: ('Choose a video', _choose),
             ),
             DanceCameraRecorded(
               :final recording,
@@ -297,6 +314,8 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                 child: _message(
                   title: making
                       ? 'Putting Charles on your video'
+                      : recording.source == DanceSource.chosen
+                      ? 'Your video is ready for him'
                       : 'Filmed ${recording.seconds} seconds',
                   body:
                       problem?.message ??
@@ -305,7 +324,14 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                   action: making ? null : 'Share video',
                   key: 'danceCameraShare',
                   onPressed: () => unawaited(_share()),
-                  secondary: making ? null : ('Film again', _again),
+                  secondary: making
+                      ? null
+                      : (
+                          recording.source == DanceSource.chosen
+                              ? 'Start over'
+                              : 'Film again',
+                          _again,
+                        ),
                 ),
               ),
             DanceCameraReady() || DanceCameraRecording() => _viewfinder(state),
@@ -314,6 +340,81 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
       ),
     );
   }
+
+  void _choose() => unawaited(_flow.chooseDanceVideo());
+
+  /// Placing the tortoise on a still from a chosen video, then sharing.
+  Widget _placing(DanceChosenVideo video) => Column(
+    spacing: 12,
+    children: [
+      Expanded(
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: video.width / video.height,
+            child: LayoutBuilder(
+              builder: (context, box) => _frame(
+                box.biggest,
+                false,
+                Image.memory(video.poster, fit: BoxFit.cover),
+              ),
+            ),
+          ),
+        ),
+      ),
+      const Text('Drag Charles. Pinch to resize.', style: SteadyType.body),
+      _dancePicker(),
+      Row(
+        spacing: 8,
+        children: [
+          Expanded(
+            child: PrimaryButton(
+              key: const Key('danceUseVideo'),
+              onPressed: () {
+                _flow.danceVideoPlaced(
+                  DanceRecording(
+                    path: video.path,
+                    seconds: video.seconds,
+                    sound: true,
+                    lens: DanceLens.back,
+                    placement: _placement,
+                    source: DanceSource.chosen,
+                  ),
+                  dance: _dance,
+                );
+                unawaited(_share());
+              },
+              child: const Text('Share video'),
+            ),
+          ),
+          OutlineButton(
+            key: const Key('danceStartOver'),
+            onPressed: _again,
+            child: const Text('Start over'),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _dancePicker() => Row(
+    spacing: 8,
+    children: [
+      for (final MapEntry(key: dance, value: name) in _danceNames.entries)
+        Expanded(
+          child: dance == _dance
+              ? PrimaryButton(
+                  key: Key('dance_${dance.name}'),
+                  onPressed: () {},
+                  child: Text(name),
+                )
+              : OutlineButton(
+                  key: Key('dance_${dance.name}'),
+                  onPressed: () => setState(() => _dance = dance),
+                  child: Text(name),
+                ),
+        ),
+    ],
+  );
 
   Widget _message({
     required String title,
@@ -366,7 +467,11 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
             child: AspectRatio(
               aspectRatio: 9 / 16,
               child: LayoutBuilder(
-                builder: (context, box) => _frame(box.biggest, recording),
+                builder: (context, box) => _frame(
+                  box.biggest,
+                  recording,
+                  _cameraReady ? _camera!.preview() : null,
+                ),
               ),
             ),
           ),
@@ -382,27 +487,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                 : 'No sound: the microphone is off.',
             style: SteadyType.body,
           ),
-        if (!recording)
-          Row(
-            spacing: 8,
-            children: [
-              for (final MapEntry(key: dance, value: name)
-                  in _danceNames.entries)
-                Expanded(
-                  child: dance == _dance
-                      ? PrimaryButton(
-                          key: Key('dance_${dance.name}'),
-                          onPressed: () {},
-                          child: Text(name),
-                        )
-                      : OutlineButton(
-                          key: Key('dance_${dance.name}'),
-                          onPressed: () => setState(() => _dance = dance),
-                          child: Text(name),
-                        ),
-                ),
-            ],
-          ),
+        if (!recording) _dancePicker(),
         Row(
           spacing: 8,
           children: [
@@ -442,7 +527,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     );
   }
 
-  Widget _frame(Size frame, bool recording) {
+  Widget _frame(Size frame, bool recording, Widget? background) {
     final height = frame.height * _placement.height;
     final width = SteadyTortoise.widthFor(height);
     return ClipRect(
@@ -461,10 +546,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
         child: Stack(
           children: [
             Positioned.fill(
-              child: ColoredBox(
-                color: SteadyColors.bgBase,
-                child: _cameraReady ? _camera!.preview() : null,
-              ),
+              child: ColoredBox(color: SteadyColors.bgBase, child: background),
             ),
             Positioned(
               key: const Key('dancingCharles'),

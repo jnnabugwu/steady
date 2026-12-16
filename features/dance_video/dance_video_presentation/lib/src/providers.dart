@@ -16,6 +16,10 @@ DanceCameraPermissions? danceCameraPermissions(Ref ref) => null;
 @Riverpod(keepAlive: true)
 DanceCamera Function()? danceCameraFactory(Ref ref) => null;
 
+/// The system video picker. `null` where there's no filming.
+@Riverpod(keepAlive: true)
+DanceVideoPicker? danceVideoPicker(Ref ref) => null;
+
 /// Makes the finished video. `null` where there's no filming.
 @Riverpod(keepAlive: true)
 DanceVideoComposer? danceVideoComposer(Ref ref) => null;
