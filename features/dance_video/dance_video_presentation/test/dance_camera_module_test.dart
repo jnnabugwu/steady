@@ -96,6 +96,17 @@ final Uint8List _png = base64Decode(
   'hgGAWjR9awAAAABJRU5ErkJggg==',
 );
 
+class _Saver implements DanceVideoSaver {
+  bool allowed = true;
+  final saved = <String>[];
+
+  @override
+  ResultFuture<DanceSaveOutcome> save(String path) async {
+    if (allowed) saved.add(path);
+    return Ok((saved: allowed, asked: true));
+  }
+}
+
 class _Analytics implements Analytics {
   final events = <AnalyticsEvent>[];
 
@@ -106,6 +117,12 @@ class _Analytics implements Analytics {
 void main() {
   late _Camera camera;
   late _Composer composer;
+  final saver = _Saver();
+  setUp(() {
+    saver
+      ..allowed = true
+      ..saved.clear();
+  });
   late List<String> shared;
   late _Analytics analytics;
   late List<String> deleted;
@@ -133,6 +150,7 @@ void main() {
           ),
           analyticsProvider.overrideWithValue(analytics),
           danceVideoPickerProvider.overrideWithValue(_Picker()),
+          danceVideoSaverProvider.overrideWithValue(saver),
           danceVideoComposerProvider.overrideWithValue(composer),
           danceFramesRendererProvider.overrideWithValue(
             (dance, {required height}) async => List.filled(72, Uint8List(0)),
@@ -208,6 +226,26 @@ void main() {
     expect(analytics.events.single.properties['source'], 'chosen');
     await tester.pumpWidget(const SizedBox());
     expect(deleted, ['/tmp/chosen.mov', '/tmp/made.mp4']);
+  });
+
+  testWidgets('saves to Photos', (tester) async {
+    await pump(tester, _Permissions(camera: DancePermission.allowed));
+    await tap(tester, 'danceCameraRecord');
+    await tap(tester, 'danceCameraRecord');
+    await tap(tester, 'danceCameraExtra');
+    expect(saver.saved, ['/tmp/made.mp4']);
+    expect(find.text('Saved to Photos.'), findsOneWidget);
+    expect(analytics.events.last.properties['result'], 'saved');
+  });
+
+  testWidgets('Photos off offers Settings', (tester) async {
+    saver.allowed = false;
+    await pump(tester, _Permissions(camera: DancePermission.allowed));
+    await tap(tester, 'danceCameraRecord');
+    await tap(tester, 'danceCameraRecord');
+    await tap(tester, 'danceCameraExtra');
+    expect(find.text('Open Settings'), findsOneWidget);
+    expect(analytics.events.last.properties['granted'], false);
   });
 
   testWidgets('a no to the microphone films without sound', (tester) async {

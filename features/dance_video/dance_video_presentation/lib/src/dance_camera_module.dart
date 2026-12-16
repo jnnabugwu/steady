@@ -217,6 +217,12 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     _flow.discardDanceVideo();
   }
 
+  Future<void> _save() async {
+    await _flow.saveDanceVideo();
+    final now = ref.read(danceCameraFlowProvider);
+    if (mounted && now is DanceCameraRecorded) _videoPath = now.video;
+  }
+
   Future<void> _share() async {
     final box = context.findRenderObject() as RenderBox?;
     final origin = box == null
@@ -307,6 +313,8 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               :final recording,
               :final making,
               :final problem,
+              :final saved,
+              :final photosOff,
             ) =>
               SteadyLoading(
                 loading: making,
@@ -319,11 +327,21 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                       : 'Filmed ${recording.seconds} seconds',
                   body:
                       problem?.message ??
-                      'He’s added on this iPhone, then you choose where the '
-                          'video goes.',
+                      (photosOff
+                          ? 'Steady can’t save to Photos. Turn on Photos for '
+                                'Steady in Settings, or share the video.'
+                          : saved
+                          ? 'Saved to Photos.'
+                          : 'He’s added on this iPhone, then you choose where '
+                                'the video goes.'),
                   action: making ? null : 'Share video',
                   key: 'danceCameraShare',
                   onPressed: () => unawaited(_share()),
+                  extra: making || saved
+                      ? null
+                      : photosOff
+                      ? ('Open Settings', widget.onOpenSettings)
+                      : ('Save to Photos', () => unawaited(_save())),
                   secondary: making
                       ? null
                       : (
@@ -423,6 +441,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     required String key,
     required VoidCallback onPressed,
     (String, VoidCallback)? secondary,
+    (String, VoidCallback)? extra,
   }) => Center(
     child: SingleChildScrollView(
       child: Column(
@@ -437,6 +456,12 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               key: Key(key),
               onPressed: onPressed,
               child: Text(action),
+            ),
+          if (extra != null)
+            OutlineButton(
+              key: const Key('danceCameraExtra'),
+              onPressed: extra.$2,
+              child: Text(extra.$1),
             ),
           if (secondary != null)
             OutlineButton(

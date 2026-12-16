@@ -157,6 +157,9 @@ enum DanceVideoPermissionKind {
 
   /// The microphone, for a video's sound.
   microphone,
+
+  /// Adding to Photos, to save a video.
+  photos,
 }
 
 /// The buttons [AnalyticsEvent.buttonTapped] names. A fixed id per button,

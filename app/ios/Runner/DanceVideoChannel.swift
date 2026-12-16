@@ -2,6 +2,7 @@ import AVFoundation
 import Flutter
 import Foundation
 import ImageIO
+import Photos
 import PhotosUI
 import UIKit
 import UniformTypeIdentifiers
@@ -41,10 +42,42 @@ enum SteadyDanceVideo {
         request(.audio, result: result)
       case "pickVideo":
         pickVideo(result: result)
+      case "save":
+        save((call.arguments as? [String: Any])?["path"] as? String, result: result)
       case "compose":
         compose(call.arguments as? [String: Any], result: result)
       default:
         result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  /// Adds the video to the library with add-only access, asking the first
+  /// time. Steady can't see the other photos.
+  private static func save(_ path: String?, result: @escaping FlutterResult) {
+    guard let path else {
+      result(FlutterError(code: "badArguments", message: nil, details: nil))
+      return
+    }
+    let asked = PHPhotoLibrary.authorizationStatus(for: .addOnly) == .notDetermined
+    PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+      guard status == .authorized || status == .limited else {
+        DispatchQueue.main.async { result(["saved": false, "asked": asked]) }
+        return
+      }
+      PHPhotoLibrary.shared().performChanges {
+        PHAssetChangeRequest.creationRequestForAssetFromVideo(
+          atFileURL: URL(fileURLWithPath: path))
+      } completionHandler: { saved, error in
+        DispatchQueue.main.async {
+          if saved {
+            result(["saved": true, "asked": asked])
+          } else {
+            result(
+              FlutterError(
+                code: "saveFailed", message: error?.localizedDescription, details: nil))
+          }
+        }
       }
     }
   }
