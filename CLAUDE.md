@@ -732,6 +732,13 @@ share sheet. **Still only** with Reduce Motion on, with the weight change on the
 reads as cheering it) and where no encoder is bound (the Mac). The tail is left off while he dances. `story_shared`
 gains `dance` (`storyDances`). Stickers stay still pictures.
 
+**Stickers and dances are paused (2026-12-15).** Nothing in the app opens the sticker sheet: the
+Card/Stickers tabs, Today's "make a sticker" button and the check-in's "share a stone" button are
+unwired (the code in `sticker_sheet.dart`, `sticker_art.dart` and the cards' callbacks stays, for
+later this week). The Story card's share is always the shimmy video, with no dance picker, and it
+plays whatever the week card shows (weight change included); only Reduce Motion, or no video
+encoder (the Mac), gives the still card. The paragraphs below describe the code as it is.
+
 **Stickers (#314).** A sticker is a see-through PNG for the person's own photo in Instagram Stories
 or any app: nine of them (`StickerKind`, `app/lib/stickers.dart`, pure: what each reads, and whether
 it has anything to show: one with nothing is left out, never blank), drawn on the phone from `ui_kit`'s

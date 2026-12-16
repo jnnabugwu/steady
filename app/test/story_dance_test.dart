@@ -61,6 +61,13 @@ void main() {
     sharedVideos = [];
   });
 
+  /// The shimmy loops while the dialog is open, so nothing ever settles.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   Future<void> openStory(
     WidgetTester tester, {
     bool withWeight = false,
@@ -122,17 +129,10 @@ void main() {
       UncontrolledProviderScope(container: container, child: const SteadyApp()),
     );
     await tester.runAsync(() => sink.status);
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.ensureVisible(find.byKey(const Key('cairnWeekShareButton')));
     await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> tap(WidgetTester tester, String key) async {
-    await tester.ensureVisible(find.byKey(Key(key)));
-    await tester.pump();
-    await tester.tap(find.byKey(Key(key)));
-    await tester.pump();
+    await settle(tester);
   }
 
   /// Frames only run when the test pumps them, so pump while the render and
@@ -153,68 +153,38 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
-  testWidgets('the Card tab offers Still and the three dances, Still first', (
-    tester,
-  ) async {
+  testWidgets('the card dances the shimmy, with no picker', (tester) async {
     await openStory(tester);
     for (final key in ['none', 'twoStep', 'hop', 'shimmy']) {
-      expect(find.byKey(Key('storyDance_$key')), findsOneWidget);
-      expect(
-        tester.getSize(find.byKey(Key('storyDance_$key'))).height,
-        greaterThanOrEqualTo(44),
-      );
+      expect(find.byKey(Key('storyDance_$key')), findsNothing);
     }
-    // Still is the default: no tortoise on the card.
-    expect(find.byType(PosedTortoise), findsNothing);
-    await tap(tester, 'storyDance_hop');
-    await tester.pump();
+    expect(find.byKey(const Key('storyTab_stickers')), findsNothing);
     expect(find.byType(PosedTortoise), findsOneWidget);
-    await tap(tester, 'storyDance_none');
-    await tester.pump();
-    expect(find.byType(PosedTortoise), findsNothing);
   });
 
-  testWidgets('with Reduce Motion on the dance row is hidden and the still '
-      'card is what is shared', (tester) async {
+  testWidgets('with Reduce Motion on the card is still', (tester) async {
     await openStory(tester, reduceMotion: true);
-    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
     expect(find.byType(PosedTortoise), findsNothing);
   });
 
-  testWidgets('without a video encoder (the Mac) there is no dance row', (
+  testWidgets('without a video encoder (the Mac) the card is still', (
     tester,
   ) async {
     await openStory(tester, encoderBound: false);
-    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
+    expect(find.byType(PosedTortoise), findsNothing);
   });
 
-  testWidgets('with the weight change on the card: Still only, and a dance '
-      'already picked is not used', (tester) async {
+  testWidgets('the shimmy plays with the weight change on the card too', (
+    tester,
+  ) async {
     await openStory(tester, withWeight: true);
-    // The weight switch starts on, so no dance beside it.
     expect(find.byKey(const Key('storyWeightSwitch')), findsOneWidget);
-    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
-
-    // Switch the weight change off: the row is back.
-    await tap(tester, 'storyWeightSwitch');
-    await tester.pumpAndSettle();
-    expect(find.byKey(const Key('storyDance_hop')), findsOneWidget);
-    await tap(tester, 'storyDance_hop');
-    await tester.pump();
     expect(find.byType(PosedTortoise), findsOneWidget);
-
-    // Switch it on again: the dance goes, even though Hop is still picked.
-    await tap(tester, 'storyWeightSwitch');
-    await tester.pumpAndSettle();
-    expect(find.byType(PosedTortoise), findsNothing);
-    expect(find.byKey(const Key('storyDance_hop')), findsNothing);
   });
 
   testWidgets('sharing a dance renders every frame at 1080x1920, shares the '
       'MP4, deletes it and records the dance', (tester) async {
     await openStory(tester);
-    await tap(tester, 'storyDance_shimmy');
-    await tester.pump();
     // The card being rendered carries the dancing tortoise.
     expect(find.byType(PosedTortoise), findsOneWidget);
     await share(tester);
@@ -240,8 +210,6 @@ void main() {
   ) async {
     encoder.failOnFrame = const UnknownFailure('encoder said no');
     await openStory(tester);
-    await tap(tester, 'storyDance_hop');
-    await tester.pump();
     await tester.ensureVisible(find.byKey(const Key('storyShareButton')));
     await tester.tap(find.byKey(const Key('storyShareButton')));
     await waitFor(

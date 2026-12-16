@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
@@ -7,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
-import 'package:steady/sticker_art.dart';
 import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/sticker_sheet.dart';
 import 'package:steady/stickers.dart';
@@ -241,15 +242,17 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    Future<void> openSheet(WidgetTester tester, {bool tab = true}) async {
+    // Stickers have no way in from the app for now (shimmy-only share,
+    // 2026-12-15): the sheet is opened directly.
+    Future<void> openSheet(WidgetTester tester) async {
       await openToday(tester);
-      await tester.ensureVisible(find.byKey(const Key('cairnWeekShareButton')));
-      await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
+      unawaited(
+        showStickerSheet(
+          tester.element(find.byKey(const Key('cairnWeekShareButton'))),
+          day: DateTime(now.year, now.month, now.day),
+        ),
+      );
       await tester.pumpAndSettle();
-      if (tab) {
-        await tester.tap(find.byKey(const Key('storyTab_stickers')));
-        await tester.pumpAndSettle();
-      }
     }
 
     Future<void> tapAndWait(
@@ -269,27 +272,6 @@ void main() {
       });
       await tester.pumpAndSettle();
     }
-
-    testWidgets('Share your week has Card and Stickers tabs, 44 px tall; Card '
-        'is the card', (tester) async {
-      await openSheet(tester, tab: false);
-      expect(find.byKey(const Key('storyShareButton')), findsOneWidget);
-      expect(find.byType(StickerPicker), findsNothing);
-      expect(tester.getSize(find.byKey(const Key('storyTab_card'))).height, 44);
-      expect(postHog.sent('button_tapped').last, {'button': 'shareStory'});
-
-      await tester.tap(find.byKey(const Key('storyTab_stickers')));
-      await tester.pumpAndSettle();
-      expect(find.byType(StickerPicker), findsOneWidget);
-      expect(find.byKey(const Key('storyShareButton')), findsNothing);
-      expect(postHog.sent('button_tapped').last, {
-        'button': 'shareStickersTab',
-      });
-
-      await tester.tap(find.byKey(const Key('storyTab_card')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('storyShareButton')), findsOneWidget);
-    });
 
     testWidgets('tap the preview copies, hold it shares', (tester) async {
       await openSheet(tester);
@@ -317,30 +299,7 @@ void main() {
       expect(shared, hasLength(1));
     });
 
-    group('Share a stone, on Today', () {
-      testWidgets('shows after any answer and opens on Week stones', (
-        tester,
-      ) async {
-        await openToday(tester);
-        // Today has a check-in for the 4th–6th but none for the 8th.
-        expect(find.byKey(const Key('checkInShareStone')), findsNothing);
-        await tester.tap(find.byKey(const Key('checkInButton_skipped')));
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.byKey(const Key('checkInShareStone')));
-        await tester.tap(find.byKey(const Key('checkInShareStone')));
-        await tester.pumpAndSettle();
-
-        expect(find.byType(StickerSheet), findsOneWidget);
-        expect(postHog.sent('button_tapped').last, {'button': 'shareStone'});
-        // Skipped isn't a stone, but 3 earlier days are: Week stones first.
-        final art = tester.widget<StickerArt>(
-          find.byKey(const Key('stickerArt')),
-        );
-        expect(art.kind, StickerKind.weekStones);
-      });
-    });
-
-    testWidgets('opens from the Story card, with only what has something '
+    testWidgets('shows only the stickers that have something '
         'to show', (tester) async {
       await openSheet(tester);
 
