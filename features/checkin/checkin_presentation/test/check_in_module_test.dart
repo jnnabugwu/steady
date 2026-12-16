@@ -108,7 +108,7 @@ void main() {
     });
 
     group('Share a stone (#315)', () {
-      const key = Key('checkInShareStone');
+      const key = Key('checkInDance');
       var shared = 0;
 
       Future<void> pumpWithShare(WidgetTester tester, {bool wired = true}) =>
@@ -120,7 +120,7 @@ void main() {
                 home: CheckInModule(
                   date: midnight,
                   onCheckInCompleted: () {},
-                  onShareStone: wired ? () => shared++ : null,
+                  onDanceWithCharles: wired ? () => shared++ : null,
                 ),
               ),
             ),
@@ -144,7 +144,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(find.byKey(key), findsOneWidget, reason: status.name);
           expect(tester.getSize(find.byKey(key)).height, 44);
-          expect(find.text('Share a stone'), findsOneWidget);
+          expect(find.text('Dance with Charles'), findsOneWidget);
         }
       });
 

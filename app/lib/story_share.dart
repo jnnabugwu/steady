@@ -38,10 +38,14 @@ import 'package:ui_kit/ui_kit.dart';
 Future<void> showStoryShareDialog(
   BuildContext context, {
   required DateTime day,
+  VoidCallback? onDanceWithCharles,
 }) => showOverlay<void>(
   context,
   const DialogConfiguration(),
-  builder: (_) => StoryShareDialog(day: DateTime(day.year, day.month, day.day)),
+  builder: (_) => StoryShareDialog(
+    day: DateTime(day.year, day.month, day.day),
+    onDanceWithCharles: onDanceWithCharles,
+  ),
 ).future;
 
 /// The kind of app a Story went to, for usage events: one of
@@ -239,10 +243,18 @@ class StoryCard extends StatelessWidget {
 /// what's shown. A failed week read shows the [Failure] and disables Share.
 class StoryShareDialog extends ConsumerStatefulWidget {
   /// Creates the dialog for [day], at local midnight.
-  const StoryShareDialog({required this.day, super.key});
+  const StoryShareDialog({
+    required this.day,
+    this.onDanceWithCharles,
+    super.key,
+  });
 
   /// Today, at local midnight.
   final DateTime day;
+
+  /// "Dance with Charles": the dialog closes first. `null` where there's no
+  /// filming.
+  final VoidCallback? onDanceWithCharles;
 
   @override
   ConsumerState<StoryShareDialog> createState() => _StoryShareDialogState();
@@ -423,6 +435,17 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     ],
                   ),
                   ...[
+                    if (widget.onDanceWithCharles case final dance?)
+                      OutlineButton(
+                        key: const Key('storyDanceWithCharles'),
+                        onPressed: _sharing
+                            ? null
+                            : () {
+                                unawaited(closeOverlay<void>(context));
+                                dance();
+                              },
+                        child: const Text('Dance with Charles'),
+                      ),
                     Center(
                       child: SizedBox(
                         width: _previewWidth,

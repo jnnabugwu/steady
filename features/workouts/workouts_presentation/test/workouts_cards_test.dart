@@ -278,14 +278,14 @@ void main() {
     });
 
     group('Make a sticker (#315)', () {
-      const key = Key('todayWorkoutsMakeSticker');
+      const key = Key('todayWorkoutsDance');
 
       testWidgets('is hidden with a plan but no finished workout', (
         tester,
       ) async {
         await pump(
           tester,
-          TodayWorkoutsCard(day: monday, onMakeSticker: () {}),
+          TodayWorkoutsCard(day: monday, onDanceWithCharles: () {}),
         );
         expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
         expect(find.byKey(key), findsNothing);
@@ -306,7 +306,7 @@ void main() {
         var made = 0;
         await pump(
           tester,
-          TodayWorkoutsCard(day: monday, onMakeSticker: () => made++),
+          TodayWorkoutsCard(day: monday, onDanceWithCharles: () => made++),
         );
         expect(find.byKey(key), findsOneWidget);
         expect(tester.getSize(find.byKey(key)).height, 44);

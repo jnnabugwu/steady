@@ -408,7 +408,23 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       },
       onShareWeekRequested: (day) {
         _tapped(context, AnalyticsButton.shareStory);
-        unawaited(showStoryShareDialog(context, day: day));
+        unawaited(
+          showStoryShareDialog(
+            context,
+            day: day,
+            onDanceWithCharles: _danceWithCharles(
+              context,
+              AnalyticsButton.danceFromShare,
+            ),
+          ),
+        );
+      },
+      onDanceRequested: switch (_danceWithCharles(
+        context,
+        AnalyticsButton.danceFromCheckIn,
+      )) {
+        final dance? => (_) => dance(),
+        null => null,
       },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
@@ -418,6 +434,10 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       // event (which one, never which workout).
       workouts: (day) => TodayWorkoutsCard(
         day: day,
+        onDanceWithCharles: _danceWithCharles(
+          context,
+          AnalyticsButton.danceFromWorkouts,
+        ),
         onOpenPlan: () =>
             unawaited(const WorkoutPlanRoute().push<void>(context)),
         onAnswered: ({required yes}) => container
@@ -722,15 +742,7 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         const AboutCard(),
       // Renders nothing without a PostHog key or a known install source.
       const UsageSharingCard(),
-      ...developerSettingsSections(
-        onFilmWithCharles:
-            ProviderScope.containerOf(
-              context,
-              listen: false,
-            ).read(danceVideoAvailableProvider)
-            ? () => unawaited(const FilmRoute().push<void>(context))
-            : null,
-      ),
+      ...developerSettingsSections(),
     ],
   );
 }
@@ -1844,6 +1856,10 @@ class CheckInRoute extends GoRouteData with $CheckInRoute {
     final container = ProviderScope.containerOf(context, listen: false);
     return CheckInModule(
       date: date,
+      onDanceWithCharles: _danceWithCharles(
+        context,
+        AnalyticsButton.danceFromCheckIn,
+      ),
       onCheckInCompleted: () {
         if (container.read(coachSupportAvailableProvider)) {
           container.invalidate(weeklyReadinessProvider);
@@ -1909,7 +1925,8 @@ String? redirectMalformedCheckIn(Uri uri) {
 }
 
 /// `/film`: Film with Charles (#328; [DanceCameraModule]), iPhone only,
-/// reached from a debug-only Settings button until the video can be shared.
+/// reached from "Dance with Charles" in Share your week, after a check-in
+/// and on Today's workouts card.
 /// Over the shell; redirects home where filming isn't bound.
 class FilmRoute extends GoRouteData with $FilmRoute {
   /// Creates the route.
@@ -1951,4 +1968,19 @@ class FilmRoute extends GoRouteData with $FilmRoute {
       onOpenSettings: () => unawaited(_openAccountSettings(container)),
     );
   }
+}
+
+/// Opens Dance with Charles, recording which [button] did; `null` where
+/// filming isn't bound (the Mac), so its buttons don't show.
+VoidCallback? _danceWithCharles(BuildContext context, AnalyticsButton button) {
+  if (!ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(danceVideoAvailableProvider)) {
+    return null;
+  }
+  return () {
+    _tapped(context, button);
+    unawaited(const FilmRoute().push<void>(context));
+  };
 }

@@ -38,7 +38,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
     required this.day,
     this.onOpenPlan,
     this.onAnswered,
-    this.onMakeSticker,
+    this.onDanceWithCharles,
     super.key,
   });
 
@@ -54,7 +54,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
 
   /// Called when "Make a sticker" is tapped, or `null` for no button. It
   /// shows only with a finished workout this week to put on it (#315).
-  final void Function()? onMakeSticker;
+  final void Function()? onDanceWithCharles;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -91,7 +91,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
               state: value,
               onOpenPlan: onOpenPlan,
               onAnswered: onAnswered,
-              onMakeSticker: onMakeSticker,
+              onDanceWithCharles: onDanceWithCharles,
             ),
     );
   }
@@ -102,10 +102,10 @@ class _Card extends ConsumerWidget {
     required this.state,
     required this.onOpenPlan,
     required this.onAnswered,
-    required this.onMakeSticker,
+    required this.onDanceWithCharles,
   });
 
-  final void Function()? onMakeSticker;
+  final void Function()? onDanceWithCharles;
   final WorkoutWeekState state;
   final void Function()? onOpenPlan;
   final void Function({required bool yes})? onAnswered;
@@ -185,22 +185,22 @@ class _Card extends ConsumerWidget {
               children: [for (final w in extras) _AlsoChip(workout: w)],
             ),
           ],
-          if (onMakeSticker != null && state.workouts.isNotEmpty)
+          if (onDanceWithCharles != null && state.workouts.isNotEmpty)
             Align(
               alignment: Alignment.centerLeft,
               child: Semantics(
                 button: true,
-                label: 'Make a sticker of your latest workout',
+                label: 'Dance with Charles',
                 child: GestureDetector(
-                  key: const Key('todayWorkoutsMakeSticker'),
+                  key: const Key('todayWorkoutsDance'),
                   behavior: HitTestBehavior.opaque,
-                  onTap: onMakeSticker,
+                  onTap: onDanceWithCharles,
                   child: const SizedBox(
                     height: 44,
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        'Make a sticker',
+                        'Dance with Charles',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,
