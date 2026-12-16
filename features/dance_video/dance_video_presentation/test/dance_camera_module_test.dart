@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:analytics/analytics.dart';
 import 'package:dance_video_domain/dance_video_domain.dart';
 import 'package:dance_video_presentation/dance_video_presentation.dart';
@@ -61,6 +63,21 @@ class _Camera implements DanceCamera {
   Future<void> close() async => closed = true;
 }
 
+class _Composer implements DanceVideoComposer {
+  DancePlacement? placement;
+
+  @override
+  ResultFuture<String> compose({
+    required String videoPath,
+    required List<Uint8List> frames,
+    required int fps,
+    required DancePlacement placement,
+  }) async {
+    this.placement = placement;
+    return const Ok('/tmp/made.mp4');
+  }
+}
+
 class _Analytics implements Analytics {
   final events = <AnalyticsEvent>[];
 
@@ -70,12 +87,16 @@ class _Analytics implements Analytics {
 
 void main() {
   late _Camera camera;
+  late _Composer composer;
+  late List<String> shared;
   late _Analytics analytics;
   late List<String> deleted;
 
   Future<void> pump(WidgetTester tester, _Permissions permissions) async {
     camera = _Camera();
     analytics = _Analytics();
+    composer = _Composer();
+    shared = [];
     deleted = [];
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3;
@@ -89,10 +110,21 @@ void main() {
             (path) async => deleted.add(path),
           ),
           analyticsProvider.overrideWithValue(analytics),
+          danceVideoComposerProvider.overrideWithValue(composer),
+          danceFramesRendererProvider.overrideWithValue(
+            (dance, {required height}) async => List.filled(72, Uint8List(0)),
+          ),
         ],
         child: ShadcnApp(
           theme: steadyTheme,
-          home: DanceCameraModule(onClosed: () {}, onOpenSettings: () {}),
+          home: DanceCameraModule(
+            onClosed: () {},
+            onOpenSettings: () {},
+            onShareRequested: (path, origin) async {
+              shared.add(path);
+              return DanceShareResult.shared;
+            },
+          ),
         ),
       ),
     );
@@ -123,6 +155,19 @@ void main() {
     ]);
     await tester.pumpWidget(const SizedBox());
     expect(deleted, ['/tmp/clip.mp4']);
+  });
+
+  testWidgets('shares the made video, then deletes both', (tester) async {
+    await pump(tester, _Permissions(camera: DancePermission.allowed));
+    await tap(tester, 'danceCameraRecord');
+    await tester.pump(const Duration(seconds: 2));
+    await tap(tester, 'danceCameraRecord');
+    await tap(tester, 'danceCameraShare');
+    expect(shared, ['/tmp/made.mp4']);
+    expect(composer.placement!.height, closeTo(0.28, 1e-9));
+    expect(analytics.events.last.name, 'dance_video_shared');
+    await tester.pumpWidget(const SizedBox());
+    expect(deleted, ['/tmp/clip.mp4', '/tmp/made.mp4']);
   });
 
   testWidgets('a no to the microphone films without sound', (tester) async {

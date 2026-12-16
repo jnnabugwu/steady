@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -756,4 +757,54 @@ class PosedTortoise extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The clear space a dance frame keeps around the tortoise, so a hop or a
+/// sway isn't cut off: a fraction of its width on each side, and of its
+/// height above and below.
+const ({double side, double vertical}) tortoiseFramePadding = (
+  side: 0.15,
+  vertical: 0.2,
+);
+
+/// [dance] as [frames] see-through PNGs, one loop, for laying over a video.
+/// Each is the tortoise [height] pixels tall, centred, with
+/// [tortoiseFramePadding] around it.
+Future<List<Uint8List>> renderTortoiseDanceFrames(
+  TortoiseDance dance, {
+  required double height,
+  int frames = 72,
+}) async {
+  final width = SteadyTortoise.widthFor(height);
+  final padded = Size(
+    width * (1 + 2 * tortoiseFramePadding.side),
+    height * (1 + 2 * tortoiseFramePadding.vertical),
+  );
+  final result = <Uint8List>[];
+  for (var i = 0; i < frames; i++) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..translate(
+        width * tortoiseFramePadding.side,
+        height * tortoiseFramePadding.vertical,
+      );
+    _TortoisePainter(
+      small: false,
+      stones: SteadyTortoise.maxStones,
+      dropFrom: SteadyTortoise.maxStones,
+      drop: const AlwaysStoppedAnimation<double>(1),
+      pose: tortoiseDanceAt(dance, i / frames),
+      tail: false,
+    ).paint(canvas, Size(width, height));
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+      padded.width.ceil(),
+      padded.height.ceil(),
+    );
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    picture.dispose();
+    result.add(png!.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes));
+  }
+  return result;
 }

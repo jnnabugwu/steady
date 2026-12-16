@@ -125,6 +125,7 @@ import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/sample_data_card.dart';
 import 'package:steady/story_share.dart';
+import 'package:steady/story_video.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
 import 'package:steady/workout_reminders.dart';
@@ -1931,6 +1932,20 @@ class FilmRoute extends GoRouteData with $FilmRoute {
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
     return DanceCameraModule(
+      onShareRequested: (path, origin) async {
+        final shared = await container.read(storyVideoSharerProvider)(
+          path: path,
+          fileName: storyVideoFileName(DateTime.now()),
+          origin: origin,
+        );
+        return switch (shared) {
+          Ok(value: ShareOutcome(status: ShareStatus.shared)) =>
+            DanceShareResult.shared,
+          Ok(value: ShareOutcome(status: ShareStatus.dismissed)) =>
+            DanceShareResult.dismissed,
+          _ => DanceShareResult.unknown,
+        };
+      },
       onClosed: () =>
           context.canPop() ? context.pop() : const HomeRoute().go(context),
       onOpenSettings: () => unawaited(_openAccountSettings(container)),
