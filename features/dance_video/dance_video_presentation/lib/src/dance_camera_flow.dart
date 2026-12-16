@@ -3,6 +3,7 @@ import 'package:dance_video_domain/dance_video_domain.dart';
 import 'package:dance_video_presentation/src/providers.dart';
 import 'package:failures/failures.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 part 'dance_camera_flow.g.dart';
 
@@ -56,11 +57,45 @@ final class DanceCameraRecording extends DanceCameraState {
 /// A video is filmed.
 final class DanceCameraRecorded extends DanceCameraState {
   /// Creates the state.
-  const DanceCameraRecorded(this.recording);
+  const DanceCameraRecorded(
+    this.recording, {
+    required this.dance,
+    this.video,
+    this.making = false,
+    this.problem,
+  });
 
   /// What was filmed.
   final DanceRecording recording;
+
+  /// The dance picked before filming.
+  final TortoiseDance dance;
+
+  /// The finished video with the tortoise on it, once made.
+  final String? video;
+
+  /// The video is being made.
+  final bool making;
+
+  /// Why it couldn't be made.
+  final Failure? problem;
 }
+
+/// What happened to a video handed to the share sheet.
+enum DanceShareResult {
+  /// An app or action was picked and finished.
+  shared,
+
+  /// The sheet was closed.
+  dismissed,
+
+  /// iOS didn't say.
+  unknown,
+}
+
+/// The height, in pixels, the dance's frames are drawn at (scaled to the
+/// placement in the video): 72 of them are held at once while it's made.
+const double _frameHeight = 480;
 
 /// Film with Charles's flow: the permissions, then recording. The camera
 /// itself lives in the screen (`DanceCameraModule`).
@@ -153,19 +188,22 @@ class DanceCameraFlow extends _$DanceCameraFlow {
   }
 
   /// Domain event: DanceVideoFilmed. [dance] is the fixed dance label.
-  void danceVideoFilmed(DanceRecording recording, {required String dance}) {
+  void danceVideoFilmed(
+    DanceRecording recording, {
+    required TortoiseDance dance,
+  }) {
     if (state is! DanceCameraRecording) return;
     ref
         .read(analyticsProvider)
         .record(
           AnalyticsEvent.danceVideoRecorded(
-            dance: dance,
+            dance: dance.name,
             lens: recording.lens.name,
             sound: recording.sound,
             seconds: recording.seconds,
           ),
         );
-    state = DanceCameraRecorded(recording);
+    state = DanceCameraRecorded(recording, dance: dance);
   }
 
   /// Domain event: DanceCameraFailed. The camera or a recording failed.
@@ -177,6 +215,61 @@ class DanceCameraFlow extends _$DanceCameraFlow {
     };
     if (sound != null) {
       state = DanceCameraReady(sound: sound, problem: problem);
+    }
+  }
+
+  /// Domain event: DanceVideoMade. Puts the tortoise on the recording and
+  /// answers the new video's path, or `null` (the state says why). Made
+  /// once; a second share reuses it.
+  Future<String?> makeDanceVideo() async {
+    final composer = ref.read(danceVideoComposerProvider);
+    final now = state;
+    if (composer == null || now is! DanceCameraRecorded || now.making) {
+      return null;
+    }
+    if (now.video != null) return now.video;
+    final DanceCameraRecorded(:recording, :dance) = now;
+    state = DanceCameraRecorded(recording, dance: dance, making: true);
+    final render = ref.read(danceFramesRendererProvider);
+    final delete = ref.read(danceRecordingDeleterProvider);
+    final frames = await render(dance, height: _frameHeight);
+    if (!ref.mounted) return null;
+    final placement = recording.placement;
+    final made = await composer.compose(
+      videoPath: recording.path,
+      frames: frames,
+      fps: frames.length ~/ 3,
+      // The frames have clear space around the tortoise.
+      placement: placement.copyWith(
+        height: placement.height * (1 + 2 * tortoiseFramePadding.vertical),
+      ),
+    );
+    if (!ref.mounted) {
+      if (made case Ok(:final value)) await delete(value);
+      return null;
+    }
+    switch (made) {
+      case Ok(:final value):
+        state = DanceCameraRecorded(recording, dance: dance, video: value);
+        return value;
+      case Err(:final failure):
+        state = DanceCameraRecorded(recording, dance: dance, problem: failure);
+        return null;
+    }
+  }
+
+  /// Domain event: DanceVideoShared. The share sheet closed with [result].
+  void danceVideoShared(DanceShareResult result) {
+    if (state case DanceCameraRecorded(:final dance)) {
+      ref
+          .read(analyticsProvider)
+          .record(
+            AnalyticsEvent.danceVideoShared(
+              dance: dance.name,
+              source: 'filmed',
+              result: result.name,
+            ),
+          );
     }
   }
 

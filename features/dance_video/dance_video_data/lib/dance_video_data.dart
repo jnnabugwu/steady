@@ -2,3 +2,4 @@
 library;
 
 export 'src/method_channel_dance_camera_permissions.dart';
+export 'src/method_channel_dance_video_composer.dart';

@@ -53,7 +53,7 @@ final class DanceCameraFlowProvider
   }
 }
 
-String _$danceCameraFlowHash() => r'e4876458ebce12b04b6e9cc6c77c84eeb30bc6fb';
+String _$danceCameraFlowHash() => r'cad6a8040e03f63e157a82161e6860c1f9d5997d';
 
 /// Film with Charles's flow: the permissions, then recording. The camera
 /// itself lives in the screen (`DanceCameraModule`).

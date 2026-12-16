@@ -17,6 +17,7 @@ class DanceCameraModule extends ConsumerStatefulWidget {
   const DanceCameraModule({
     required this.onClosed,
     required this.onOpenSettings,
+    required this.onShareRequested,
     super.key,
   });
 
@@ -25,6 +26,10 @@ class DanceCameraModule extends ConsumerStatefulWidget {
 
   /// Opens Steady's page in the iPhone's Settings.
   final VoidCallback onOpenSettings;
+
+  /// Hands the finished video to the share sheet, anchored at `origin`.
+  final Future<DanceShareResult> Function(String path, Rect? origin)
+  onShareRequested;
 
   @override
   ConsumerState<DanceCameraModule> createState() => _DanceCameraModuleState();
@@ -53,6 +58,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
   Timer? _timer;
   int _seconds = 0;
   String? _recordedPath;
+  String? _videoPath;
 
   /// Read up front: `ref` can't be used in [dispose].
   late final Future<void> Function(String) _delete;
@@ -90,8 +96,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     final camera = _camera;
     _camera = null;
     unawaited(camera?.close());
-    final path = _recordedPath;
-    if (path != null) unawaited(_delete(path));
+    _deleteFiles();
     super.dispose();
   }
 
@@ -195,18 +200,36 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
             lens: _lens,
             placement: _placement,
           ),
-          dance: _dance.name,
+          dance: _dance,
         );
       case Err(:final failure):
         if (mounted) _flow.danceCameraFailed(failure);
     }
   }
 
-  void _again() {
-    final path = _recordedPath;
+  void _deleteFiles() {
+    for (final path in [_recordedPath, _videoPath]) {
+      if (path != null) unawaited(_delete(path));
+    }
     _recordedPath = null;
-    if (path != null) unawaited(_delete(path));
+    _videoPath = null;
+  }
+
+  void _again() {
+    _deleteFiles();
     _flow.discardDanceVideo();
+  }
+
+  Future<void> _share() async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    final path = await _flow.makeDanceVideo();
+    if (path == null || !mounted) return;
+    _videoPath = path;
+    final result = await widget.onShareRequested(path, origin);
+    if (mounted) _flow.danceVideoShared(result);
   }
 
   @override
@@ -263,14 +286,28 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               key: 'danceCameraSettings',
               onPressed: widget.onOpenSettings,
             ),
-            DanceCameraRecorded(:final recording) => _message(
-              title: 'Filmed ${recording.seconds} seconds',
-              body: 'Adding Charles to the video and sharing it comes next.',
-              action: 'Film again',
-              key: 'danceCameraAgain',
-              onPressed: _again,
-              secondary: ('Done', widget.onClosed),
-            ),
+            DanceCameraRecorded(
+              :final recording,
+              :final making,
+              :final problem,
+            ) =>
+              SteadyLoading(
+                loading: making,
+                label: 'Putting Charles on your video',
+                child: _message(
+                  title: making
+                      ? 'Putting Charles on your video'
+                      : 'Filmed ${recording.seconds} seconds',
+                  body:
+                      problem?.message ??
+                      'He’s added on this iPhone, then you choose where the '
+                          'video goes.',
+                  action: making ? null : 'Share video',
+                  key: 'danceCameraShare',
+                  onPressed: () => unawaited(_share()),
+                  secondary: making ? null : ('Film again', _again),
+                ),
+              ),
             DanceCameraReady() || DanceCameraRecording() => _viewfinder(state),
           },
         ),
@@ -301,7 +338,11 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               child: Text(action),
             ),
           if (secondary != null)
-            OutlineButton(onPressed: secondary.$2, child: Text(secondary.$1)),
+            OutlineButton(
+              key: const Key('danceCameraSecondary'),
+              onPressed: secondary.$2,
+              child: Text(secondary.$1),
+            ),
         ],
       ),
     ),

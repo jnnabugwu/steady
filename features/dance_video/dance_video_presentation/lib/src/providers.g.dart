@@ -114,6 +114,138 @@ final class DanceCameraFactoryProvider
 String _$danceCameraFactoryHash() =>
     r'22b9713152343cbc065701df12979152318baffd';
 
+/// Makes the finished video. `null` where there's no filming.
+
+@ProviderFor(danceVideoComposer)
+final danceVideoComposerProvider = DanceVideoComposerProvider._();
+
+/// Makes the finished video. `null` where there's no filming.
+
+final class DanceVideoComposerProvider
+    extends
+        $FunctionalProvider<
+          DanceVideoComposer?,
+          DanceVideoComposer?,
+          DanceVideoComposer?
+        >
+    with $Provider<DanceVideoComposer?> {
+  /// Makes the finished video. `null` where there's no filming.
+  DanceVideoComposerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'danceVideoComposerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$danceVideoComposerHash();
+
+  @$internal
+  @override
+  $ProviderElement<DanceVideoComposer?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DanceVideoComposer? create(Ref ref) {
+    return danceVideoComposer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DanceVideoComposer? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DanceVideoComposer?>(value),
+    );
+  }
+}
+
+String _$danceVideoComposerHash() =>
+    r'77b16e1f20a408a87ac8f2ec0f7422b29d6ee313';
+
+/// Draws a dance's frames (tests bind a quick one).
+
+@ProviderFor(danceFramesRenderer)
+final danceFramesRendererProvider = DanceFramesRendererProvider._();
+
+/// Draws a dance's frames (tests bind a quick one).
+
+final class DanceFramesRendererProvider
+    extends
+        $FunctionalProvider<
+          Future<List<Uint8List>> Function(
+            TortoiseDance, {
+            required double height,
+          }),
+          Future<List<Uint8List>> Function(
+            TortoiseDance, {
+            required double height,
+          }),
+          Future<List<Uint8List>> Function(
+            TortoiseDance, {
+            required double height,
+          })
+        >
+    with
+        $Provider<
+          Future<List<Uint8List>> Function(
+            TortoiseDance, {
+            required double height,
+          })
+        > {
+  /// Draws a dance's frames (tests bind a quick one).
+  DanceFramesRendererProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'danceFramesRendererProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$danceFramesRendererHash();
+
+  @$internal
+  @override
+  $ProviderElement<
+    Future<List<Uint8List>> Function(TortoiseDance, {required double height})
+  >
+  $createElement($ProviderPointer pointer) => $ProviderElement(pointer);
+
+  @override
+  Future<List<Uint8List>> Function(TortoiseDance, {required double height})
+  create(Ref ref) {
+    return danceFramesRenderer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(
+    Future<List<Uint8List>> Function(TortoiseDance, {required double height})
+    value,
+  ) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride:
+          $SyncValueProvider<
+            Future<List<Uint8List>> Function(
+              TortoiseDance, {
+              required double height,
+            })
+          >(value),
+    );
+  }
+}
+
+String _$danceFramesRendererHash() =>
+    r'b797dd29b44ded83904b9e54a8e19bb799bcaeeb';
+
 /// Deletes a recording's temporary file.
 
 @ProviderFor(danceRecordingDeleter)
@@ -214,4 +346,4 @@ final class DanceVideoAvailableProvider
 }
 
 String _$danceVideoAvailableHash() =>
-    r'307bce16bb750f3f5cd8148a57d7d8b6cde2e3aa';
+    r'262a07fd80e17aff19e97b788f06f0bc12efce74';

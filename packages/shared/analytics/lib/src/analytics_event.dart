@@ -625,6 +625,23 @@ final class AnalyticsEvent {
     });
   }
 
+  /// A video with the tortoise on it was handed to the share sheet: the
+  /// [dance], whether it was filmed or chosen ([source]) and the [result].
+  /// Never where it went.
+  factory AnalyticsEvent.danceVideoShared({
+    required String dance,
+    required String source,
+    required String result,
+  }) {
+    assert(const {'twoStep', 'hop', 'shimmy'}.contains(dance), 'Dance: $dance');
+    assert(const {'filmed', 'chosen'}.contains(source), 'Source: $source');
+    return AnalyticsEvent._('dance_video_shared', {
+      'dance': dance,
+      'source': source,
+      'result': result,
+    });
+  }
+
   /// A planned workout Health didn't record was answered: [yes] for "Yes",
   /// otherwise "Not today". Never which workout, or when.
   factory AnalyticsEvent.workoutAnswered({required bool yes}) =>

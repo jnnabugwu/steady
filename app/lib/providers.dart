@@ -437,6 +437,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       MethodChannelDanceCameraPermissions(),
     ),
     danceCameraFactoryProvider.overrideWithValue(PluginDanceCamera.new),
+    danceVideoComposerProvider.overrideWithValue(
+      MethodChannelDanceVideoComposer(),
+    ),
     // Speech-to-text (#201): on device only, the audio never kept or sent.
     speechRecognizerProvider.overrideWith(
       (ref) => MethodChannelSpeechRecognizer(),

@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:dance_video_domain/dance_video_domain.dart';
 import 'package:dance_video_presentation/src/dance_camera.dart';
 import 'package:dance_video_presentation/src/plugin_dance_camera.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 part 'providers.g.dart';
 
@@ -13,6 +16,15 @@ DanceCameraPermissions? danceCameraPermissions(Ref ref) => null;
 @Riverpod(keepAlive: true)
 DanceCamera Function()? danceCameraFactory(Ref ref) => null;
 
+/// Makes the finished video. `null` where there's no filming.
+@Riverpod(keepAlive: true)
+DanceVideoComposer? danceVideoComposer(Ref ref) => null;
+
+/// Draws a dance's frames (tests bind a quick one).
+@Riverpod(keepAlive: true)
+Future<List<Uint8List>> Function(TortoiseDance, {required double height})
+danceFramesRenderer(Ref ref) => renderTortoiseDanceFrames;
+
 /// Deletes a recording's temporary file.
 @Riverpod(keepAlive: true)
 Future<void> Function(String path) danceRecordingDeleter(Ref ref) =>
@@ -22,4 +34,5 @@ Future<void> Function(String path) danceRecordingDeleter(Ref ref) =>
 @Riverpod(keepAlive: true)
 bool danceVideoAvailable(Ref ref) =>
     ref.watch(danceCameraPermissionsProvider) != null &&
-    ref.watch(danceCameraFactoryProvider) != null;
+    ref.watch(danceCameraFactoryProvider) != null &&
+    ref.watch(danceVideoComposerProvider) != null;
