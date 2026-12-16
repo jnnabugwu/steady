@@ -155,6 +155,8 @@ import 'package:cravings_data/cravings_data.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
+import 'package:dance_video_data/dance_video_data.dart';
+import 'package:dance_video_presentation/dance_video_presentation.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:food_log_data/food_log_data.dart';
@@ -430,6 +432,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     healthKitRepositoryProvider.overrideWith(
       (ref) => MethodChannelHealthKitRepository(),
     ),
+    // Film with Charles (#328): the permissions and the camera.
+    danceCameraPermissionsProvider.overrideWithValue(
+      MethodChannelDanceCameraPermissions(),
+    ),
+    danceCameraFactoryProvider.overrideWithValue(PluginDanceCamera.new),
     // Speech-to-text (#201): on device only, the audio never kept or sent.
     speechRecognizerProvider.overrideWith(
       (ref) => MethodChannelSpeechRecognizer(),

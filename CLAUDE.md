@@ -188,6 +188,15 @@ steady/
 │   │   │                            # plus the device-only transcript store, like cravings (§7)
 │   │   └── coach_presentation/       # session + chat screens and the nudge card; reads
 │   │                                 # other features' domains for its context
+│   ├── dance_video/                # iPhone only: Film with Charles (#332). The camera with
+│   │   │                            # the dancing tortoise on the preview (the app may call it
+│   │   │                            # Charles here), native permissions on steady/dance_video.
+│   │   │                            # Videos are temp files, never sent. Entry is a debug-only
+│   │   │                            # Settings button until the video can be shared (#329)
+│   │   ├── dance_video_domain/      # DanceRecording, DancePlacement, DanceCameraPermissions
+│   │   ├── dance_video_data/        # MethodChannelDanceCameraPermissions
+│   │   └── dance_video_presentation/ # DanceCameraFlow, DanceCameraModule, PluginDanceCamera
+│   │                                # (the `camera` plugin, with sound)
 │   ├── food_log/                   # iPhone only: food logging (#205). The log is Apple
 │   │   │                            # Health; estimates come from the proxy (§11)
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,

@@ -361,6 +361,12 @@ on Health in iCloud. That's Apple's storage, managed in the Health app and your 
 settings, not Steady's. You can turn off Steady's access at any time in the Health app or in
 Settings → Privacy & Security → Health. The Mac app doesn't use Apple Health.
 
+**Videos with Charles (in development, not in any released version).** On iPhone, Steady can
+film a video with its tortoise, Charles, dancing on the preview. It asks for the camera, and for
+the microphone for the video's sound (you can say no and film without it). The video is a
+temporary file on your iPhone, deleted when you close that screen. **Steady never sends it
+anywhere.**
+
 ## Anonymous usage events
 
 Steady sends anonymous usage events to [PostHog](https://posthog.com/privacy), an analytics
@@ -400,7 +406,7 @@ any time.
   or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
   whether each of the two workout reminders is on (yes or no, never a time); and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
-  whether you copied or shared it, never what it says, its colour or a number on it. Never a workout's type,
+  whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera and the microphone when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, never anything in the video. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value (workouts

@@ -1,0 +1,12 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+
+linter:
+  rules:
+    # Classic `const ClassName(...)` constructors are the house style (CLAUDE.md §5).
+    unnecessary_type_name_in_constructor: false

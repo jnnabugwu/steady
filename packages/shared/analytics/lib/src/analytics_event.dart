@@ -117,6 +117,9 @@ enum AnalyticsScreen {
   /// `/food/photo`, Snap a photo (#230).
   foodPhoto,
 
+  /// `/film`, Film with Charles (#328).
+  danceCamera,
+
   /// `/food/saved`, the saved foods screen (#237; never what they are).
   savedFoods,
 
@@ -145,6 +148,15 @@ enum AnalyticsScreen {
 
   /// A route this list doesn't know yet.
   other,
+}
+
+/// What [AnalyticsEvent.danceVideoPermission] asked for.
+enum DanceVideoPermissionKind {
+  /// The camera.
+  camera,
+
+  /// The microphone, for a video's sound.
+  microphone,
 }
 
 /// The buttons [AnalyticsEvent.buttonTapped] names. A fixed id per button,
@@ -582,6 +594,35 @@ final class AnalyticsEvent {
     assert(stickerLabels.contains(sticker), 'Unknown sticker: $sticker');
     assert(stickerWays.contains(way), 'Unknown way: $way');
     return AnalyticsEvent._('sticker_copied', {'sticker': sticker, 'way': way});
+  }
+
+  /// Film with Charles asked iOS for [permission], and whether the answer
+  /// was yes.
+  factory AnalyticsEvent.danceVideoPermission({
+    required DanceVideoPermissionKind permission,
+    required bool granted,
+  }) => AnalyticsEvent._('dance_video_permission', {
+    'permission': permission.name,
+    'granted': granted,
+  });
+
+  /// A video was filmed with Charles on the preview: the [dance]'s fixed
+  /// name, which [lens] (`front` or `back`), whether it has [sound] and its
+  /// length in [seconds]. Never anything in the video.
+  factory AnalyticsEvent.danceVideoRecorded({
+    required String dance,
+    required String lens,
+    required bool sound,
+    required int seconds,
+  }) {
+    assert(const {'twoStep', 'hop', 'shimmy'}.contains(dance), 'Dance: $dance');
+    assert(const {'front', 'back'}.contains(lens), 'Unknown lens: $lens');
+    return AnalyticsEvent._('dance_video_recorded', {
+      'dance': dance,
+      'lens': lens,
+      'sound': sound,
+      'seconds': seconds,
+    });
   }
 
   /// A planned workout Health didn't record was answered: [yes] for "Yes",

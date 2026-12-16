@@ -50,6 +50,12 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               factory: $FoodLogRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'film',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: FilmRoute.$parentNavigatorKey,
+              factory: $FilmRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'food/photo',
               hasOverriddenOnExit: false,
               parentNavigatorKey: FoodPhotoRoute.$parentNavigatorKey,
@@ -281,6 +287,26 @@ const _$FoodLogStartEnumMap = {
   FoodLogStart.search: 'search',
   FoodLogStart.review: 'review',
 };
+
+mixin $FilmRoute on GoRouteData {
+  static FilmRoute _fromState(GoRouterState state) => const FilmRoute();
+
+  @override
+  String get location => GoRouteData.$location('/film');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
 
 mixin $FoodPhotoRoute on GoRouteData {
   static FoodPhotoRoute _fromState(GoRouterState state) =>
