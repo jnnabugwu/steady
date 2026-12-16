@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dance_video_domain/dance_video_domain.dart';
 import 'package:dance_video_presentation/src/dance_camera.dart';
@@ -273,8 +274,12 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
         ),
       ],
       child: SafeArea(
+        top: false,
+        bottom: state is! DanceCameraReady && state is! DanceCameraRecording,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: state is DanceCameraReady || state is DanceCameraRecording
+              ? EdgeInsets.zero
+              : const EdgeInsets.all(16),
           child: switch (state) {
             DanceCameraStart(:final problem) => _message(
               title: 'Put Charles on your video',
@@ -423,12 +428,18 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               ? PrimaryButton(
                   key: Key('dance_${dance.name}'),
                   onPressed: () {},
-                  child: Text(name),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(name, maxLines: 1, softWrap: false),
+                  ),
                 )
               : OutlineButton(
                   key: Key('dance_${dance.name}'),
                   onPressed: () => setState(() => _dance = dance),
-                  child: Text(name),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(name, maxLines: 1, softWrap: false),
+                  ),
                 ),
         ),
     ],
@@ -482,25 +493,10 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
       _ => false,
     };
     final problem = state is DanceCameraReady ? state.problem : null;
-    return Column(
+    final controls = Column(
+      mainAxisSize: MainAxisSize.min,
       spacing: 12,
       children: [
-        Expanded(
-          child: Center(
-            // The saved video is 9:16, so the preview is too: what's placed
-            // here lands in the same spot.
-            child: AspectRatio(
-              aspectRatio: 9 / 16,
-              child: LayoutBuilder(
-                builder: (context, box) => _frame(
-                  box.biggest,
-                  recording,
-                  _cameraReady ? _camera!.preview() : null,
-                ),
-              ),
-            ),
-          ),
-        ),
         if (problem != null)
           Text(problem.message, style: SteadyType.body)
         else
@@ -547,6 +543,49 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                 ),
               ),
           ],
+        ),
+      ],
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The preview fills the screen under the title. The video is 9:16,
+        // so it's scaled to cover, and the tortoise is placed on the whole
+        // 9:16 frame: he lands where he's seen.
+        ClipRect(
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final scale = math.max(box.maxWidth / 9, box.maxHeight / 16);
+              final size = Size(9 * scale, 16 * scale);
+              return OverflowBox(
+                maxWidth: size.width,
+                maxHeight: size.height,
+                child: SizedBox.fromSize(
+                  size: size,
+                  child: _frame(
+                    size,
+                    recording,
+                    _cameraReady ? _camera!.preview() : null,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: SteadyColors.bgBase.withValues(alpha: 0.65),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: controls,
+              ),
+            ),
+          ),
         ),
       ],
     );

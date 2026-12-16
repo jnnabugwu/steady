@@ -214,7 +214,7 @@ return $default(_that.x,_that.y,_that.height);case _:
 
 
 class _DancePlacement extends DancePlacement {
-  const _DancePlacement({this.x = 0.62, this.y = 0.74, this.height = 0.2}): super._();
+  const _DancePlacement({this.x = 0.62, this.y = 0.6, this.height = 0.2}): super._();
   
 
 @override@JsonKey() final  double x;
