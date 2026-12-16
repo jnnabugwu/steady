@@ -1095,6 +1095,10 @@ first stone lands on its back), and screen 10 sets the tortoise beside the cairn
 header's small `OnboardingCairn` stays on screens 1–9; screen 10's header keeps only its
 height, since the full cairn is in the body.
 
+**He stands on the check-in card** (`CheckInTortoise`, checkin_presentation), on Today and the
+check-in screen, and does one 3-second Shimmy after each saved check-in, the same for logged,
+partial and skipped. With Reduce Motion on he stays still.
+
 ---
 
 ## 6. PDF parsing: on-device, `pdfrx_engine`, token-lookahead

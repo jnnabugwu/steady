@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/src/check_in_controller.dart';
 import 'package:checkin_presentation/src/check_in_format.dart';
+import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/providers.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
@@ -20,6 +21,9 @@ import 'package:ui_kit/ui_kit.dart';
 /// names the day. Once the day has a status, the title confirms it was
 /// "Added to this week's stack".
 ///
+/// The tortoise ([CheckInTortoise]) stands on top of the card and dances
+/// after each saved check-in.
+///
 /// A [GlassCard] with no outer padding, so a host screen lays it out: the
 /// check-in screen (`CheckInModule`) and the app's Today screen both do.
 /// Today is read from [checkInTodayProvider], so the eyebrow follows the
@@ -30,7 +34,7 @@ import 'package:ui_kit/ui_kit.dart';
 /// it re-reads the day's week (`weekCardControllerProvider`), so a
 /// `CairnWeekCard` for the same week picks up the change, then calls
 /// [onCheckInCompleted]. Knows nothing about routing (CLAUDE.md §5).
-class CheckInCard extends ConsumerWidget {
+class CheckInCard extends ConsumerStatefulWidget {
   /// Creates the check-in card for [date].
   const CheckInCard({
     required this.date,
@@ -53,7 +57,23 @@ class CheckInCard extends ConsumerWidget {
   final void Function()? onShareStone;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CheckInCard> createState() => _CheckInCardState();
+
+  static String _label(CheckInStatus status) => switch (status) {
+    CheckInStatus.logged => 'Logged fully',
+    CheckInStatus.partial => 'Partial',
+    CheckInStatus.skipped => 'Skipped',
+  };
+}
+
+class _CheckInCardState extends ConsumerState<CheckInCard> {
+  /// Check-ins saved on this card; each one is a dance.
+  int _dances = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final date = widget.date;
+    final onShareStone = widget.onShareStone;
     // Family key normalized to midnight (CLAUDE.md §4): one provider per
     // calendar day.
     final day = DateTime(date.year, date.month, date.day);
@@ -68,7 +88,8 @@ class CheckInCard extends ConsumerWidget {
         // The week now holds a new status: re-read it so the cairn's other
         // data and the share card both see the store as it is now.
         ref.invalidate(weekCardControllerProvider(weekCardStart(day)));
-        onCheckInCompleted?.call();
+        setState(() => _dances++);
+        widget.onCheckInCompleted?.call();
       }
     }
 
@@ -93,7 +114,7 @@ class CheckInCard extends ConsumerWidget {
     final firstRead =
         checkIn.isLoading && !checkIn.hasValue && !checkIn.hasError;
 
-    return GlassCard(
+    final card = GlassCard(
       // The first read shows a skeleton of the card, since the title and
       // the selected tile are still coming. A save has nothing new to show,
       // so it gets the bar on the card, with the tiles disabled
@@ -138,7 +159,7 @@ class CheckInCard extends ConsumerWidget {
                           child: StatusOptionTile(
                             key: Key('checkInButton_${status.name}'),
                             status: loggingStatusFor(status),
-                            label: _label(status),
+                            label: CheckInCard._label(status),
                             selected: current == status,
                             // Disabled while the initial read or a write is in
                             // flight; the controller also ignores writes then.
@@ -180,13 +201,26 @@ class CheckInCard extends ConsumerWidget {
               ),
       ),
     );
-  }
 
-  static String _label(CheckInStatus status) => switch (status) {
-    CheckInStatus.logged => 'Logged fully',
-    CheckInStatus.partial => 'Partial',
-    CheckInStatus.skipped => 'Skipped',
-  };
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Painted before the card, moved down so its feet meet the edge.
+        Transform.translate(
+          offset: const Offset(0, CheckInTortoise.feetInset),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 24),
+              child: CheckInTortoise(dances: _dances),
+            ),
+          ),
+        ),
+        card,
+      ],
+    );
+  }
 }
 
 /// The card while its first read runs: the eyebrow, the title as a line
