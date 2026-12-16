@@ -30,7 +30,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
-import 'package:steady/sticker_sheet.dart';
 import 'package:steady/story_video.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -267,8 +266,9 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   bool _health = true;
   bool _weight = true;
   bool _sharing = false;
-  bool _stickers = false;
-  TortoiseDance? _dance;
+  // Shimmy only for now (decided 2026-12-15); the picker and the other two
+  // dances come back later.
+  static const TortoiseDance _dance = TortoiseDance.shimmy;
   double? _videoProgress;
   final ValueNotifier<double> _danceTime = ValueNotifier(0);
   late final AnimationController _loop = AnimationController(
@@ -283,13 +283,12 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     super.dispose();
   }
 
-  /// The dance that applies: none with Reduce Motion on, with the weight
-  /// change on the card (a dance beside a weight drop reads as cheering it),
-  /// or where there's no video encoder (the Mac).
-  TortoiseDance? _effectiveDance({required bool weightShown}) {
+  /// The dance that applies: none with Reduce Motion on or where there's no
+  /// video encoder (the Mac).
+  TortoiseDance? _effectiveDance() {
     if (ref.read(storyVideoEncoderProvider) == null) return null;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return null;
-    return weightShown ? null : _dance;
+    return _dance;
   }
 
   Failure? _shareFailure;
@@ -333,13 +332,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     final change = weeklyWeightChange(health, day);
     final weight = change is WeightChangeKnown ? change : null;
     final loaded = week is AsyncData<WeekCardData> && stored.hasValue;
-    final weightShown = _weight && weight != null;
-    final dance = _effectiveDance(weightShown: weightShown);
+    final dance = _effectiveDance();
     _syncLoop(playing: dance != null && !_sharing);
-    final canDance =
-        ref.watch(storyVideoEncoderProvider) != null &&
-        !(MediaQuery.maybeDisableAnimationsOf(context) ?? false) &&
-        !weightShown;
 
     return ModalBackdrop(
       theme: ModalBackdropTheme(
@@ -370,21 +364,12 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                         style: SteadyType.cardTitle,
                       ),
                       Text(
-                        _stickers
-                            ? 'Copy one, then paste it onto your own photo or '
-                                  'video in Instagram Stories.'
-                            : "A Story-sized picture. You choose what's on it.",
+                        "A Story-sized picture. You choose what's on it.",
                         style: SteadyType.body,
                       ),
                     ],
                   ),
-                  _tabs(),
-                  if (_stickers)
-                    StickerPicker(
-                      day: widget.day,
-                      onClose: () => unawaited(closeOverlay<void>(context)),
-                    )
-                  else ...[
+                  ...[
                     Center(
                       child: SizedBox(
                         width: _previewWidth,
@@ -436,7 +421,6 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                         ),
                       ),
                     ),
-                    if (canDance) _danceRow(),
                     if (hasEaten)
                       _switch(
                         key: 'storyEatenSwitch',
@@ -531,104 +515,6 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
       }
     });
   }
-
-  /// Still, or one of the three dances: the same whatever the week was.
-  Widget _danceRow() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: 6,
-    children: [
-      Text('Dance'.toUpperCase(), style: SteadyType.eyebrow),
-      Wrap(
-        spacing: 6,
-        runSpacing: 6,
-        children: [
-          for (final (dance, label) in [
-            (null, 'Still'),
-            (TortoiseDance.twoStep, 'Two-step'),
-            (TortoiseDance.hop, 'Hop'),
-            (TortoiseDance.shimmy, 'Shimmy'),
-          ])
-            Semantics(
-              button: true,
-              selected: _dance == dance,
-              label: label,
-              child: GestureDetector(
-                key: Key('storyDance_${storyDanceLabel(dance)}'),
-                behavior: HitTestBehavior.opaque,
-                onTap: _sharing ? null : () => setState(() => _dance = dance),
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 44),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 11,
-                  ),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(SteadyRadii.tile),
-                    color: _dance == dance
-                        ? SteadyColors.accentTealTint(0.25)
-                        : null,
-                    border: Border.all(
-                      color: _dance == dance
-                          ? SteadyColors.accentTeal
-                          : const Color(0x33FFFFFF),
-                    ),
-                  ),
-                  child: Text(label, style: SteadyType.body),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ],
-  );
-
-  Widget _tabs() => Row(
-    spacing: 8,
-    children: [
-      for (final (stickers, label) in [(false, 'Card'), (true, 'Stickers')])
-        Expanded(
-          child: Semantics(
-            button: true,
-            selected: _stickers == stickers,
-            label: label,
-            child: GestureDetector(
-              key: Key('storyTab_${stickers ? 'stickers' : 'card'}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: _sharing || _stickers == stickers
-                  ? null
-                  : () {
-                      setState(() => _stickers = stickers);
-                      if (stickers) {
-                        ref
-                            .read(analyticsProvider)
-                            .record(
-                              AnalyticsEvent.buttonTapped(
-                                AnalyticsButton.shareStickersTab,
-                              ),
-                            );
-                      }
-                    },
-              child: Container(
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(SteadyRadii.tile),
-                  color: _stickers == stickers
-                      ? SteadyColors.accentTealTint(0.25)
-                      : null,
-                  border: Border.all(
-                    color: _stickers == stickers
-                        ? SteadyColors.accentTeal
-                        : const Color(0x33FFFFFF),
-                  ),
-                ),
-                child: Text(label, style: SteadyType.body),
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
 
   Widget _switch({
     required String key,
