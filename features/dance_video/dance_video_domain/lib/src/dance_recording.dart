@@ -31,7 +31,7 @@ abstract class DancePlacement with _$DancePlacement {
   /// height as a fraction of the frame's height.
   const factory DancePlacement({
     @Default(0.62) double x,
-    @Default(0.74) double y,
+    @Default(0.6) double y,
     @Default(0.2) double height,
   }) = _DancePlacement;
 

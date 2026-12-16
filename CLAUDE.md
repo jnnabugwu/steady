@@ -198,7 +198,9 @@ steady/
 │   │   │                            # composer and saver interfaces
 │   │   ├── dance_video_data/        # their method-channel implementations
 │   │   └── dance_video_presentation/ # DanceCameraFlow, DanceCameraModule, PluginDanceCamera
-│   │                                # (the `camera` plugin, with sound)
+│   │                                # (the `camera` plugin, with sound). app/pubspec.yaml pins
+│   │                                # camera_avfoundation 0.11.0+1: later ones turn the front
+│   │                                # camera sideways on iPhone 17 Pro (flutter#196204)
 │   ├── food_log/                   # iPhone only: food logging (#205). The log is Apple
 │   │   │                            # Health; estimates come from the proxy (§11)
 │   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
