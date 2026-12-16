@@ -114,6 +114,58 @@ final class DanceCameraFactoryProvider
 String _$danceCameraFactoryHash() =>
     r'22b9713152343cbc065701df12979152318baffd';
 
+/// The system video picker. `null` where there's no filming.
+
+@ProviderFor(danceVideoPicker)
+final danceVideoPickerProvider = DanceVideoPickerProvider._();
+
+/// The system video picker. `null` where there's no filming.
+
+final class DanceVideoPickerProvider
+    extends
+        $FunctionalProvider<
+          DanceVideoPicker?,
+          DanceVideoPicker?,
+          DanceVideoPicker?
+        >
+    with $Provider<DanceVideoPicker?> {
+  /// The system video picker. `null` where there's no filming.
+  DanceVideoPickerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'danceVideoPickerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$danceVideoPickerHash();
+
+  @$internal
+  @override
+  $ProviderElement<DanceVideoPicker?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DanceVideoPicker? create(Ref ref) {
+    return danceVideoPicker(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DanceVideoPicker? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DanceVideoPicker?>(value),
+    );
+  }
+}
+
+String _$danceVideoPickerHash() => r'ae607ddf4215e71a0a00cd72b820eefd1a0ea1f8';
+
 /// Makes the finished video. `null` where there's no filming.
 
 @ProviderFor(danceVideoComposer)

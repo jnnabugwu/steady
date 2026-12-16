@@ -2,6 +2,9 @@ import AVFoundation
 import Flutter
 import Foundation
 import ImageIO
+import PhotosUI
+import UIKit
+import UniformTypeIdentifiers
 
 /// Film with Charles (#328), iOS only: the `steady/dance_video` channel. The
 /// Dart side is `MethodChannelDanceCameraPermissions` in
@@ -36,12 +39,74 @@ enum SteadyDanceVideo {
         request(.video, result: result)
       case "requestMicrophone":
         request(.audio, result: result)
+      case "pickVideo":
+        pickVideo(result: result)
       case "compose":
         compose(call.arguments as? [String: Any], result: result)
       default:
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  /// The picker's delegate, kept while it's on screen.
+  private static var picking: VideoPickerDelegate?
+
+  /// The system picker (no photo permission). The video is copied to temp,
+  /// with an upright still from it to place the tortoise on.
+  private static func pickVideo(result: @escaping FlutterResult) {
+    guard picking == nil, let presenter = topViewController() else {
+      result(FlutterError(code: "pickerUnavailable", message: nil, details: nil))
+      return
+    }
+    var configuration = PHPickerConfiguration()
+    configuration.filter = .videos
+    configuration.selectionLimit = 1
+    let picker = PHPickerViewController(configuration: configuration)
+    let delegate = VideoPickerDelegate { url, error in
+      picking = nil
+      guard let url else {
+        result(
+          error.map {
+            FlutterError(code: "pickFailed", message: $0.localizedDescription, details: nil)
+          })
+        return
+      }
+      Task {
+        do {
+          let asset = AVURLAsset(url: url)
+          let duration = try await asset.load(.duration)
+          let generator = AVAssetImageGenerator(asset: asset)
+          generator.appliesPreferredTrackTransform = true
+          generator.maximumSize = CGSize(width: 1280, height: 1280)
+          let still = try await generator.image(at: .zero).image
+          let jpeg = UIImage(cgImage: still).jpegData(compressionQuality: 0.8) ?? Data()
+          let reply: [String: Any] = [
+            "path": url.path, "poster": FlutterStandardTypedData(bytes: jpeg),
+            "width": still.width, "height": still.height,
+            "seconds": Int(min(duration.seconds, DanceVideoComposer.maxSeconds).rounded()),
+          ]
+          DispatchQueue.main.async { result(reply) }
+        } catch {
+          try? FileManager.default.removeItem(at: url)
+          DispatchQueue.main.async {
+            result(FlutterError(code: "pickFailed", message: "\(error)", details: nil))
+          }
+        }
+      }
+    }
+    picking = delegate
+    picker.delegate = delegate
+    presenter.present(picker, animated: true)
+  }
+
+  private static func topViewController() -> UIViewController? {
+    var controller = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows)
+      .first(where: \.isKeyWindow)?.rootViewController
+    while let presented = controller?.presentedViewController { controller = presented }
+    return controller
   }
 
   private static func compose(_ arguments: [String: Any]?, result: @escaping FlutterResult) {
@@ -88,6 +153,36 @@ enum SteadyDanceVideo {
     case .restricted: return "restricted"
     case .notDetermined: return "notDetermined"
     @unknown default: return "denied"
+    }
+  }
+}
+
+private final class VideoPickerDelegate: NSObject, PHPickerViewControllerDelegate {
+  private let done: (URL?, Error?) -> Void
+
+  init(done: @escaping (URL?, Error?) -> Void) { self.done = done }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    guard let provider = results.first?.itemProvider else {
+      done(nil, nil)
+      return
+    }
+    provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { url, error in
+      // The picker's file goes when this returns, so copy it first.
+      var copy: URL?
+      var failure = error
+      if let url {
+        let target = URL(fileURLWithPath: NSTemporaryDirectory())
+          .appendingPathComponent("steady-chosen-\(UUID().uuidString).\(url.pathExtension)")
+        do {
+          try FileManager.default.copyItem(at: url, to: target)
+          copy = target
+        } catch {
+          failure = error
+        }
+      }
+      DispatchQueue.main.async { self.done(copy, failure) }
     }
   }
 }

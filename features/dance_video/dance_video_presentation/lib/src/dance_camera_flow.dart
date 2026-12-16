@@ -12,6 +12,24 @@ sealed class DanceCameraState {
   const DanceCameraState();
 }
 
+/// The start: film a video, or choose one. Nothing is asked here.
+final class DanceCameraStart extends DanceCameraState {
+  /// Creates the state.
+  const DanceCameraStart({this.problem});
+
+  /// Why a chosen video couldn't be opened.
+  final Failure? problem;
+}
+
+/// A chosen video's still, to place the tortoise on.
+final class DanceCameraPlacing extends DanceCameraState {
+  /// Creates the state.
+  const DanceCameraPlacing(this.video);
+
+  /// The chosen video.
+  final DanceChosenVideo video;
+}
+
 /// Reading the permissions.
 final class DanceCameraChecking extends DanceCameraState {
   /// Creates the state.
@@ -107,13 +125,58 @@ class DanceCameraFlow extends _$DanceCameraFlow {
   bool _asked = false;
 
   @override
-  DanceCameraState build() => const DanceCameraChecking();
+  DanceCameraState build() => const DanceCameraStart();
+
+  /// Domain event: DanceFilmingChosen. "Film a video" on the start screen.
+  Future<void> filmDanceVideo() async {
+    if (state is! DanceCameraStart) return;
+    state = const DanceCameraChecking();
+    await checkDanceCamera();
+  }
+
+  /// Domain event: DanceVideoPickRequested. "Choose a video". A cancel
+  /// changes nothing.
+  Future<void> chooseDanceVideo() async {
+    final picker = ref.read(danceVideoPickerProvider);
+    if (picker == null || _asking) return;
+    final from = state;
+    if (from is! DanceCameraStart && from is! DanceCameraOff) return;
+    _asking = true;
+    final picked = await picker.pick();
+    _asking = false;
+    if (!ref.mounted) return;
+    switch (picked) {
+      case Ok(value: final video?):
+        state = DanceCameraPlacing(video);
+      case Ok():
+        break;
+      case Err(:final failure):
+        state = DanceCameraStart(problem: failure);
+    }
+  }
+
+  /// Domain event: DanceVideoPlaced. The tortoise is where the person wants
+  /// him on a chosen video.
+  void danceVideoPlaced(
+    DanceRecording recording, {
+    required TortoiseDance dance,
+  }) {
+    if (state is DanceCameraPlacing) {
+      state = DanceCameraRecorded(recording, dance: dance);
+    }
+  }
 
   /// Domain event: DanceCameraChecked. On open and on coming back.
   Future<void> checkDanceCamera() async {
     final permissions = ref.read(danceCameraPermissionsProvider);
     if (permissions == null || _asking) return;
-    if (state is DanceCameraRecording || state is DanceCameraRecorded) return;
+    if (state
+        case DanceCameraStart() ||
+            DanceCameraPlacing() ||
+            DanceCameraRecording() ||
+            DanceCameraRecorded()) {
+      return;
+    }
     final result = await permissions.status();
     if (!ref.mounted || _asking) return;
     switch (result) {
@@ -260,23 +323,28 @@ class DanceCameraFlow extends _$DanceCameraFlow {
 
   /// Domain event: DanceVideoShared. The share sheet closed with [result].
   void danceVideoShared(DanceShareResult result) {
-    if (state case DanceCameraRecorded(:final dance)) {
+    if (state case DanceCameraRecorded(:final dance, :final recording)) {
       ref
           .read(analyticsProvider)
           .record(
             AnalyticsEvent.danceVideoShared(
               dance: dance.name,
-              source: 'filmed',
+              source: recording.source.name,
               result: result.name,
             ),
           );
     }
   }
 
-  /// Domain event: DanceVideoDiscarded. Film again.
+  /// Domain event: DanceVideoDiscarded. Film again, or back to the start
+  /// for a chosen video.
   void discardDanceVideo() {
     if (state case DanceCameraRecorded(:final recording)) {
-      state = DanceCameraReady(sound: recording.sound);
+      state = recording.source == DanceSource.chosen
+          ? const DanceCameraStart()
+          : DanceCameraReady(sound: recording.sound);
+    } else if (state is DanceCameraPlacing) {
+      state = const DanceCameraStart();
     }
   }
 }

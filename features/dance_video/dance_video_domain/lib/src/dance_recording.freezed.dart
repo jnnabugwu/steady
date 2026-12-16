@@ -285,7 +285,7 @@ as double,
 /// @nodoc
 mixin _$DanceRecording {
 
- String get path; int get seconds; bool get sound; DanceLens get lens; DancePlacement get placement;
+ String get path; int get seconds; bool get sound; DanceLens get lens; DancePlacement get placement; DanceSource get source;
 /// Create a copy of DanceRecording
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -297,20 +297,20 @@ $DanceRecordingCopyWith<DanceRecording> get copyWith => _$DanceRecordingCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as DanceRecording;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DanceRecording&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.seconds, _this.seconds) || other.seconds == _this.seconds)&&(identical(other.sound, _this.sound) || other.sound == _this.sound)&&(identical(other.lens, _this.lens) || other.lens == _this.lens)&&(identical(other.placement, _this.placement) || other.placement == _this.placement));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DanceRecording&&(identical(other.path, _this.path) || other.path == _this.path)&&(identical(other.seconds, _this.seconds) || other.seconds == _this.seconds)&&(identical(other.sound, _this.sound) || other.sound == _this.sound)&&(identical(other.lens, _this.lens) || other.lens == _this.lens)&&(identical(other.placement, _this.placement) || other.placement == _this.placement)&&(identical(other.source, _this.source) || other.source == _this.source));
 }
 
 
 @override
 int get hashCode {
   final _this = this as DanceRecording;
-  return Object.hash(runtimeType,_this.path,_this.seconds,_this.sound,_this.lens,_this.placement);
+  return Object.hash(runtimeType,_this.path,_this.seconds,_this.sound,_this.lens,_this.placement,_this.source);
 }
 
 @override
 String toString() {
   final _this = this as DanceRecording;
-  return 'DanceRecording(path: ${_this.path}, seconds: ${_this.seconds}, sound: ${_this.sound}, lens: ${_this.lens}, placement: ${_this.placement})';
+  return 'DanceRecording(path: ${_this.path}, seconds: ${_this.seconds}, sound: ${_this.sound}, lens: ${_this.lens}, placement: ${_this.placement}, source: ${_this.source})';
 }
 
 
@@ -321,7 +321,7 @@ abstract mixin class $DanceRecordingCopyWith<$Res>  {
   factory $DanceRecordingCopyWith(DanceRecording value, $Res Function(DanceRecording) _then) = _$DanceRecordingCopyWithImpl;
 @useResult
 $Res call({
- String path, int seconds, bool sound, DanceLens lens, DancePlacement placement
+ String path, int seconds, bool sound, DanceLens lens, DancePlacement placement, DanceSource source
 });
 
 
@@ -338,14 +338,15 @@ class _$DanceRecordingCopyWithImpl<$Res>
 
 /// Create a copy of DanceRecording
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? seconds = null,Object? sound = null,Object? lens = null,Object? placement = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? path = null,Object? seconds = null,Object? sound = null,Object? lens = null,Object? placement = null,Object? source = null,}) {
   return _then(DanceRecording(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,seconds: null == seconds ? _self.seconds : seconds // ignore: cast_nullable_to_non_nullable
 as int,sound: null == sound ? _self.sound : sound // ignore: cast_nullable_to_non_nullable
 as bool,lens: null == lens ? _self.lens : lens // ignore: cast_nullable_to_non_nullable
 as DanceLens,placement: null == placement ? _self.placement : placement // ignore: cast_nullable_to_non_nullable
-as DancePlacement,
+as DancePlacement,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as DanceSource,
   ));
 }
 /// Create a copy of DanceRecording
@@ -439,10 +440,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement,  DanceSource source)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DanceRecording() when $default != null:
-return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement);case _:
+return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement,_that.source);case _:
   return orElse();
 
 }
@@ -460,10 +461,10 @@ return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement)
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement,  DanceSource source)  $default,) {final _that = this;
 switch (_that) {
 case _DanceRecording():
-return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement);case _:
+return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement,_that.source);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -480,10 +481,10 @@ return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement)
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String path,  int seconds,  bool sound,  DanceLens lens,  DancePlacement placement,  DanceSource source)?  $default,) {final _that = this;
 switch (_that) {
 case _DanceRecording() when $default != null:
-return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement);case _:
+return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement,_that.source);case _:
   return null;
 
 }
@@ -495,7 +496,7 @@ return $default(_that.path,_that.seconds,_that.sound,_that.lens,_that.placement)
 
 
 class _DanceRecording implements DanceRecording {
-  const _DanceRecording({required this.path, required this.seconds, required this.sound, required this.lens, required this.placement});
+  const _DanceRecording({required this.path, required this.seconds, required this.sound, required this.lens, required this.placement, this.source = DanceSource.filmed});
   
 
 @override final  String path;
@@ -503,6 +504,7 @@ class _DanceRecording implements DanceRecording {
 @override final  bool sound;
 @override final  DanceLens lens;
 @override final  DancePlacement placement;
+@override@JsonKey() final  DanceSource source;
 
 /// Create a copy of DanceRecording
 /// with the given fields replaced by the non-null parameter values.
@@ -514,18 +516,18 @@ _$DanceRecordingCopyWith<_DanceRecording> get copyWith => __$DanceRecordingCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DanceRecording&&(identical(other.path, path) || other.path == path)&&(identical(other.seconds, seconds) || other.seconds == seconds)&&(identical(other.sound, sound) || other.sound == sound)&&(identical(other.lens, lens) || other.lens == lens)&&(identical(other.placement, placement) || other.placement == placement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DanceRecording&&(identical(other.path, path) || other.path == path)&&(identical(other.seconds, seconds) || other.seconds == seconds)&&(identical(other.sound, sound) || other.sound == sound)&&(identical(other.lens, lens) || other.lens == lens)&&(identical(other.placement, placement) || other.placement == placement)&&(identical(other.source, source) || other.source == source));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,path,seconds,sound,lens,placement);
+    return Object.hash(runtimeType,path,seconds,sound,lens,placement,source);
 }
 
 @override
 String toString() {
-    return 'DanceRecording(path: $path, seconds: $seconds, sound: $sound, lens: $lens, placement: $placement)';
+    return 'DanceRecording(path: $path, seconds: $seconds, sound: $sound, lens: $lens, placement: $placement, source: $source)';
 }
 
 
@@ -536,7 +538,7 @@ abstract mixin class _$DanceRecordingCopyWith<$Res> implements $DanceRecordingCo
   factory _$DanceRecordingCopyWith(_DanceRecording value, $Res Function(_DanceRecording) _then) = __$DanceRecordingCopyWithImpl;
 @override @useResult
 $Res call({
- String path, int seconds, bool sound, DanceLens lens, DancePlacement placement
+ String path, int seconds, bool sound, DanceLens lens, DancePlacement placement, DanceSource source
 });
 
 
@@ -553,14 +555,15 @@ class __$DanceRecordingCopyWithImpl<$Res>
 
 /// Create a copy of DanceRecording
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? seconds = null,Object? sound = null,Object? lens = null,Object? placement = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? path = null,Object? seconds = null,Object? sound = null,Object? lens = null,Object? placement = null,Object? source = null,}) {
   return _then(_DanceRecording(
 path: null == path ? _self.path : path // ignore: cast_nullable_to_non_nullable
 as String,seconds: null == seconds ? _self.seconds : seconds // ignore: cast_nullable_to_non_nullable
 as int,sound: null == sound ? _self.sound : sound // ignore: cast_nullable_to_non_nullable
 as bool,lens: null == lens ? _self.lens : lens // ignore: cast_nullable_to_non_nullable
 as DanceLens,placement: null == placement ? _self.placement : placement // ignore: cast_nullable_to_non_nullable
-as DancePlacement,
+as DancePlacement,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as DanceSource,
   ));
 }
 

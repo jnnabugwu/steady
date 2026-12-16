@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:analytics/analytics.dart';
@@ -78,6 +79,23 @@ class _Composer implements DanceVideoComposer {
   }
 }
 
+class _Picker implements DanceVideoPicker {
+  @override
+  ResultFuture<DanceChosenVideo?> pick() async => Ok((
+    path: '/tmp/chosen.mov',
+    poster: _png,
+    width: 1920,
+    height: 1080,
+    seconds: 12,
+  ));
+}
+
+/// A one-pixel PNG.
+final Uint8List _png = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwAD'
+  'hgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
 class _Analytics implements Analytics {
   final events = <AnalyticsEvent>[];
 
@@ -92,7 +110,11 @@ void main() {
   late _Analytics analytics;
   late List<String> deleted;
 
-  Future<void> pump(WidgetTester tester, _Permissions permissions) async {
+  Future<void> pump(
+    WidgetTester tester,
+    _Permissions permissions, {
+    bool film = true,
+  }) async {
     camera = _Camera();
     analytics = _Analytics();
     composer = _Composer();
@@ -110,6 +132,7 @@ void main() {
             (path) async => deleted.add(path),
           ),
           analyticsProvider.overrideWithValue(analytics),
+          danceVideoPickerProvider.overrideWithValue(_Picker()),
           danceVideoComposerProvider.overrideWithValue(composer),
           danceFramesRendererProvider.overrideWithValue(
             (dance, {required height}) async => List.filled(72, Uint8List(0)),
@@ -131,6 +154,11 @@ void main() {
     // Charles dances forever, so pumpAndSettle never would.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
+    if (film) {
+      await tester.tap(find.byKey(const Key('danceFilm')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 
   Future<void> tap(WidgetTester tester, String key) async {
@@ -168,6 +196,18 @@ void main() {
     expect(analytics.events.last.name, 'dance_video_shared');
     await tester.pumpWidget(const SizedBox());
     expect(deleted, ['/tmp/clip.mp4', '/tmp/made.mp4']);
+  });
+
+  testWidgets('a chosen video asks nothing and shares', (tester) async {
+    final permissions = _Permissions();
+    await pump(tester, permissions, film: false);
+    await tap(tester, 'danceCameraSecondary');
+    await tap(tester, 'danceUseVideo');
+    expect(permissions.asked, isFalse);
+    expect(shared, ['/tmp/made.mp4']);
+    expect(analytics.events.single.properties['source'], 'chosen');
+    await tester.pumpWidget(const SizedBox());
+    expect(deleted, ['/tmp/chosen.mov', '/tmp/made.mp4']);
   });
 
   testWidgets('a no to the microphone films without sound', (tester) async {
