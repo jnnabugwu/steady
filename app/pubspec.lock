@@ -374,6 +374,27 @@ packages:
       relative: true
     source: path
     version: "0.0.1"
+  dance_video_data:
+    dependency: "direct main"
+    description:
+      path: "../features/dance_video/dance_video_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  dance_video_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/dance_video/dance_video_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  dance_video_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/dance_video/dance_video_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   dart_style:
     dependency: transitive
     description:

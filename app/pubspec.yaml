@@ -70,6 +70,12 @@ dependencies:
     path: ../packages/shared/daily_metrics_data
   daily_metrics_domain:
     path: ../packages/shared/daily_metrics_domain
+  dance_video_data:
+    path: ../features/dance_video/dance_video_data
+  dance_video_domain:
+    path: ../features/dance_video/dance_video_domain
+  dance_video_presentation:
+    path: ../features/dance_video/dance_video_presentation
   data_export_domain:
     path: ../features/data_export/data_export_domain
   data_export_presentation:

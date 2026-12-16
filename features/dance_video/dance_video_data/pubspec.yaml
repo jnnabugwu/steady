@@ -1,0 +1,23 @@
+name: dance_video_data
+description: "Film with Charles: the steady/dance_video channel."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  dance_video_domain:
+    path: ../dance_video_domain
+  failures:
+    path: ../../../packages/shared/failures
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.0.0
+
+flutter:

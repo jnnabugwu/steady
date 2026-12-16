@@ -73,6 +73,7 @@ import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
+import 'package:dance_video_presentation/dance_video_presentation.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
@@ -174,6 +175,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<CravingRoute>(path: 'craving'),
             TypedGoRoute<LogWeightRoute>(path: 'weight'),
             TypedGoRoute<FoodLogRoute>(path: 'food/log'),
+            TypedGoRoute<FilmRoute>(path: 'film'),
             TypedGoRoute<FoodPhotoRoute>(path: 'food/photo'),
             TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
@@ -719,7 +721,15 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         const AboutCard(),
       // Renders nothing without a PostHog key or a known install source.
       const UsageSharingCard(),
-      ...developerSettingsSections(),
+      ...developerSettingsSections(
+        onFilmWithCharles:
+            ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(danceVideoAvailableProvider)
+            ? () => unawaited(const FilmRoute().push<void>(context))
+            : null,
+      ),
     ],
   );
 }
@@ -1895,4 +1905,35 @@ String? redirectMalformedCheckIn(Uri uri) {
     return const HomeRoute().location;
   }
   return null;
+}
+
+/// `/film`: Film with Charles (#328; [DanceCameraModule]), iPhone only,
+/// reached from a debug-only Settings button until the video can be shared.
+/// Over the shell; redirects home where filming isn't bound.
+class FilmRoute extends GoRouteData with $FilmRoute {
+  /// Creates the route.
+  const FilmRoute();
+
+  /// Presents the camera over the shell.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(danceVideoAvailableProvider)
+      ? null
+      : const HomeRoute().location;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return DanceCameraModule(
+      onClosed: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
+      onOpenSettings: () => unawaited(_openAccountSettings(container)),
+    );
+  }
 }

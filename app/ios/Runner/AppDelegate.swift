@@ -38,6 +38,7 @@ import UserNotifications
     SteadyFoodEstimates.register(with: engineBridge.pluginRegistry)
     SteadyFoodPhoto.register(with: engineBridge.pluginRegistry)
     SteadySticker.register(with: engineBridge.pluginRegistry)
+    SteadyDanceVideo.register(with: engineBridge.pluginRegistry)
     SteadyStoryVideo.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
       SteadyInstallChannel.register(messenger: registrar.messenger())

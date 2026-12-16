@@ -1,0 +1,5 @@
+/// Film with Charles (#328): a video with the dancing tortoise on it.
+library;
+
+export 'src/dance_camera_permissions.dart';
+export 'src/dance_recording.dart';
