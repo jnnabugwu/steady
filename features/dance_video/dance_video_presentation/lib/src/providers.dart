@@ -20,6 +20,10 @@ DanceCamera Function()? danceCameraFactory(Ref ref) => null;
 @Riverpod(keepAlive: true)
 DanceVideoPicker? danceVideoPicker(Ref ref) => null;
 
+/// Saves to Photos. `null` where there's no filming.
+@Riverpod(keepAlive: true)
+DanceVideoSaver? danceVideoSaver(Ref ref) => null;
+
 /// Makes the finished video. `null` where there's no filming.
 @Riverpod(keepAlive: true)
 DanceVideoComposer? danceVideoComposer(Ref ref) => null;

@@ -81,6 +81,8 @@ final class DanceCameraRecorded extends DanceCameraState {
     this.video,
     this.making = false,
     this.problem,
+    this.saved = false,
+    this.photosOff = false,
   });
 
   /// What was filmed.
@@ -95,8 +97,14 @@ final class DanceCameraRecorded extends DanceCameraState {
   /// The video is being made.
   final bool making;
 
-  /// Why it couldn't be made.
+  /// Why it couldn't be made or saved.
   final Failure? problem;
+
+  /// It's in Photos.
+  final bool saved;
+
+  /// Steady may not add to Photos.
+  final bool photosOff;
 }
 
 /// What happened to a video handed to the share sheet.
@@ -109,6 +117,9 @@ enum DanceShareResult {
 
   /// iOS didn't say.
   unknown,
+
+  /// Saved to Photos.
+  saved,
 }
 
 /// The height, in pixels, the dance's frames are drawn at (scaled to the
@@ -319,6 +330,37 @@ class DanceCameraFlow extends _$DanceCameraFlow {
         state = DanceCameraRecorded(recording, dance: dance, problem: failure);
         return null;
     }
+  }
+
+  /// Domain event: DanceVideoSaved. Makes the video if it isn't yet, then
+  /// adds it to Photos.
+  Future<void> saveDanceVideo() async {
+    final saver = ref.read(danceVideoSaverProvider);
+    final path = await makeDanceVideo();
+    final now = state;
+    if (saver == null || path == null || !ref.mounted) return;
+    if (now is! DanceCameraRecorded || now.saved) return;
+    final analytics = ref.read(analyticsProvider);
+    final result = await saver.save(path);
+    if (result case Ok(:final value) when value.asked) {
+      analytics.record(
+        AnalyticsEvent.danceVideoPermission(
+          permission: DanceVideoPermissionKind.photos,
+          granted: value.saved,
+        ),
+      );
+    }
+    if (!ref.mounted) return;
+    final saved = result is Ok<DanceSaveOutcome> && result.value.saved;
+    state = DanceCameraRecorded(
+      now.recording,
+      dance: now.dance,
+      video: path,
+      saved: saved,
+      photosOff: result is Ok<DanceSaveOutcome> && !result.value.saved,
+      problem: result is Err<DanceSaveOutcome> ? result.failure : null,
+    );
+    if (saved) danceVideoShared(DanceShareResult.saved);
   }
 
   /// Domain event: DanceVideoShared. The share sheet closed with [result].
