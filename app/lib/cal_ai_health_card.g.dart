@@ -143,7 +143,11 @@ abstract class _$CalAiCardSnooze extends $AsyncNotifier<DateTime?> {
 ///   "Not now" isn't in force (and the snooze has been read); and either
 ///   Health hasn't been asked yet, or it has and the window has been read
 ///   with no dietary energy in it.
-/// - **The pill** when the card isn't showing and Health's permission sheet
+/// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+///   the sheet was shown, the window has been read, it has no steps and no
+///   active energy in the last week ([healthLooksOff]), and its own "Not
+///   now" isn't in force. Turning reading on comes first for both.
+/// - **The pill** when no card is showing and Health's permission sheet
 ///   hasn't been shown (`notDetermined`).
 ///
 /// Before the sheet, what Health returns isn't consulted: HealthKit gives
@@ -163,7 +167,11 @@ final todayHealthPromptProvider = TodayHealthPromptFamily._();
 ///   "Not now" isn't in force (and the snooze has been read); and either
 ///   Health hasn't been asked yet, or it has and the window has been read
 ///   with no dietary energy in it.
-/// - **The pill** when the card isn't showing and Health's permission sheet
+/// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+///   the sheet was shown, the window has been read, it has no steps and no
+///   active energy in the last week ([healthLooksOff]), and its own "Not
+///   now" isn't in force. Turning reading on comes first for both.
+/// - **The pill** when no card is showing and Health's permission sheet
 ///   hasn't been shown (`notDetermined`).
 ///
 /// Before the sheet, what Health returns isn't consulted: HealthKit gives
@@ -188,7 +196,11 @@ final class TodayHealthPromptProvider
   ///   "Not now" isn't in force (and the snooze has been read); and either
   ///   Health hasn't been asked yet, or it has and the window has been read
   ///   with no dietary energy in it.
-  /// - **The pill** when the card isn't showing and Health's permission sheet
+  /// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+  ///   the sheet was shown, the window has been read, it has no steps and no
+  ///   active energy in the last week ([healthLooksOff]), and its own "Not
+  ///   now" isn't in force. Turning reading on comes first for both.
+  /// - **The pill** when no card is showing and Health's permission sheet
   ///   hasn't been shown (`notDetermined`).
   ///
   /// Before the sheet, what Health returns isn't consulted: HealthKit gives
@@ -245,7 +257,7 @@ final class TodayHealthPromptProvider
   }
 }
 
-String _$todayHealthPromptHash() => r'd4c17dfd0fe3191319b350de0ce7cfe98f909f3b';
+String _$todayHealthPromptHash() => r'ccb5a82e96fc24d24d9eaf58ec0248be465db48f';
 
 /// Which Health prompt Today shows for the Health window ending on [day]
 /// (local midnight): at most one, so the Cal AI card and the tiles' pill
@@ -258,7 +270,11 @@ String _$todayHealthPromptHash() => r'd4c17dfd0fe3191319b350de0ce7cfe98f909f3b';
 ///   "Not now" isn't in force (and the snooze has been read); and either
 ///   Health hasn't been asked yet, or it has and the window has been read
 ///   with no dietary energy in it.
-/// - **The pill** when the card isn't showing and Health's permission sheet
+/// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+///   the sheet was shown, the window has been read, it has no steps and no
+///   active energy in the last week ([healthLooksOff]), and its own "Not
+///   now" isn't in force. Turning reading on comes first for both.
+/// - **The pill** when no card is showing and Health's permission sheet
 ///   hasn't been shown (`notDetermined`).
 ///
 /// Before the sheet, what Health returns isn't consulted: HealthKit gives
@@ -286,7 +302,11 @@ final class TodayHealthPromptFamily extends $Family
   ///   "Not now" isn't in force (and the snooze has been read); and either
   ///   Health hasn't been asked yet, or it has and the window has been read
   ///   with no dietary energy in it.
-  /// - **The pill** when the card isn't showing and Health's permission sheet
+  /// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+  ///   the sheet was shown, the window has been read, it has no steps and no
+  ///   active energy in the last week ([healthLooksOff]), and its own "Not
+  ///   now" isn't in force. Turning reading on comes first for both.
+  /// - **The pill** when no card is showing and Health's permission sheet
   ///   hasn't been shown (`notDetermined`).
   ///
   /// Before the sheet, what Health returns isn't consulted: HealthKit gives

@@ -40,6 +40,7 @@ import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
 import 'package:steady/health_access.dart';
+import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/pdfium.dart';
 import 'package:steady/providers.dart';
@@ -81,6 +82,9 @@ Future<void> main() async {
       dailyMetricStoreProvider.overrideWithValue(DailyMetricStore.swiftData),
       calAiCardSnoozeStoreProvider.overrideWithValue(
         FileCalAiCardSnoozeStore(calAiCardSnoozeFile),
+      ),
+      healthNudgeSnoozeStoreProvider.overrideWithValue(
+        FileCalAiCardSnoozeStore(healthNudgeSnoozeFile),
       ),
       if (postHog != null) postHogAnalyticsProvider.overrideWithValue(postHog),
     ],

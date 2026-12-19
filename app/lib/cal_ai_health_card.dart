@@ -15,8 +15,9 @@
 /// screen 2 answer `otherHealthApp` or `justStarting` hides it.
 ///
 /// **One Health prompt on Today, never two.** Whether Today shows this card,
-/// the tiles' "Connect Apple Health" pill or neither is decided in one place,
-/// [todayHealthPromptProvider], which both read.
+/// the tiles' "Connect Apple Health" pill, the "Nothing from Apple Health"
+/// card (`health_nudge.dart`) or none is decided in one place,
+/// [todayHealthPromptProvider], which all three read.
 ///
 /// In the app layer, like the Settings `AppleHealthCard`: `health_sync` is
 /// headless, and the card needs Health access (`health_access.dart`).
@@ -35,6 +36,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/health_access.dart';
+import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/providers.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -161,6 +163,9 @@ enum TodayHealthPrompt {
 
   /// The metric tiles' "Connect Apple Health" pill.
   connectHealth,
+
+  /// [HealthNudgeCard]: Health was asked, but nothing comes back (#342).
+  reconnectHealth,
 }
 
 /// Which Health prompt Today shows for the Health window ending on [day]
@@ -174,7 +179,11 @@ enum TodayHealthPrompt {
 ///   "Not now" isn't in force (and the snooze has been read); and either
 ///   Health hasn't been asked yet, or it has and the window has been read
 ///   with no dietary energy in it.
-/// - **The pill** when the card isn't showing and Health's permission sheet
+/// - **The "Nothing from Apple Health" card** ahead of the Cal AI card, when
+///   the sheet was shown, the window has been read, it has no steps and no
+///   active energy in the last week ([healthLooksOff]), and its own "Not
+///   now" isn't in force. Turning reading on comes first for both.
+/// - **The pill** when no card is showing and Health's permission sheet
 ///   hasn't been shown (`notDetermined`).
 ///
 /// Before the sheet, what Health returns isn't consulted: HealthKit gives
@@ -190,9 +199,26 @@ TodayHealthPrompt todayHealthPrompt(Ref ref, DateTime day) {
   }
   final asked = access == HealthAuthorizationStatus.requested;
   final snooze = ref.watch(calAiCardSnoozeProvider);
-  // The card's own rules can't be settled until the snooze is read: show
-  // nothing rather than the pill for a moment and then the card.
-  if (snooze.isLoading) return TodayHealthPrompt.none;
+  final nudgeSnooze = ref.watch(healthNudgeSnoozeProvider);
+  // The cards' own rules can't be settled until the snoozes are read: show
+  // nothing rather than the pill for a moment and then a card.
+  // The nudge's only matters once Health was asked.
+  if (snooze.isLoading || (asked && nudgeSnooze.isLoading)) {
+    return TodayHealthPrompt.none;
+  }
+  if (asked &&
+      !healthNudgeSnoozed(
+        nudgeSnooze.value,
+        ref.read(checkInClockProvider)(),
+      )) {
+    final window = healthHistoryWindow(day);
+    final days = ref
+        .watch(healthDayTotalsProvider(window.start, window.end))
+        .value;
+    if (days != null && healthLooksOff(days, day)) {
+      return TodayHealthPrompt.reconnectHealth;
+    }
+  }
   if (_calAiCardWanted(ref, day, asked: asked, snoozedAt: snooze.value)) {
     return TodayHealthPrompt.calAiCard;
   }
