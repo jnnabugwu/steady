@@ -107,61 +107,20 @@ void main() {
       expect(completedCount, 1);
     });
 
-    group('Share a stone (#315)', () {
-      const key = Key('checkInDance');
-      var shared = 0;
-
-      Future<void> pumpWithShare(WidgetTester tester, {bool wired = true}) =>
-          tester.pumpWidget(
-            ProviderScope(
-              overrides: overrides(),
-              child: ShadcnApp(
-                theme: steadyTheme,
-                home: CheckInModule(
-                  date: midnight,
-                  onCheckInCompleted: () {},
-                  onDanceWithCharles: wired ? () => shared++ : null,
-                ),
-              ),
-            ),
-          );
-
-      setUp(() => shared = 0);
-
-      testWidgets('is hidden before an answer', (tester) async {
-        await pumpWithShare(tester);
+    testWidgets('offers no "Dance with Charles" after any answer: it is in '
+        'Share your week only', (tester) async {
+      for (final status in CheckInStatus.values) {
+        repository = FakeCheckInRepository();
+        await pumpInScope(tester, midnight);
         await tester.pumpAndSettle();
-        expect(find.byKey(key), findsNothing);
-      });
-
-      testWidgets('shows after logged, partial and skipped alike, and is '
-          '44 px tall', (tester) async {
-        for (final status in CheckInStatus.values) {
-          repository = FakeCheckInRepository();
-          await pumpWithShare(tester);
-          await tester.pumpAndSettle();
-          await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
-          await tester.pumpAndSettle();
-          expect(find.byKey(key), findsOneWidget, reason: status.name);
-          expect(tester.getSize(find.byKey(key)).height, 44);
-          expect(find.text('Dance with Charles'), findsOneWidget);
-        }
-      });
-
-      testWidgets('is hidden without a callback and calls back when tapped', (
-        tester,
-      ) async {
-        await pumpWithShare(tester, wired: false);
+        await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const Key('checkInButton_skipped')));
-        await tester.pumpAndSettle();
-        expect(find.byKey(key), findsNothing);
-
-        await pumpWithShare(tester);
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(key));
-        expect(shared, 1);
-      });
+        expect(
+          find.text('Dance with Charles'),
+          findsNothing,
+          reason: status.name,
+        );
+      }
     });
 
     testWidgets('renders the Failure when loading fails', (tester) async {

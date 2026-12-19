@@ -419,13 +419,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           ),
         );
       },
-      onDanceRequested: switch (_danceWithCharles(
-        context,
-        AnalyticsButton.danceFromCheckIn,
-      )) {
-        final dance? => (_) => dance(),
-        null => null,
-      },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
       // The workout week (#294): renders nothing where it isn't bound (the
@@ -434,10 +427,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       // event (which one, never which workout).
       workouts: (day) => TodayWorkoutsCard(
         day: day,
-        onDanceWithCharles: _danceWithCharles(
-          context,
-          AnalyticsButton.danceFromWorkouts,
-        ),
         onOpenPlan: () =>
             unawaited(const WorkoutPlanRoute().push<void>(context)),
         onAnswered: ({required yes}) => container
@@ -1854,10 +1843,6 @@ class CheckInRoute extends GoRouteData with $CheckInRoute {
     final container = ProviderScope.containerOf(context, listen: false);
     return CheckInModule(
       date: date,
-      onDanceWithCharles: _danceWithCharles(
-        context,
-        AnalyticsButton.danceFromCheckIn,
-      ),
       onCheckInCompleted: () {
         if (container.read(coachSupportAvailableProvider)) {
           container.invalidate(weeklyReadinessProvider);

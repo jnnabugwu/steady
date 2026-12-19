@@ -277,42 +277,12 @@ void main() {
       expect(opened, 1);
     });
 
-    group('Make a sticker (#315)', () {
-      const key = Key('todayWorkoutsDance');
-
-      testWidgets('is hidden with a plan but no finished workout', (
-        tester,
-      ) async {
-        await pump(
-          tester,
-          TodayWorkoutsCard(day: monday, onDanceWithCharles: () {}),
-        );
-        expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
-        expect(find.byKey(key), findsNothing);
-      });
-
-      testWidgets('is hidden without a callback, even with a workout', (
-        tester,
-      ) async {
-        health.workouts = [workout('tennis', DateTime(2026, 12, 14, 9))];
-        await pump(tester, TodayWorkoutsCard(day: monday));
-        expect(find.byKey(key), findsNothing);
-      });
-
-      testWidgets('shows with a finished workout, 44 px tall, and calls back', (
-        tester,
-      ) async {
-        health.workouts = [workout('tennis', DateTime(2026, 12, 14, 9))];
-        var made = 0;
-        await pump(
-          tester,
-          TodayWorkoutsCard(day: monday, onDanceWithCharles: () => made++),
-        );
-        expect(find.byKey(key), findsOneWidget);
-        expect(tester.getSize(find.byKey(key)).height, 44);
-        await tester.tap(find.byKey(key));
-        expect(made, 1);
-      });
+    testWidgets('offers no "Dance with Charles", even with a workout: it is '
+        'in Share your week only', (tester) async {
+      health.workouts = [workout('tennis', DateTime(2026, 12, 14, 9))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
+      expect(find.text('Dance with Charles'), findsNothing);
     });
 
     testWidgets('shows the progress bar and a skeleton while it reads', (
