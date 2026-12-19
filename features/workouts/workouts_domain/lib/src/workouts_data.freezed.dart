@@ -19,7 +19,8 @@ mixin _$WorkoutsData {
 /// the plan". A type with **no entry** is unlinked: the person hasn't
 /// chosen yet, so it's asked once.
  Map<String, String?> get links;/// The person's "yes" answers, oldest first.
- List<WorkoutAnswer> get answers;
+ List<WorkoutAnswer> get answers;/// Workouts logged by hand (#340), oldest day first.
+ List<LoggedWorkout> get logged;
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +32,20 @@ $WorkoutsDataCopyWith<WorkoutsData> get copyWith => _$WorkoutsDataCopyWithImpl<W
 @override
 bool operator ==(Object other) {
   final _this = this as WorkoutsData;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutsData&&(identical(other.plan, _this.plan) || other.plan == _this.plan)&&const DeepCollectionEquality().equals(other.links, _this.links)&&const DeepCollectionEquality().equals(other.answers, _this.answers));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutsData&&(identical(other.plan, _this.plan) || other.plan == _this.plan)&&const DeepCollectionEquality().equals(other.links, _this.links)&&const DeepCollectionEquality().equals(other.answers, _this.answers)&&const DeepCollectionEquality().equals(other.logged, _this.logged));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WorkoutsData;
-  return Object.hash(runtimeType,_this.plan,const DeepCollectionEquality().hash(_this.links),const DeepCollectionEquality().hash(_this.answers));
+  return Object.hash(runtimeType,_this.plan,const DeepCollectionEquality().hash(_this.links),const DeepCollectionEquality().hash(_this.answers),const DeepCollectionEquality().hash(_this.logged));
 }
 
 @override
 String toString() {
   final _this = this as WorkoutsData;
-  return 'WorkoutsData(plan: ${_this.plan}, links: ${_this.links}, answers: ${_this.answers})';
+  return 'WorkoutsData(plan: ${_this.plan}, links: ${_this.links}, answers: ${_this.answers}, logged: ${_this.logged})';
 }
 
 
@@ -55,7 +56,7 @@ abstract mixin class $WorkoutsDataCopyWith<$Res>  {
   factory $WorkoutsDataCopyWith(WorkoutsData value, $Res Function(WorkoutsData) _then) = _$WorkoutsDataCopyWithImpl;
 @useResult
 $Res call({
- WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers
+ WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged
 });
 
 
@@ -72,12 +73,13 @@ class _$WorkoutsDataCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? plan = null,Object? links = null,Object? answers = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,}) {
   return _then(WorkoutsData(
 plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
 as WorkoutPlan,links: null == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
 as Map<String, String?>,answers: null == answers ? _self.answers : answers // ignore: cast_nullable_to_non_nullable
-as List<WorkoutAnswer>,
+as List<WorkoutAnswer>,logged: null == logged ? _self.logged : logged // ignore: cast_nullable_to_non_nullable
+as List<LoggedWorkout>,
   ));
 }
 /// Create a copy of WorkoutsData
@@ -171,10 +173,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkoutsData() when $default != null:
-return $default(_that.plan,_that.links,_that.answers);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
   return orElse();
 
 }
@@ -192,10 +194,10 @@ return $default(_that.plan,_that.links,_that.answers);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutsData():
-return $default(_that.plan,_that.links,_that.answers);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -212,10 +214,10 @@ return $default(_that.plan,_that.links,_that.answers);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutsData() when $default != null:
-return $default(_that.plan,_that.links,_that.answers);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
   return null;
 
 }
@@ -227,7 +229,7 @@ return $default(_that.plan,_that.links,_that.answers);case _:
 
 
 class _WorkoutsData extends WorkoutsData {
-  const _WorkoutsData({this.plan = WorkoutPlan.empty,  Map<String, String?> links = const <String, String?>{},  List<WorkoutAnswer> answers = const <WorkoutAnswer>[]}): _links = links,_answers = answers,super._();
+  const _WorkoutsData({this.plan = WorkoutPlan.empty,  Map<String, String?> links = const <String, String?>{},  List<WorkoutAnswer> answers = const <WorkoutAnswer>[],  List<LoggedWorkout> logged = const <LoggedWorkout>[]}): _links = links,_answers = answers,_logged = logged,super._();
   
 
 @override@JsonKey() final  WorkoutPlan plan;
@@ -253,6 +255,15 @@ class _WorkoutsData extends WorkoutsData {
   return EqualUnmodifiableListView(_answers);
 }
 
+/// Workouts logged by hand (#340), oldest day first.
+ final  List<LoggedWorkout> _logged;
+/// Workouts logged by hand (#340), oldest day first.
+@override@JsonKey() List<LoggedWorkout> get logged {
+  if (_logged is EqualUnmodifiableListView) return _logged;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_logged);
+}
+
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
@@ -264,18 +275,18 @@ _$WorkoutsDataCopyWith<_WorkoutsData> get copyWith => __$WorkoutsDataCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutsData&&(identical(other.plan, plan) || other.plan == plan)&&const DeepCollectionEquality().equals(other.links, _links)&&const DeepCollectionEquality().equals(other.answers, _answers));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutsData&&(identical(other.plan, plan) || other.plan == plan)&&const DeepCollectionEquality().equals(other.links, _links)&&const DeepCollectionEquality().equals(other.answers, _answers)&&const DeepCollectionEquality().equals(other.logged, _logged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,plan,const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_answers));
+    return Object.hash(runtimeType,plan,const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_answers),const DeepCollectionEquality().hash(_logged));
 }
 
 @override
 String toString() {
-    return 'WorkoutsData(plan: $plan, links: $links, answers: $answers)';
+    return 'WorkoutsData(plan: $plan, links: $links, answers: $answers, logged: $logged)';
 }
 
 
@@ -286,7 +297,7 @@ abstract mixin class _$WorkoutsDataCopyWith<$Res> implements $WorkoutsDataCopyWi
   factory _$WorkoutsDataCopyWith(_WorkoutsData value, $Res Function(_WorkoutsData) _then) = __$WorkoutsDataCopyWithImpl;
 @override @useResult
 $Res call({
- WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers
+ WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged
 });
 
 
@@ -303,12 +314,13 @@ class __$WorkoutsDataCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? plan = null,Object? links = null,Object? answers = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,}) {
   return _then(_WorkoutsData(
 plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
 as WorkoutPlan,links: null == links ? _self._links : links // ignore: cast_nullable_to_non_nullable
 as Map<String, String?>,answers: null == answers ? _self._answers : answers // ignore: cast_nullable_to_non_nullable
-as List<WorkoutAnswer>,
+as List<WorkoutAnswer>,logged: null == logged ? _self._logged : logged // ignore: cast_nullable_to_non_nullable
+as List<LoggedWorkout>,
   ));
 }
 

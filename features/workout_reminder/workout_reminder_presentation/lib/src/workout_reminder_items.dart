@@ -17,9 +17,10 @@ WorkoutReminderWeek workoutReminderWeekOf(DateTime day) {
 }
 
 /// The plan as the reminders see it: each item with how many workouts Health
-/// recorded for it, and "yes" answers, on each day of the week containing
-/// [today]. Counted as the workout week counts them (`workoutWeekOf`), so
-/// the reminders and the card never disagree about what's done.
+/// recorded for it, workouts logged by hand and "yes" answers, on each day
+/// of the week containing [today]. Counted as the workout week counts them
+/// (`workoutWeekOf`), so the reminders and the card never disagree about
+/// what's done.
 List<WorkoutReminderItem> workoutReminderItems({
   required WorkoutsData data,
   required List<HealthWorkout> workouts,
@@ -40,6 +41,9 @@ List<WorkoutReminderItem> workoutReminderItems({
         }
         for (final a in item.saidYes) {
           done.update(dayOf(a.date), (n) => n + 1, ifAbsent: () => 1);
+        }
+        for (final w in item.logged) {
+          done.update(dayOf(w.date), (n) => n + 1, ifAbsent: () => 1);
         }
         return WorkoutReminderItem(
           id: item.item.id,

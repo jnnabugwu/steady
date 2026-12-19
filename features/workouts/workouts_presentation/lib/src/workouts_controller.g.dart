@@ -8,7 +8,8 @@ part of 'workouts_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The plan, the links and the "yes" answers (`workouts.json`).
+/// The plan, the links, the "yes" answers and the workouts logged by hand
+/// (`workouts.json`).
 ///
 /// App-scoped, since Today's card, the Week tab's view and the setup all
 /// read it. Each event writes through the repository and, when it's stored,
@@ -20,7 +21,8 @@ part of 'workouts_controller.dart';
 @ProviderFor(WorkoutsController)
 final workoutsControllerProvider = WorkoutsControllerProvider._();
 
-/// The plan, the links and the "yes" answers (`workouts.json`).
+/// The plan, the links, the "yes" answers and the workouts logged by hand
+/// (`workouts.json`).
 ///
 /// App-scoped, since Today's card, the Week tab's view and the setup all
 /// read it. Each event writes through the repository and, when it's stored,
@@ -30,7 +32,8 @@ final workoutsControllerProvider = WorkoutsControllerProvider._();
 /// is `WorkoutsData.empty`.
 final class WorkoutsControllerProvider
     extends $AsyncNotifierProvider<WorkoutsController, WorkoutsData> {
-  /// The plan, the links and the "yes" answers (`workouts.json`).
+  /// The plan, the links, the "yes" answers and the workouts logged by hand
+  /// (`workouts.json`).
   ///
   /// App-scoped, since Today's card, the Week tab's view and the setup all
   /// read it. Each event writes through the repository and, when it's stored,
@@ -58,9 +61,10 @@ final class WorkoutsControllerProvider
 }
 
 String _$workoutsControllerHash() =>
-    r'e47d55f79957c5b2346d114c43f3a6a24fd48ee1';
+    r'bf1f456a7a814bac901d6d769d01e4c9df13c734';
 
-/// The plan, the links and the "yes" answers (`workouts.json`).
+/// The plan, the links, the "yes" answers and the workouts logged by hand
+/// (`workouts.json`).
 ///
 /// App-scoped, since Today's card, the Week tab's view and the setup all
 /// read it. Each event writes through the repository and, when it's stored,

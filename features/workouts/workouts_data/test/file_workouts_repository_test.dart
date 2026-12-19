@@ -132,6 +132,21 @@ void main() {
             .codeUnits,
       ),
       (
+        'a logged workout with no name',
+        '{"version":2,"plan":{"items":[]},"links":{},"answers":[],"logged":[{"id":"l1","date":"2026-12-05","name":" ","loggedAt":"2026-12-05T21:00:00.000Z","planItemId":null,"activityType":null,"minutes":null}]}'
+            .codeUnits,
+      ),
+      (
+        'a logged workout with 0 minutes',
+        '{"version":2,"plan":{"items":[]},"links":{},"answers":[],"logged":[{"id":"l1","date":"2026-12-05","name":"Run","loggedAt":"2026-12-05T21:00:00.000Z","planItemId":null,"activityType":null,"minutes":0}]}'
+            .codeUnits,
+      ),
+      (
+        'logged that is not a list',
+        '{"version":2,"plan":{"items":[]},"links":{},"answers":[],"logged":{}}'
+            .codeUnits,
+      ),
+      (
         'an answeredAt that is not a timestamp',
         '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"yesterday"}]}'
             .codeUnits,
@@ -147,10 +162,39 @@ void main() {
       });
     }
 
+    test('a version 1 file reads, with nothing logged', () async {
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"2026-12-05T21:00:00.000Z"}]}',
+      );
+      final repo = FileWorkoutsRepository(file);
+      final data = ((await repo.read()) as Ok<WorkoutsData>).value;
+      expect(data.answers, hasLength(1));
+      expect(data.logged, isEmpty);
+
+      // The next write is version 2, with the answer kept.
+      await repo.saveLoggedWorkout(
+        LoggedWorkout(
+          id: 'l1',
+          date: DateTime(2026, 12, 6),
+          name: 'Swim',
+          loggedAt: DateTime(2026, 12, 6, 18),
+          minutes: 40,
+        ),
+      );
+      expect(file.readAsStringSync(), contains('"version":2'));
+      final again =
+          ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+              .value;
+      expect(again.answers, hasLength(1));
+      expect(again.logged.single.minutes, 40);
+      expect(file.readAsStringSync(), isNot(contains('alorie')));
+    });
+
     test('a newer version with the same fields still reads', () async {
       await file.parent.create(recursive: true);
       await file.writeAsString(
-        '{"version":2,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"yoga":null},"answers":[],"extra":1}',
+        '{"version":3,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"yoga":null},"answers":[],"extra":1}',
       );
       final data =
           ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)

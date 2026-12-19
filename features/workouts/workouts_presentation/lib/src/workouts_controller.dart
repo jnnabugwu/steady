@@ -8,7 +8,8 @@ part 'workouts_controller.g.dart';
 Duration? _retryUnlessFailure(int retryCount, Object error) =>
     error is Failure ? null : ProviderContainer.defaultRetry(retryCount, error);
 
-/// The plan, the links and the "yes" answers (`workouts.json`).
+/// The plan, the links, the "yes" answers and the workouts logged by hand
+/// (`workouts.json`).
 ///
 /// App-scoped, since Today's card, the Week tab's view and the setup all
 /// read it. Each event writes through the repository and, when it's stored,
@@ -62,6 +63,47 @@ class WorkoutsController extends _$WorkoutsController {
   /// Domain event: WorkoutYesWithdrawn.
   Future<Result<WorkoutsData>> withdrawYes(DateTime date, String planItemId) =>
       _write((repo) => repo.removeAnswer(date, planItemId));
+
+  /// Domain event: WorkoutLogged.
+  ///
+  /// A workout the person logged by hand (#340), on [date]'s local day:
+  /// toward [planItemId] if given, else the item [activityType] is linked
+  /// to, else "Other". Kept on the phone only; never written to Apple
+  /// Health, and no calories. Returns the stored workout, whose id undoes it
+  /// ([removeLoggedWorkout]). `Err(LoggedWorkoutInvalidFailure)` for an
+  /// empty name or minutes outside 1 to 1440.
+  Future<Result<LoggedWorkout>> logWorkout({
+    required DateTime date,
+    required String name,
+    String? planItemId,
+    String? activityType,
+    int? minutes,
+  }) async {
+    final local = date.toLocal();
+    final now = ref.read(workoutsClockProvider)();
+    final workout = LoggedWorkout(
+      id: newLoggedWorkoutId(now),
+      date: DateTime(local.year, local.month, local.day),
+      name: name.trim(),
+      loggedAt: now,
+      planItemId: planItemId,
+      activityType: activityType,
+      minutes: minutes,
+    );
+    final result = await _write((repo) => repo.saveLoggedWorkout(workout));
+    return switch (result) {
+      Ok(:final value) => Ok(
+        value.logged.firstWhere((w) => w.id == workout.id),
+      ),
+      Err(:final failure) => Err(failure),
+    };
+  }
+
+  /// Domain event: LoggedWorkoutRemoved.
+  ///
+  /// Undo, or Delete from the week.
+  Future<Result<WorkoutsData>> removeLoggedWorkout(String id) =>
+      _write((repo) => repo.removeLoggedWorkout(id));
 
   Future<Result<WorkoutsData>> _write(
     ResultFuture<WorkoutsData> Function(WorkoutsRepository repo) write,
