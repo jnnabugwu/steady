@@ -77,13 +77,53 @@ abstract final class LogWorkoutCopy {
   static String saveFailed(String message) => 'Something went wrong: $message';
 }
 
+/// Which kind of choice a logged workout came from, for the app's usage
+/// event (#343): a label only, never the name.
+enum LogWorkoutChoice {
+  /// One of the plan's items.
+  plan,
+
+  /// One of the activities from About me (no plan).
+  activity,
+
+  /// A workout type Health recorded in the last 90 days.
+  recorded,
+
+  /// "Something else", named by the person.
+  other,
+}
+
+/// What the app may record about a save (#343): the kind of [choice], and
+/// whether the screen said Health had [alreadyRecorded] one like it.
+@immutable
+class LogWorkoutDetails {
+  /// Creates the details.
+  const LogWorkoutDetails({
+    required this.choice,
+    required this.alreadyRecorded,
+  });
+
+  /// Which kind of choice was picked.
+  final LogWorkoutChoice choice;
+
+  /// Whether "already recorded" was showing when it was saved.
+  final bool alreadyRecorded;
+}
+
 /// One thing the person can pick: its name, and what it counts toward.
 @immutable
 class _Choice {
-  const _Choice(this.key, this.name, {this.planItemId, this.activityType});
+  const _Choice(
+    this.key,
+    this.name,
+    this.kind, {
+    this.planItemId,
+    this.activityType,
+  });
 
   final String key;
   final String name;
+  final LogWorkoutChoice kind;
   final String? planItemId;
   final String? activityType;
 
@@ -105,7 +145,8 @@ class _Choice {
 /// so before saving, since both would count.
 ///
 /// Callbacks only (CLAUDE.md §5): [onBack], and [onLogged] with the stored
-/// workout (the app closes the screen and shows the undo banner).
+/// workout and its [LogWorkoutDetails] (the app records the usage event,
+/// closes the screen and shows the undo banner).
 class LogWorkoutModule extends ConsumerStatefulWidget {
   /// Creates the screen.
   const LogWorkoutModule({
@@ -119,7 +160,8 @@ class LogWorkoutModule extends ConsumerStatefulWidget {
   final VoidCallback onBack;
 
   /// Called once the workout is stored.
-  final void Function(LoggedWorkout workout) onLogged;
+  final void Function(LoggedWorkout workout, LogWorkoutDetails details)
+  onLogged;
 
   /// The activities the person said they do (About me), shown when there's
   /// no plan. The app passes them: this feature never reads onboarding.
@@ -134,6 +176,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
   var _other = false;
   var _yesterday = false;
   var _saving = false;
+  var _warningShown = false;
   Failure? _problem;
   final _otherName = TextEditingController();
   final _minutes = TextEditingController();
@@ -179,8 +222,14 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
     if (!mounted) return;
     switch (result) {
       case Ok(:final value):
+        final details = LogWorkoutDetails(
+          choice: _other
+              ? LogWorkoutChoice.other
+              : _picked?.kind ?? LogWorkoutChoice.other,
+          alreadyRecorded: _warningShown,
+        );
         setState(() => _saving = false);
-        widget.onLogged(value);
+        widget.onLogged(value, details);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -191,7 +240,12 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
 
   List<_Choice> _planChoices(WorkoutsData data) => [
     for (final i in data.plan.items)
-      _Choice('plan:${i.id}', i.name.trim(), planItemId: i.id),
+      _Choice(
+        'plan:${i.id}',
+        i.name.trim(),
+        LogWorkoutChoice.plan,
+        planItemId: i.id,
+      ),
   ];
 
   @override
@@ -212,7 +266,8 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
         ? const <_Choice>[]
         : [
             for (final a in widget.activities)
-              if (a.trim().isNotEmpty) _Choice('activity:$a', a.trim()),
+              if (a.trim().isNotEmpty)
+                _Choice('activity:$a', a.trim(), LogWorkoutChoice.activity),
           ];
     final shown = {
       ...planNames,
@@ -225,6 +280,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
           _Choice(
             'type:${t.activityType}',
             workoutTypeName(t.activityType),
+            LogWorkoutChoice.recorded,
             activityType: t.activityType,
           ),
     ];
@@ -239,6 +295,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
       ),
       _ => null,
     };
+    _warningShown = match != null;
 
     Widget group(String heading, List<_Choice> choices) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,

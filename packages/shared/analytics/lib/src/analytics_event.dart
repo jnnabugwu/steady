@@ -387,6 +387,22 @@ enum WorkoutPlanSource {
   edit,
 }
 
+/// What a workout logged by hand was picked from, for
+/// [AnalyticsEvent.workoutLogged] (#343): a label only, never its name.
+enum WorkoutLogChoice {
+  /// One of the plan's items.
+  plan,
+
+  /// An activity from About me, with no plan.
+  activity,
+
+  /// A workout type Apple Health recorded recently.
+  recorded,
+
+  /// "Something else", named by the person (the name is never sent).
+  other,
+}
+
 /// What [AnalyticsEvent.storyShared] says came of the share sheet.
 const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
 
@@ -664,6 +680,22 @@ final class AnalyticsEvent {
   /// otherwise "Not today". Never which workout, or when.
   factory AnalyticsEvent.workoutAnswered({required bool yes}) =>
       AnalyticsEvent._('workout_answered', {'yes': yes});
+
+  /// A workout was logged by hand (#343): what kind of [choice] it was,
+  /// whether it has [minutes] (yes/no, never how many), whether it was for
+  /// [yesterday] rather than today, and whether the screen said Health had
+  /// [alreadyRecorded] one like it. Never its name, type, minutes or date.
+  factory AnalyticsEvent.workoutLogged({
+    required WorkoutLogChoice choice,
+    required bool minutes,
+    required bool yesterday,
+    required bool alreadyRecorded,
+  }) => AnalyticsEvent._('workout_logged', {
+    'choice': choice.name,
+    'minutes': minutes,
+    'yesterday': yesterday,
+    'alreadyRecorded': alreadyRecorded,
+  });
 
   /// The workout reminders were changed: whether the [morning] and the
   /// [evening] one are on now. Yes/no only, never a time.

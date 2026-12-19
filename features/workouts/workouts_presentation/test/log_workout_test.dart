@@ -33,12 +33,14 @@ void main() {
   late InMemoryWorkoutsRepository repo;
   late _Health health;
   late List<LoggedWorkout> logged;
+  late List<LogWorkoutDetails> details;
   late List<RecordedWorkoutType> types;
 
   setUp(() {
     repo = InMemoryWorkoutsRepository();
     health = _Health();
     logged = [];
+    details = [];
     types = [];
   });
 
@@ -70,7 +72,10 @@ void main() {
           home: LogWorkoutModule(
             activities: activities,
             onBack: () {},
-            onLogged: logged.add,
+            onLogged: (w, d) {
+              logged.add(w);
+              details.add(d);
+            },
           ),
         ),
       ),
@@ -138,6 +143,8 @@ void main() {
     expect(w.minutes, 45);
     expect(w.date, DateTime(2026, 12, 14));
     expect(repo.data.logged, [w]);
+    expect(details.single.choice, LogWorkoutChoice.plan);
+    expect(details.single.alreadyRecorded, isFalse);
   });
 
   testWidgets('Something else, yesterday, no minutes', (tester) async {
@@ -155,6 +162,7 @@ void main() {
     expect(w.planItemId, isNull);
     expect(w.minutes, isNull);
     expect(w.date, DateTime(2026, 12, 13));
+    expect(details.single.choice, LogWorkoutChoice.other);
   });
 
   testWidgets('minutes out of range: says so and does not save', (
@@ -197,6 +205,12 @@ void main() {
     await tester.tap(key('logWorkoutToday'));
     await tester.pumpAndSettle();
     expect(enabled(tester), isTrue);
+
+    // Saved anyway: the app hears it was a Health type, with the warning.
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(details.single.choice, LogWorkoutChoice.recorded);
+    expect(details.single.alreadyRecorded, isTrue);
   });
 
   testWidgets('a failed save stays on screen and says so', (tester) async {

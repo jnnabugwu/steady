@@ -217,13 +217,22 @@ on the days they happened. Free, iPhone only. Tracking issue: #297.
 - **Private:** workouts are read from Apple Health on the iPhone, and the plan and answers stay
   on it (in the phone's own device backup like any app data, never in Steady's CloudKit store, and
 Apple Health keeps its own copy of its workouts). Steady sends none of it anywhere; the only thing
-that leaves is three anonymous usage events of counts and yes/nos, if usage sharing is on
+that leaves is four anonymous usage events of counts and yes/nos, if usage sharing is on
 (`docs/PRIVACY.md`); the App Privacy label will list Fitness for analytics (decided 2026-12-14,
 to be entered in App Store Connect before that release). Asking to read workouts is a new Health permission
   sheet, shown from a screen that says why.
 - **No streaks or scores.** Empty days are never "missed", and the copy never says behind.
+- **Log a workout by hand** (decided 2026-12-19, tracking #344): "Log a workout" in the + sheet,
+  for anyone without a watch, with or without a plan. Pick a plan item, an activity from About
+  me, a type Health has recorded, or something else; today or yesterday; optional minutes. **No
+  calories, ever**: Steady doesn't estimate energy burned, and nothing is written to Apple Health.
+  Kept on the phone in the same file as the plan. It counts toward the week like a recorded one,
+  and the screen says when Health already recorded one like it that day. A fourth usage event,
+  `workout_logged`, says only what kind of choice it was and a few yes/nos.
+- **A nudge to connect Health** (#342): when Health was asked but nothing has come in for 7 days,
+  Today says how to turn its switches on, or connect a watch.
 
-Decision record: `docs/technical_decisions.md`, "A workout week".
+Decision record: `docs/technical_decisions.md`, "A workout week" (and its 2026-12-19 addendum).
 
 ---
 

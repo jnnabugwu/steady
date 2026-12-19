@@ -331,9 +331,7 @@ Future<void> _openAddSheet(BuildContext context) async {
       await WeekRoute._import(context, container);
     case AddSheetChoice.workout:
       _tapped(context, AnalyticsButton.addWorkout);
-      final logged = await const LogWorkoutRoute().push<LoggedWorkout>(
-        context,
-      );
+      final logged = await const LogWorkoutRoute().push<LoggedWorkout>(context);
       if (logged != null && context.mounted) {
         showWorkoutLoggedBanner(
           context,
@@ -1747,12 +1745,34 @@ class LogWorkoutRoute extends GoRouteData with $LogWorkoutRoute {
       activities: ref.watch(onboardingActivityNamesProvider).value ?? const [],
       onBack: () =>
           context.canPop() ? context.pop() : const HomeRoute().go(context),
-      onLogged: (workout) => context.canPop()
-          ? context.pop(workout)
-          : const HomeRoute().go(context),
+      onLogged: (workout, details) {
+        final at = workout.loggedAt;
+        ref
+            .read(analyticsProvider)
+            .record(
+              AnalyticsEvent.workoutLogged(
+                choice: _workoutLogChoice(details.choice),
+                minutes: workout.minutes != null,
+                yesterday: workout.date.isBefore(
+                  DateTime(at.year, at.month, at.day),
+                ),
+                alreadyRecorded: details.alreadyRecorded,
+              ),
+            );
+        context.canPop() ? context.pop(workout) : const HomeRoute().go(context);
+      },
     ),
   );
 }
+
+/// The usage event's label for the screen's [choice] (#343): the feature
+/// doesn't depend on analytics.
+WorkoutLogChoice _workoutLogChoice(LogWorkoutChoice choice) => switch (choice) {
+  LogWorkoutChoice.plan => WorkoutLogChoice.plan,
+  LogWorkoutChoice.activity => WorkoutLogChoice.activity,
+  LogWorkoutChoice.recorded => WorkoutLogChoice.recorded,
+  LogWorkoutChoice.other => WorkoutLogChoice.other,
+};
 
 /// `/workouts/links`: "What counts" ([WorkoutLinksModule], #292), iPhone
 /// only: which plan item each workout type counts toward. Opened from the

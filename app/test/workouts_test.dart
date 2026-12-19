@@ -11,9 +11,12 @@ import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/screen_tracking.dart';
+import 'package:steady/usage_sharing.dart';
 import 'package:workouts_domain/testing.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
+
+import 'helpers/fake_post_hog.dart';
 
 /// The workout week's screens in the real app (#292): Today's invite, the
 /// setup, the plan and "What counts" from Settings, wired through
@@ -24,12 +27,14 @@ void main() {
 
   late InMemoryHealthKitRepository health;
   late InMemoryWorkoutsRepository store;
+  late FakePostHogClient postHog;
 
   setUp(() {
     health = InMemoryHealthKitRepository(
       status: HealthAuthorizationStatus.requested,
     );
     store = InMemoryWorkoutsRepository();
+    postHog = FakePostHogClient();
   });
 
   Future<ProviderContainer> pumpApp(
@@ -45,10 +50,12 @@ void main() {
       tester.platformDispatcher.defaultRouteNameTestValue = coldStart;
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
     }
+    final sink = sharingPostHog(postHog);
     final container = ProviderContainer(
       overrides: [
         ...appProviderOverridesFor(isIOS: false),
         healthKitRepositoryProvider.overrideWithValue(health),
+        postHogAnalyticsProvider.overrideWithValue(sink),
         if (workouts) ...[
           workoutsSupportAvailableProvider.overrideWithValue(true),
           workoutsRepositoryProvider.overrideWithValue(store),
@@ -74,6 +81,7 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const SteadyApp()),
     );
+    await tester.runAsync(() => sink.status);
     await tester.pumpAndSettle();
     return container;
   }
@@ -132,6 +140,14 @@ void main() {
 
     expect(location(container), '/');
     expect(store.data.logged.single.name, 'Swim');
+    // The usage event says what kind of choice it was, never the name.
+    await tester.runAsync(() async {});
+    expect(postHog.sent('workout_logged').single, {
+      'choice': 'other',
+      'minutes': false,
+      'yesterday': false,
+      'alreadyRecorded': false,
+    });
     expect(find.text('Logged: Swim'), findsOneWidget);
     // Today's card shows it, with no plan.
     expect(find.text('1 workout this week, logged by you.'), findsOneWidget);
