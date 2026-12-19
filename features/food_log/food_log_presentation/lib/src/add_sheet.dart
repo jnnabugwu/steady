@@ -29,6 +29,9 @@ enum AddSheetChoice {
 
   /// "Import a Cal AI PDF".
   importPdf,
+
+  /// "Log a workout" (#341, iPhone only): the workout week's screen.
+  workout,
 }
 
 /// The + sheet (#229, grouped in #310): three tiles under "Log food", then
@@ -48,7 +51,9 @@ enum AddSheetChoice {
 /// [onCravingRequested] where craving support isn't bound, and
 /// [onLabelRequested] where reading a label isn't (#239), and
 /// [onBarcodeRequested] where scanning a barcode isn't (#238), and
-/// [onSearchRequested] where searching isn't (#285). The Photo tile goes
+/// [onSearchRequested] where searching isn't (#285), and
+/// [onWorkoutRequested] where the workout week isn't (#341; its row sits
+/// under the food, above the links). The Photo tile goes
 /// when all three of its options are gone. The paid options (Snap a photo,
 /// Describe it) carry the Subscription badge while [needsSubscription];
 /// opening them is free (the paywall comes at Estimate). Built from
@@ -65,6 +70,7 @@ class AddSheet extends StatefulWidget {
     this.onBarcodeRequested,
     this.onLabelRequested,
     this.onCravingRequested,
+    this.onWorkoutRequested,
     this.needsSubscription = false,
     this.savedFoods,
     super.key,
@@ -93,6 +99,10 @@ class AddSheet extends StatefulWidget {
 
   /// "Having a craving?", or `null` for no row.
   final VoidCallback? onCravingRequested;
+
+  /// "Log a workout" (#341), or `null` where the workout week isn't bound.
+  /// The app opens the workout week's screen: food_log never sees it.
+  final VoidCallback? onWorkoutRequested;
 
   /// "Import a Cal AI PDF".
   final VoidCallback onImportRequested;
@@ -124,6 +134,7 @@ class _AddSheetState extends State<AddSheet> {
     final barcode = widget.onBarcodeRequested;
     final label = widget.onLabelRequested;
     final craving = widget.onCravingRequested;
+    final workout = widget.onWorkoutRequested;
     final hasPhotoGroup = photo != null || barcode != null || label != null;
     final open = hasPhotoGroup || _open != _OpenGroup.photo ? _open : null;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
@@ -249,6 +260,19 @@ class _AddSheetState extends State<AddSheet> {
               ),
             ] else
               ?widget.savedFoods,
+            if (workout != null) ...[
+              const Padding(
+                padding: EdgeInsets.fromLTRB(0, 2, 8, 2),
+                child: Divider(),
+              ),
+              _Row(
+                key: const Key('addSheetWorkout'),
+                icon: LucideIcons.dumbbell,
+                title: 'Log a workout',
+                detail: 'No watch needed. Kept on this iPhone.',
+                onPressed: workout,
+              ),
+            ],
             const Padding(
               padding: EdgeInsets.fromLTRB(0, 2, 8, 2),
               child: Divider(),

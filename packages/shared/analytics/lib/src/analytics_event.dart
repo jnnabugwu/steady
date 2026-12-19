@@ -133,6 +133,9 @@ enum AnalyticsScreen {
   /// `/workouts/links`, "What counts" (#292).
   workoutLinks,
 
+  /// `/workouts/log`, "Log a workout" (#341; never what was logged).
+  logWorkout,
+
   /// `/workouts/setup`, the setup from Today (#292).
   workoutSetup,
 
@@ -273,6 +276,9 @@ enum AnalyticsButton {
 
   /// The + sheet's "Import a Cal AI PDF".
   addImport,
+
+  /// The + sheet's "Log a workout" (#341).
+  addWorkout,
 
   /// A food entry on Today's food card.
   openFoodEntry,

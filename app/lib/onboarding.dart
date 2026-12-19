@@ -128,6 +128,25 @@ Future<FoodTracking?> onboardingFoodTracking(Ref ref) async {
   };
 }
 
+/// The activities the person said they do (onboarding's screen 5, or About
+/// me), as "Log a workout" names them (#341): `Other` left out, since it
+/// names nothing. Empty with no answer, no onboarding on this device, or an
+/// unreadable record.
+@riverpod
+Future<List<String>> onboardingActivityNames(Ref ref) async {
+  if (!ref.watch(onboardingSupportAvailableProvider)) return const [];
+  final result = await ref.watch(onboardingRepositoryProvider).read();
+  return switch (result) {
+    Ok(:final value) => [
+      for (final a in OnboardingActivity.values)
+        if (a != OnboardingActivity.other &&
+            value.aboutMe.activities.contains(a))
+          OnboardingCopy.activity(a),
+    ],
+    Err() => const [],
+  };
+}
+
 /// Whether Today's food card is the compact (Cal AI) form (#202): for
 /// `calAi`, which shows only the meals logged in Steady. The full card
 /// for "I'm just starting", another Health app and no answer (also while

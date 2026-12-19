@@ -1,6 +1,5 @@
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart';
@@ -118,6 +117,9 @@ class _Card extends ConsumerWidget {
     );
     final question = state.questionItem(dismissed);
     final extras = state.otherToday;
+    final loggedExtras = state.hasPlan
+        ? state.otherLoggedToday
+        : const <LoggedWorkout>[];
     return GlassCard(
       key: const Key('todayWorkoutsCard'),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -163,7 +165,10 @@ class _Card extends ConsumerWidget {
           else ...[
             const SizedBox(height: 10),
             Text(
-              _noPlanLine(state.workouts.length),
+              _noPlanLine(
+                recorded: state.workouts.length,
+                logged: state.week.allLogged.length,
+              ),
               key: const Key('todayWorkoutsNoPlan'),
               style: SteadyType.body,
             ),
@@ -177,12 +182,26 @@ class _Card extends ConsumerWidget {
               onAnswered: onAnswered,
             ),
           ],
-          if (extras.isNotEmpty) ...[
+          if (extras.isNotEmpty || loggedExtras.isNotEmpty) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final w in extras) _AlsoChip(workout: w)],
+              children: [
+                for (final w in extras)
+                  _AlsoChip(
+                    text:
+                        'Also today: ${workoutTypeName(w.activityType)} · '
+                        '${formatWorkoutDuration(w.durationSeconds)}',
+                  ),
+                for (final w in loggedExtras)
+                  _AlsoChip(
+                    text:
+                        'Also today: ${w.name}'
+                        '${w.minutes == null ? '' : ' · ${w.minutes} min'}'
+                        ' · you logged it',
+                  ),
+              ],
             ),
           ],
           if (onDanceWithCharles != null && state.workouts.isNotEmpty)
@@ -218,9 +237,15 @@ class _Card extends ConsumerWidget {
   }
 }
 
-String _noPlanLine(int count) =>
-    '$count ${count == 1 ? 'workout' : 'workouts'} this week, '
-    'from Apple Health.';
+String _noPlanLine({required int recorded, required int logged}) {
+  final count = recorded + logged;
+  final what = '$count ${count == 1 ? 'workout' : 'workouts'} this week';
+  return switch ((recorded, logged)) {
+    (_, 0) => '$what, from Apple Health.',
+    (0, _) => '$what, logged by you.',
+    _ => '$what: $recorded from Apple Health, $logged logged by you.',
+  };
+}
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({required this.item, required this.state});
@@ -233,12 +258,14 @@ class _ItemRow extends StatelessWidget {
     final plan = item.item;
     final recorded = item.recorded.length;
     final yes = item.saidYes.length;
+    final logged = item.logged.length;
     final many = isManyWorkouts(item.count);
     final stones = item.count > plan.timesPerWeek
         ? item.count
         : plan.timesPerWeek;
     final doneToday = state.doneOn(item, state.day);
     final notes = [
+      if (logged > 0) '$logged you logged',
       if (yes > 0) '$yes you said yes to',
       if (!doneToday && plan.plannedOn(state.day.weekday)) 'planned for today',
     ];
@@ -249,6 +276,7 @@ class _ItemRow extends StatelessWidget {
       container: true,
       label:
           workoutCountSemantics(item) +
+          (logged > 0 ? ', $logged you logged' : '') +
           (yes > 0 ? ', $yes you said yes to' : ''),
       child: ExcludeSemantics(
         child: Row(
@@ -308,7 +336,7 @@ class _ItemRow extends StatelessWidget {
                     WorkoutStone(
                       mark: i < recorded
                           ? WorkoutMark.recorded
-                          : i < recorded + yes
+                          : i < recorded + yes + logged
                           ? WorkoutMark.saidYes
                           : WorkoutMark.empty,
                     ),
@@ -322,9 +350,9 @@ class _ItemRow extends StatelessWidget {
 }
 
 class _AlsoChip extends StatelessWidget {
-  const _AlsoChip({required this.workout});
+  const _AlsoChip({required this.text});
 
-  final HealthWorkout workout;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -351,11 +379,7 @@ class _AlsoChip extends StatelessWidget {
               ),
             ),
             Flexible(
-              child: Text(
-                'Also today: ${workoutTypeName(workout.activityType)} · '
-                '${formatWorkoutDuration(workout.durationSeconds)}',
-                style: SteadyType.body.copyWith(fontSize: 14),
-              ),
+              child: Text(text, style: SteadyType.body.copyWith(fontSize: 14)),
             ),
           ],
         ),

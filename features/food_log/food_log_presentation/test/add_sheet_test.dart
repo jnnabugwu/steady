@@ -18,6 +18,7 @@ void main() {
     bool barcode = false,
     bool label = false,
     bool craving = true,
+    bool workout = false,
     Widget? savedFoods,
   }) async {
     await pumpFood(
@@ -37,6 +38,7 @@ void main() {
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
             onImportRequested: () => picked.add('import'),
+            onWorkoutRequested: workout ? () => picked.add('workout') : null,
             onClosed: () => picked.add('closed'),
           ),
         ),
@@ -103,6 +105,18 @@ void main() {
     await tapKey(tester, 'addSheetSearch');
     await tapKey(tester, 'addSheetByHand');
     expect(picked, ['search', 'byHand']);
+  });
+
+  testWidgets('"Log a workout" shows only where the workout week is bound, '
+      'and picks it (#341)', (tester) async {
+    await pump(tester);
+    expect(shown('addSheetWorkout'), isFalse);
+
+    await pump(tester, workout: true);
+    expect(shown('addSheetWorkout'), isTrue);
+    await tester.ensureVisible(find.byKey(const Key('addSheetWorkout')));
+    await tester.tap(find.byKey(const Key('addSheetWorkout')));
+    expect(picked, ['workout']);
   });
 
   testWidgets('Describe goes straight in, with no list', (tester) async {

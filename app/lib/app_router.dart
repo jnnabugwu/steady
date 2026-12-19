@@ -131,6 +131,7 @@ import 'package:steady/usage_sharing_card.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
+import 'package:workouts_domain/workouts_domain.dart' show LoggedWorkout;
 import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'app_router.g.dart';
@@ -183,6 +184,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
             TypedGoRoute<WorkoutPlanRoute>(path: 'workouts/plan'),
             TypedGoRoute<WorkoutLinksRoute>(path: 'workouts/links'),
+            TypedGoRoute<LogWorkoutRoute>(path: 'workouts/log'),
             TypedGoRoute<WorkoutSetupRoute>(path: 'workouts/setup'),
           ],
         ),
@@ -282,6 +284,9 @@ Future<void> _openAddSheet(BuildContext context) async {
             ? () => choose(AddSheetChoice.craving)
             : null,
         onImportRequested: () => choose(AddSheetChoice.importPdf),
+        onWorkoutRequested: ref.watch(workoutsSupportAvailableProvider)
+            ? () => choose(AddSheetChoice.workout)
+            : null,
         onClosed: () => choose(null),
       ),
     ),
@@ -324,6 +329,18 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.importPdf:
       _tapped(context, AnalyticsButton.addImport);
       await WeekRoute._import(context, container);
+    case AddSheetChoice.workout:
+      _tapped(context, AnalyticsButton.addWorkout);
+      final logged = await const LogWorkoutRoute().push<LoggedWorkout>(
+        context,
+      );
+      if (logged != null && context.mounted) {
+        showWorkoutLoggedBanner(
+          context,
+          logged,
+          bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
+        );
+      }
     case AddSheetChoice.photo:
       _tapped(context, AnalyticsButton.addPhoto);
       // Paid, and needs consent, like Estimate: both before the camera.
@@ -1706,6 +1723,35 @@ class WorkoutPlanRoute extends GoRouteData with $WorkoutPlanRoute {
           ),
     );
   }
+}
+
+/// `/workouts/log`: "Log a workout" ([LogWorkoutModule], #341), iPhone
+/// only, from the + sheet. Kept on the phone, no calories (#339). Pops with
+/// the stored [LoggedWorkout], and the + sheet's caller shows the undo
+/// banner. Presented like [WorkoutPlanRoute].
+class LogWorkoutRoute extends GoRouteData with $LogWorkoutRoute {
+  /// Creates the route.
+  const LogWorkoutRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoWorkouts(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => Consumer(
+    builder: (context, ref, _) => LogWorkoutModule(
+      activities: ref.watch(onboardingActivityNamesProvider).value ?? const [],
+      onBack: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
+      onLogged: (workout) => context.canPop()
+          ? context.pop(workout)
+          : const HomeRoute().go(context),
+    ),
+  );
 }
 
 /// `/workouts/links`: "What counts" ([WorkoutLinksModule], #292), iPhone

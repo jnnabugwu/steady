@@ -93,6 +93,12 @@ class WorkoutWeekState {
       if (_midnight(w.start) == day) w,
   ]..sort((a, b) => a.start.compareTo(b.start));
 
+  /// Workouts logged by hand today that count toward no plan item (#341).
+  List<LoggedWorkout> get otherLoggedToday => [
+    for (final w in week.otherLogged)
+      if (_midnight(w.date) == day) w,
+  ];
+
   /// Whether [item]'s week has anything done on [date]: a workout Health
   /// recorded, one logged by hand, or a "yes".
   bool doneOn(PlanItemWeek item, DateTime date) =>
