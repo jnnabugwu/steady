@@ -14,6 +14,7 @@ export 'src/metric_detail.dart'
         MetricRange,
         MetricSummary,
         metricPeriod,
+        metricPeriodsBack,
         metricReadWindow,
         metricRowsProvider,
         summarizeMetric,
@@ -30,3 +31,20 @@ export 'src/today_metrics.dart'
         todayMetricsDates,
         todayMetricsProvider;
 export 'src/weekly_weight_change.dart';
+export 'src/weight_detail.dart'
+    show
+        WeightChange,
+        WeightReading,
+        WeightRowFigures,
+        WeightSummary,
+        WeightWeek,
+        averageWeight,
+        formatWeightChange,
+        summarizeWeight,
+        weightChangeBefore,
+        weightReadWindow,
+        weightReadings,
+        weightRowFigures,
+        weightWeekByWeek,
+        weightsOn;
+export 'src/weight_detail_module.dart' show WeightDetailModule;

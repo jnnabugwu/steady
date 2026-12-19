@@ -141,10 +141,7 @@ void main() {
         'Jan 1 – 7',
       );
       expect(
-        periodLabel(
-          metricPeriod(MetricRange.week, january, back: 1),
-          january,
-        ),
+        periodLabel(metricPeriod(MetricRange.week, january, back: 1), january),
         'Dec 25 2026 – Dec 31 2026',
       );
     });

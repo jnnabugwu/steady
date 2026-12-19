@@ -745,14 +745,18 @@ RouteBase get $metricDetailRoute => GoRouteData.$route(
 );
 
 mixin $MetricDetailRoute on GoRouteData {
-  static MetricDetailRoute _fromState(GoRouterState state) =>
-      MetricDetailRoute(metric: state.pathParameters['metric']!);
+  static MetricDetailRoute _fromState(GoRouterState state) => MetricDetailRoute(
+    metric: state.pathParameters['metric']!,
+    day: state.uri.queryParameters['day'],
+  );
 
   MetricDetailRoute get _self => this as MetricDetailRoute;
 
   @override
-  String get location =>
-      GoRouteData.$location('/metrics/${Uri.encodeComponent(_self.metric)}');
+  String get location => GoRouteData.$location(
+    '/metrics/${Uri.encodeComponent(_self.metric)}',
+    queryParams: {if (_self.day != null) 'day': _self.day},
+  );
 
   @override
   void go(BuildContext context) => context.go(location);
