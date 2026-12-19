@@ -186,7 +186,7 @@ The answers (all **not linked to the user's identity** and **not used for tracki
 | Data type | Declare? | Why |
 |---|---|---|
 | **Health & Fitness → Health** | Yes | Calories eaten and active/resting energy from Apple Health (and an imported Cal AI total) go into the coach's week context, and so do the craving check-ins (counts, time of day, and the reason picked from a fixed list). |
-| **Health & Fitness → Fitness** | Yes | Steps from Apple Health, in the same context (App Functionality). **Also Analytics, from the first build that records the workout events** (decided 2026-12-14): the `workout_answered` yes/no (whether a planned workout was marked done) and the item count in `workout_plan_saved`. Not linked, not tracking. |
+| **Health & Fitness → Fitness** | Yes | Steps from Apple Health, in the same context (App Functionality). **Also Analytics, from the first build that records the workout events** (decided 2026-12-14): the `workout_answered` yes/no (whether a planned workout was marked done), the item count in `workout_plan_saved` and `workout_logged` (a workout logged by hand: its kind of choice and three yes/nos, #343). Not linked, not tracking. |
 | **User Content → Other User Content** | Yes | What the person types to the coach. Apple's "Other User Content" covers user-generated content not in the other categories. |
 | **Identifiers → Device ID** | Yes | The App Attest key id is a per-install key the proxy keeps (with its counter, in Upstash Redis, up to 180 days unused) to verify requests and count the daily limit. The key id itself isn't the IDFA or IDFV and isn't tied to the person. Declared because the proxy keeps it longer than real time; fraud prevention and security are App Functionality in Apple's definitions. The narrower reading (a per-install attestation key isn't a "device-level ID") was considered and not taken: under-declaring is the riskier mistake. Once the paywall ships, the same answer also covers the IDFV that RevenueCat's iOS SDK sends with every request (`docs/technical_decisions.md`, the paywall decision's consequences); add Analytics as a purpose if RevenueCat support says they use it for that. |
 | **Usage Data → Product Interaction** | Yes: **Analytics**, not linked, not tracking | The anonymous usage events (a check-in saved, an import finished, and so on). |
@@ -241,6 +241,15 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
   after it's done.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
+
+**Checked 2026-12-19 (logging a workout by hand, #343): no new answer.** Workouts logged by hand
+(name, day, optional minutes, never calories) stay in `workouts.json` on the iPhone, never written
+to Apple Health, the proxy, Anthropic or CloudKit. What's new in PostHog is `workout_logged`:
+`choice` (plan, activity, recorded or other), and yes/nos for `minutes`, `yesterday` and
+`alreadyRecorded`. Never the name, type, minutes or date. It says a workout happened, so it's
+Fitness for Analytics, the same answer decided on 2026-12-14 (above), not a new data type. The
+to-do above still stands: that answer isn't entered yet, and the release with the hand log must not
+ship before it is.
 
 **Settled 2026-12-12** (1.2.0, #204):
 

@@ -269,11 +269,14 @@ steady/
 │   │                                # CheckInReminderSettingsCard and its controller
 │   ├── workouts/                   # iPhone only, free (#297): the workout week. A plan (up to
 │   │   │                            # 5 items, times a week), links to Apple Health workouts
-│   │   │                            # and "yes" answers, device-only (§7)
-│   │   ├── workouts_domain/         # WorkoutPlan, WorkoutLinks, WorkoutAnswer, workoutWeek
+│   │   │                            # and "yes" answers, workouts logged by hand (#344, no
+│   │   │                            # calories), device-only (§7)
+│   │   ├── workouts_domain/         # WorkoutPlan, WorkoutLinks, WorkoutAnswer, LoggedWorkout,
+│   │   │                            # workoutWeek, alreadyRecorded
 │   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support
-│   │   └── workouts_presentation/   # the controller, the plan / "What counts" / setup
-│   │                                # screens, Today's card, the Week view, Settings' card
+│   │   └── workouts_presentation/   # the controller, the plan / "What counts" / setup /
+│   │                                # Log a workout screens, the undo banner, Today's card,
+│   │                                # the Week view, Settings' card
 │   ├── workout_reminder/           # iPhone only: the opt-in morning and evening workout
 │   │   │                            # reminders (#295), apart from the check-in reminder
 │   │   ├── workout_reminder_domain/  # settings, workoutReminderNotices (which days get which
@@ -735,6 +738,24 @@ The card's one question ("Did you get X in today?") saves a "yes" through
 `workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
 Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
 the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
+
+**Log a workout (#340, #341, #343, tracking #344; decided 2026-12-19).** For anyone without a watch,
+with or without a plan. The + sheet's "Log a workout" (`AddSheet.onWorkoutRequested`, bound where
+`workoutsSupportAvailableProvider` is `true`; `addWorkout`) pushes `LogWorkoutRoute`
+(`/workouts/log`, under `HomeRoute`, on the root navigator, redirecting home where the workout week
+isn't bound). `LogWorkoutModule` offers the plan's items, else About me's activities
+(`onboardingActivityNamesProvider`, passed in by the app), then the types Health recorded in the last
+90 days, then "Something else"; today or yesterday; optional minutes (1–1440). **No calories, ever**:
+no field, no estimate, nothing written to Apple Health. It saves through `logWorkout` (WorkoutLogged);
+the route records `workout_logged` (`choice`: plan, activity, recorded or other; `minutes`,
+`yesterday`, `alreadyRecorded`, all yes/no; never the name, type, minutes or date) from the module's
+`LogWorkoutDetails`, pops with the `LoggedWorkout`, and Today shows `showWorkoutLoggedBanner` (Undo,
+6 s, `removeLoggedWorkout`). A logged workout counts toward its plan item (`planItemId`, else the
+link of its `activityType`, else Other) beside any Health recorded: both count. When Health recorded
+one like it that day (`alreadyRecorded`), the screen says so before saving. Today's card draws logged
+ones as "yes" stones ("N you logged"); the Week view lists them with Delete. A "yes" on a day the
+item was logged isn't counted again. Anything logged stands Today's plan invite down
+(`workoutSetupOffered`), so the card shows instead.
 
 **The dancing Story card (#316).** The Card tab has a Dance row: Still (default, today's PNG), Two-step, Hop,
 Shimmy. A dance shares a 1080×1920, 3 s, 24 fps looping H.264 MP4: `renderDanceVideo` (`app/lib/story_video.dart`)
@@ -1387,14 +1408,16 @@ they're read from Health each time. Settings → Saved foods → Delete removes 
 
 **The workout plan is device-only too** (#297). The plan (up to 5 items:
 name, times a week, optional days), the links from Apple Health workout types to plan items and
-the "yes" answers for planned workouts Health didn't record are kept in `workouts.json` ("The
+the "yes" answers for planned workouts Health didn't record and the workouts logged by hand (#344:
+name, day, optional minutes, never calories) are kept in `workouts.json` ("The
 workout week is device-only too", below): never SwiftData/CloudKit, never synced, in the person's
 own device backup. They read as health data, like cravings (5.1.3(ii)). Apple Health keeps its own
-copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
-read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
+copy of its workouts. A "yes" or a logged workout is never written to Apple Health. The workouts themselves are
+read live from Health and never stored (§1). Raw workouts, the plan, links, answers and logged workouts are never
 sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
-yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`) and
-`workout_reminders_changed` (`morning`, `evening`), in `AnalyticsEvent` (built). Decided 2026-12-14:
+yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`),
+`workout_reminders_changed` (`morning`, `evening`) and `workout_logged` (`choice`, `minutes`,
+`yesterday`, `alreadyRecorded`; #343), in `AnalyticsEvent` (built). Decided 2026-12-14:
 Fitness is declared for Analytics (not linked, not tracking) in the App Privacy answers, from the
 first build that records these events; Jordan enters it in App Store Connect before that release
 ships, not yet entered (`docs/testflight.md` §6). Decision record:
@@ -1405,14 +1428,16 @@ ships, not yet entered (`docs/testflight.md` §6). Decision record:
 `onboarding.json`; missing or unreadable reads as nothing seen.
 
 **The workout week is device-only too** (#291). `FileWorkoutsRepository` (`workouts_data`)
-keeps `workouts.json` (`{"version": 1, "plan": {"items": [...]}, "links": {type: itemId|null},
-"answers": [{date, planItemId, answeredAt}]}`) next to `onboarding.json`: never
+keeps `workouts.json` (`{"version": 2, "plan": {"items": [...]}, "links": {type: itemId|null},
+"answers": [{date, planItemId, answeredAt}], "logged": [{id, date, name, loggedAt, planItemId,
+activityType, minutes}]}`; a version 1 file, with no `logged`, still reads, and the next write is
+version 2) next to `onboarding.json`: never
 SwiftData/CloudKit (5.1.3(ii)), never synced, in the person's own device backup, and never
 written to Apple Health. A link is a Health workout type code to a plan item, or `null` for
 "not in the plan"; a type with no entry is unlinked and asked once. Missing or unreadable (any
 part of it) reads as no plan, and the next write replaces it. The recorded workouts themselves
 are never stored: they're read live from Health (§1). Removing a plan item unlinks its types
-and drops its answers. `workoutWeek` (`workouts_domain`) is the pure Friday–Thursday view.
+and drops its answers; its logged workouts stay, counted under Other. `workoutWeek` (`workouts_domain`) is the pure Friday–Thursday view.
 
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
 (`share_plus`), built inside the owning feature's `_presentation` package. The card reads

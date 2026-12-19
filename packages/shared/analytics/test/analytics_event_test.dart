@@ -11,6 +11,13 @@ void main() {
         for (final from in WorkoutPlanSource.values)
           AnalyticsEvent.workoutPlanSaved(items: 3, from: from),
         AnalyticsEvent.workoutAnswered(yes: true),
+        for (final choice in WorkoutLogChoice.values)
+          AnalyticsEvent.workoutLogged(
+            choice: choice,
+            minutes: true,
+            yesterday: false,
+            alreadyRecorded: true,
+          ),
         AnalyticsEvent.workoutRemindersChanged(morning: true, evening: false),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
@@ -135,6 +142,22 @@ void main() {
         isA<AnalyticsEvent>()
             .having((e) => e.name, 'name', 'workout_answered')
             .having((e) => e.properties, 'properties', {'yes': false}),
+      );
+      expect(
+        AnalyticsEvent.workoutLogged(
+          choice: WorkoutLogChoice.other,
+          minutes: false,
+          yesterday: true,
+          alreadyRecorded: false,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'workout_logged')
+            .having((e) => e.properties, 'properties', {
+              'choice': 'other',
+              'minutes': false,
+              'yesterday': true,
+              'alreadyRecorded': false,
+            }),
       );
       expect(
         AnalyticsEvent.workoutRemindersChanged(morning: false, evening: true),

@@ -348,8 +348,11 @@ iCloud storage, and Steady never writes a workout to Apple Health. What Steady d
 that iPhone only**, like craving check-ins (not in iCloud storage, not synced, included in an
 iCloud Backup of the phone like any other app data): your workout plan (the names you give and how
 many times a week, and days if you set them), which of your Health workout types count toward which
-plan item, and the "yes" you give for a planned workout Health didn't record. A "yes" is never
-written to Apple Health. **Your workouts, plan, links and answers are never sent anywhere by
+plan item, the "yes" you give for a planned workout Health didn't record, and the workouts you log
+yourself from "Log a workout" (what you did, which day, and minutes if you give them; never
+calories: Steady doesn't estimate energy burned). A "yes" or a logged workout is never written to
+Apple Health, and you can delete a logged workout from the Week tab. **Your workouts, plan, links,
+answers and logged workouts are never sent anywhere by
 Steady:** not to the coach, not to Steady's servers, and they never go into Steady's iCloud (CloudKit)
 storage. The workout reminders are local notifications scheduled on the iPhone. The only thing about
 workouts that leaves the phone is the short list of anonymous usage events below (counts and
@@ -404,7 +407,11 @@ any time.
   with the workout week and not in any released version: when you save a workout plan, how many
   items it has and where you saved it from (first-run introduction, the short setup from Today,
   or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
-  whether each of the two workout reminders is on (yes or no, never a time); and, when you copy
+  whether each of the two workout reminders is on (yes or no, never a time); when you log a
+  workout yourself, what kind of choice it was (a plan item, an activity you named in the app, a
+  workout type Apple Health recorded, or something else) and three yes/nos: whether you gave
+  minutes, whether it was for yesterday, and whether the screen said Apple Health already had one
+  like it that day (never what it was, its name, the minutes or the date); and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
   whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
