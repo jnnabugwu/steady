@@ -253,7 +253,7 @@ class _EmptyState extends StatelessWidget {
                   Text('Get started'.toUpperCase(), style: SteadyType.eyebrow),
                   const SizedBox(height: 4),
                   const Text(
-                    'No days yet — import a Cal AI PDF to get started',
+                    'No days yet. Log a meal with + to get started.',
                     style: SteadyType.cardTitle,
                   ),
                   const SizedBox(height: 14),

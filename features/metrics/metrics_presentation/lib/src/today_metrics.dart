@@ -53,9 +53,9 @@ Future<List<DailyMetric>> todayMetrics(Ref ref, DateTime day) async {
 /// calories eaten into Steady. The app picks it (from onboarding's answer);
 /// this feature only owns the words.
 enum TodayMetricsEmptyHint {
-  /// Cal AI, or not known: points at the PDF import.
+  /// Cal AI, or not known: points at logging with the +.
   calAiImport(
-    'No metrics this week yet. Import a Cal AI PDF to see what you’ve '
+    'No metrics this week yet. Log a meal with + to see what you’ve '
     'eaten.',
   ),
 

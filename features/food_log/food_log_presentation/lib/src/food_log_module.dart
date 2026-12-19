@@ -112,7 +112,6 @@ class FoodLogModule extends ConsumerStatefulWidget {
     this.mealId,
     this.replacesMealId,
     this.needsSubscription = false,
-    this.calAiNote = false,
     this.onQuickLogged,
     super.key,
   }) : assert(
@@ -133,11 +132,6 @@ class FoodLogModule extends ConsumerStatefulWidget {
   /// Whether this Apple Account has no active subscription, as the store
   /// last said.
   final bool needsSubscription;
-
-  /// Whether to say "Already in Cal AI? No need to log it here too." under
-  /// the question: for people who answered Cal AI on onboarding screen 2,
-  /// since logging the same meal in both counts it twice.
-  final bool calAiNote;
 
   /// The paywall (while not subscribed), then consent. `true` to estimate.
   final Future<bool> Function() onUnlockRequested;
@@ -512,14 +506,6 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           header: true,
           child: const Text(FoodLogCopy.prompt, style: SteadyType.headline),
         ),
-        if (widget.calAiNote) ...[
-          const SizedBox(height: 6),
-          const Text(
-            FoodLogCopy.alreadyInCalAi,
-            key: Key('foodLogCalAiNote'),
-            style: _caption,
-          ),
-        ],
         const SizedBox(height: 14),
         TextField(
           key: const Key('foodLogWords'),

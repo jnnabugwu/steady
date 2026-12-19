@@ -173,7 +173,7 @@ void main() {
     await tester.pump();
 
     expect(
-      find.text("That's okay. Log it in Cal AI when you're ready."),
+      find.text("That's okay. Log it when you're ready."),
       findsOneWidget,
     );
     expect(repository.events.single.tookMinute, isFalse);

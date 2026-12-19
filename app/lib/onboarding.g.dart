@@ -90,25 +90,25 @@ String _$onboardingFoodTrackingHash() =>
     r'59e97e87a80fab78acdc0e95ef1d1fcee7d9eb24';
 
 /// Whether Today's food card is the compact (Cal AI) form (#202): for
-/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
-/// The full card for "I'm just starting", another Health app and no answer
-/// (also while loading, or unreadable).
+/// `calAi`, which shows only the meals logged in Steady. The full card
+/// for "I'm just starting", another Health app and no answer (also while
+/// loading, or unreadable).
 
 @ProviderFor(todayFoodCardCompact)
 final todayFoodCardCompactProvider = TodayFoodCardCompactProvider._();
 
 /// Whether Today's food card is the compact (Cal AI) form (#202): for
-/// `calAi`, which adds "Already in Cal AI? No need to log it here too."
-/// The full card for "I'm just starting", another Health app and no answer
-/// (also while loading, or unreadable).
+/// `calAi`, which shows only the meals logged in Steady. The full card
+/// for "I'm just starting", another Health app and no answer (also while
+/// loading, or unreadable).
 
 final class TodayFoodCardCompactProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
   /// Whether Today's food card is the compact (Cal AI) form (#202): for
-  /// `calAi`, which adds "Already in Cal AI? No need to log it here too."
-  /// The full card for "I'm just starting", another Health app and no answer
-  /// (also while loading, or unreadable).
+  /// `calAi`, which shows only the meals logged in Steady. The full card
+  /// for "I'm just starting", another Health app and no answer (also while
+  /// loading, or unreadable).
   TodayFoodCardCompactProvider._()
     : super(
         from: null,

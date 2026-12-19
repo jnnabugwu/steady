@@ -304,22 +304,20 @@ void main() {
         )
         .data!;
 
-    testWidgets('the empty card says what its hint says; the import only '
-        'for Cal AI', (tester) async {
+    testWidgets('the empty card says what its hint says, and never sends '
+        'anyone to another app', (tester) async {
       await pump(tester);
       expect(
         emptyText(tester),
-        'No metrics this week yet. Import a Cal AI PDF to see what you’ve '
+        'No metrics this week yet. Log a meal with + to see what you’ve '
         'eaten.',
       );
 
       for (final hint in TodayMetricsEmptyHint.values) {
         await pump(tester, date: today, emptyHint: hint);
         expect(emptyText(tester), hint.text);
-        expect(
-          hint.text.contains('PDF'),
-          hint == TodayMetricsEmptyHint.calAiImport,
-        );
+        expect(hint.text, isNot(contains('PDF')));
+        expect(hint.text, isNot(contains('Cal AI')));
       }
     });
 

@@ -172,7 +172,7 @@ void main() {
       await tester.tap(find.byKey(const Key('cravingOutcome_havingIt')));
       await tester.pumpAndSettle();
       expect(
-        find.text("That's okay. Log it in Cal AI when you're ready."),
+        find.text("That's okay. Log it when you're ready."),
         findsOneWidget,
       );
 

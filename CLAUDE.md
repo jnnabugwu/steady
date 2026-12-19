@@ -1074,8 +1074,9 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   (`food_log_data/test/fixtures/open_food_facts/search/`). Ships in 1.2.0 (decided
   2026-12-12).
 - Log food opens from the + sheet (#229); Today's card has no button of its own, and its
-  empty text points at the +. For Cal AI, Log food says "Already in Cal AI? No need to log
-  it here too." and Today's card shows only meals logged here.
+  empty text points at the +. For Cal AI, Today's card shows only meals logged here. Steady
+  competes with other food trackers (2026-12-12): no copy tells people to log elsewhere, or
+  that they needn't log here.
 
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
 ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided

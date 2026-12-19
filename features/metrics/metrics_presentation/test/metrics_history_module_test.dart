@@ -181,7 +181,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('No days yet — import a Cal AI PDF to get started'),
+        find.text('No days yet. Log a meal with + to get started.'),
         findsOneWidget,
       );
       await tester.tap(find.byKey(const Key('importButton_empty')));

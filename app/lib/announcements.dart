@@ -28,16 +28,16 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/providers.dart';
 
 /// Food logging (#235): Steady is the food log, from the + beside the
-/// tab bar. Its copy is the decided copy in #235. It names Snap a photo,
-/// which joins the + sheet with #230, before 1.2.0 ships. The barcode
-/// clause ("…snap a photo or scan a barcode") joins only once barcodes
-/// ship (#238).
+/// tab bar. It names the + sheet's ways in: describing, Snap a photo
+/// (#230), Scan a barcode (#238) and Search foods (#285). Steady competes
+/// with other food trackers (2026-12-12), so it no longer tells Cal AI
+/// users they needn't log here.
 const foodLogAnnouncement = Announcement(
   id: '2026-12-food-log',
   title: 'Log food right here',
   body:
-      'Tap + to describe a meal or snap a photo. It goes into Apple Health, '
-      'so Today counts it. Already in Cal AI? No need to log it twice.',
+      'Tap + to describe a meal, snap a photo, scan a barcode or search for '
+      'a food. It goes into Apple Health, so Today counts it.',
   actionLabel: 'Try it',
 );
 
