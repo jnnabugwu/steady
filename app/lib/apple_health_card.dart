@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:analytics/analytics.dart'
+    show AnalyticsButton, AnalyticsEvent, analyticsProvider;
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
@@ -8,6 +10,7 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/health_access.dart';
+import 'package:steady/health_nudge.dart';
 import 'package:steady/providers.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -93,6 +96,14 @@ class AppleHealthCard extends ConsumerWidget {
     final buttonLabel = authorization == HealthAuthorizationStatus.requested
         ? 'Refresh'
         : 'Connect Apple Health';
+    // Asked, but no steps or active energy for a week: reading is probably
+    // off, and its switches are in the Health app (#342).
+    final offerOpenHealth =
+        authorization == HealthAuthorizationStatus.requested &&
+        switch (totals?.value) {
+          final days? => healthLooksOff(days, DateTime.now()),
+          null => false,
+        };
 
     return SteadyCard(
       // A read or refresh: the status line says what's happening, so the
@@ -153,6 +164,26 @@ class AppleHealthCard extends ConsumerWidget {
                       },
                 child: Text(buttonLabel),
               ),
+            if (offerOpenHealth) ...[
+              const SizedBox(height: 10),
+              OutlineButton(
+                key: const Key('appleHealthOpenHealthButton'),
+                leading: const Icon(LucideIcons.externalLink),
+                onPressed: () {
+                  ref
+                      .read(analyticsProvider)
+                      .record(
+                        AnalyticsEvent.buttonTapped(
+                          AnalyticsButton.settingsOpenHealth,
+                        ),
+                      );
+                  unawaited(ref.read(appLinkOpenerProvider)(healthAppUri));
+                },
+                child: const Text('Open Health'),
+              ),
+              const SizedBox(height: 8),
+              const Text(healthWorkoutsSourceLine, style: SteadyType.body),
+            ],
           ],
         ),
       ),
@@ -196,7 +227,7 @@ class AppleHealthCard extends ConsumerWidget {
               "for the last $healthHistoryDays days. If you didn't allow "
               'access, open the Health app, tap your profile picture, then '
               'Apps, then Steady, and turn on Steps, Active Energy, Resting '
-              'Energy, Weight and Dietary Energy.',
+              'Energy, Weight, Dietary Energy and Workouts.',
         ),
         _ => (
           'Connected',

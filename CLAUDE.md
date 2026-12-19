@@ -722,6 +722,12 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
   it has and the window has no dietary energy.
 - The pill shows only before Health's sheet (`notDetermined`), and only when the card
   isn't showing.
+- **"Nothing from Apple Health this week"** (`HealthNudgeCard`, `app/lib/health_nudge.dart`,
+  #342) comes ahead of the Cal AI card once the sheet was shown and the last 7 days have no
+  steps and no active energy (`healthLooksOff`): HealthKit never says a read was denied, so
+  nothing coming back is the sign. It opens the Health app (`x-apple-health://`), never the
+  sheet; "Not now" hides it for 14 days (device-only file). Settings → Apple Health shows "Open
+  Health" on the same rule.
 
 **A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no
 bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes

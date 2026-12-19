@@ -15,6 +15,8 @@ import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_domain/testing/in_memory_onboarding_repository.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:steady/app_router.dart';
+import 'package:steady/cal_ai_health_card.dart';
+import 'package:steady/health_nudge.dart';
 import 'package:steady/main.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/providers.dart';
@@ -161,6 +163,7 @@ void main() {
       WidgetTester tester,
       OnboardingRepository onboarding, {
       PostHogAnalytics? analytics,
+      CalAiCardSnoozeStore? nudgeSnooze,
     }) async {
       tester.view
         ..physicalSize = const Size(390, 844) * 3
@@ -174,6 +177,8 @@ void main() {
           healthKitRepositoryProvider.overrideWithValue(health),
           if (analytics != null)
             postHogAnalyticsProvider.overrideWithValue(analytics),
+          if (nudgeSnooze != null)
+            healthNudgeSnoozeStoreProvider.overrideWithValue(nudgeSnooze),
           coachSupportAvailableProvider.overrideWithValue(true),
           coachConsentRepositoryProvider.overrideWithValue(consent),
           coachModelProvider.overrideWithValue(_FakeModel()),
@@ -504,12 +509,15 @@ void main() {
       testWidgets('Today follows a tracking edit straight away: the Cal AI '
           'card and the empty text', (tester) async {
         // Health asked and empty: a Cal AI tracker gets the Cal AI card,
-        // and the week is empty, so the empty text shows.
+        // and the week is empty, so the empty text shows. The "Nothing from
+        // Apple Health" card (#342), which would come first, is put off.
         health = InMemoryHealthKitRepository(
           status: HealthAuthorizationStatus.requested,
         );
+        final nudgeSnooze = InMemoryCalAiCardSnoozeStore();
+        await nudgeSnooze.write(DateTime.now());
         final onboarding = InMemoryOnboardingRepository(calAiDone);
-        await pumpApp(tester, onboarding);
+        await pumpApp(tester, onboarding, nudgeSnooze: nudgeSnooze);
         expect(byKey('calAiHealthCard'), findsOneWidget);
         await tester.ensureVisible(byKey('todayMetricsEmpty'));
         expect(emptyText(tester), TodayMetricsEmptyHint.calAiImport.text);

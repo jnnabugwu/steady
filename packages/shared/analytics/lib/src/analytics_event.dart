@@ -197,6 +197,15 @@ enum AnalyticsButton {
   /// Today's "Connect Apple Health" pill.
   connectHealth,
 
+  /// Today's "Nothing from Apple Health" card: "Open Health" (#342).
+  healthNudgeOpenHealth,
+
+  /// Today's "Nothing from Apple Health" card: "Not now" (#342).
+  healthNudgeNotNow,
+
+  /// Settings → Apple Health's "Open Health" (#342).
+  settingsOpenHealth,
+
   /// The coach nudge's "Talk now".
   talkNow,
 
