@@ -6,6 +6,7 @@ import 'package:metrics_presentation/src/live_health.dart';
 import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/metrics_history_controller.dart';
+import 'package:metrics_presentation/src/weight_detail.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -46,12 +47,20 @@ class MetricsHistoryModule extends ConsumerWidget {
     this.footer,
     this.workouts,
     this.onOpenMetric,
+    this.onOpenWeight,
     super.key,
   });
 
-  /// A week tile was tapped (#345): open that metric's week and month, or
-  /// `null` for tiles that aren't buttons.
-  final ValueChanged<MetricKind>? onOpenMetric;
+  /// A week tile, or a metric chip on a day card, was tapped (#345, #351):
+  /// open that metric's week and month, or `null` for tiles and chips that
+  /// aren't buttons. A tile passes no day (the current week, nothing
+  /// picked); a chip passes its day (the week holding it, with it picked).
+  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
+
+  /// The weight row, or a day card's weight chip, was tapped (#351): open
+  /// Weight, with the same `day` as [onOpenMetric]. `null` leaves the row
+  /// and the weight chips out (no Weight screen, as on the Mac).
+  final void Function(DateTime? day)? onOpenWeight;
 
   /// Called when the user asks to import a Cal AI PDF.
   final void Function() onImportRequested;
@@ -92,6 +101,19 @@ class MetricsHistoryModule extends ConsumerWidget {
     final health =
         ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
         const <DateTime, HealthDayTotals>{};
+    // Weight shows once its unit is known; until the Health sheet has been
+    // shown the unit read fails and there's no weight to show either.
+    final weightUnit = ref.watch(healthWeightUnitProvider).value;
+    final weights = onOpenWeight == null || weightUnit == null
+        ? null
+        : () {
+            final readings = weightReadings(health);
+            return (
+              readings: readings,
+              byDay: {for (final r in readings) r.day: r.kg},
+              unit: weightUnit,
+            );
+          }();
 
     return Scaffold(
       headers: [
@@ -106,7 +128,7 @@ class MetricsHistoryModule extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             ?banner,
-            Expanded(child: _body(ref, history, health)),
+            Expanded(child: _body(ref, history, health, weights)),
             ?footer,
           ],
         ),
@@ -118,6 +140,7 @@ class MetricsHistoryModule extends ConsumerWidget {
     WidgetRef ref,
     AsyncValue<List<DailyMetric>> history,
     Map<DateTime, HealthDayTotals> health,
+    _Weights? weights,
   ) {
     // The history's skeleton on the first read; a re-read (a sync, an
     // import) keeps the days on screen under the bar
@@ -142,6 +165,8 @@ class MetricsHistoryModule extends ConsumerWidget {
             days: days,
             workouts: workouts,
             onOpenMetric: onOpenMetric,
+            onOpenWeight: onOpenWeight,
+            weights: weights,
           ),
         },
         _ => null,
@@ -389,9 +414,19 @@ class _HistorySkeleton extends StatelessWidget {
 }
 
 class _HistoryList extends StatelessWidget {
-  const _HistoryList({required this.days, this.workouts, this.onOpenMetric});
+  const _HistoryList({
+    required this.days,
+    this.workouts,
+    this.onOpenMetric,
+    this.onOpenWeight,
+    this.weights,
+  });
 
-  final ValueChanged<MetricKind>? onOpenMetric;
+  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
+  final void Function(DateTime? day)? onOpenWeight;
+
+  /// Weigh-ins and their unit, or `null` where there's no weight to show.
+  final _Weights? weights;
 
   /// The workout week view, after the overview, or `null`.
   final Widget? workouts;
@@ -410,12 +445,22 @@ class _HistoryList extends StatelessWidget {
       itemCount: days.length + (workouts == null ? 1 : 2),
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _Overview(days: days, onOpenMetric: onOpenMetric);
+          return _Overview(
+            days: days,
+            onOpenMetric: onOpenMetric,
+            onOpenWeight: onOpenWeight,
+            weights: weights,
+          );
         }
         if (workouts case final view? when index == 1) return view;
         return Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: _DayRow(day: days[index - (workouts == null ? 1 : 2)]),
+          child: _DayRow(
+            day: days[index - (workouts == null ? 1 : 2)],
+            onOpenMetric: onOpenMetric,
+            onOpenWeight: onOpenWeight,
+            weights: weights,
+          ),
         );
       },
     );
@@ -425,9 +470,16 @@ class _HistoryList extends StatelessWidget {
 /// The week at the top of the history: one [MetricTile] per metric for the
 /// seven days ending on the newest day, then the all-history summary line.
 class _Overview extends StatelessWidget {
-  const _Overview({required this.days, this.onOpenMetric});
+  const _Overview({
+    required this.days,
+    this.onOpenMetric,
+    this.onOpenWeight,
+    this.weights,
+  });
 
-  final ValueChanged<MetricKind>? onOpenMetric;
+  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
+  final void Function(DateTime? day)? onOpenWeight;
+  final _Weights? weights;
 
   /// Newest first, non-empty.
   final List<DailyMetric> days;
@@ -466,6 +518,15 @@ class _Overview extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
+        if (weights case final w? when onOpenWeight != null)
+          if (weightRowFigures(w.readings) case final figures?) ...[
+            _WeightRow(
+              figures: figures,
+              unit: w.unit,
+              onPressed: () => onOpenWeight!(null),
+            ),
+            const SizedBox(height: 12),
+          ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
@@ -503,7 +564,9 @@ class _Overview extends StatelessWidget {
       accent: metric.accent,
       dailyValues: values,
       showSparkline: false,
-      onPressed: onOpenMetric == null ? null : () => onOpenMetric!(metric.kind),
+      onPressed: onOpenMetric == null
+          ? null
+          : () => onOpenMetric!(metric.kind, null),
       semanticLabel: coverage == null
           ? null
           : '${metric.label}, $value$unit, $coverage',
@@ -581,24 +644,157 @@ HistoryWeek latestWeek(List<DailyMetric> days) {
   return (start: week.first, end: end, days: [for (final d in week) byDay[d]]);
 }
 
+/// Weigh-ins from Apple Health and the unit to show them in.
+typedef _Weights = ({
+  List<WeightReading> readings,
+  Map<DateTime, double> byDay,
+  WeightUnit unit,
+});
+
+/// The weight row under the week's tiles (#351): the latest weigh-in, its
+/// day and its change since the last one before that week. A button that
+/// opens Weight on the current week. Neutral: no colour for up or down.
+class _WeightRow extends StatelessWidget {
+  const _WeightRow({
+    required this.figures,
+    required this.unit,
+    required this.onPressed,
+  });
+
+  final WeightRowFigures figures;
+  final WeightUnit unit;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final weight = formatWeight(figures.latest.kg, unit);
+    final day = _weekdays[figures.latest.day.weekday - 1];
+    final change = figures.change;
+    final changeText = switch (change) {
+      null => null,
+      final c when formatWeightChange(c.deltaKg, unit).zero =>
+        'Same as ${formatShortDay(c.since)}',
+      final c =>
+        '${formatWeightChange(c.deltaKg, unit).value} '
+            '${formatWeightChange(c.deltaKg, unit).unit} '
+            'since ${formatShortDay(c.since)}',
+    };
+    return Semantics(
+      button: true,
+      label:
+          'Weight, ${weight.value} ${weight.unit} on $day'
+          '${changeText == null ? '' : ', $changeText'}. Opens weight.',
+      onTap: onPressed,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          key: const Key('historyWeightRow'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onPressed,
+          child: GlassCard(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              spacing: 12,
+              children: [
+                const Icon(
+                  LucideIcons.scale,
+                  size: 18,
+                  color: SteadyColors.textSecondary,
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 1,
+                    children: [
+                      Text(
+                        'Weight · $day',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: SteadyColors.textSecondary,
+                        ),
+                      ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        spacing: 5,
+                        children: [
+                          Text(
+                            weight.value,
+                            key: const Key('historyWeightValue'),
+                            style: SteadyType.metricValue.copyWith(
+                              fontSize: 20,
+                            ),
+                          ),
+                          Text(
+                            weight.unit,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: SteadyColors.textTertiary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (changeText != null)
+                  Text(
+                    changeText,
+                    key: const Key('historyWeightChange'),
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: SteadyColors.textSecondary,
+                    ),
+                  ),
+                const Icon(
+                  LucideIcons.chevronRight,
+                  size: 14,
+                  color: SteadyColors.textTertiary,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DayRow extends StatelessWidget {
-  const _DayRow({required this.day});
+  const _DayRow({
+    required this.day,
+    this.onOpenMetric,
+    this.onOpenWeight,
+    this.weights,
+  });
 
   final DailyMetric day;
+  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
+  final void Function(DateTime? day)? onOpenWeight;
+  final _Weights? weights;
 
   @override
   Widget build(BuildContext context) {
     final eaten = day.caloriesEaten;
     final burned = caloriesBurned(day);
     final steps = day.steps;
+    final date = DateTime(day.date.year, day.date.month, day.date.day);
+    final title = formatDay(day.date);
+    final kg = weights?.byDay[date];
+
+    VoidCallback? open(MetricKind metric) =>
+        onOpenMetric == null ? null : () => onOpenMetric!(metric, date);
+    String opens(String amount, MetricKind metric) =>
+        '$amount on ${formatShortDayWithWeekday(date)}. '
+        'Opens ${metric.title} for that week.';
 
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            formatDay(day.date),
+            title,
             style: const TextStyle(
               fontFamily: SteadyType.fontFamily,
               fontFamilyFallback: SteadyType.fontFamilyFallback,
@@ -607,10 +803,9 @@ class _DayRow extends StatelessWidget {
               color: SteadyColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 2),
           Wrap(
             spacing: 8,
-            runSpacing: 8,
             children: [
               MetricAccentChip(
                 accent: MetricAccent.caloriesEaten,
@@ -618,16 +813,45 @@ class _DayRow extends StatelessWidget {
                     ? 'No calories logged'
                     : '${formatThousands(eaten)} kcal eaten',
                 dimmed: eaten == null,
+                onPressed: eaten == null ? null : open(MetricKind.eaten),
+                semanticLabel: eaten == null
+                    ? null
+                    : opens(
+                        '${formatThousands(eaten)} kcal eaten',
+                        MetricKind.eaten,
+                      ),
               ),
               if (burned != null)
                 MetricAccentChip(
                   accent: MetricAccent.caloriesBurned,
                   label: '${formatThousands(burned)} kcal burned',
+                  onPressed: open(MetricKind.burned),
+                  semanticLabel: opens(
+                    '${formatThousands(burned)} kcal burned',
+                    MetricKind.burned,
+                  ),
                 ),
               if (steps != null)
                 MetricAccentChip(
                   accent: MetricAccent.steps,
                   label: '${formatThousands(steps)} steps',
+                  onPressed: open(MetricKind.steps),
+                  semanticLabel: opens(
+                    '${formatThousands(steps)} steps',
+                    MetricKind.steps,
+                  ),
+                ),
+              if (kg != null && onOpenWeight != null)
+                MetricAccentChip.neutral(
+                  label:
+                      '${formatWeight(kg, weights!.unit).value} '
+                      '${formatWeight(kg, weights!.unit).unit}',
+                  onPressed: () => onOpenWeight!(date),
+                  semanticLabel:
+                      '${formatWeight(kg, weights!.unit).value} '
+                      '${formatWeight(kg, weights!.unit).unit} on '
+                      '${formatShortDayWithWeekday(date)}. '
+                      'Opens Weight for that week.',
                 ),
             ],
           ),
@@ -700,3 +924,8 @@ String formatDay(DateTime date) =>
 @visibleForTesting
 String formatShortDay(DateTime date) =>
     '${_months[date.month - 1]} ${date.day}';
+
+/// "Wed, Dec 9": a day for a screen reader's label.
+@visibleForTesting
+String formatShortDayWithWeekday(DateTime date) =>
+    '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}';

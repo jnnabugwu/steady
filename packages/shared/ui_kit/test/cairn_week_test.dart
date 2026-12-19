@@ -106,6 +106,7 @@ double _stoneOpacity(WidgetTester tester, int fromBottom) {
 }
 
 void main() {
+  _todayButtonTests();
   group('CairnWeek', () {
     testWidgets('draws one stone per day, first day at the bottom', (
       tester,
@@ -529,4 +530,64 @@ void main() {
       });
     },
   );
+}
+
+void _todayButtonTests() {
+  group('CairnWeek today button', () {
+    Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
+      ShadcnApp(
+        theme: steadyTheme,
+        home: Center(child: child),
+      ),
+    );
+
+    testWidgets('no button unless onTodayPressed is given', (tester) async {
+      await pump(tester, CairnWeek(days: _artboardWeek()));
+      expect(find.byKey(const Key('cairnTodayButton')), findsNothing);
+    });
+
+    testWidgets("tapping today's stone calls onTodayPressed", (tester) async {
+      var taps = 0;
+      await pump(
+        tester,
+        CairnWeek(days: _artboardWeek(), onTodayPressed: () => taps++),
+      );
+      await tester.tap(find.byKey(const Key('cairnTodayButton')));
+      expect(taps, 1);
+      expect(
+        tester.getSemantics(find.byKey(const Key('cairnTodayButton'))),
+        isSemantics(label: 'Check in for tonight', isButton: true),
+      );
+    });
+
+    testWidgets('the button sits on today\'s row, at the top of the stack', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        CairnWeek(days: _artboardWeek(), onTodayPressed: () {}),
+      );
+      final stack = tester.getRect(find.byType(CairnWeek));
+      final button = tester.getRect(find.byKey(const Key('cairnTodayButton')));
+      expect(button.top, stack.top);
+      expect(button.height, greaterThanOrEqualTo(CairnStone.height));
+      expect(button.bottom, lessThanOrEqualTo(stack.bottom));
+    });
+  });
+
+  group('CairnLegend compact', () {
+    testWidgets('lists only Skipped (and Eaten when there are calories)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: steadyTheme,
+          home: CairnLegend(days: _artboardWeek(), compact: true),
+        ),
+      );
+      expect(find.text('Skipped'), findsOneWidget);
+      expect(find.text('Logged fully'), findsNothing);
+      expect(find.text('Partial'), findsNothing);
+    });
+  });
 }

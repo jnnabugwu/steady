@@ -729,6 +729,15 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
   sheet; "Not now" hides it for 14 days (device-only file). Settings → Apple Health shows "Open
   Health" on the same rule.
 
+**One check-in spot on Today (#357).** `TodayWeekCard` (checkin_presentation) is Today's check-in and
+week card in one: Charles stands on its top edge, left, with the greeting and the question (no box);
+tonight's stone in the cairn is the button (`CairnWeek.onTodayPressed`, key `cairnTodayButton`) and
+opens Fully / Partial / Skipped inside the card; a pick logs, closes it and he shimmies. A smaller
+Share button and the counts "N logged fully" / "N partial" sit under the cairn; the legend keeps only
+Skipped and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
+(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Any PR that touches Today shows a
+before and after screenshot** (the `pr-screenshots` skill).
+
 **A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no
 bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
 `MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
@@ -739,6 +748,22 @@ highest, lowest and total, the week before (Week) or week by week (Month). Burne
 resting. Health is read live for the window (`healthDayTotalsProvider`, `mergeLiveHealth`), never
 stored; a day with nothing is a stub, never a zero, and nothing is called a goal or a miss. The
 Story card's tiles keep their bars (`todayMetricTileRow(sparklines: true)`).
+
+**Weight, and chips that open their week (#351).** `/metrics/weight` (`MetricDetailRoute` with
+`metric: weight`; goes home where there's no Health, the Mac) shows metrics' `WeightDetailModule`:
+the same Week | Month shape with a line through the days that have a weigh-in (days without one are
+skipped, days to come are empty slots), the latest weigh-in and its change since the last one before
+the period ("−1.2 lb since Wed, Dec 9": a signed number, no colour for up or down, no goal),
+Highest / Lowest / Weigh-ins, the week before's average or week by week, and "Log weight"
+(`LogWeightRoute`). Apple Health's weight, read live in the person's unit (`healthWeightUnitProvider`),
+30 days before the period too for the change, never stored. Pure parts: `weight_detail.dart`; the
+pieces both detail screens share: `metric_detail_parts.dart`. On the Week tab a Weight row under the
+tiles (`historyWeightRow`) opens Weight on the current week, and every chip on a day card is a
+button (`MetricAccentChip.onPressed`, 44 px target, chevron) that opens its metric on the
+Friday–Thursday week holding that day with the day picked: `MetricsHistoryModule.onOpenMetric(metric,
+day)` and `onOpenWeight(day)`, `MetricDetailRoute.day` (`?day=yyyy-MM-dd`; a bad value is the current
+week), `MetricDetailModule.initialDay`. Today's tiles still open the current week. A day with only a
+weigh-in has no day card, so no weight chip.
 
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)

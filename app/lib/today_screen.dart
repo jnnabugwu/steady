@@ -5,13 +5,13 @@
 /// `*_presentation` package, and no feature imports another's (CLAUDE.md
 /// §2–3, §5). Top to bottom:
 ///
-/// 1. The header: today's date in teal, a time-of-day greeting and a
-///    gear [GlassIconButton] that opens Settings. The Cal AI PDF
-///    import is on the Week tab's header.
+/// 1. The header: today's date in teal and a gear [GlassIconButton] that
+///    opens Settings. The time-of-day greeting is Charles's, on the week
+///    card. The Cal AI PDF import is on the Week tab's header.
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
-/// 3. Tonight's check-in: checkin's [CheckInCard] for today.
-/// 4. This week: checkin's [CairnWeekCard] for today's week, with Apple
+/// 3. This week and tonight's check-in: checkin's [TodayWeekCard], where
+///    Charles asks and tonight's stone is the check-in button, with Apple
 ///    Health's calories eaten passed in on the iPhone (other apps' win over
 ///    an import's there, #138, and the food logged in Steady is added, #199,
 ///    as on the metric tiles). Its Share opens the
@@ -257,9 +257,9 @@ class TodayScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 12,
                           children: [
-                            CheckInCard(date: today),
-                            CairnWeekCard(
+                            TodayWeekCard(
                               date: today,
+                              greeting: greetingFor(now),
                               liveCaloriesEaten: healthCaloriesEaten,
                               addedCaloriesEaten: steadyCaloriesEaten,
                               onShare: switch (onShareWeekRequested) {
@@ -352,6 +352,8 @@ class _AnnouncementInsetState extends State<_AnnouncementInset> {
     final announcement = widget.announcement;
     final extra = announcement == null || _height == 0 ? 0.0 : _height + _gap;
     return Stack(
+      // The scroll view fills the screen even when the cards don't.
+      fit: StackFit.expand,
       children: [
         widget.builder(extra),
         if (announcement != null)
@@ -430,11 +432,6 @@ class _Header extends StatelessWidget {
                   todayDateLine(now),
                   key: const Key('todayDate'),
                   style: _dateStyle,
-                ),
-                Text(
-                  greetingFor(now),
-                  key: const Key('todayGreeting'),
-                  style: SteadyType.headline,
                 ),
               ],
             ),

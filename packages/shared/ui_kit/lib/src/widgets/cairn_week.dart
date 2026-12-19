@@ -67,11 +67,20 @@ class CairnDay {
 class CairnWeek extends StatelessWidget {
   /// Creates the stack. [days] must hold exactly 7 entries in window order
   /// (first day at the bottom), so any anchor weekday works.
-  const CairnWeek({required this.days, this.width = 150, super.key})
-    : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
+  const CairnWeek({
+    required this.days,
+    this.width = 150,
+    this.onTodayPressed,
+    super.key,
+  }) : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
 
   /// The 7 days of the window, in order. The first is drawn at the bottom.
   final List<CairnDay> days;
+
+  /// Tapped when today's stone is pressed, or null for a stone that isn't
+  /// a button. The tap target is the stone's row, with a little room above
+  /// and below, drawn over the stack (key `cairnTodayButton`).
+  final VoidCallback? onTodayPressed;
 
   /// Width of the letters and stones. The artboard's card uses 150. The
   /// calories column, when shown, adds [caloriesWidth].
@@ -145,7 +154,7 @@ class CairnWeek extends StatelessWidget {
       days.where((d) => d.isToday).length <= 1,
       'At most one CairnDay can be today.',
     );
-    return Semantics(
+    final stack = Semantics(
       container: true,
       image: true,
       label: semanticsLabel,
@@ -162,6 +171,37 @@ class CairnWeek extends StatelessWidget {
           ],
         ),
       ),
+    );
+    final onToday = onTodayPressed;
+    final today = _todayIndex;
+    if (onToday == null || today < 0) return stack;
+    // The row's top from the top of the stack, then a few px of room each
+    // side (clamped inside the stack, which is all a Stack hit-tests).
+    const pitch = CairnStone.height + stoneGap;
+    const target = 30.0;
+    final rowTop = (days.length - 1 - today) * pitch;
+    final double top = math.max(0, rowTop - (target - CairnStone.height) / 2);
+    final stackHeight =
+        days.length * CairnStone.height + (days.length - 1) * stoneGap;
+    return Stack(
+      children: [
+        stack,
+        Positioned(
+          top: top,
+          left: 0,
+          right: 0,
+          height: math.min(target, stackHeight - top),
+          child: Semantics(
+            button: true,
+            label: 'Check in for tonight',
+            child: GestureDetector(
+              key: const Key('cairnTodayButton'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onToday,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -419,7 +459,11 @@ class _DropInState extends State<_DropIn> with SingleTickerProviderStateMixin {
 /// keys the cairn's tan numbers (no count).
 class CairnLegend extends StatelessWidget {
   /// Creates the legend for [days].
-  const CairnLegend({required this.days, super.key});
+  const CairnLegend({required this.days, this.compact = false, super.key});
+
+  /// Only Skipped and Eaten: the week card's legend, where the counts of
+  /// logged fully and partial sit beside the Share button instead.
+  final bool compact;
 
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
@@ -437,43 +481,44 @@ class CairnLegend extends StatelessWidget {
       spacing: 6,
       children: [
         for (final (status, label, color) in _entries)
-          MergeSemantics(
-            child: Row(
-              spacing: 8,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(
-                      color: const Color.fromRGBO(255, 255, 255, 0.12),
+          if (!compact || status == LoggingStatus.skipped)
+            MergeSemantics(
+              child: Row(
+                spacing: 8,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(4),
+                      border: Border.all(
+                        color: const Color.fromRGBO(255, 255, 255, 0.12),
+                      ),
+                    ),
+                    child: const SizedBox(width: 16, height: 7),
+                  ),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontFamilyFallback: SteadyType.fontFamilyFallback,
+                        fontSize: 13,
+                        color: SteadyColors.textSecondary,
+                      ),
                     ),
                   ),
-                  child: const SizedBox(width: 16, height: 7),
-                ),
-                Expanded(
-                  child: Text(
-                    label,
+                  Text(
+                    '${days.where((d) => d.status == status).length}',
                     style: const TextStyle(
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 13,
-                      color: SteadyColors.textSecondary,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                      color: SteadyColors.textPrimary,
                     ),
                   ),
-                ),
-                Text(
-                  '${days.where((d) => d.status == status).length}',
-                  style: const TextStyle(
-                    fontFamilyFallback: SteadyType.fontFamilyFallback,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: [FontFeature.tabularFigures()],
-                    color: SteadyColors.textPrimary,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         if (days.any((d) => d.caloriesEaten != null))
           const MergeSemantics(
             key: Key('cairnLegend_eaten'),
