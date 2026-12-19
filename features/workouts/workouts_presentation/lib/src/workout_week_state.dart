@@ -81,8 +81,10 @@ class WorkoutWeekState {
   /// Whether the person has a plan.
   bool get hasPlan => week.items.isNotEmpty;
 
-  /// Whether there's anything to show: a plan, or a workout this week.
-  bool get hasAnything => hasPlan || workouts.isNotEmpty;
+  /// Whether there's anything to show: a plan, or a workout this week,
+  /// recorded or logged by hand.
+  bool get hasAnything =>
+      hasPlan || workouts.isNotEmpty || week.allLogged.isNotEmpty;
 
   /// Workouts recorded today that aren't toward a plan item: "not in the
   /// plan", an item that left the plan, or a type not chosen for yet.
@@ -92,9 +94,10 @@ class WorkoutWeekState {
   ]..sort((a, b) => a.start.compareTo(b.start));
 
   /// Whether [item]'s week has anything done on [date]: a workout Health
-  /// recorded, or a "yes".
+  /// recorded, one logged by hand, or a "yes".
   bool doneOn(PlanItemWeek item, DateTime date) =>
       item.recorded.any((w) => _midnight(w.start) == date) ||
+      item.logged.any((w) => _midnight(w.date) == date) ||
       item.saidYes.any((a) => _midnight(a.date) == date);
 
   /// The first plan item that's planned for today with nothing recorded and

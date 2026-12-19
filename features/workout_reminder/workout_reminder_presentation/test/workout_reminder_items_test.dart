@@ -76,4 +76,25 @@ void main() {
       DateTime(2026, 12, 13): 1,
     });
   });
+
+  test('a workout logged by hand counts on its day, so the evening question '
+      'is not asked (#340)', () {
+    final items = workoutReminderItems(
+      data: WorkoutsData(
+        plan: const WorkoutPlan(items: [lift]),
+        logged: [
+          LoggedWorkout(
+            id: 'l1',
+            date: DateTime(2026, 12, 14),
+            name: 'Lift',
+            loggedAt: DateTime(2026, 12, 14, 18),
+            planItemId: 'lift',
+          ),
+        ],
+      ),
+      workouts: const [],
+      today: DateTime(2026, 12, 14),
+    );
+    expect(items.single.doneByDay, {DateTime(2026, 12, 14): 1});
+  });
 }

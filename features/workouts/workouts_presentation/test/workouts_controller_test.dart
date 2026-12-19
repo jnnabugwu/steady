@@ -125,4 +125,65 @@ void main() {
       expect(w.last, DateTime(2026, 3, 12));
     });
   });
+
+  group('logWorkout (#340)', () {
+    test('logs one with no plan, at the local day, and returns it', () async {
+      await container.read(workoutsControllerProvider.future);
+      final controller = container.read(workoutsControllerProvider.notifier);
+      final result = await controller.logWorkout(
+        date: DateTime(2026, 12, 6, 7, 30),
+        name: ' Swim ',
+        minutes: 40,
+      );
+      final logged = (result as Ok<LoggedWorkout>).value;
+      expect(logged.name, 'Swim');
+      expect(logged.date, DateTime(2026, 12, 6));
+      expect(logged.loggedAt, DateTime(2026, 12, 6, 21));
+      expect(container.read(workoutsControllerProvider).requireValue.logged, [
+        logged,
+      ]);
+    });
+
+    test('an empty name is refused and the state is unchanged', () async {
+      await container.read(workoutsControllerProvider.future);
+      final result = await container
+          .read(workoutsControllerProvider.notifier)
+          .logWorkout(date: DateTime(2026, 12, 6), name: '  ');
+      expect(
+        (result as Err<LoggedWorkout>).failure,
+        isA<LoggedWorkoutInvalidFailure>(),
+      );
+      expect(
+        container.read(workoutsControllerProvider).requireValue.logged,
+        isEmpty,
+      );
+    });
+
+    test('removeLoggedWorkout undoes it', () async {
+      await container.read(workoutsControllerProvider.future);
+      final controller = container.read(workoutsControllerProvider.notifier);
+      final logged = ((await controller.logWorkout(
+        date: DateTime(2026, 12, 6),
+        name: 'Run',
+      )) as Ok<LoggedWorkout>).value;
+      await controller.removeLoggedWorkout(logged.id);
+      expect(
+        container.read(workoutsControllerProvider).requireValue.logged,
+        isEmpty,
+      );
+    });
+
+    test('a storage failure leaves the state as it was', () async {
+      await container.read(workoutsControllerProvider.future);
+      repo.failWith = const WorkoutsStorageFailure('disk');
+      final result = await container
+          .read(workoutsControllerProvider.notifier)
+          .logWorkout(date: DateTime(2026, 12, 6), name: 'Run');
+      expect(result, isA<Err<LoggedWorkout>>());
+      expect(
+        container.read(workoutsControllerProvider).requireValue,
+        WorkoutsData.empty,
+      );
+    });
+  });
 }

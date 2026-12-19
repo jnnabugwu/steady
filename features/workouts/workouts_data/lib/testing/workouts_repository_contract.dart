@@ -135,4 +135,53 @@ void runWorkoutsRepositoryContractTests(WorkoutsRepository Function() build) {
     final data = ok(await store.removeAnswer(DateTime(2026, 12, 5, 1), 'lift'));
     expect(data.answers, isEmpty);
   });
+
+  group('logged workouts (#340)', () {
+    LoggedWorkout run(String id, DateTime day, {String? item}) => LoggedWorkout(
+      id: id,
+      date: day,
+      name: 'Run',
+      loggedAt: DateTime(2026, 12, 6, 18),
+      planItemId: item,
+      minutes: 30,
+    );
+
+    test('saves one with no plan, and reads it back', () async {
+      final saved = ok(
+        await store.saveLoggedWorkout(run('l1', DateTime(2026, 12, 6))),
+      );
+      expect(saved.logged.single.id, 'l1');
+      expect(ok(await store.read()).logged, saved.logged);
+    });
+
+    test('two on one day stay two', () async {
+      await store.saveLoggedWorkout(run('l1', DateTime(2026, 12, 6)));
+      await store.saveLoggedWorkout(run('l2', DateTime(2026, 12, 6)));
+      expect(ok(await store.read()).logged, hasLength(2));
+    });
+
+    test('refuses one with no name, and stores nothing', () async {
+      final result = await store.saveLoggedWorkout(
+        run('l1', DateTime(2026, 12, 6)).copyWith(name: ''),
+      );
+      expect(failureOf(result), isA<LoggedWorkoutInvalidFailure>());
+      expect(ok(await store.read()).logged, isEmpty);
+    });
+
+    test('removes one by id', () async {
+      await store.saveLoggedWorkout(run('l1', DateTime(2026, 12, 6)));
+      await store.saveLoggedWorkout(run('l2', DateTime(2026, 12, 7)));
+      final left = ok(await store.removeLoggedWorkout('l1'));
+      expect(left.logged.single.id, 'l2');
+    });
+
+    test('a plan item removed from the plan leaves it under Other', () async {
+      await store.savePlan(plan);
+      await store.saveLoggedWorkout(
+        run('l1', DateTime(2026, 12, 6), item: 'tennis'),
+      );
+      await store.savePlan(const WorkoutPlan(items: [lift]));
+      expect(ok(await store.read()).logged.single.planItemId, isNull);
+    });
+  });
 }

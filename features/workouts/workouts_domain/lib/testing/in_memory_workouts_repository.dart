@@ -43,4 +43,15 @@ class InMemoryWorkoutsRepository implements WorkoutsRepository {
   @override
   ResultFuture<WorkoutsData> removeAnswer(DateTime date, String planItemId) =>
       _change((d) => d.withoutAnswer(date, planItemId));
+
+  @override
+  ResultFuture<WorkoutsData> saveLoggedWorkout(LoggedWorkout workout) async {
+    if (failWith != null) return Err(failWith!);
+    if (!workout.isValid) return const Err(LoggedWorkoutInvalidFailure());
+    return await _change((d) => d.withLoggedWorkout(workout));
+  }
+
+  @override
+  ResultFuture<WorkoutsData> removeLoggedWorkout(String id) =>
+      _change((d) => d.withoutLoggedWorkout(id));
 }

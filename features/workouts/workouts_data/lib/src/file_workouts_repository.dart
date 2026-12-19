@@ -5,19 +5,26 @@ import 'package:failures/failures.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 
 /// The `workouts.json` schema version written today.
-const workoutsSchemaVersion = 1;
+const workoutsSchemaVersion = 2;
 
 /// A [WorkoutsRepository] in one small JSON file on this iPhone,
 /// `workouts.json`:
 ///
 /// ```json
-/// {"version": 1,
+/// {"version": 2,
 ///  "plan": {"items": [
 ///    {"id": "a", "name": "Lift", "timesPerWeek": 3, "days": [1, 3]}]},
 ///  "links": {"tennis": "a", "running": null},
 ///  "answers": [{"date": "2026-12-05", "planItemId": "a",
-///    "answeredAt": "2026-12-05T21:00:00.000Z"}]}
+///    "answeredAt": "2026-12-05T21:00:00.000Z"}],
+///  "logged": [{"id": "l1765000000000000", "date": "2026-12-06",
+///    "name": "Run", "loggedAt": "2026-12-06T18:00:00.000Z",
+///    "planItemId": null, "activityType": "running", "minutes": 30}]}
 /// ```
+///
+/// Version 2 added `logged`, the workouts logged by hand (#340). A version 1
+/// file has none and reads with an empty list. There are no calories in it,
+/// by decision.
 ///
 /// **Device-only** (CLAUDE.md §7), next to `onboarding.json`: kept out of
 /// Steady's CloudKit and synced storage (never SwiftData; App Store
@@ -66,6 +73,16 @@ class FileWorkoutsRepository implements WorkoutsRepository {
   @override
   ResultFuture<WorkoutsData> removeAnswer(DateTime date, String planItemId) =>
       _change((d) => d.withoutAnswer(date, planItemId));
+
+  @override
+  ResultFuture<WorkoutsData> saveLoggedWorkout(LoggedWorkout workout) async {
+    if (!workout.isValid) return const Err(LoggedWorkoutInvalidFailure());
+    return await _change((d) => d.withLoggedWorkout(workout));
+  }
+
+  @override
+  ResultFuture<WorkoutsData> removeLoggedWorkout(String id) =>
+      _change((d) => d.withoutLoggedWorkout(id));
 
   ResultFuture<WorkoutsData> _change(
     WorkoutsData Function(WorkoutsData) change,
@@ -151,22 +168,43 @@ String encodeWorkoutsFile(WorkoutsData data) => jsonEncode({
         'answeredAt': a.answeredAt.toUtc().toIso8601String(),
       },
   ],
+  'logged': [
+    for (final w in data.logged)
+      {
+        'id': w.id,
+        'date': _dateText(w.date),
+        'name': w.name,
+        'loggedAt': w.loggedAt.toUtc().toIso8601String(),
+        'planItemId': w.planItemId,
+        'activityType': w.activityType,
+        'minutes': w.minutes,
+      },
+  ],
 });
 
 /// `workouts.json`'s text as data. Anything that isn't the shape Steady
-/// writes (bad JSON, no `version` of at least 1, an invalid plan, a link or
-/// answer of the wrong shape) is [WorkoutsData.empty]: no plan. A newer
-/// version with the same fields still reads. Links and answers that point at
+/// writes (bad JSON, no `version` of at least 1, an invalid plan, a link,
+/// answer or logged workout of the wrong shape) is [WorkoutsData.empty]: no
+/// plan. `logged` may be missing (version 1): none. A newer version with
+/// the same fields still reads. Links and answers that point at
 /// an item not in the plan are dropped, the same rule the plan's own edits
 /// follow.
 WorkoutsData decodeWorkoutsFile(String text) {
   try {
-    if (jsonDecode(text) case {
-      'version': final int version,
-      'plan': {'items': final List<Object?> rawItems},
-      'links': final Map<String, Object?> rawLinks,
-      'answers': final List<Object?> rawAnswers,
-    } when version >= 1) {
+    final json = jsonDecode(text);
+    if (json
+        case {
+          'version': final int version,
+          'plan': {'items': final List<Object?> rawItems},
+          'links': final Map<String, Object?> rawLinks,
+          'answers': final List<Object?> rawAnswers,
+        }
+        when version >= 1) {
+      final rawLogged = switch (json) {
+        {'logged': final List<Object?> list} => list,
+        {'logged': _} => throw const _Unreadable(),
+        _ => const <Object?>[],
+      };
       final items = [for (final r in rawItems) _item(r)];
       final plan = WorkoutPlan(items: items);
       if (!plan.isValid) return WorkoutsData.empty;
@@ -174,10 +212,12 @@ WorkoutsData decodeWorkoutsFile(String text) {
         for (final e in rawLinks.entries) e.key: _link(e.value),
       };
       final answers = [for (final r in rawAnswers) _answer(r)];
+      final logged = [for (final r in rawLogged) _logged(r)];
       return WorkoutsData(
         plan: plan,
         links: links,
         answers: answers,
+        logged: logged,
       ).withPlan(plan);
     }
   } on FormatException {
@@ -225,31 +265,63 @@ WorkoutAnswer _answer(Object? raw) {
     'planItemId': final String planItemId,
     'answeredAt': final String answeredAt,
   }) {
-    final day = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date);
-    if (day == null) throw const _Unreadable();
-    final y = int.parse(day[1]!);
-    final m = int.parse(day[2]!);
-    final d = int.parse(day[3]!);
-    final parsed = DateTime(y, m, d);
-    // Reject 2026-02-30 and the like: the constructor would roll it over.
-    if (parsed.year != y || parsed.month != m || parsed.day != d) {
-      throw const _Unreadable();
-    }
-    // Same check for the instant: DateTime.parse rolls 2026-02-30 over to
-    // March 2, so only what this store writes (canonical UTC) is accepted.
-    final instant = DateTime.tryParse(answeredAt);
-    if (instant == null ||
-        !instant.isUtc ||
-        instant.toIso8601String() != answeredAt) {
-      throw const _Unreadable();
-    }
     return WorkoutAnswer(
-      date: parsed,
+      date: _parseDay(date),
       planItemId: planItemId,
-      answeredAt: instant.toLocal(),
+      answeredAt: _parseInstant(answeredAt),
     );
   }
   throw const _Unreadable();
+}
+
+LoggedWorkout _logged(Object? raw) {
+  if (raw case {
+    'id': final String id,
+    'date': final String date,
+    'name': final String name,
+    'loggedAt': final String loggedAt,
+    'planItemId': final String? planItemId,
+    'activityType': final String? activityType,
+    'minutes': final int? minutes,
+  }) {
+    final workout = LoggedWorkout(
+      id: id,
+      date: _parseDay(date),
+      name: name,
+      loggedAt: _parseInstant(loggedAt),
+      planItemId: planItemId,
+      activityType: activityType,
+      minutes: minutes,
+    );
+    if (!workout.isValid) throw const _Unreadable();
+    return workout;
+  }
+  throw const _Unreadable();
+}
+
+/// A `yyyy-MM-dd` day at local midnight.
+DateTime _parseDay(String date) {
+  final day = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(date);
+  if (day == null) throw const _Unreadable();
+  final y = int.parse(day[1]!);
+  final m = int.parse(day[2]!);
+  final d = int.parse(day[3]!);
+  final parsed = DateTime(y, m, d);
+  // Reject 2026-02-30 and the like: the constructor would roll it over.
+  if (parsed.year != y || parsed.month != m || parsed.day != d) {
+    throw const _Unreadable();
+  }
+  return parsed;
+}
+
+/// A canonical UTC instant, as local time. DateTime.parse rolls 2026-02-30
+/// over to March 2, so only what this store writes is accepted.
+DateTime _parseInstant(String text) {
+  final instant = DateTime.tryParse(text);
+  if (instant == null || !instant.isUtc || instant.toIso8601String() != text) {
+    throw const _Unreadable();
+  }
+  return instant.toLocal();
 }
 
 String _dateText(DateTime d) =>

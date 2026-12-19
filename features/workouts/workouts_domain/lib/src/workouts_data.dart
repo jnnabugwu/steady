@@ -1,11 +1,12 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:workouts_domain/src/logged_workout.dart';
 import 'package:workouts_domain/src/workout_answer.dart';
 import 'package:workouts_domain/src/workout_plan.dart';
 
 part 'workouts_data.freezed.dart';
 
 /// Everything the workout week keeps on this phone (`workouts.json`): the
-/// plan, the links and the answers.
+/// plan, the links, the answers and the workouts logged by hand.
 ///
 /// The `with…` methods hold the rules, so the file store and the in-memory
 /// one can't differ on them.
@@ -22,11 +23,15 @@ abstract class WorkoutsData with _$WorkoutsData {
 
     /// The person's "yes" answers, oldest first.
     @Default(<WorkoutAnswer>[]) List<WorkoutAnswer> answers,
+
+    /// Workouts logged by hand (#340), oldest day first.
+    @Default(<LoggedWorkout>[]) List<LoggedWorkout> logged,
   }) = _WorkoutsData;
 
   const WorkoutsData._();
 
-  /// No plan, no links, no answers: what a missing or unreadable file reads as.
+  /// No plan, links, answers or logged workouts: what a missing or
+  /// unreadable file reads as.
   static const empty = WorkoutsData();
 
   /// Whether the person has chosen for [activityType], including "not in the
@@ -44,11 +49,19 @@ abstract class WorkoutsData with _$WorkoutsData {
   }.toList();
 
   /// Replaces the plan. A link to an item that's gone becomes unlinked (the
-  /// person is asked again), and answers for it are dropped.
+  /// person is asked again), and answers for it are dropped. A workout
+  /// logged toward it is kept, and counts under "Other" from then on.
   WorkoutsData withPlan(WorkoutPlan next) {
     final ids = {for (final item in next.items) item.id};
     return WorkoutsData(
       plan: next,
+      logged: [
+        for (final w in logged)
+          if (w.planItemId case final id? when !ids.contains(id))
+            w.copyWith(planItemId: null)
+          else
+            w,
+      ],
       links: {
         for (final e in links.entries)
           if (e.value == null || ids.contains(e.value)) e.key: e.value,
@@ -85,6 +98,40 @@ abstract class WorkoutsData with _$WorkoutsData {
     });
     return copyWith(answers: next);
   }
+
+  /// Adds [workout], or replaces the one with its id. Kept in day order,
+  /// oldest first. Refused (unchanged) unless `workout.isValid`; a plan item
+  /// that's not in the plan is dropped, so it counts under "Other".
+  WorkoutsData withLoggedWorkout(LoggedWorkout workout) {
+    if (!workout.isValid) return this;
+    final local = workout.date.toLocal();
+    final day = DateTime(local.year, local.month, local.day);
+    final item = workout.planItemId;
+    final kept = workout.copyWith(
+      date: day,
+      name: workout.name.trim(),
+      planItemId: item != null && plan.itemById(item) != null ? item : null,
+    );
+    final next = [
+      for (final w in logged)
+        if (w.id != kept.id) w,
+      kept,
+    ];
+    final order = {for (var i = 0; i < next.length; i++) next[i].id: i};
+    next.sort((a, b) {
+      final byDay = _localDay(a.date).compareTo(_localDay(b.date));
+      return byDay != 0 ? byDay : order[a.id]!.compareTo(order[b.id]!);
+    });
+    return copyWith(logged: next);
+  }
+
+  /// Removes the logged workout with [id], if there is one.
+  WorkoutsData withoutLoggedWorkout(String id) => copyWith(
+    logged: [
+      for (final w in logged)
+        if (w.id != id) w,
+    ],
+  );
 
   /// Takes back the answer for [planItemId] on [date], if there is one.
   WorkoutsData withoutAnswer(DateTime date, String planItemId) {
