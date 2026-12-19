@@ -155,15 +155,18 @@ void main() {
 
       expect(find.byType(TodayScreen), findsOneWidget);
       expect(find.text('Thursday, Oct 22'), findsOneWidget);
-      expect(find.text('Good evening'), findsOneWidget);
+      expect(find.text('Good evening!'), findsOneWidget);
       expect(find.byKey(const Key('settingsButton_header')), findsOneWidget);
       expect(find.byKey(const Key('importButton_header')), findsNothing);
 
-      // Tonight's check-in, the week and today's metrics.
-      expect(find.byType(CheckInCard), findsOneWidget);
-      expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
-      expect(find.byType(StatusOptionTile), findsNWidgets(3));
-      expect(find.byType(CairnWeekCard), findsOneWidget);
+      // One card for the week and tonight's check-in (Charles asks, the
+      // stone is the button), then today's metrics. No second check-in card.
+      expect(find.byType(CheckInCard), findsNothing);
+      expect(find.byType(CairnWeekCard), findsNothing);
+      expect(find.byType(TodayWeekCard), findsOneWidget);
+      expect(find.byKey(const Key('charlesAsk')), findsOneWidget);
+      expect(find.byKey(const Key('cairnTodayButton')), findsOneWidget);
+      expect(find.byType(StatusOptionTile), findsNothing);
       expect(find.text('1 of 1 day logged'), findsOneWidget);
       expect(find.byType(TodayMetricTiles), findsOneWidget);
       expect(
@@ -188,8 +191,13 @@ void main() {
       final container = await pumpApp(tester);
       expect(find.text('No days checked in yet'), findsOneWidget);
 
+      // The picker opens from tonight's stone, and closes on a pick.
+      await tester.tap(find.byKey(const Key('cairnTodayButton')));
+      await tester.pumpAndSettle();
+      expect(find.byType(StatusOptionTile), findsNWidgets(3));
       await tester.tap(find.byKey(const Key('checkInButton_partial')));
       await tester.pumpAndSettle();
+      expect(find.byType(StatusOptionTile), findsNothing);
 
       final stored = await container
           .read(dailyMetricRepositoryProvider)
@@ -198,8 +206,9 @@ void main() {
         (stored as Ok<DailyMetric?>).value?.loggingStatus,
         LoggingStatus.partial,
       );
-      expect(find.text('Added to this week’s stack'), findsOneWidget);
+      expect(find.text('Thanks, that’s tonight’s stone.'), findsOneWidget);
       expect(find.text('1 of 1 day logged'), findsOneWidget);
+      expect(find.text('1 partial', findRichText: true), findsOneWidget);
     });
 
     testWidgets('left open across midnight, it moves to the new day', (
@@ -208,7 +217,10 @@ void main() {
       clock = DateTime(2026, 10, 22, 23, 30);
       await pumpApp(tester);
       expect(find.text('Thursday, Oct 22'), findsOneWidget);
-      expect(tester.widget<CheckInCard>(find.byType(CheckInCard)).date, today);
+      expect(
+        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
+        today,
+      );
 
       // The root's midnight timer fires 30 minutes later.
       clock = DateTime(2026, 10, 23, 0, 0, 1);
@@ -217,9 +229,8 @@ void main() {
 
       final friday = DateTime(2026, 10, 23);
       expect(find.text('Friday, Oct 23'), findsOneWidget);
-      expect(tester.widget<CheckInCard>(find.byType(CheckInCard)).date, friday);
       expect(
-        tester.widget<CairnWeekCard>(find.byType(CairnWeekCard)).date,
+        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
         friday,
       );
       expect(
@@ -242,9 +253,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Saturday, Oct 24'), findsOneWidget);
-      expect(find.text('Good morning'), findsOneWidget);
+      expect(find.text('Good morning!'), findsOneWidget);
       expect(
-        tester.widget<CheckInCard>(find.byType(CheckInCard)).date,
+        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
         DateTime(2026, 10, 24),
       );
     });

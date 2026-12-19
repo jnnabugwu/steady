@@ -192,8 +192,22 @@ class CairnWeekSummary extends StatelessWidget {
     this.liveCaloriesEaten = const {},
     this.addedCaloriesEaten = const {},
     this.showCalories = true,
+    this.onTodayPressed,
+    this.compactLegend = false,
+    this.below,
     super.key,
   });
+
+  /// Tapped when today's stone is pressed, or `null` for a stone that isn't
+  /// a button ([CairnWeek.onTodayPressed]).
+  final VoidCallback? onTodayPressed;
+
+  /// Whether the legend lists only Skipped and Eaten ([CairnLegend.compact]).
+  final bool compactLegend;
+
+  /// Built from the week's days and put under the cairn: Today's card puts
+  /// the check-in picker and the share row there. `null` for nothing.
+  final Widget Function(List<CairnDay> days)? below;
 
   /// The week: its days' statuses and stored calories eaten.
   final WeekCardData data;
@@ -262,10 +276,15 @@ class CairnWeekSummary extends StatelessWidget {
         : '$withFood of ${checkedIn.length} '
               '${checkedIn.length == 1 ? 'day' : 'days'} logged';
 
-    return Row(
+    final footer = below?.call(days);
+    final summary = Row(
       spacing: 14,
       children: [
-        CairnWeek(key: const Key('checkInCairn'), days: days),
+        CairnWeek(
+          key: const Key('checkInCairn'),
+          days: days,
+          onTodayPressed: onTodayPressed,
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -283,11 +302,17 @@ class CairnWeekSummary extends StatelessWidget {
                   ),
                 ],
               ),
-              CairnLegend(days: days),
+              CairnLegend(days: days, compact: compactLegend),
             ],
           ),
         ),
       ],
+    );
+    if (footer == null) return summary;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 14,
+      children: [summary, footer],
     );
   }
 }

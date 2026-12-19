@@ -1,0 +1,307 @@
+import 'dart:async';
+
+import 'package:checkin_domain/checkin_domain.dart';
+import 'package:checkin_presentation/src/cairn_week_card.dart';
+import 'package:checkin_presentation/src/check_in_controller.dart';
+import 'package:checkin_presentation/src/check_in_format.dart';
+import 'package:checkin_presentation/src/check_in_tortoise.dart';
+import 'package:checkin_presentation/src/providers.dart';
+import 'package:checkin_presentation/src/week_card_controller.dart';
+import 'package:checkin_presentation/src/week_card_data.dart';
+import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+/// Today's week card: the one place to check in. Charles stands on the
+/// card's top edge, on the left, asking how logging went (the [greeting]
+/// and the question are his, with no box). Tonight's stone in the cairn is
+/// the button: tapping it opens Fully / Partial / Skipped inside the card,
+/// and a pick logs the check-in, closes the picker and drops the stone.
+/// Under the cairn, a smaller Share button and the week's counts of days
+/// logged fully and partial.
+///
+/// It replaces the separate check-in card on Today; the check-in screen
+/// (`CheckInModule`) keeps `CheckInCard` and `CairnWeekCard`.
+///
+/// Logging fires the CheckInLogged / CheckInPartial / CheckInSkipped domain
+/// event (`CheckInController.logCheckIn`), re-reads the week, makes Charles
+/// shimmy and calls [onCheckInCompleted]. Knows nothing about routing
+/// (CLAUDE.md §5).
+class TodayWeekCard extends ConsumerStatefulWidget {
+  /// Creates the card for the week [date] falls in.
+  const TodayWeekCard({
+    required this.date,
+    required this.greeting,
+    this.liveCaloriesEaten = const {},
+    this.addedCaloriesEaten = const {},
+    this.onShare,
+    this.onCheckInCompleted,
+    super.key,
+  });
+
+  /// Today (any time of day; normalized to midnight).
+  final DateTime date;
+
+  /// Charles's greeting, e.g. "Good afternoon".
+  final String greeting;
+
+  /// Calories eaten from a live source, as in [CairnWeekCard].
+  final Map<DateTime, int> liveCaloriesEaten;
+
+  /// Calories eaten added to the day's value, as in [CairnWeekCard].
+  final Map<DateTime, int> addedCaloriesEaten;
+
+  /// "Share" tapped, or `null` for no Share button.
+  final VoidCallback? onShare;
+
+  /// Called once after a check-in is logged successfully.
+  final VoidCallback? onCheckInCompleted;
+
+  @override
+  ConsumerState<TodayWeekCard> createState() => _TodayWeekCardState();
+}
+
+class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
+  int _dances = 0;
+  bool _pickerOpen = false;
+
+  /// Room above the card for Charles and his words.
+  static const double _charlesHeight = 76;
+
+  Future<void> _log(DateTime day, CheckInStatus status) async {
+    final provider = checkInControllerProvider(day);
+    await ref.read(provider.notifier).logCheckIn(status);
+    if (!mounted) return;
+    if (ref.read(provider) is AsyncData<CheckInStatus?>) {
+      ref.invalidate(weekCardControllerProvider(weekCardStart(day)));
+      setState(() {
+        _dances++;
+        _pickerOpen = false;
+      });
+      widget.onCheckInCompleted?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.date;
+    final day = DateTime(d.year, d.month, d.day);
+    final checkIn = ref.watch(checkInControllerProvider(day));
+    final weekStart = weekCardStart(day);
+    final week = ref.watch(weekCardControllerProvider(weekStart));
+    final today = ref.watch(checkInTodayProvider);
+    final current = checkIn.value;
+    final ask = current != null
+        ? 'Thanks, that’s tonight’s stone.'
+        : 'How did logging go today? Tap tonight’s stone.';
+
+    final body = switch (week) {
+      AsyncValue(:final error?) => Text(
+        error is Failure
+            ? "Couldn't load this week: ${error.message}"
+            : "Couldn't load this week.",
+        textAlign: TextAlign.center,
+        style: SteadyType.body,
+      ),
+      AsyncValue(:final value?) => CairnWeekSummary(
+        data: value,
+        today: today,
+        day: day,
+        dayStatus: checkIn.hasValue
+            ? (value: current == null ? null : loggingStatusFor(current))
+            : null,
+        liveCaloriesEaten: widget.liveCaloriesEaten,
+        addedCaloriesEaten: widget.addedCaloriesEaten,
+        compactLegend: true,
+        onTodayPressed: checkIn.isLoading
+            ? null
+            : () => setState(() => _pickerOpen = !_pickerOpen),
+        below: (days) => _below(days, current, checkIn),
+      ),
+      _ => const SizedBox(height: 160),
+    };
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            top: _charlesHeight - CheckInTortoise.feetInset,
+          ),
+          child: GlassCard(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+            child: SteadyLoading(
+              loading: week.isLoading || checkIn.isLoading,
+              label: 'Loading your week',
+              barOffset: SteadyLoading.barOffsetInPadding(16),
+              skeleton: const SizedBox(height: 160),
+              child: week.isLoading && !week.hasValue ? null : body,
+            ),
+          ),
+        ),
+        Positioned(
+          top: 0,
+          left: 14,
+          right: 14,
+          height: _charlesHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 10,
+            children: [
+              CheckInTortoise(dances: _dances),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: [
+                      Text(
+                        '${widget.greeting}!',
+                        key: const Key('todayGreeting'),
+                        style: SteadyType.cardTitle,
+                      ),
+                      Text(
+                        ask,
+                        key: const Key('charlesAsk'),
+                        style: SteadyType.body,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _below(
+    List<CairnDay> days,
+    CheckInStatus? current,
+    AsyncValue<CheckInStatus?> checkIn,
+  ) {
+    final logged = days.where((x) => x.status == LoggingStatus.logged).length;
+    final partial = days.where((x) => x.status == LoggingStatus.partial).length;
+    final share = widget.onShare;
+    final day = DateTime(widget.date.year, widget.date.month, widget.date.day);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        if (_pickerOpen)
+          Row(
+            key: const Key('checkInPicker'),
+            spacing: 8,
+            children: [
+              for (final status in CheckInStatus.values)
+                Expanded(
+                  child: StatusOptionTile(
+                    key: Key('checkInButton_${status.name}'),
+                    status: loggingStatusFor(status),
+                    label: switch (status) {
+                      CheckInStatus.logged => 'Fully',
+                      CheckInStatus.partial => 'Partial',
+                      CheckInStatus.skipped => 'Skipped',
+                    },
+                    selected: current == status,
+                    onPressed: checkIn.isLoading
+                        ? null
+                        : () => unawaited(_log(day, status)),
+                  ),
+                ),
+            ],
+          ),
+        if (checkIn case AsyncError(:final error))
+          Text(
+            error is Failure
+                ? 'Something went wrong: ${error.message}'
+                : 'Something went wrong',
+            style: SteadyType.body,
+          ),
+        Row(
+          spacing: 8,
+          children: [
+            if (share != null)
+              SizedBox(
+                height: 44,
+                child: OutlineButton(
+                  key: const Key('cairnWeekShareButton'),
+                  onPressed: share,
+                  leading: const Icon(LucideIcons.share, size: 16),
+                  child: const Text('Share'),
+                ),
+              ),
+            _Count(
+              key: const Key('countLogged'),
+              count: logged,
+              label: 'logged fully',
+              tinted: true,
+            ),
+            _Count(
+              key: const Key('countPartial'),
+              count: partial,
+              label: 'partial',
+              tinted: false,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// "3 logged fully": the number first and bold, in a quiet pill.
+class _Count extends StatelessWidget {
+  const _Count({
+    required this.count,
+    required this.label,
+    required this.tinted,
+    super.key,
+  });
+
+  final int count;
+  final String label;
+  final bool tinted;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: '$count $label',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tinted
+              ? SteadyColors.accentTealTint(0.14)
+              : const Color.fromRGBO(255, 255, 255, 0.06),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$count',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: SteadyColors.textPrimary,
+                  ),
+                ),
+                TextSpan(text: ' $label'),
+              ],
+            ),
+            style: const TextStyle(
+              fontFamilyFallback: SteadyType.fontFamilyFallback,
+              fontSize: 13,
+              color: SteadyColors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

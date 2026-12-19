@@ -729,6 +729,15 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
   sheet; "Not now" hides it for 14 days (device-only file). Settings → Apple Health shows "Open
   Health" on the same rule.
 
+**One check-in spot on Today (#357).** `TodayWeekCard` (checkin_presentation) is Today's check-in and
+week card in one: Charles stands on its top edge, left, with the greeting and the question (no box);
+tonight's stone in the cairn is the button (`CairnWeek.onTodayPressed`, key `cairnTodayButton`) and
+opens Fully / Partial / Skipped inside the card; a pick logs, closes it and he shimmies. A smaller
+Share button and the counts "N logged fully" / "N partial" sit under the cairn; the legend keeps only
+Skipped and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
+(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Any PR that touches Today shows a
+before and after screenshot** (the `pr-screenshots` skill).
+
 **A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no
 bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
 `MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
