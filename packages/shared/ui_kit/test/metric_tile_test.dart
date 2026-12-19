@@ -86,7 +86,7 @@ void main() {
       );
       expect(
         tester.getSemantics(find.bySemanticsLabel('Steps, 8,412')),
-        containsSemantics(isButton: true, hasTapAction: true),
+        isSemantics(isButton: true, hasTapAction: true),
       );
       await tester.tap(find.byType(MetricTile));
       expect(taps, 1);
