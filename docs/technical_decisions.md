@@ -144,6 +144,26 @@ in rather than build a workout app, and to keep the feature free.
   That's nagging.
 - **Making it paid.** The call's advice: let people use the whole thing, and charge for usage.
 
+### Addendum: logging a workout by hand, on the phone only, no calories (2026-12-19)
+
+**Status: decided, not built** (#339; tracking #344). From tester feedback: people without a
+watch, or without a plan, had no way to say a workout happened except the evening question.
+
+1. **"Log a workout" in the + sheet**, with or without a plan. It lists the plan's items, or
+   the activities from onboarding / About me, then types Health recorded, then "Something else".
+2. **Kept on the phone only**, in `workouts.json` next to the "yes" answers: never written to
+   Apple Health, never in SwiftData/CloudKit (5.1.3(ii)). Decision 1 above stands: Steady never
+   writes a workout to Health, so it never shows in Apple Fitness or moves rings.
+3. **No calories, estimated or typed.** An estimate from type and minutes would be made-up
+   health data, and a typed number with nowhere honest to go (not active energy, not Health)
+   adds a field without a use. A logged workout counts as one time.
+4. **Optional minutes**, with no goal. Several in a day count separately.
+5. **Not in the plan → "Other"**, like a recorded workout that isn't in the plan, shown apart
+   from recorded ones (a dashed stone, like a "yes").
+
+**Alternatives considered:** writing an `HKWorkout` marked user-entered (shows in Fitness, but
+reverses decision 1 and brings back a permission sheet); an optional typed calorie number.
+
 ---
 
 ## Logging weight writes it to Apple Health (2026-12-08)
