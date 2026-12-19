@@ -39,7 +39,6 @@ class CheckInCard extends ConsumerStatefulWidget {
   const CheckInCard({
     required this.date,
     this.onCheckInCompleted,
-    this.onDanceWithCharles,
     super.key,
   });
 
@@ -50,11 +49,6 @@ class CheckInCard extends ConsumerStatefulWidget {
   /// Called once after a check-in is logged successfully. Not called when
   /// logging fails.
   final void Function()? onCheckInCompleted;
-
-  /// Called when "Share a stone" is tapped, or `null` for no button. The
-  /// button shows once the day has a status and looks the same whichever it
-  /// is: logged, partial or skipped (#315).
-  final void Function()? onDanceWithCharles;
 
   @override
   ConsumerState<CheckInCard> createState() => _CheckInCardState();
@@ -73,7 +67,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
   @override
   Widget build(BuildContext context) {
     final date = widget.date;
-    final onDanceWithCharles = widget.onDanceWithCharles;
     // Family key normalized to midnight (CLAUDE.md §4): one provider per
     // calendar day.
     final day = DateTime(date.year, date.month, date.day);
@@ -170,33 +163,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                         ),
                     ],
                   ),
-                  if (current != null && onDanceWithCharles != null)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Semantics(
-                        button: true,
-                        label: 'Dance with Charles',
-                        child: GestureDetector(
-                          key: const Key('checkInDance'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: onDanceWithCharles,
-                          child: const SizedBox(
-                            height: 44,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Dance with Charles',
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w500,
-                                  color: SteadyColors.accentTealHover,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
                 ],
               ),
       ),

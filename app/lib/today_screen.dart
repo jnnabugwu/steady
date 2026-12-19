@@ -86,7 +86,6 @@ class TodayScreen extends ConsumerWidget {
     this.onLogWeightRequested,
     this.onOpenMetric,
     this.onShareWeekRequested,
-    this.onDanceRequested,
     this.coachNudge,
     this.announcement,
     this.foodLog,
@@ -122,10 +121,6 @@ class TodayScreen extends ConsumerWidget {
   /// no Share button. The router opens the Story share card
   /// (`story_share.dart`).
   final void Function(DateTime day)? onShareWeekRequested;
-
-  /// Called with today when the check-in card's "Share a stone" is tapped
-  /// (#315), or `null` for no button.
-  final void Function(DateTime day)? onDanceRequested;
 
   /// Today's food (#202), below the metric tiles, for the day shown, or
   /// `null` for none. The router passes food_log's `FoodTodayCard`, which
@@ -262,13 +257,7 @@ class TodayScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 12,
                           children: [
-                            CheckInCard(
-                              date: today,
-                              onDanceWithCharles: switch (onDanceRequested) {
-                                final share? => () => share(today),
-                                null => null,
-                              },
-                            ),
+                            CheckInCard(date: today),
                             CairnWeekCard(
                               date: today,
                               liveCaloriesEaten: healthCaloriesEaten,

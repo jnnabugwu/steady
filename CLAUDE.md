@@ -194,7 +194,7 @@ steady/
 │   │   │                            # choose a video (system picker); DanceVideoComposer.swift
 │   │   │                            # lays the dance's frames over it on the phone; share or
 │   │   │                            # Save to Photos (add-only). Temp files, never sent. All on
-│   │   │                            # steady/dance_video. Entry: "Dance with Charles", where stickers were
+│   │   │                            # steady/dance_video. Entry: "Dance with Charles", in Share your week only
 │   │   ├── dance_video_domain/      # DanceRecording, DancePlacement; permissions, picker,
 │   │   │                            # composer and saver interfaces
 │   │   ├── dance_video_data/        # their method-channel implementations
@@ -763,8 +763,9 @@ share sheet. **Still only** with Reduce Motion on, with the weight change on the
 reads as cheering it) and where no encoder is bound (the Mac). The tail is left off while he dances. `story_shared`
 gains `dance` (`storyDances`). Stickers stay still pictures.
 
-**Dance with Charles took the stickers' places (2026-12-16):** Share your week, the check-in card
-and Today's workouts card open `/film` (dance_video).
+**Dance with Charles is in Share your week only (decided 2026-12-19):** its "Dance with Charles"
+opens `/film` (dance_video, `danceFromShare`). The check-in card and Today's workouts card had it
+from 2026-12-16 and no longer do.
 
 **Stickers are paused (2026-12-15).** Nothing in the app opens the sticker sheet: the Card/Stickers
 tabs, Today's "make a sticker" button and the check-in's "share a stone" button are unwired (the

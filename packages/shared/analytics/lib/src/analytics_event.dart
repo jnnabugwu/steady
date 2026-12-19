@@ -257,12 +257,6 @@ enum AnalyticsButton {
   /// "Dance with Charles" in Share your week (#332).
   danceFromShare,
 
-  /// "Dance with Charles" on Today's workouts card (#332).
-  danceFromWorkouts,
-
-  /// "Dance with Charles" after a check-in (#332), whichever status.
-  danceFromCheckIn,
-
   /// The + beside the tab bar, opening the + sheet.
   addSheet,
 
