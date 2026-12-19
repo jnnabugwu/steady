@@ -170,7 +170,8 @@ steady/
 │   ├── metrics/                    # Weekly view + metrics history (reads the shared DailyMetric)
 │   │   ├── metrics_domain/          # Dart: entities, repository interfaces
 │   │   ├── metrics_data/            # Dart: SwiftData-channel datasource, repo impl
-│   │   └── metrics_presentation/    # Flutter: weekly view, history page, Notifiers, Module
+│   │   └── metrics_presentation/    # Flutter: weekly view, history page, a metric's week/
+│   │                                # month detail (MetricDetailModule), Notifiers, Module
 │   ├── checkin/                    # End-of-day logged/partial/skipped status
 │   │   ├── checkin_domain/
 │   │   ├── checkin_data/
@@ -721,6 +722,17 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
   it has and the window has no dietary energy.
 - The pill shows only before Health's sheet (`notDetermined`), and only when the card
   isn't showing.
+
+**A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no
+bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
+`MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
+name goes home). It shows metrics' `MetricDetailModule`: Week (the app's Friday–Thursday week,
+`weekStartFor`, like the week card; days still to come are empty slots) or Month (the 30 days
+ending today), paged back with ‹ ›, a bar a day with the average line, a tapped bar's day,
+highest, lowest and total, the week before (Week) or week by week (Month). Burned stacks active on
+resting. Health is read live for the window (`healthDayTotalsProvider`, `mergeLiveHealth`), never
+stored; a day with nothing is a stub, never a zero, and nothing is called a goal or a miss. The
+Story card's tiles keep their bars (`todayMetricTileRow(sparklines: true)`).
 
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)

@@ -83,6 +83,7 @@ class TodayScreen extends ConsumerWidget {
     required this.onCravingRequested,
     required this.onConnectHealthRequested,
     this.onLogWeightRequested,
+    this.onOpenMetric,
     this.onShareWeekRequested,
     this.onDanceRequested,
     this.coachNudge,
@@ -111,6 +112,10 @@ class TodayScreen extends ConsumerWidget {
   /// on Today every day where Health is bound (the iPhone): on the weight
   /// card, or on a card of its own when there's no reading to show.
   final void Function()? onLogWeightRequested;
+
+  /// Called when a metric tile is tapped (#345), or `null` for tiles that
+  /// aren't buttons. The router opens that metric's week and month.
+  final void Function(MetricKind metric)? onOpenMetric;
 
   /// Called with today when the week card's Share is tapped, or `null` for
   /// no Share button. The router opens the Story share card
@@ -282,6 +287,7 @@ class TodayScreen extends ConsumerWidget {
                               onLogWeight: canLogWeight
                                   ? onLogWeightRequested
                                   : null,
+                              onOpenMetric: onOpenMetric,
                               emptyHint: emptyHint,
                             ),
                             // Left out of the column (so its spacing goes

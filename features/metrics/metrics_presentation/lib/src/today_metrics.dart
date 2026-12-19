@@ -3,6 +3,7 @@ import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/src/live_health.dart';
+import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/providers.dart';
 import 'package:metrics_presentation/src/today_weight.dart';
@@ -113,6 +114,7 @@ class TodayMetricTiles extends ConsumerWidget {
     required this.date,
     this.onConnectHealth,
     this.onLogWeight,
+    this.onOpenMetric,
     this.emptyHint = TodayMetricsEmptyHint.calAiImport,
     super.key,
   });
@@ -126,6 +128,10 @@ class TodayMetricTiles extends ConsumerWidget {
   /// The weight card's "Log weight" tapped, or `null` for no such button
   /// (the Mac, where nothing can be saved to Health).
   final VoidCallback? onLogWeight;
+
+  /// A tile was tapped (#345): open that metric's week and month, or
+  /// `null` for tiles that aren't buttons.
+  final ValueChanged<MetricKind>? onOpenMetric;
 
   /// What the empty-week card says.
   final TodayMetricsEmptyHint emptyHint;
@@ -184,7 +190,12 @@ class TodayMetricTiles extends ConsumerWidget {
         ),
         AsyncValue(:final value?) => _withConnectHealth(
           _withLogWeight(switch ((
-            todayMetricTileRow(day, mergeLiveHealth(value, health)),
+            todayMetricTileRow(
+              day,
+              mergeLiveHealth(value, health),
+              sparklines: false,
+              onOpenMetric: onOpenMetric,
+            ),
             weight,
           )) {
             // A weight reading is a metric too: no "No metrics" card above it.
@@ -206,8 +217,9 @@ class TodayMetricTiles extends ConsumerWidget {
     );
   }
 
-  /// A [MetricTile]'s height, for the skeleton's tiles.
-  static const double _tileSkeletonHeight = 107;
+  /// A [MetricTile]'s height without its sparkline (#345), for the
+  /// skeleton's tiles.
+  static const double _tileSkeletonHeight = 75;
 
   /// The "Connect Apple Health" pill's height.
   static const double _connectHealthHeight = 44;
@@ -289,12 +301,18 @@ class TodayMetricTiles extends ConsumerWidget {
 /// the Story share card leaves out what the person switched off. With
 /// [keepSlots], the row keeps three equal slots whatever shows, as on Today,
 /// so a tile keeps its width; without it, the tiles share the row.
+///
+/// Without [sparklines] (Today, #345) the tiles show the number in the
+/// metric's colour and no bars; with [onOpenMetric] each tile is a button.
+/// The Story card keeps both defaults: a picture has the bars and no taps.
 Widget? todayMetricTileRow(
   DateTime day,
   List<DailyMetric> metrics, {
   bool eaten = true,
   bool health = true,
   bool keepSlots = true,
+  bool sparklines = true,
+  ValueChanged<MetricKind>? onOpenMetric,
 }) {
   final byDay = {
     for (final d in metrics) DateTime(d.date.year, d.date.month, d.date.day): d,
@@ -304,7 +322,14 @@ Widget? todayMetricTileRow(
     for (final metric in _TodayMetric.values)
       if (metric == _TodayMetric.eaten ? eaten : health)
         if (week.any((d) => d != null && metric.read(d) != null))
-          _tile(metric, week),
+          _tile(
+            metric,
+            week,
+            sparkline: sparklines,
+            onPressed: onOpenMetric == null
+                ? null
+                : () => onOpenMetric(metric.kind),
+          ),
   ];
   if (tiles.isEmpty) return null;
   final slots = keepSlots ? 3 : tiles.length;
@@ -318,7 +343,12 @@ Widget? todayMetricTileRow(
   );
 }
 
-Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
+Widget _tile(
+  _TodayMetric metric,
+  List<DailyMetric?> week, {
+  required bool sparkline,
+  required VoidCallback? onPressed,
+}) {
   final values = [
     for (final d in week)
       if (d == null) null else metric.read(d),
@@ -331,6 +361,8 @@ Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
     unit: today == null ? null : metric.unit,
     accent: metric.accent,
     dailyValues: values,
+    showSparkline: sparkline,
+    onPressed: onPressed,
     semanticLabel: today == null ? '${metric.label}, nothing today' : null,
   );
 }
@@ -347,10 +379,13 @@ enum _TodayMetric {
   final String? unit;
   final MetricAccent accent;
 
-  int? read(DailyMetric day) => switch (this) {
-    _TodayMetric.eaten => day.caloriesEaten,
-    _TodayMetric.burned => caloriesBurned(day),
-    _TodayMetric.steps => day.steps,
+  int? read(DailyMetric day) => kind.read(day);
+
+  /// The detail screen this tile opens.
+  MetricKind get kind => switch (this) {
+    _TodayMetric.eaten => MetricKind.eaten,
+    _TodayMetric.burned => MetricKind.burned,
+    _TodayMetric.steps => MetricKind.steps,
   };
 }
 

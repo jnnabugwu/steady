@@ -20,6 +20,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/checkin/:date' => AnalyticsScreen.checkIn,
   '/craving' => AnalyticsScreen.craving,
   '/weight' => AnalyticsScreen.logWeight,
+  '/metrics/:metric' => AnalyticsScreen.metricDetail,
   '/food/log' => AnalyticsScreen.foodLog,
   '/food/photo' => AnalyticsScreen.foodPhoto,
   '/film' => AnalyticsScreen.danceCamera,
