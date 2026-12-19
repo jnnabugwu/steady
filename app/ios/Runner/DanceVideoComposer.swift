@@ -19,6 +19,21 @@ enum DanceVideoComposer {
     let message: String
   }
 
+  /// [image] drawn into an 8-bit, premultiplied sRGB bitmap. A PNG from
+  /// ImageIO is decoded lazily with straight alpha, and the export's Core
+  /// Animation renderer on the iPhone drew that as a black box.
+  static func renderable(_ image: CGImage) -> CGImage? {
+    guard
+      let space = CGColorSpace(name: CGColorSpace.sRGB),
+      let context = CGContext(
+        data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+        bytesPerRow: 0, space: space,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    else { return nil }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    return context.makeImage()
+  }
+
   /// Writes `input` with `frames` looping over it (at `fps`) to `output`, an
   /// MP4 with the input's sound, upright, at most 1920 on its long side.
   static func compose(
