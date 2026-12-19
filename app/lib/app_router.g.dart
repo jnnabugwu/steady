@@ -13,6 +13,7 @@ List<RouteBase> get $appRoutes => [
   $paywallRoute,
   $coachConsentRoute,
   $foodEstimateConsentRoute,
+  $metricDetailRoute,
   $importRoute,
 ];
 
@@ -722,6 +723,36 @@ mixin $FoodEstimateConsentRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/food-consent');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $metricDetailRoute => GoRouteData.$route(
+  path: '/metrics/:metric',
+  hasOverriddenOnExit: false,
+  factory: $MetricDetailRoute._fromState,
+);
+
+mixin $MetricDetailRoute on GoRouteData {
+  static MetricDetailRoute _fromState(GoRouterState state) =>
+      MetricDetailRoute(metric: state.pathParameters['metric']!);
+
+  MetricDetailRoute get _self => this as MetricDetailRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/metrics/${Uri.encodeComponent(_self.metric)}');
 
   @override
   void go(BuildContext context) => context.go(location);

@@ -277,6 +277,36 @@ void main() {
       expect(tabBar, findsNothing);
     });
 
+    testWidgets('cold start at /metrics/steps opens its detail over the '
+        'shell, and back goes home', (tester) async {
+      final container = await pumpApp(
+        tester,
+        coldStartLocation: '/metrics/steps',
+      );
+
+      final module = tester.widget<MetricDetailModule>(
+        find.byType(MetricDetailModule),
+      );
+      expect(module.metric, MetricKind.steps);
+      expect(tabBar, findsNothing);
+
+      await tester.tap(find.byKey(const Key('metricDetailBack')));
+      await tester.pumpAndSettle();
+      expect(find.byType(MetricDetailModule), findsNothing);
+      expect(location(container), '/');
+    });
+
+    testWidgets('an unknown metric goes home', (tester) async {
+      final container = await pumpApp(
+        tester,
+        coldStartLocation: '/metrics/weight',
+      );
+
+      expect(find.byType(MetricDetailModule), findsNothing);
+      expect(find.byType(TodayScreen), findsOneWidget);
+      expect(location(container), '/');
+    });
+
     testWidgets('cold start at /checkin/<date> opens in the Today tab', (
       tester,
     ) async {
