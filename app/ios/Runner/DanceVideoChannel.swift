@@ -159,6 +159,7 @@ enum SteadyDanceVideo {
         let frames = data.compactMap { frame in
           CGImageSourceCreateWithData(frame.data as CFData, nil)
             .flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+            .flatMap(DanceVideoComposer.renderable)
         }
         try await DanceVideoComposer.compose(
           input: URL(fileURLWithPath: video), frames: frames, fps: fps,

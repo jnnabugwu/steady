@@ -7,6 +7,67 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Dance with Charles: his frames are redrawn before Core Animation sees them (2026-12-19)
+
+**Status: fixed and checked on an iPhone 17 Pro (iOS 27.2.1).**
+
+**What happened.** On the phone, a finished Dance with Charles video had Charles as a solid
+black box where the tortoise should be. It was black in the app, in Photos and in every app it was
+shared to. The video under him was fine.
+
+**How the video is made.** Dart draws the dance's frames as see-through PNGs
+(`renderTortoiseDanceFrames`, `ui_kit`). They go over `steady/dance_video` (`compose`) as bytes.
+`DanceVideoChannel.swift` decodes each one with ImageIO, and `DanceVideoComposer.swift` lays them
+over the recording with `AVVideoCompositionCoreAnimationTool`: a `CALayer` whose `contents` is
+animated through the frames, then exported by `AVAssetExportSession`. Everything is already
+native; the channel only carries a path and the PNG bytes.
+
+**Cause.** ImageIO hands back a PNG's `CGImage` decoded lazily, with straight (non-premultiplied)
+alpha, since that is how PNG stores it. The export's Core Animation renderer on the iPhone drew
+those images as a black box. On a Mac, the same composer code with the same kind of PNG drew them
+correctly, which is why a Mac check didn't catch it.
+
+**Fix.** `DanceVideoComposer.renderable` redraws every frame into an 8-bit, premultiplied sRGB
+bitmap (`CGContext`, `premultipliedLast`) before it becomes layer contents. That forces the decode
+and gives Core Animation the format it renders. On the iPhone, Charles shows with see-through edges
+over the video.
+
+**Caveat.** The fix was confirmed on the phone, but the original frames' `alphaInfo` wasn't logged
+before it went in. "Lazy, straight alpha" is the cause the fix rules in, not a measured one. If a
+black box ever returns, log `alphaInfo` and `bitsPerComponent` of the frames that reach
+`compose` first.
+
+**How it was found (for next time).**
+
+1. Run `DanceVideoComposer.swift` on the Mac: it imports only AVFoundation and QuartzCore, so
+   `swiftc` it with a small `main.swift` that composes an ffmpeg test clip and one PNG, then
+   check a frame with ffmpeg. Keep the main thread free (run `RunLoop.main`, not a semaphore),
+   and make sure the test PNG really has opaque pixels: an ffmpeg `drawbox` on an `rgba` canvas
+   writes alpha 0.
+2. On the phone, `flutter run`'s debugger can stall at "LLDB is taking longer than expected".
+   A profile build needs none: `flutter build ios --profile`, then
+   `xcrun devicectl device install app --device <id> build/ios/Profile-iphoneos/Runner.app` and
+   `xcrun devicectl device process launch --console --device <id> com.jmagic.steady`. Native
+   lines written to stderr (`FileHandle.standardError`) show in that console; `NSLog` lines may
+   not.
+
+**The sideways video.** The first broken video was also turned 90°. On the check, the recording
+came in at 1080×1920 with an identity `preferredTransform`, and the video came out upright. The
+pinned `camera_avfoundation` 0.11.0+1 turns frames upright itself (`connection.videoOrientation`)
+and writes no transform, so the composer can't tell a sideways recording from an upright one.
+If it happens again, the problem is on the capture side (flutter/flutter#196204, iPhone 17 Pro's
+front camera), not in the composer.
+
+**Alternatives considered.**
+
+- **Composite with Core Image** (`AVMutableVideoComposition(asset:applyingCIFiltersWithHandler:)`)
+  instead of Core Animation. That avoids the CA renderer entirely, but means more code and
+  handling rotation by hand. Kept in reserve if the CA path breaks again.
+- **Calling Swift straight from Dart** (`ffigen` with `package:objective_c`, or the experimental
+  `swiftgen`) instead of a method channel. It wouldn't have fixed this, since the channel wasn't
+  the problem. Pigeon is the stable choice if the channel's hand-written maps ever become a
+  problem.
+
 ## A workout week: a plan, linked to Apple Health, with opt-in reminders (2026-12-14)
 
 **Status: decided, not built.** Mockups only. Background: the 2026-12-14 product strategy call
