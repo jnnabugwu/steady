@@ -55,6 +55,7 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
+import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
@@ -200,9 +201,9 @@ class TodayScreen extends ConsumerWidget {
           hasLogFood: false,
           macrosEaten: macrosEatenOn(today, health),
         );
-    final showCalAi =
-        ref.watch(todayHealthPromptProvider(today)) ==
-        TodayHealthPrompt.calAiCard;
+    final healthPrompt = ref.watch(todayHealthPromptProvider(today));
+    final showCalAi = healthPrompt == TodayHealthPrompt.calAiCard;
+    final showHealthNudge = healthPrompt == TodayHealthPrompt.reconnectHealth;
     final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
@@ -299,6 +300,9 @@ class TodayScreen extends ConsumerWidget {
                             // Left out on the Mac, and once Health has
                             // calories eaten.
                             if (showCalAi) CalAiHealthCard(date: today),
+                            // Left out unless Health was asked and nothing
+                            // came back for a week (#342).
+                            if (showHealthNudge) HealthNudgeCard(date: today),
                             // Left out on the Mac, and unless the weekly
                             // check-in is ready.
                             if (showCoachNudge) coachNudge!,
