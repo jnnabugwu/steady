@@ -44,6 +44,55 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('without a sparkline: no bars, the value in the accent', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        harness(
+          const SizedBox(
+            width: 112,
+            child: MetricTile(
+              label: 'Steps',
+              value: '8,412',
+              accent: MetricAccent.steps,
+              showSparkline: false,
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const ValueKey('metric-bar-0')), findsNothing);
+      expect(
+        tester.widget<Text>(find.text('8,412')).style?.color,
+        MetricAccent.steps.color,
+      );
+    });
+
+    testWidgets('with onPressed: a button that calls it', (tester) async {
+      final handle = tester.ensureSemantics();
+      var taps = 0;
+      await tester.pumpWidget(
+        harness(
+          SizedBox(
+            width: 112,
+            child: MetricTile(
+              label: 'Steps',
+              value: '8,412',
+              accent: MetricAccent.steps,
+              showSparkline: false,
+              onPressed: () => taps++,
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Steps, 8,412')),
+        containsSemantics(isButton: true, hasTapAction: true),
+      );
+      await tester.tap(find.byType(MetricTile));
+      expect(taps, 1);
+      handle.dispose();
+    });
+
     testWidgets('scales bars to the week peak, in the accent colour', (
       tester,
     ) async {

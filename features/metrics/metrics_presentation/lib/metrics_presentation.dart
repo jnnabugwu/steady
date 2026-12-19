@@ -7,6 +7,18 @@ export 'src/live_health.dart'
         mergeLiveHealth,
         metricsHealthKitRepositoryProvider;
 export 'src/log_weight.dart' show LogWeightModule, logWeightControllerProvider;
+export 'src/metric_detail.dart'
+    show
+        MetricKind,
+        MetricPeriod,
+        MetricRange,
+        MetricSummary,
+        metricPeriod,
+        metricReadWindow,
+        metricRowsProvider,
+        summarizeMetric,
+        weekByWeek;
+export 'src/metric_detail_module.dart' show MetricDetailModule;
 export 'src/metrics_history_controller.dart';
 export 'src/metrics_history_module.dart' show MetricsHistoryModule;
 export 'src/providers.dart';

@@ -81,6 +81,9 @@ enum AnalyticsScreen {
   /// `/weight`, Log weight (never the weight itself).
   logWeight,
 
+  /// `/metrics/:metric`, one metric's week and month (#345).
+  metricDetail,
+
   /// `/week`, the Week tab.
   week,
 
@@ -202,6 +205,10 @@ enum AnalyticsButton {
 
   /// Week's import button, for a Cal AI PDF.
   importPdf,
+
+  /// A metric tile on Today or the Week tab, opening its week and month
+  /// (#345). PostHog adds which screen; never the metric's value.
+  openMetricDetail,
 
   /// The Coach tab's "Start a chat".
   startChat,

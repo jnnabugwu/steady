@@ -428,6 +428,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       },
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
+      onOpenMetric: (metric) => _openMetric(context, metric),
       // The workout week (#294): renders nothing where it isn't bound (the
       // Mac) and until there's a plan or a workout this week. "Plan" opens
       // the plan screen (#292); each answer to its question is a usage
@@ -614,6 +615,7 @@ class WeekRoute extends GoRouteData with $WeekRoute {
               unawaited(const WorkoutPlanRoute().push<void>(context)),
         ),
       ),
+      onOpenMetric: (metric) => _openMetric(context, metric),
       onImportRequested: () {
         _tapped(context, AnalyticsButton.importPdf);
         unawaited(_import(context, container));
@@ -1780,6 +1782,45 @@ class WorkoutSetupRoute extends GoRouteData with $WorkoutSetupRoute {
 /// [FlutterError.reportError] rather than dropped.
 Future<void> _openAccountSettings(ProviderContainer container) =>
     HomeRoute._openAccountSettings(container);
+
+/// A metric tile on Today or the Week tab (#345): opens [MetricDetailRoute].
+void _openMetric(BuildContext context, MetricKind metric) {
+  _tapped(context, AnalyticsButton.openMetricDetail);
+  unawaited(MetricDetailRoute(metric: metric.name).push<void>(context));
+}
+
+/// `/metrics/<metric>`: one metric's week and month ([MetricDetailModule],
+/// #345), opened from its tile on Today or the Week tab.
+///
+/// Top-level, so it's presented on the root navigator over the shell from
+/// either tab. A segment that isn't a [MetricKind] (`/metrics/weight`) goes
+/// home. The week is Friday to Thursday, like Today's week card; "today" is
+/// checkin's [checkInTodayProvider], so it moves at midnight with the app.
+@TypedGoRoute<MetricDetailRoute>(path: '/metrics/:metric')
+class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
+  /// Creates the route for [metric], a [MetricKind]'s name.
+  const MetricDetailRoute({required this.metric});
+
+  /// The [MetricKind]'s name: `eaten`, `burned` or `steps`.
+  final String metric;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      MetricKind.byName(metric) == null ? const HomeRoute().location : null;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    void leave() =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context);
+    return Consumer(
+      builder: (context, ref, _) => MetricDetailModule(
+        metric: MetricKind.byName(metric)!,
+        today: ref.watch(checkInTodayProvider),
+        onClosed: leave,
+      ),
+    );
+  }
+}
 
 /// `/import`: the Cal AI PDF import flow.
 ///

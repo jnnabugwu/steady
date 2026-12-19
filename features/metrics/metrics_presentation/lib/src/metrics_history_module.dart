@@ -3,6 +3,7 @@ import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/src/live_health.dart';
+import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/metrics_history_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -44,8 +45,13 @@ class MetricsHistoryModule extends ConsumerWidget {
     this.banner,
     this.footer,
     this.workouts,
+    this.onOpenMetric,
     super.key,
   });
+
+  /// A week tile was tapped (#345): open that metric's week and month, or
+  /// `null` for tiles that aren't buttons.
+  final ValueChanged<MetricKind>? onOpenMetric;
 
   /// Called when the user asks to import a Cal AI PDF.
   final void Function() onImportRequested;
@@ -132,7 +138,11 @@ class MetricsHistoryModule extends ConsumerWidget {
             onImportRequested: onImportRequested,
             workouts: workouts,
           ),
-          final days => _HistoryList(days: days, workouts: workouts),
+          final days => _HistoryList(
+            days: days,
+            workouts: workouts,
+            onOpenMetric: onOpenMetric,
+          ),
         },
         _ => null,
       },
@@ -342,9 +352,9 @@ class _HistorySkeleton extends StatelessWidget {
           const Row(
             spacing: 8,
             children: [
-              Expanded(child: SteadySkeleton.box(height: 107)),
-              Expanded(child: SteadySkeleton.box(height: 107)),
-              Expanded(child: SteadySkeleton.box(height: 107)),
+              Expanded(child: SteadySkeleton.box(height: 75)),
+              Expanded(child: SteadySkeleton.box(height: 75)),
+              Expanded(child: SteadySkeleton.box(height: 75)),
             ],
           ),
           const SizedBox(height: 12),
@@ -379,7 +389,9 @@ class _HistorySkeleton extends StatelessWidget {
 }
 
 class _HistoryList extends StatelessWidget {
-  const _HistoryList({required this.days, this.workouts});
+  const _HistoryList({required this.days, this.workouts, this.onOpenMetric});
+
+  final ValueChanged<MetricKind>? onOpenMetric;
 
   /// The workout week view, after the overview, or `null`.
   final Widget? workouts;
@@ -397,7 +409,9 @@ class _HistoryList extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
       itemCount: days.length + (workouts == null ? 1 : 2),
       itemBuilder: (context, index) {
-        if (index == 0) return _Overview(days: days);
+        if (index == 0) {
+          return _Overview(days: days, onOpenMetric: onOpenMetric);
+        }
         if (workouts case final view? when index == 1) return view;
         return Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -411,7 +425,9 @@ class _HistoryList extends StatelessWidget {
 /// The week at the top of the history: one [MetricTile] per metric for the
 /// seven days ending on the newest day, then the all-history summary line.
 class _Overview extends StatelessWidget {
-  const _Overview({required this.days});
+  const _Overview({required this.days, this.onOpenMetric});
+
+  final ValueChanged<MetricKind>? onOpenMetric;
 
   /// Newest first, non-empty.
   final List<DailyMetric> days;
@@ -486,6 +502,8 @@ class _Overview extends StatelessWidget {
       unit: metric.unit,
       accent: metric.accent,
       dailyValues: values,
+      showSparkline: false,
+      onPressed: onOpenMetric == null ? null : () => onOpenMetric!(metric.kind),
       semanticLabel: coverage == null
           ? null
           : '${metric.label}, $value$unit, $coverage',
@@ -534,10 +552,13 @@ enum _WeekMetric {
   final String? unit;
   final MetricAccent accent;
 
-  int? read(DailyMetric day) => switch (this) {
-    _WeekMetric.eaten => day.caloriesEaten,
-    _WeekMetric.burned => caloriesBurned(day),
-    _WeekMetric.steps => day.steps,
+  int? read(DailyMetric day) => kind.read(day);
+
+  /// The detail screen this tile opens.
+  MetricKind get kind => switch (this) {
+    _WeekMetric.eaten => MetricKind.eaten,
+    _WeekMetric.burned => MetricKind.burned,
+    _WeekMetric.steps => MetricKind.steps,
   };
 }
 

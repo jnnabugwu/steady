@@ -29,18 +29,28 @@ import 'package:ui_kit/src/widgets/metric_accent_chip.dart';
 /// A zero is data: it renders as a full-colour [minBarHeight] bar, told
 /// apart from a missing day by colour.
 ///
+/// **Without the sparkline** ([showSparkline] `false`, Today and the Week
+/// tab since #345): no bars, and the value takes the accent colour instead,
+/// so the metric still reads at a glance. [dailyValues] is then unused.
+///
+/// **Tappable** with [onPressed]: a chevron sits at the end of the label
+/// row, and the whole tile is one button.
+///
 /// Screen readers hear "[label], [value] [unit]" (or [semanticLabel]); the
 /// sparkline is decorative and hidden from them.
 class MetricTile extends StatelessWidget {
-  /// Creates a metric tile. [dailyValues] must have exactly seven entries.
+  /// Creates a metric tile. [dailyValues] must have exactly seven entries
+  /// when [showSparkline] is `true`.
   const MetricTile({
     required this.label,
     required this.value,
     required this.accent,
-    required this.dailyValues,
+    this.dailyValues = const [],
     this.unit,
     this.futureFrom,
     this.semanticLabel,
+    this.showSparkline = true,
+    this.onPressed,
     super.key,
   });
 
@@ -72,20 +82,45 @@ class MetricTile extends StatelessWidget {
   /// Overrides the screen-reader label.
   final String? semanticLabel;
 
+  /// Whether the week's bars show under the value. Without them the value
+  /// is drawn in the accent colour.
+  final bool showSparkline;
+
+  /// Called when the tile is tapped, or `null` for a tile that isn't a
+  /// button.
+  final VoidCallback? onPressed;
+
   @override
   Widget build(BuildContext context) {
     // Checked here, not in the constructor: a const constructor can't read
     // a list's length.
-    assert(dailyValues.length == 7, 'A week sparkline has seven bars.');
+    assert(
+      !showSparkline || dailyValues.length == 7,
+      'A week sparkline has seven bars.',
+    );
     assert(
       futureFrom == null || (futureFrom! >= 0 && futureFrom! <= 7),
       'futureFrom is an index into the seven days.',
     );
     final hasUnit = unit != null && unit!.isNotEmpty;
     final spoken = hasUnit ? '$label, $value $unit' : '$label, $value';
-    return Semantics(
+    final tap = onPressed;
+    final labelText = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: const TextStyle(
+        fontFamilyFallback: SteadyType.fontFamilyFallback,
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: SteadyColors.textSecondary,
+      ),
+    );
+    final tile = Semantics(
       container: true,
+      button: tap != null,
       label: semanticLabel ?? spoken,
+      onTap: tap,
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
@@ -99,17 +134,19 @@ class MetricTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamilyFallback: SteadyType.fontFamilyFallback,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: SteadyColors.textSecondary,
+                if (tap == null)
+                  labelText
+                else
+                  Row(
+                    children: [
+                      Expanded(child: labelText),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        size: 14,
+                        color: SteadyColors.textTertiary,
+                      ),
+                    ],
                   ),
-                ),
                 const SizedBox(height: 6),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -121,7 +158,11 @@ class MetricTile extends StatelessWidget {
                         maxLines: 1,
                         softWrap: false,
                         overflow: TextOverflow.fade,
-                        style: SteadyType.metricValue,
+                        style: showSparkline
+                            ? SteadyType.metricValue
+                            : SteadyType.metricValue.copyWith(
+                                color: accent.color,
+                              ),
                       ),
                     ),
                     if (hasUnit) ...[
@@ -137,17 +178,28 @@ class MetricTile extends StatelessWidget {
                     ],
                   ],
                 ),
-                const SizedBox(height: 6),
-                _Sparkline(
-                  values: dailyValues,
-                  futureFrom: futureFrom,
-                  color: accent.color,
-                  dimmed: accent.dimmedColor,
-                ),
+                if (showSparkline) ...[
+                  const SizedBox(height: 6),
+                  _Sparkline(
+                    values: dailyValues,
+                    futureFrom: futureFrom,
+                    color: accent.color,
+                    dimmed: accent.dimmedColor,
+                  ),
+                ],
               ],
             ),
           ),
         ),
+      ),
+    );
+    if (tap == null) return tile;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: tap,
+        child: tile,
       ),
     );
   }
