@@ -29,6 +29,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/workouts/plan' => AnalyticsScreen.workoutPlan,
   '/workouts/links' => AnalyticsScreen.workoutLinks,
   '/workouts/setup' => AnalyticsScreen.workoutSetup,
+  '/workouts/log' => AnalyticsScreen.logWorkout,
   '/week' => AnalyticsScreen.week,
   '/import' => AnalyticsScreen.import,
   '/coach' => AnalyticsScreen.coach,

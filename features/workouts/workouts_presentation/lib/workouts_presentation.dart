@@ -5,11 +5,13 @@
 /// the Week tab's workouts view. iPhone only.
 library;
 
+export 'src/log_workout_module.dart';
 export 'src/providers.dart';
 export 'src/today_workouts_card.dart';
 export 'src/week_workouts_card.dart';
 export 'src/workout_copy.dart';
 export 'src/workout_links_module.dart';
+export 'src/workout_logged_banner.dart';
 export 'src/workout_plan_editor.dart';
 export 'src/workout_plan_module.dart';
 export 'src/workout_reminders_card.dart';

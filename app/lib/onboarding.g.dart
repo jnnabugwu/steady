@@ -89,6 +89,60 @@ final class OnboardingFoodTrackingProvider
 String _$onboardingFoodTrackingHash() =>
     r'59e97e87a80fab78acdc0e95ef1d1fcee7d9eb24';
 
+/// The activities the person said they do (onboarding's screen 5, or About
+/// me), as "Log a workout" names them (#341): `Other` left out, since it
+/// names nothing. Empty with no answer, no onboarding on this device, or an
+/// unreadable record.
+
+@ProviderFor(onboardingActivityNames)
+final onboardingActivityNamesProvider = OnboardingActivityNamesProvider._();
+
+/// The activities the person said they do (onboarding's screen 5, or About
+/// me), as "Log a workout" names them (#341): `Other` left out, since it
+/// names nothing. Empty with no answer, no onboarding on this device, or an
+/// unreadable record.
+
+final class OnboardingActivityNamesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<String>>,
+          List<String>,
+          FutureOr<List<String>>
+        >
+    with $FutureModifier<List<String>>, $FutureProvider<List<String>> {
+  /// The activities the person said they do (onboarding's screen 5, or About
+  /// me), as "Log a workout" names them (#341): `Other` left out, since it
+  /// names nothing. Empty with no answer, no onboarding on this device, or an
+  /// unreadable record.
+  OnboardingActivityNamesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'onboardingActivityNamesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$onboardingActivityNamesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<String>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<String>> create(Ref ref) {
+    return onboardingActivityNames(ref);
+  }
+}
+
+String _$onboardingActivityNamesHash() =>
+    r'9a7437f276b35796db50c01387f98dbd5fa080fe';
+
 /// Whether Today's food card is the compact (Cal AI) form (#202): for
 /// `calAi`, which shows only the meals logged in Steady. The full card
 /// for "I'm just starting", another Health app and no answer (also while

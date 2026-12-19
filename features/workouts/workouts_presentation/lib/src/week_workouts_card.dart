@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
-import 'package:workouts_domain/workouts_domain.dart' show workoutTypeName;
+import 'package:workouts_domain/workouts_domain.dart'
+    show LoggedWorkout, workoutTypeName;
 import 'package:workouts_presentation/src/providers.dart';
 import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
 import 'package:workouts_presentation/src/workout_week_state.dart';
+import 'package:workouts_presentation/src/workouts_controller.dart';
 
 /// The Week tab's workouts view (#294): the plan's items by day (Friday to
 /// Thursday), a day the item is planned for outlined, "Other" for what Health
@@ -105,6 +109,12 @@ class _View extends StatelessWidget {
     final window = state.week.window;
     final workouts = state.workouts;
     final others = [...state.week.other, ...state.week.unlinked];
+    // Workouts logged by hand that count toward no item (#341): with no
+    // plan, all of them.
+    final otherLogged = state.hasPlan
+        ? state.week.otherLogged
+        : state.week.allLogged;
+    final allLogged = state.week.allLogged;
     final days = [for (var i = 0; i < 7; i++) _dayAt(i)];
     final totalSeconds = workouts.fold<int>(
       0,
@@ -122,8 +132,11 @@ class _View extends StatelessWidget {
     // the unlinked ones stay in the Other row and out of this number.
     final done = state.hasPlan
         ? state.week.items.fold<int>(0, (s, i) => s + i.count) +
-              state.week.other.length
-        : workouts.length;
+              state.week.other.length +
+              otherLogged.length
+        : workouts.length + otherLogged.length;
+    final otherRecorded = state.hasPlan ? others : workouts;
+    final otherCount = otherRecorded.length + otherLogged.length;
     return GlassCard(
       key: const Key('weekWorkoutsCard'),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -202,40 +215,41 @@ class _View extends StatelessWidget {
                   WorkoutCell(
                     mark: item.recorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
-                        : item.saidYes.any((a) => _sameDay(a.date, d))
+                        : item.saidYes.any((a) => _sameDay(a.date, d)) ||
+                              item.logged.any((w) => _sameDay(w.date, d))
                         ? WorkoutMark.saidYes
                         : WorkoutMark.empty,
                     count:
                         item.recorded
                             .where((w) => _sameDay(w.start, d))
                             .length +
-                        item.saidYes.where((a) => _sameDay(a.date, d)).length,
+                        item.saidYes.where((a) => _sameDay(a.date, d)).length +
+                        item.logged.where((w) => _sameDay(w.date, d)).length,
                     planned: item.item.plannedOn(d.weekday),
                   ),
               ],
             ),
-          if (others.isNotEmpty || !state.hasPlan)
+          if (otherCount > 0 || !state.hasPlan)
             _GridRow(
               key: const Key('weekWorkoutsRow_other'),
               label: state.hasPlan ? 'Other' : 'Workouts',
-              many: isManyWorkouts((state.hasPlan ? others : workouts).length)
-                  ? (state.hasPlan ? others : workouts).length
-                  : null,
+              many: isManyWorkouts(otherCount) ? otherCount : null,
               semantics: state.hasPlan
-                  ? 'Other: ${others.length} this week'
-                  : '${workouts.length} this week',
+                  ? 'Other: $otherCount this week'
+                  : '$otherCount this week',
               cells: [
                 for (final d in days)
                   WorkoutCell(
-                    mark:
-                        (state.hasPlan ? others : workouts).any(
-                          (w) => _sameDay(w.start, d),
-                        )
+                    mark: otherRecorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
+                        : otherLogged.any((w) => _sameDay(w.date, d))
+                        ? WorkoutMark.saidYes
                         : WorkoutMark.empty,
-                    count: (state.hasPlan ? others : workouts)
-                        .where((w) => _sameDay(w.start, d))
-                        .length,
+                    count:
+                        otherRecorded
+                            .where((w) => _sameDay(w.start, d))
+                            .length +
+                        otherLogged.where((w) => _sameDay(w.date, d)).length,
                   ),
               ],
             ),
@@ -245,7 +259,10 @@ class _View extends StatelessWidget {
             runSpacing: 8,
             children: [
               _LegendEntry(mark: WorkoutMark.recorded, label: 'Apple Health'),
-              _LegendEntry(mark: WorkoutMark.saidYes, label: 'You said yes'),
+              _LegendEntry(
+                mark: WorkoutMark.saidYes,
+                label: 'You logged it or said yes',
+              ),
               _LegendEntry(mark: WorkoutMark.empty, label: 'Planned day'),
             ],
           ),
@@ -271,6 +288,18 @@ class _View extends StatelessWidget {
           for (final w in workouts.reversed) ...[
             const SizedBox(height: 10),
             _WorkoutLine(workout: w),
+          ],
+          if (allLogged.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Text(
+              'Logged by you · kept on this iPhone',
+              key: const Key('weekWorkoutsLoggedHeading'),
+              style: SteadyType.body.copyWith(fontSize: 14),
+            ),
+            for (final w in allLogged.reversed) ...[
+              const SizedBox(height: 6),
+              _LoggedLine(workout: w),
+            ],
           ],
         ],
       ),
@@ -415,6 +444,77 @@ class _WorkoutLine extends StatelessWidget {
             fontSize: 13,
             color: SteadyColors.textTertiary,
           ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One workout logged by hand (#341): name, day, minutes if any, and
+/// Delete (`removeLoggedWorkout`, LoggedWorkoutRemoved).
+class _LoggedLine extends ConsumerStatefulWidget {
+  const _LoggedLine({required this.workout});
+
+  final LoggedWorkout workout;
+
+  @override
+  ConsumerState<_LoggedLine> createState() => _LoggedLineState();
+}
+
+class _LoggedLineState extends ConsumerState<_LoggedLine> {
+  var _deleting = false;
+  var _failed = false;
+
+  Future<void> _delete() async {
+    setState(() {
+      _deleting = true;
+      _failed = false;
+    });
+    final result = await ref
+        .read(workoutsControllerProvider.notifier)
+        .removeLoggedWorkout(widget.workout.id);
+    if (!mounted) return;
+    setState(() {
+      _deleting = false;
+      _failed = result is Err;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = widget.workout;
+    final detail = [
+      formatShortDate(w.date),
+      if (w.minutes case final m?) '$m min',
+    ].join(' · ');
+    return Row(
+      key: Key('weekWorkoutsLogged_${w.id}'),
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                w.name,
+                style: SteadyType.body.copyWith(
+                  fontSize: 15,
+                  color: SteadyColors.textPrimary,
+                ),
+              ),
+              Text(
+                _failed ? "Couldn't delete it. Try again." : detail,
+                style: SteadyType.body.copyWith(
+                  fontSize: 13,
+                  color: SteadyColors.textTertiary,
+                ),
+              ),
+            ],
+          ),
+        ),
+        GhostButton(
+          key: Key('weekWorkoutsDelete_${w.id}'),
+          onPressed: _deleting ? null : () => unawaited(_delete()),
+          child: const Text('Delete'),
         ),
       ],
     );
