@@ -299,7 +299,7 @@ void main() {
     testWidgets('an unknown metric goes home', (tester) async {
       final container = await pumpApp(
         tester,
-        coldStartLocation: '/metrics/weight',
+        coldStartLocation: '/metrics/sleep',
       );
 
       expect(find.byType(MetricDetailModule), findsNothing);

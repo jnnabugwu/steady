@@ -28,41 +28,104 @@ extension MetricAccentColors on MetricAccent {
 /// A small metric-accent chip (e.g. calories eaten/burned, steps), per §10's
 /// bg.chip fill + per-metric accent color. [dimmed] renders the ~35%-alpha
 /// variant §10 specifies for future/unlogged days.
+///
+/// **Tappable** with [onPressed] (#351): a chevron ends the chip, and the
+/// tap target is 44 px tall (the chip itself stays as it was) and reads as a
+/// button, named by [semanticLabel] or else [label].
+///
+/// [MetricAccentChip.neutral] is the same chip with no accent: a scale icon
+/// in place of the dot, for weight, which has no colour (it isn't one of
+/// §10's three metrics).
 class MetricAccentChip extends StatelessWidget {
   const MetricAccentChip({
-    required this.accent,
+    required MetricAccent this.accent,
     required this.label,
     this.dimmed = false,
+    this.onPressed,
+    this.semanticLabel,
     super.key,
   });
 
-  final MetricAccent accent;
+  /// An uncoloured chip with a scale icon, for weight.
+  const MetricAccentChip.neutral({
+    required this.label,
+    this.onPressed,
+    this.semanticLabel,
+    super.key,
+  }) : accent = null,
+       dimmed = false;
+
+  /// The metric's colour, or `null` for the neutral chip.
+  final MetricAccent? accent;
   final String label;
   final bool dimmed;
 
+  /// Called when the chip is tapped, or `null` for a chip that isn't a
+  /// button.
+  final VoidCallback? onPressed;
+
+  /// What a screen reader says for a tappable chip, e.g. "2,060 kcal eaten
+  /// on Wed, Dec 9. Opens Eaten for that week." Defaults to [label].
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
-    final color = dimmed ? accent.dimmedColor : accent.color;
-    return DecoratedBox(
+    final tap = onPressed;
+    final accent = this.accent;
+    final color = accent == null
+        ? null
+        : (dimmed ? accent.dimmedColor : accent.color);
+    final chip = DecoratedBox(
       decoration: BoxDecoration(
         color: SteadyColors.bgChip,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: EdgeInsets.fromLTRB(10, 6, tap == null ? 10 : 6, 6),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DecoratedBox(
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-              child: const SizedBox(
-                width: SteadyRadii.indicator,
-                height: SteadyRadii.indicator,
+            if (color != null)
+              DecoratedBox(
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                child: const SizedBox(
+                  width: SteadyRadii.indicator,
+                  height: SteadyRadii.indicator,
+                ),
+              )
+            else
+              const Icon(
+                LucideIcons.scale,
+                size: 14,
+                color: SteadyColors.textSecondary,
               ),
-            ),
             const SizedBox(width: 6),
             Text(label, style: SteadyType.label),
+            if (tap != null) ...[
+              const SizedBox(width: 2),
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 14,
+                color: SteadyColors.textTertiary,
+              ),
+            ],
           ],
+        ),
+      ),
+    );
+    if (tap == null) return chip;
+    return Semantics(
+      button: true,
+      label: semanticLabel ?? label,
+      onTap: tap,
+      child: ExcludeSemantics(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: tap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Center(widthFactor: 1, child: chip),
+          ),
         ),
       ),
     );

@@ -615,7 +615,12 @@ class WeekRoute extends GoRouteData with $WeekRoute {
               unawaited(const WorkoutPlanRoute().push<void>(context)),
         ),
       ),
-      onOpenMetric: (metric) => _openMetric(context, metric),
+      onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
+      // Weight (#351) is Apple Health's, so only where there's a Health to
+      // read: the Mac has no weight row, no weight chips and no screen.
+      onOpenWeight: container.read(metricsHealthKitRepositoryProvider) == null
+          ? null
+          : (day) => _openMetric(context, null, day: day),
       onImportRequested: () {
         _tapped(context, AnalyticsButton.importPdf);
         unawaited(_import(context, container));
@@ -1783,41 +1788,86 @@ class WorkoutSetupRoute extends GoRouteData with $WorkoutSetupRoute {
 Future<void> _openAccountSettings(ProviderContainer container) =>
     HomeRoute._openAccountSettings(container);
 
-/// A metric tile on Today or the Week tab (#345): opens [MetricDetailRoute].
-void _openMetric(BuildContext context, MetricKind metric) {
+/// A metric tile on Today or the Week tab (#345), or a chip on a day card
+/// (#351): opens [MetricDetailRoute] for [metric], or for Weight when
+/// [metric] is `null`. A [day] opens the week holding it, with it picked.
+void _openMetric(BuildContext context, MetricKind? metric, {DateTime? day}) {
   _tapped(context, AnalyticsButton.openMetricDetail);
-  unawaited(MetricDetailRoute(metric: metric.name).push<void>(context));
+  unawaited(
+    MetricDetailRoute(
+      metric: metric?.name ?? weightMetricName,
+      day: day == null ? null : encodeCheckInDate(day.toString()),
+    ).push<void>(context),
+  );
 }
 
+/// `/metrics/weight`: Weight's path segment. Weight isn't a [MetricKind]
+/// (it isn't a `DailyMetric` field: Apple Health's, read live).
+const String weightMetricName = 'weight';
+
 /// `/metrics/<metric>`: one metric's week and month ([MetricDetailModule],
-/// #345), opened from its tile on Today or the Week tab.
+/// #345; Weight's, [WeightDetailModule], #351), opened from its tile on
+/// Today or the Week tab, or from a chip on a day card.
 ///
 /// Top-level, so it's presented on the root navigator over the shell from
-/// either tab. A segment that isn't a [MetricKind] (`/metrics/weight`) goes
-/// home. The week is Friday to Thursday, like Today's week card; "today" is
-/// checkin's [checkInTodayProvider], so it moves at midnight with the app.
+/// either tab. A segment that isn't a [MetricKind] or `weight` goes home, and
+/// so does `weight` where there's no Health (the Mac). The week is Friday to
+/// Thursday, like Today's week card; "today" is checkin's
+/// [checkInTodayProvider], so it moves at midnight with the app. `?day=`
+/// (`yyyy-MM-dd`) opens the week holding that day with it picked; anything
+/// that isn't a real date, or a day to come, is ignored.
 @TypedGoRoute<MetricDetailRoute>(path: '/metrics/:metric')
 class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
-  /// Creates the route for [metric], a [MetricKind]'s name.
-  const MetricDetailRoute({required this.metric});
+  /// Creates the route for [metric]: a [MetricKind]'s name, or `weight`.
+  const MetricDetailRoute({required this.metric, this.day});
 
-  /// The [MetricKind]'s name: `eaten`, `burned` or `steps`.
+  /// The [MetricKind]'s name (`eaten`, `burned` or `steps`), or `weight`.
   final String metric;
 
+  /// A day to open on, `yyyy-MM-dd`, or `null` for the current week.
+  final String? day;
+
   @override
-  String? redirect(BuildContext context, GoRouterState state) =>
-      MetricKind.byName(metric) == null ? const HomeRoute().location : null;
+  String? redirect(BuildContext context, GoRouterState state) {
+    if (metric == weightMetricName) {
+      return ProviderScope.containerOf(
+                context,
+                listen: false,
+              ).read(metricsHealthKitRepositoryProvider) ==
+              null
+          ? const HomeRoute().location
+          : null;
+    }
+    return MetricKind.byName(metric) == null
+        ? const HomeRoute().location
+        : null;
+  }
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
     void leave() =>
         context.canPop() ? context.pop() : const HomeRoute().go(context);
-    return Consumer(
-      builder: (context, ref, _) => MetricDetailModule(
-        metric: MetricKind.byName(metric)!,
-        today: ref.watch(checkInTodayProvider),
-        onClosed: leave,
+    final date = switch (day) {
+      final text? when checkInCalendarDate(text) != null => DateTime.parse(
+        checkInCalendarDate(text)!,
       ),
+      _ => null,
+    };
+    return Consumer(
+      builder: (context, ref, _) => metric == weightMetricName
+          ? WeightDetailModule(
+              today: ref.watch(checkInTodayProvider),
+              initialDay: date,
+              onClosed: leave,
+              onLogWeight: () =>
+                  unawaited(const LogWeightRoute().push<void>(context)),
+            )
+          : MetricDetailModule(
+              metric: MetricKind.byName(metric)!,
+              today: ref.watch(checkInTodayProvider),
+              initialDay: date,
+              onClosed: leave,
+            ),
     );
   }
 }

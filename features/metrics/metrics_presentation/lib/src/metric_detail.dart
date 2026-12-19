@@ -100,6 +100,25 @@ MetricPeriod metricPeriod(MetricRange range, DateTime today, {int back = 0}) {
   return (start: days.first, end: days.last, days: days);
 }
 
+/// How many periods of [range] before the current one hold [day]: the
+/// `back` that makes [metricPeriod] hold it. 0 for a [day] in the current
+/// period, or after it. A week is the Friday–Thursday week holding [day]; a
+/// month is a 30-day block ending [today]. Counted in calendar days (UTC
+/// midnights), so a DST change can't move a day into the next period.
+int metricPeriodsBack(MetricRange range, DateTime today, DateTime day) {
+  int daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+  final back = switch (range) {
+    MetricRange.week =>
+      daysBetween(weekStartFor(day), weekStartFor(today)) ~/ 7,
+    MetricRange.month => daysBetween(day, today) ~/ 30,
+  };
+  return back < 0 ? 0 : back;
+}
+
 /// What a detail screen reads for [period]: the period itself, plus the
 /// week before it on the week view (for "Week before"). Oldest first.
 MetricPeriod metricReadWindow(MetricRange range, MetricPeriod period) {

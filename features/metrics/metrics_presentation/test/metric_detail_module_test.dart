@@ -166,9 +166,7 @@ void main() {
     expect(text(tester, 'metricReadoutSub'), 'Active 900 · Resting 1,720');
   });
 
-  testWidgets('a period with nothing says so, with no figures', (
-    tester,
-  ) async {
+  testWidgets('a period with nothing says so, with no figures', (tester) async {
     await pump(tester, MetricKind.steps);
 
     expect(text(tester, 'metricReadoutValue'), '—');
@@ -179,8 +177,7 @@ void main() {
   testWidgets('a failed read shows the Failure, and Retry reads again', (
     tester,
   ) async {
-    repository.onGetRange = (_, _) =>
-        const Err(UnknownFailure('disk is full'));
+    repository.onGetRange = (_, _) => const Err(UnknownFailure('disk is full'));
     await pump(tester, MetricKind.eaten);
 
     expect(find.textContaining('disk is full'), findsOneWidget);
@@ -216,8 +213,8 @@ void main() {
       expect(opened, [MetricKind.eaten]);
     });
 
-    testWidgets("the Week tab's tiles too", (tester) async {
-      final opened = <MetricKind>[];
+    testWidgets("the Week tab's tiles too, with no day", (tester) async {
+      final opened = <(MetricKind, DateTime?)>[];
       await tester.pumpWidget(
         ProviderScope(
           overrides: [metricsRepositoryProvider.overrideWithValue(repository)],
@@ -226,7 +223,7 @@ void main() {
             home: MetricsHistoryModule(
               onImportRequested: () {},
               onOpenSettings: () {},
-              onOpenMetric: opened.add,
+              onOpenMetric: (m, d) => opened.add((m, d)),
             ),
           ),
         ),
@@ -234,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('historyTile_eaten')));
-      expect(opened, [MetricKind.eaten]);
+      expect(opened, [(MetricKind.eaten, null)]);
     });
   });
 }

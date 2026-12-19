@@ -6,9 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/src/live_health.dart';
 import 'package:metrics_presentation/src/metric_detail.dart';
+import 'package:metrics_presentation/src/metric_detail_parts.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
+
+export 'package:metrics_presentation/src/metric_detail_parts.dart'
+    show longDay, periodLabel;
 
 /// One metric over a week or a month (#345): a Week | Month switch, the
 /// period with ‹ › to page back, the daily average (or one day, once its bar
@@ -31,6 +35,7 @@ class MetricDetailModule extends ConsumerStatefulWidget {
     required this.today,
     required this.onClosed,
     this.initialRange = MetricRange.week,
+    this.initialDay,
     super.key,
   });
 
@@ -46,6 +51,11 @@ class MetricDetailModule extends ConsumerStatefulWidget {
   /// Week or month, when the screen opens.
   final MetricRange initialRange;
 
+  /// A day to open on (#351): the period holding it shows, with its bar
+  /// picked. A day after [today] is ignored, and `null` opens on the
+  /// current period with nothing picked.
+  final DateTime? initialDay;
+
   @override
   ConsumerState<MetricDetailModule> createState() => _MetricDetailState();
 }
@@ -58,6 +68,22 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
 
   /// The tapped bar's index into the period, or `null` for the average.
   int? _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    final day = widget.initialDay;
+    if (day == null) return;
+    final midnight = DateTime(day.year, day.month, day.day);
+    if (midnight.isAfter(widget.today)) return;
+    _back = metricPeriodsBack(_range, widget.today, midnight);
+    final index = metricPeriod(
+      _range,
+      widget.today,
+      back: _back,
+    ).days.indexOf(midnight);
+    _selected = index < 0 ? null : index;
+  }
 
   /// Domain event: MetricRangeChosen.
   void _chooseRange(MetricRange range) => setState(() {
@@ -110,9 +136,9 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            _RangeSwitch(range: _range, onChanged: _chooseRange),
+            RangeSwitch(range: _range, onChanged: _chooseRange),
             const SizedBox(height: 14),
-            _PeriodNav(
+            PeriodNav(
               label: periodLabel(period, widget.today),
               onEarlier: () => _page(1),
               onLater: _back == 0 ? null : () => _page(-1),
@@ -123,7 +149,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
               label: 'Loading ${metric.title.toLowerCase()}',
               skeleton: const _DetailSkeleton(),
               child: switch (rows) {
-                AsyncValue(:final error?) => _ErrorCard(
+                AsyncValue(:final error?) => DetailErrorCard(
                   message: error is Failure
                       ? "Couldn't load ${metric.title.toLowerCase()}: "
                             '${error.message}'
@@ -189,7 +215,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Readout(
+        Readout(
           label: label,
           value: value,
           unit: metric.unit,
@@ -262,230 +288,6 @@ extension on DailyMetric {
 Map<DateTime, DailyMetric> _byDay(List<DailyMetric> days) => {
   for (final d in days) DateTime(d.date.year, d.date.month, d.date.day): d,
 };
-
-const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _months = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-
-/// "Sat, Dec 12".
-@visibleForTesting
-String longDay(DateTime d) =>
-    '${_weekdays[d.weekday - 1]}, ${_months[d.month - 1]} ${d.day}';
-
-/// "Dec 12".
-String _shortDay(DateTime d) => '${_months[d.month - 1]} ${d.day}';
-
-/// The period's label: "Dec 8 – 14", "Nov 29 – Dec 5", "Nov 15 – Dec 14",
-/// with the year when it isn't [today]'s ("Dec 26 2025 – Jan 1 2026").
-@visibleForTesting
-String periodLabel(MetricPeriod period, DateTime today) {
-  final s = period.start;
-  final e = period.end;
-  if (s.year != today.year || e.year != today.year) {
-    return '${_shortDay(s)} ${s.year} – ${_shortDay(e)} ${e.year}';
-  }
-  if (s.month == e.month) return '${_shortDay(s)} – ${e.day}';
-  return '${_shortDay(s)} – ${_shortDay(e)}';
-}
-
-/// The Week | Month switch.
-class _RangeSwitch extends StatelessWidget {
-  const _RangeSwitch({required this.range, required this.onChanged});
-
-  final MetricRange range;
-  final ValueChanged<MetricRange> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: SteadyColors.borderSubtle),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(3),
-        child: Row(
-          children: [
-            for (final r in MetricRange.values)
-              Expanded(
-                child: SizedBox(
-                  height: 38,
-                  child: Semantics(
-                    selected: r == range,
-                    child: Button(
-                      key: Key('metricRange_${r.name}'),
-                      style: r == range
-                          ? const ButtonStyle.secondary()
-                                .withBackgroundColor(
-                                  color: SteadyColors.glassControlBorder,
-                                )
-                                .withBorder(
-                                  border: Border.all(
-                                    color: const Color(0x00000000),
-                                  ),
-                                )
-                          : const ButtonStyle.ghost(),
-                      alignment: Alignment.center,
-                      onPressed: () => onChanged(r),
-                      child: Text(
-                        r == MetricRange.week ? 'Week' : 'Month',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: r == range
-                              ? SteadyColors.textPrimary
-                              : SteadyColors.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// ‹ the period ›.
-class _PeriodNav extends StatelessWidget {
-  const _PeriodNav({
-    required this.label,
-    required this.onEarlier,
-    required this.onLater,
-  });
-
-  final String label;
-  final VoidCallback onEarlier;
-  final VoidCallback? onLater;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Semantics(
-          label: 'Earlier',
-          button: true,
-          child: IconButton.ghost(
-            key: const Key('metricEarlier'),
-            icon: const Icon(LucideIcons.chevronLeft, size: 18),
-            onPressed: onEarlier,
-          ),
-        ),
-        Expanded(
-          child: Text(
-            label,
-            key: const Key('metricPeriodLabel'),
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: SteadyColors.textSecondary,
-            ),
-          ),
-        ),
-        Semantics(
-          label: 'Later',
-          button: true,
-          enabled: onLater != null,
-          child: IconButton.ghost(
-            key: const Key('metricLater'),
-            icon: const Icon(LucideIcons.chevronRight, size: 18),
-            onPressed: onLater,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The figure above the chart: the average, or the tapped day.
-class _Readout extends StatelessWidget {
-  const _Readout({
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.sub,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final String unit;
-  final String sub;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      container: true,
-      label: value == '—' ? '$label, $sub' : '$label, $value $unit. $sub',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              key: const Key('metricReadoutLabel'),
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: SteadyColors.textTertiary,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  value,
-                  key: const Key('metricReadoutValue'),
-                  style: SteadyType.metricValue.copyWith(
-                    fontSize: 36,
-                    color: color,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  unit,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    color: SteadyColors.textTertiary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 2),
-            Text(
-              sub,
-              key: const Key('metricReadoutSub'),
-              style: const TextStyle(
-                fontSize: 13,
-                color: SteadyColors.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// The bars, one per day, with the dashed average line. Burned stacks
 /// active energy (full colour) on resting energy (dimmed).
@@ -651,7 +453,7 @@ class _MetricChart extends StatelessWidget {
                   child: IgnorePointer(
                     child: CustomPaint(
                       size: const Size.fromHeight(1.5),
-                      painter: _DashedLine(color.withValues(alpha: 0.6)),
+                      painter: DetailDashedLine(color.withValues(alpha: 0.6)),
                     ),
                   ),
                 ),
@@ -688,69 +490,10 @@ class _MetricChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        ExcludeSemantics(
-          child: week
-              ? Row(
-                  children: [
-                    for (var i = 0; i < days.length; i++) ...[
-                      if (i > 0) SizedBox(width: gap),
-                      Expanded(
-                        child: Text(
-                          '${_weekdays[days[i].weekday - 1][0]}\n'
-                          '${days[i].day}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 12,
-                            height: 1.25,
-                            color: i == todayIndex
-                                ? SteadyColors.accentTeal
-                                : SteadyColors.textTertiary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (final i in [0, 7, 14, 21, days.length - 1])
-                      Text(
-                        _shortDay(days[i]),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: SteadyColors.textTertiary,
-                        ),
-                      ),
-                  ],
-                ),
-        ),
+        DayAxis(days: days, week: week, todayIndex: todayIndex, gap: gap),
       ],
     );
   }
-}
-
-class _DashedLine extends CustomPainter {
-  _DashedLine(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.5;
-    for (var x = 0.0; x < size.width; x += 8) {
-      canvas.drawLine(
-        Offset(x, 0),
-        Offset(math.min(x + 4, size.width), 0),
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedLine old) => old.color != color;
 }
 
 /// Highest, Lowest and Total.
@@ -772,8 +515,8 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String when(int i) => range == MetricRange.week
-        ? _weekdays[days[i].weekday - 1]
-        : _shortDay(days[i]);
+        ? weekdayNames[days[i].weekday - 1]
+        : shortDay(days[i]);
     final hi = summary.highest!;
     final lo = summary.lowest!;
     return Row(
@@ -787,46 +530,7 @@ class _Stats extends StatelessWidget {
   }
 
   Widget _stat(String label, String value, String sub) => Expanded(
-    child: Semantics(
-      container: true,
-      label: '$label, $value, $sub',
-      child: ExcludeSemantics(
-        child: GlassCard(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 3,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: SteadyColors.textTertiary,
-                ),
-              ),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.fade,
-                softWrap: false,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: SteadyColors.textPrimary,
-                ),
-              ),
-              Text(
-                sub,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: SteadyColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
+    child: DetailStatCard(label: label, value: value, sub: sub),
   );
 }
 
@@ -845,8 +549,8 @@ class _WeekBefore extends StatelessWidget {
     final start = window.days.first;
     final end = window.days[6];
     final range = start.month == end.month
-        ? '${_shortDay(start)} – ${end.day}'
-        : '${_shortDay(start)} – ${_shortDay(end)}';
+        ? '${shortDay(start)} – ${end.day}'
+        : '${shortDay(start)} – ${shortDay(end)}';
     return GlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
@@ -905,8 +609,8 @@ class _WeekByWeek extends StatelessWidget {
                   width: 92,
                   child: Text(
                     w.start.month == w.end.month
-                        ? '${_shortDay(w.start)} – ${w.end.day}'
-                        : '${_shortDay(w.start)} – ${_shortDay(w.end)}',
+                        ? '${shortDay(w.start)} – ${w.end.day}'
+                        : '${shortDay(w.start)} – ${shortDay(w.end)}',
                     style: const TextStyle(
                       fontSize: 13,
                       color: SteadyColors.textSecondary,
@@ -950,36 +654,6 @@ class _WeekByWeek extends StatelessWidget {
                 ),
               ],
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ErrorCard extends StatelessWidget {
-  const _ErrorCard({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 14,
-        children: [
-          Text(message, style: SteadyType.body),
-          SizedBox(
-            height: 44,
-            child: Button(
-              key: const Key('metricDetailRetry'),
-              style: const ButtonStyle.secondary(),
-              alignment: Alignment.center,
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
-          ),
         ],
       ),
     );
