@@ -1,4 +1,6 @@
-import 'package:analytics/analytics.dart' show AnalyticsScreen;
+import 'package:analytics/analytics.dart'
+    show AnalyticsScreen, analyticsProvider;
+import 'package:analytics/testing.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,18 +26,21 @@ void main() {
 
   late InMemoryHealthKitRepository health;
   late InMemoryWorkoutsRepository store;
+  late RecordingAnalytics analytics;
 
   setUp(() {
     health = InMemoryHealthKitRepository(
       status: HealthAuthorizationStatus.requested,
     );
     store = InMemoryWorkoutsRepository();
+    analytics = RecordingAnalytics();
   });
 
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     bool workouts = true,
     bool addSheet = false,
+    bool recording = false,
     String? coldStart,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -45,7 +50,7 @@ void main() {
       tester.platformDispatcher.defaultRouteNameTestValue = coldStart;
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
     }
-    final container = ProviderContainer(
+    final shared = ProviderContainer(
       overrides: [
         ...appProviderOverridesFor(isIOS: false),
         healthKitRepositoryProvider.overrideWithValue(health),
@@ -70,7 +75,16 @@ void main() {
         ],
       ],
     );
-    addTearDown(container.dispose);
+    // The app's list binds analyticsProvider itself, so a test that reads the
+    // events puts its own in a child container.
+    final container = recording
+        ? ProviderContainer(
+            parent: shared,
+            overrides: [analyticsProvider.overrideWithValue(analytics)],
+          )
+        : shared;
+    addTearDown(shared.dispose);
+    if (recording) addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(container: container, child: const SteadyApp()),
     );
@@ -226,7 +240,7 @@ void main() {
 
   testWidgets('the + sheet logs a workout with no plan, and Undo takes it '
       'back', (tester) async {
-    final container = await pumpApp(tester, addSheet: true);
+    final container = await pumpApp(tester, addSheet: true, recording: true);
     await tester.tap(find.byKey(const Key('glassTabBarAdd')));
     await tester.pumpAndSettle();
     await tapKey(tester, 'addSheetWorkout');
@@ -246,6 +260,15 @@ void main() {
     expect(find.text('Logged Swim'), findsOneWidget);
     expect(store.data.logged.single.name, 'Swim');
     expect(store.data.logged.single.minutes, 30);
+    // One event: where, what it was picked from and whether minutes were
+    // given. Never the name or the number.
+    final sent = analytics.events.where((e) => e.name == 'workout_logged');
+    expect(sent, hasLength(1));
+    expect(sent.single.properties, {
+      'from': 'addSheet',
+      'source': 'other',
+      'minutes': true,
+    });
     expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
     expect(find.text('1 workout this week.'), findsOneWidget);
 
@@ -255,6 +278,10 @@ void main() {
     // Let the banner's timer finish.
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
+    // The child container holds the app's timers: close it with the tree.
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('"Log a workout" is not in the + sheet where the workout week '

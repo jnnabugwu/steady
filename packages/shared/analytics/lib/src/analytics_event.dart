@@ -383,6 +383,29 @@ enum FoodLogMethod {
   recent,
 }
 
+/// Where a workout was logged by hand from, for
+/// [AnalyticsEvent.workoutLogged]: a label only.
+enum WorkoutLogFrom {
+  /// "Log a workout" in the + sheet (#341).
+  addSheet,
+}
+
+/// What a logged workout was picked from, for [AnalyticsEvent.workoutLogged]:
+/// a label only, never the workout's name.
+enum WorkoutLogSource {
+  /// One of the plan's items.
+  plan,
+
+  /// An activity from onboarding's screen 5 or About me (no plan).
+  activity,
+
+  /// A workout type Apple Health recorded in the last 90 days.
+  recorded,
+
+  /// "Something else": the person's own words, or Apple's list.
+  other,
+}
+
 /// Where a workout plan was saved from, for
 /// [AnalyticsEvent.workoutPlanSaved]: a label only, never what's in the plan.
 /// The workout week is decided but not built yet
@@ -670,6 +693,20 @@ final class AnalyticsEvent {
       'result': result,
     });
   }
+
+  /// A workout was logged by hand (#341): [from] where, what it was picked
+  /// from ([source]) and whether the person gave [minutes]. Never its name,
+  /// the minutes, the day, or a workout type. There is no calories field:
+  /// Steady keeps no calories for a logged workout.
+  factory AnalyticsEvent.workoutLogged({
+    required WorkoutLogFrom from,
+    required WorkoutLogSource source,
+    required bool minutes,
+  }) => AnalyticsEvent._('workout_logged', {
+    'from': from.name,
+    'source': source.name,
+    'minutes': minutes,
+  });
 
   /// A planned workout Health didn't record was answered: [yes] for "Yes",
   /// otherwise "Not today". Never which workout, or when.
