@@ -11,6 +11,11 @@
 ///    translation (Gummere's Seneca, Long's Marcus Aurelius, Müller's
 ///    Dhammapada), a proverb, or a line in Charles's voice (author
 ///    `Charles`). Not Wikiquote (CC BY-SA) and not a modern translation.
+///    **Check the exact wording against the source text before adding it**
+///    (Project Gutenberg, Standard Ebooks); cut what can't be confirmed.
+///    Proverbs from a language other than English need an old or open
+///    translation (Basden's 1920 Igbo, the NLJ's Jamaican), credited to
+///    "Jamaican proverb", "Igbo proverb" and so on.
 /// 2. Keep the tone calm (CLAUDE.md §1). Nothing about weight, dieting,
 ///    earning food, "no excuses", streaks or grinding.
 /// 3. Add it at the **end**. The day's quote is picked by index, so
@@ -27,7 +32,8 @@ class DailyQuote {
   /// What was said, without quotation marks.
   final String text;
 
-  /// Who said it: a person, "Proverb", or "Charles".
+  /// Who said it: a person, "Proverb", a place's proverb ("Igbo proverb"),
+  /// or "Charles".
   final String author;
 }
 
@@ -53,25 +59,24 @@ DailyQuote quoteFor(DateTime day, {List<DailyQuote> quotes = dailyQuotes}) {
 
 final _epoch = DateTime.utc(2026);
 
-/// The list, newest last. Grows with releases; every entry is checked by
-/// hand.
+/// The list, newest last. Grows with releases.
+///
+/// Each attributed entry was checked against its source on 2026-12-19:
+/// Aesop (Jacobs, 1894), Thoreau (*Walden*; *Journal*, 1851), Emerson
+/// (*Essays*, *Society and Solitude*), Marcus Aurelius (Long), Seneca
+/// (Gummere, Letters 1 and 13), the Dhammapada (Müller, 1881), the Tao Teh
+/// King (Legge, 1891), the Jamaican proverbs (National Library of Jamaica,
+/// nlj.gov.jm/jamaican-proverbs-2) and the Igbo ones (Basden, *Among the
+/// Ibos of Nigeria*, 1920). Charles's lines are ours, and the unattributed
+/// proverbs are traditional sayings.
 const dailyQuotes = <DailyQuote>[
   DailyQuote('Slow and steady wins the race.', 'Aesop'),
   DailyQuote('One stone at a time.', 'Charles'),
-  DailyQuote(
-    'A journey of a thousand miles begins with a single step.',
-    'Lao Tzu',
-  ),
-  DailyQuote('Little by little does the trick.', 'Aesop'),
   DailyQuote('A small day still counts.', 'Charles'),
   DailyQuote('While we are postponing, life speeds by.', 'Seneca'),
   DailyQuote(
-    'Even a water-pot is filled by the falling of drops.',
+    'Even by the falling of water-drops a water-pot is filled.',
     'Dhammapada',
-  ),
-  DailyQuote(
-    'Finish every day and be done with it. You have done what you could.',
-    'Emerson',
   ),
   DailyQuote('Rest is part of the walk.', 'Charles'),
   DailyQuote(
@@ -91,8 +96,7 @@ const dailyQuotes = <DailyQuote>[
   DailyQuote('Fall seven times, stand up eight.', 'Proverb'),
   DailyQuote('Nothing can bring you peace but yourself.', 'Emerson'),
   DailyQuote('Even my shell took a while to grow.', 'Charles'),
-  DailyQuote('He who knows he has enough is rich.', 'Lao Tzu'),
-  DailyQuote('Live in each season as it passes.', 'Thoreau'),
+  DailyQuote('He who is satisfied with his lot is rich.', 'Lao Tzu'),
   DailyQuote('Some days are light stones. Stack them anyway.', 'Charles'),
   DailyQuote(
     'Write it on your heart that every day is the best day in the year.',
@@ -105,4 +109,19 @@ const dailyQuotes = <DailyQuote>[
   DailyQuote('The path is long. That’s why we take it slowly.', 'Charles'),
   DailyQuote('A stitch in time saves nine.', 'Proverb'),
   DailyQuote('Quiet days stack too.', 'Charles'),
+  DailyQuote('A patient man rides a donkey.', 'Jamaican proverb'),
+  DailyQuote(
+    'Every day’s fishing day, but not every day’s a day to catch fish.',
+    'Jamaican proverb',
+  ),
+  DailyQuote('Rain never falls at one man’s door.', 'Jamaican proverb'),
+  DailyQuote(
+    'Bail out the water while it reaches only the ankles, '
+        'lest it reach the knees.',
+    'Igbo proverb',
+  ),
+  DailyQuote(
+    'A small despised pot will boil over and put out the fire.',
+    'Igbo proverb',
+  ),
 ];
