@@ -2,6 +2,9 @@ import 'package:analytics/analytics.dart' show AnalyticsScreen;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:food_log_data/food_log_data.dart';
+import 'package:food_log_domain/testing.dart';
+import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:steady/app_router.dart';
@@ -32,6 +35,7 @@ void main() {
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     bool workouts = true,
+    bool addSheet = false,
     String? coldStart,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
@@ -45,6 +49,19 @@ void main() {
       overrides: [
         ...appProviderOverridesFor(isIOS: false),
         healthKitRepositoryProvider.overrideWithValue(health),
+        // The + beside the tab bar, which food logging brings (#229).
+        if (addSheet) ...[
+          foodLogSupportAvailableProvider.overrideWithValue(true),
+          foodLogRepositoryProvider.overrideWith(
+            (ref) => HealthFoodLogRepository(health),
+          ),
+          pendingEstimateRepositoryProvider.overrideWithValue(
+            InMemoryPendingEstimateRepository(),
+          ),
+          savedFoodRepositoryProvider.overrideWithValue(
+            InMemorySavedFoodRepository(),
+          ),
+        ],
         if (workouts) ...[
           workoutsSupportAvailableProvider.overrideWithValue(true),
           workoutsRepositoryProvider.overrideWithValue(store),
@@ -85,6 +102,7 @@ void main() {
       expect(find.byKey(const Key('workoutSetupCard')), findsNothing);
       for (final path in [
         '/workouts/plan',
+        '/workouts/log',
         '/workouts/links',
         '/workouts/setup',
       ]) {
@@ -206,8 +224,51 @@ void main() {
     expect(find.byType(WorkoutPlanModule), findsNothing);
   });
 
+  testWidgets('the + sheet logs a workout with no plan, and Undo takes it '
+      'back', (tester) async {
+    final container = await pumpApp(tester, addSheet: true);
+    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'addSheetWorkout');
+    expect(location(container), '/workouts/log');
+    expect(find.byType(LogWorkoutModule), findsOneWidget);
+    expect(tabBar, findsNothing);
+
+    await tapKey(tester, 'logChoiceOther');
+    await tester.enterText(find.byKey(const Key('logWorkoutName')), 'Swim');
+    await tester.enterText(find.byKey(const Key('logWorkoutMinutes')), '30');
+    await tester.pumpAndSettle();
+    await tapKey(tester, 'logWorkoutButton');
+
+    // Back on Today, with the banner and the card.
+    expect(location(container), '/');
+    expect(find.byType(LogWorkoutModule), findsNothing);
+    expect(find.text('Logged Swim'), findsOneWidget);
+    expect(store.data.logged.single.name, 'Swim');
+    expect(store.data.logged.single.minutes, 30);
+    expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
+    expect(find.text('1 workout this week.'), findsOneWidget);
+
+    await tapKey(tester, 'workoutLoggedUndo');
+    expect(store.data.logged, isEmpty);
+    expect(find.text('Removed'), findsOneWidget);
+    // Let the banner's timer finish.
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('"Log a workout" is not in the + sheet where the workout week '
+      'is not bound', (tester) async {
+    await pumpApp(tester, workouts: false, addSheet: true);
+    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('addSheet')), findsOneWidget);
+    expect(find.byKey(const Key('addSheetWorkout')), findsNothing);
+  });
+
   test('every workout route has a screen name for usage events', () {
     expect(analyticsScreenFor('/workouts/plan'), AnalyticsScreen.workoutPlan);
+    expect(analyticsScreenFor('/workouts/log'), AnalyticsScreen.logWorkout);
     expect(analyticsScreenFor('/workouts/links'), AnalyticsScreen.workoutLinks);
     expect(analyticsScreenFor('/workouts/setup'), AnalyticsScreen.workoutSetup);
   });

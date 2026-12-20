@@ -209,4 +209,76 @@ abstract final class WorkoutCopy {
 
   /// "Tennis 3×, Lift 2×." summary.
   static String summary(List<String> parts) => '${parts.join(', ')}.';
+
+  // Log a workout (#341).
+  /// The screen's title.
+  static const logTitle = 'Log a workout';
+
+  /// Above the workout choices.
+  static const logWhat = 'What did you do?';
+
+  /// The "something else" choice.
+  static const logSomethingElse = 'Something else';
+
+  /// The own-words field's label and hint.
+  static const logOtherPlaceholder = 'Swim, climb, a class…';
+
+  /// Opens Apple's list of workout types.
+  static const logChooseFromList = 'Choose from a list';
+
+  /// Above the day choices.
+  static const logWhen = 'When?';
+
+  /// Today.
+  static const logToday = 'Today';
+
+  /// Yesterday.
+  static const logYesterday = 'Yesterday';
+
+  /// The minutes field's label.
+  static const logMinutesLabel = 'Minutes (optional)';
+
+  /// The minutes field's hint.
+  static const logMinutesPlaceholder = '30';
+
+  /// Minutes outside 1 to 1,440.
+  static const logMinutesInvalid = 'Minutes can be 1 to 1,440, or left blank.';
+
+  /// The log button.
+  static const logButton = 'Log workout';
+
+  /// Said under the button.
+  static const logStorage =
+      'Kept on this iPhone only, not in Apple Health, and with no calories. '
+      'Connect Apple Health or a watch and workouts record themselves.';
+
+  /// A workout Apple Health already has for that day and type.
+  static String logAlreadyRecorded(String name) =>
+      'Apple Health already has a $name for this day. Logging it here counts '
+      'it again.';
+
+  /// The undo banner's text.
+  static String logged(String name) => 'Logged $name';
+
+  /// The banner after Undo.
+  static const loggedUndone = 'Removed';
+
+  /// The banner when Undo didn't work.
+  static const loggedUndoFailed = "Couldn't undo that. Try again.";
+
+  /// The banner's Undo.
+  static const undo = 'Undo';
+
+  /// A logged workout's Delete, on the Week view.
+  static const deleteLogged = 'Delete';
+
+  /// Delete's confirmation.
+  static String deleteLoggedQuestion(String name) => 'Delete $name?';
+
+  /// Today's card when there's no plan: "2 workouts this week."
+  static String noPlanLine(int count) =>
+      '$count ${count == 1 ? 'workout' : 'workouts'} this week.';
+
+  /// A line under the Week totals for logged workouts.
+  static String loggedTotals(int count) => '$count logged by you';
 }

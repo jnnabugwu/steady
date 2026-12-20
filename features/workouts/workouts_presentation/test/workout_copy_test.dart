@@ -2,6 +2,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
 
+/// The strings of "Log a workout" (#341): minutes are asked for, as an
+/// option, so they have their own list and rules.
+List<String> _logStrings() => [
+  WorkoutCopy.logTitle,
+  WorkoutCopy.logWhat,
+  WorkoutCopy.logSomethingElse,
+  WorkoutCopy.logOtherPlaceholder,
+  WorkoutCopy.logChooseFromList,
+  WorkoutCopy.logWhen,
+  WorkoutCopy.logToday,
+  WorkoutCopy.logYesterday,
+  WorkoutCopy.logMinutesLabel,
+  WorkoutCopy.logMinutesInvalid,
+  WorkoutCopy.logButton,
+  WorkoutCopy.logStorage,
+  WorkoutCopy.logAlreadyRecorded('Tennis'),
+  WorkoutCopy.logged('Tennis'),
+  WorkoutCopy.loggedUndone,
+  WorkoutCopy.loggedUndoFailed,
+  WorkoutCopy.undo,
+  WorkoutCopy.deleteLogged,
+  WorkoutCopy.deleteLoggedQuestion('Tennis'),
+  WorkoutCopy.noPlanLine(2),
+  WorkoutCopy.loggedTotals(2),
+];
+
 /// Every string the workout screens show, with example arguments.
 List<String> _everyString() => [
   WorkoutCopy.back,
@@ -99,6 +125,20 @@ void main() {
     for (final text in _everyString()) {
       expect(text, isNot(matches(banned)), reason: text);
     }
+  });
+
+  test('"Log a workout" asks for minutes only as an option, and never for '
+      'calories, a streak or a goal', () {
+    final banned = RegExp(
+      r'kcal|\bcal\b|streak|missed|behind|goal|pace|distance|burn',
+      caseSensitive: false,
+    );
+    for (final text in _logStrings()) {
+      expect(text, isNot(matches(banned)), reason: text);
+    }
+    // The one place calories appear says Steady keeps none.
+    expect(WorkoutCopy.logStorage, contains('no calories'));
+    expect(WorkoutCopy.logMinutesLabel, contains('optional'));
   });
 
   test('every Apple type has its own name, and "other" is plain', () {

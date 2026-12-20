@@ -24,6 +24,9 @@ enum AddSheetChoice {
   /// Add by hand (free).
   byHand,
 
+  /// "Log a workout" (#341): where the workout week is bound.
+  workout,
+
   /// "Having a craving?" (iPhone only).
   craving,
 
@@ -48,8 +51,9 @@ enum AddSheetChoice {
 /// [onCravingRequested] where craving support isn't bound, and
 /// [onLabelRequested] where reading a label isn't (#239), and
 /// [onBarcodeRequested] where scanning a barcode isn't (#238), and
-/// [onSearchRequested] where searching isn't (#285). The Photo tile goes
-/// when all three of its options are gone. The paid options (Snap a photo,
+/// [onSearchRequested] where searching isn't (#285), and
+/// [onWorkoutRequested] where the workout week isn't (#341). The Photo tile
+/// goes when all three of its options are gone. The paid options (Snap a photo,
 /// Describe it) carry the Subscription badge while [needsSubscription];
 /// opening them is free (the paywall comes at Estimate). Built from
 /// `shadcn_flutter` and `ui_kit` only.
@@ -65,6 +69,7 @@ class AddSheet extends StatefulWidget {
     this.onBarcodeRequested,
     this.onLabelRequested,
     this.onCravingRequested,
+    this.onWorkoutRequested,
     this.needsSubscription = false,
     this.savedFoods,
     super.key,
@@ -93,6 +98,10 @@ class AddSheet extends StatefulWidget {
 
   /// "Having a craving?", or `null` for no row.
   final VoidCallback? onCravingRequested;
+
+  /// "Log a workout" (#341), or `null` for no row: where the workout week
+  /// isn't bound. This package never imports workouts; the app wires it.
+  final VoidCallback? onWorkoutRequested;
 
   /// "Import a Cal AI PDF".
   final VoidCallback onImportRequested;
@@ -124,6 +133,7 @@ class _AddSheetState extends State<AddSheet> {
     final barcode = widget.onBarcodeRequested;
     final label = widget.onLabelRequested;
     final craving = widget.onCravingRequested;
+    final workout = widget.onWorkoutRequested;
     final hasPhotoGroup = photo != null || barcode != null || label != null;
     final open = hasPhotoGroup || _open != _OpenGroup.photo ? _open : null;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
@@ -253,6 +263,16 @@ class _AddSheetState extends State<AddSheet> {
               padding: EdgeInsets.fromLTRB(0, 2, 8, 2),
               child: Divider(),
             ),
+            if (workout != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _Link(
+                  key: const Key('addSheetWorkout'),
+                  icon: LucideIcons.dumbbell,
+                  title: 'Log a workout',
+                  onPressed: workout,
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Row(

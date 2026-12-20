@@ -18,6 +18,7 @@ void main() {
     bool barcode = false,
     bool label = false,
     bool craving = true,
+    bool workout = false,
     Widget? savedFoods,
   }) async {
     await pumpFood(
@@ -36,6 +37,7 @@ void main() {
             onLabelRequested: label ? () => picked.add('label') : null,
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
+            onWorkoutRequested: workout ? () => picked.add('workout') : null,
             onImportRequested: () => picked.add('import'),
             onClosed: () => picked.add('closed'),
           ),
@@ -46,6 +48,17 @@ void main() {
   }
 
   bool shown(String key) => find.byKey(Key(key)).evaluate().isNotEmpty;
+
+  testWidgets('"Log a workout" shows only where it is bound, and taps once', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(shown('addSheetWorkout'), isFalse);
+    await pump(tester, workout: true);
+    expect(shown('addSheetWorkout'), isTrue);
+    await tester.tap(find.byKey(const Key('addSheetWorkout')));
+    expect(picked, ['workout']);
+  });
 
   testWidgets('closed: three tiles and two links; the lists are not built', (
     tester,

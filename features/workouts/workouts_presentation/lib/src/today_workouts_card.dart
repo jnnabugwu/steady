@@ -5,6 +5,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart';
 import 'package:workouts_presentation/src/providers.dart';
+import 'package:workouts_presentation/src/workout_copy.dart';
 import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
@@ -82,11 +83,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
       ),
       child: value == null
           ? null
-          : _Card(
-              state: value,
-              onOpenPlan: onOpenPlan,
-              onAnswered: onAnswered,
-            ),
+          : _Card(state: value, onOpenPlan: onOpenPlan, onAnswered: onAnswered),
     );
   }
 }
@@ -110,6 +107,10 @@ class _Card extends ConsumerWidget {
     );
     final question = state.questionItem(dismissed);
     final extras = state.otherToday;
+    final loggedToday = [
+      for (final w in state.week.otherLogged)
+        if (w.date == state.day) w,
+    ];
     return GlassCard(
       key: const Key('todayWorkoutsCard'),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -155,7 +156,10 @@ class _Card extends ConsumerWidget {
           else ...[
             const SizedBox(height: 10),
             Text(
-              _noPlanLine(state.workouts.length),
+              _noPlanLine(
+                recorded: state.workouts.length,
+                logged: state.week.allLogged.length,
+              ),
               key: const Key('todayWorkoutsNoPlan'),
               style: SteadyType.body,
             ),
@@ -169,12 +173,15 @@ class _Card extends ConsumerWidget {
               onAnswered: onAnswered,
             ),
           ],
-          if (extras.isNotEmpty) ...[
+          if (extras.isNotEmpty || loggedToday.isNotEmpty) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [for (final w in extras) _AlsoChip(workout: w)],
+              children: [
+                for (final w in extras) _AlsoChip(workout: w),
+                for (final w in loggedToday) _LoggedChip(workout: w),
+              ],
             ),
           ],
         ],
@@ -183,9 +190,16 @@ class _Card extends ConsumerWidget {
   }
 }
 
-String _noPlanLine(int count) =>
-    '$count ${count == 1 ? 'workout' : 'workouts'} this week, '
-    'from Apple Health.';
+/// "2 workouts this week, from Apple Health.", "2 workouts this week." for
+/// ones logged by hand, or "3 workouts this week, 1 from Apple Health." for
+/// both. Never a streak or a shortfall.
+String _noPlanLine({required int recorded, required int logged}) {
+  final count = recorded + logged;
+  final noun = count == 1 ? 'workout' : 'workouts';
+  if (logged == 0) return '$count $noun this week, from Apple Health.';
+  if (recorded == 0) return WorkoutCopy.noPlanLine(count);
+  return '$count $noun this week, $recorded from Apple Health.';
+}
 
 class _ItemRow extends StatelessWidget {
   const _ItemRow({required this.item, required this.state});
@@ -197,14 +211,17 @@ class _ItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final plan = item.item;
     final recorded = item.recorded.length;
-    final yes = item.saidYes.length;
+    // A workout logged by hand is the person's word, like a "yes": a dashed
+    // stone, since Health has nothing for it.
+    final yes = item.saidYes.length + item.logged.length;
     final many = isManyWorkouts(item.count);
     final stones = item.count > plan.timesPerWeek
         ? item.count
         : plan.timesPerWeek;
     final doneToday = state.doneOn(item, state.day);
     final notes = [
-      if (yes > 0) '$yes you said yes to',
+      if (item.saidYes.isNotEmpty) '${item.saidYes.length} you said yes to',
+      if (item.logged.isNotEmpty) '${item.logged.length} you logged',
       if (!doneToday && plan.plannedOn(state.day.weekday)) 'planned for today',
     ];
     final summary =
@@ -214,7 +231,10 @@ class _ItemRow extends StatelessWidget {
       container: true,
       label:
           workoutCountSemantics(item) +
-          (yes > 0 ? ', $yes you said yes to' : ''),
+          (item.saidYes.isNotEmpty
+              ? ', ${item.saidYes.length} you said yes to'
+              : '') +
+          (item.logged.isNotEmpty ? ', ${item.logged.length} you logged' : ''),
       child: ExcludeSemantics(
         child: Row(
           key: Key('workoutRow_${plan.id}'),
@@ -319,6 +339,53 @@ class _AlsoChip extends StatelessWidget {
               child: Text(
                 'Also today: ${workoutTypeName(workout.activityType)} · '
                 '${formatWorkoutDuration(workout.durationSeconds)}',
+                style: SteadyType.body.copyWith(fontSize: 14),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A workout the person logged today that counts toward no plan item
+/// (#341): "Logged today: Swim · 30 min", a dashed dot like the stones.
+class _LoggedChip extends StatelessWidget {
+  const _LoggedChip({required this.workout});
+
+  final LoggedWorkout workout;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = workout.minutes;
+    return DecoratedBox(
+      key: Key('todayLogged_${workout.id}'),
+      decoration: BoxDecoration(
+        color: SteadyColors.bgChip,
+        borderRadius: BorderRadius.circular(SteadyRadii.pill),
+        border: Border.all(color: SteadyColors.borderSubtleStrong),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
+          children: [
+            const CustomPaint(
+              painter: DashedOutlinePainter(
+                color: SteadyColors.workoutDimmed,
+                radius: 5,
+              ),
+              child: SizedBox(
+                width: SteadyRadii.indicator,
+                height: SteadyRadii.indicator,
+              ),
+            ),
+            Flexible(
+              child: Text(
+                'Logged today: ${workout.name}'
+                '${minutes == null ? '' : ' · $minutes min'}',
                 style: SteadyType.body.copyWith(fontSize: 14),
               ),
             ),
