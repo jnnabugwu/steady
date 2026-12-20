@@ -735,7 +735,13 @@ tonight's stone in the cairn is the button (`CairnWeek.onTodayPressed`, key `cai
 opens Fully / Partial / Skipped inside the card; a pick logs, closes it and he shimmies. A smaller
 Share button and the counts "N logged fully" / "N partial" sit under the cairn; the legend keeps only
 Skipped and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
-(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Any PR that touches Today shows a
+(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Charles says a quote of the day first (#359):** `TodayWeekCard` takes `quote`, `quoteAuthor` and `signOff`
+from `TodayScreen`, which picks them in `app/lib/daily_quote.dart`: a bundled list, `quoteFor(day)` a pure
+function of the local date, nothing fetched or stored (no privacy change). His talk is two parts under a thin
+divider, the quote then the question; once tonight's check-in is saved the question becomes "Thanks, that's
+tonight's stone." and he signs off "Steadily stacking days." (`checkInSignOff`). Quotes are public domain or
+Charles's own, calm, nothing about weight, dieting or grinding; add new ones at the end of the list.
+**Any PR that touches Today shows a
 before and after screenshot** (the `pr-screenshots` skill).
 
 **A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no

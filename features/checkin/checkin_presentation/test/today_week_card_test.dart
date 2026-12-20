@@ -166,5 +166,82 @@ void main() {
       expect(find.byType(StatusOptionTile), findsNWidgets(3));
       expect(find.textContaining('Something went wrong'), findsOneWidget);
     });
+
+    group('the quote of the day (#359)', () {
+      Future<void> showQuote(WidgetTester tester, {String? signOff}) => pump(
+        tester,
+        TodayWeekCard(
+          date: today,
+          greeting: 'Good evening',
+          quote: 'Slow and steady wins the race.',
+          quoteAuthor: 'Aesop',
+          signOff: signOff,
+        ),
+      );
+
+      testWidgets('shows the quote, its author and the question', (
+        tester,
+      ) async {
+        await showQuote(tester, signOff: 'Steadily stacking days.');
+
+        expect(
+          find.text('\u201cSlow and steady wins the race.\u201d'),
+          findsOneWidget,
+        );
+        expect(find.text('Aesop'), findsOneWidget);
+        expect(
+          find.text('How did logging go today? Tap tonight’s stone.'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('charlesSignOff')), findsNothing);
+      });
+
+      testWidgets('after a check-in: thanks and the sign-off, quote stays', (
+        tester,
+      ) async {
+        await showQuote(tester, signOff: 'Steadily stacking days.');
+
+        await tester.tap(find.byKey(const Key('cairnTodayButton')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('checkInButton_partial')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Thanks, that’s tonight’s stone.'), findsOneWidget);
+        expect(find.text('Steadily stacking days.'), findsOneWidget);
+        expect(find.byKey(const Key('todayQuote')), findsOneWidget);
+      });
+
+      testWidgets('with no sign-off given, none shows after a check-in', (
+        tester,
+      ) async {
+        await showQuote(tester);
+
+        await tester.tap(find.byKey(const Key('cairnTodayButton')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('checkInButton_logged')));
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('charlesSignOff')), findsNothing);
+      });
+
+      testWidgets('without a quote the card looks as it did', (tester) async {
+        await show(tester);
+
+        expect(find.byKey(const Key('todayQuote')), findsNothing);
+        expect(find.byKey(const Key('todayQuoteAuthor')), findsNothing);
+      });
+
+      testWidgets('Charles stands on the card even with the longer talk', (
+        tester,
+      ) async {
+        await showQuote(tester);
+
+        final words = tester.getRect(find.byKey(const Key('charlesAsk')));
+        final cairn = tester.getRect(find.byKey(const Key('cairnTodayButton')));
+        // The words end above the cairn: nothing overlaps.
+        expect(words.bottom, lessThan(cairn.top));
+        expect(tester.takeException(), isNull);
+      });
+    });
   });
 }

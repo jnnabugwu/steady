@@ -33,6 +33,9 @@ class TodayWeekCard extends ConsumerStatefulWidget {
   const TodayWeekCard({
     required this.date,
     required this.greeting,
+    this.quote,
+    this.quoteAuthor,
+    this.signOff,
     this.liveCaloriesEaten = const {},
     this.addedCaloriesEaten = const {},
     this.onShare,
@@ -45,6 +48,17 @@ class TodayWeekCard extends ConsumerStatefulWidget {
 
   /// Charles's greeting, e.g. "Good afternoon".
   final String greeting;
+
+  /// The quote of the day Charles says first, or `null` for none. The app
+  /// layer picks it (checkin never knows where quotes come from).
+  final String? quote;
+
+  /// Who said [quote], shown under it.
+  final String? quoteAuthor;
+
+  /// Charles's closing line once tonight's check-in is saved, e.g.
+  /// "Steadily stacking days.", or `null` for none.
+  final String? signOff;
 
   /// Calories eaten from a live source, as in [CairnWeekCard].
   final Map<DateTime, int> liveCaloriesEaten;
@@ -65,9 +79,6 @@ class TodayWeekCard extends ConsumerStatefulWidget {
 class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
   int _dances = 0;
   bool _pickerOpen = false;
-
-  /// Room above the card for Charles and his words.
-  static const double _charlesHeight = 76;
 
   Future<void> _log(DateTime day, CheckInStatus status) async {
     final provider = checkInControllerProvider(day);
@@ -122,58 +133,116 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
       _ => const SizedBox(height: 160),
     };
 
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(
-            top: _charlesHeight - CheckInTortoise.feetInset,
-          ),
-          child: GlassCard(
-            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
-            child: SteadyLoading(
-              loading: week.isLoading || checkIn.isLoading,
-              label: 'Loading your week',
-              barOffset: SteadyLoading.barOffsetInPadding(16),
-              skeleton: const SizedBox(height: 160),
-              child: week.isLoading && !week.hasValue ? null : body,
+    final quote = widget.quote;
+    final signOff = widget.signOff;
+    final card = GlassCard(
+      padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+      child: SteadyLoading(
+        loading: week.isLoading || checkIn.isLoading,
+        label: 'Loading your week',
+        barOffset: SteadyLoading.barOffsetInPadding(16),
+        skeleton: const SizedBox(height: 160),
+        child: week.isLoading && !week.hasValue ? null : body,
+      ),
+    );
+    // Charles and his words sit above the card, his feet on its top edge.
+    // The words are two parts (the quote, then the question) and can run
+    // taller than Charles, so the header sizes itself and the card is
+    // placed under it, overlapping by his feet.
+    final header = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 10,
+        children: [
+          CheckInTortoise(dances: _dances),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 2,
+                children: [
+                  Text(
+                    '${widget.greeting}!',
+                    key: const Key('todayGreeting'),
+                    style: SteadyType.cardTitle,
+                  ),
+                  if (quote != null) ...[
+                    const SizedBox(height: 4),
+                    Semantics(
+                      label: widget.quoteAuthor == null
+                          ? quote
+                          : '$quote ${widget.quoteAuthor}',
+                      excludeSemantics: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '\u201c$quote\u201d',
+                            key: const Key('todayQuote'),
+                            style: SteadyType.body.copyWith(
+                              fontStyle: FontStyle.italic,
+                              height: 1.3,
+                              color: SteadyColors.textPrimary,
+                            ),
+                          ),
+                          if (widget.quoteAuthor case final author?)
+                            Text(
+                              author,
+                              key: const Key('todayQuoteAuthor'),
+                              style: SteadyType.body.copyWith(
+                                fontSize: 12,
+                                height: 1.3,
+                                color: SteadyColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      height: 1,
+                      margin: const EdgeInsets.symmetric(vertical: 8),
+                      color: const Color.fromRGBO(255, 255, 255, 0.10),
+                    ),
+                  ],
+                  Text(
+                    ask,
+                    key: const Key('charlesAsk'),
+                    style: SteadyType.body,
+                  ),
+                  if (current != null && signOff != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        signOff,
+                        key: const Key('charlesSignOff'),
+                        style: SteadyType.body.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: SteadyColors.accentTealHover,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-        Positioned(
-          top: 0,
-          left: 14,
-          right: 14,
-          height: _charlesHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 10,
-            children: [
-              CheckInTortoise(dances: _dances),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        '${widget.greeting}!',
-                        key: const Key('todayGreeting'),
-                        style: SteadyType.cardTitle,
-                      ),
-                      Text(
-                        ask,
-                        key: const Key('charlesAsk'),
-                        style: SteadyType.body,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+        ],
+      ),
+    );
+    // Laid out bottom-to-top so the header paints over the card; the
+    // header is then moved down by his feet's inset (paint only), which
+    // puts them on the card's top edge.
+    return Column(
+      verticalDirection: VerticalDirection.up,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        card,
+        Transform.translate(
+          offset: const Offset(0, CheckInTortoise.feetInset),
+          child: header,
         ),
       ],
     );
