@@ -41,6 +41,7 @@ void main() {
   late InMemoryWorkoutsRepository repo;
   late _Health health;
   late List<LoggedWorkout> logged;
+  late List<LogWorkoutSource> sources;
 
   Future<ProviderContainer> pump(
     WidgetTester tester,
@@ -76,13 +77,17 @@ void main() {
 
   Widget screen({List<String> activities = const []}) => LogWorkoutModule(
     onBack: () {},
-    onLogged: logged.add,
+    onLogged: (workout, source) {
+      logged.add(workout);
+      sources.add(source);
+    },
     activities: activities,
   );
 
   setUp(() {
     health = _Health();
     logged = [];
+    sources = [];
   });
 
   group('LogWorkoutModule', () {
@@ -112,6 +117,7 @@ void main() {
       expect(logged.single.planItemId, 'tennis');
       expect(logged.single.date, monday);
       expect(logged.single.minutes, isNull);
+      expect(sources, [LogWorkoutSource.plan]);
       expect(repo.data.logged, hasLength(1));
     });
 
@@ -188,6 +194,7 @@ void main() {
       expect(logged.single.name, 'Climbing');
       expect(logged.single.activityType, 'climbing');
       expect(logged.single.planItemId, isNull);
+      expect(sources, [LogWorkoutSource.other]);
     });
 
     testWidgets('says so when Health already has one that day', (tester) async {

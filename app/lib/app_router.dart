@@ -1745,7 +1745,25 @@ class LogWorkoutRoute extends GoRouteData with $LogWorkoutRoute {
       activities: ref.watch(logWorkoutActivitiesProvider),
       onBack: () =>
           context.canPop() ? context.pop() : const HomeRoute().go(context),
-      onLogged: (workout) => context.pop(workout),
+      onLogged: (workout, source) {
+        // What it was picked from and whether minutes were given: never its
+        // name, the minutes or the day.
+        ref
+            .read(analyticsProvider)
+            .record(
+              AnalyticsEvent.workoutLogged(
+                from: WorkoutLogFrom.addSheet,
+                source: switch (source) {
+                  LogWorkoutSource.plan => WorkoutLogSource.plan,
+                  LogWorkoutSource.activity => WorkoutLogSource.activity,
+                  LogWorkoutSource.recorded => WorkoutLogSource.recorded,
+                  LogWorkoutSource.other => WorkoutLogSource.other,
+                },
+                minutes: workout.minutes != null,
+              ),
+            );
+        context.pop(workout);
+      },
     ),
   );
 }

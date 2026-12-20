@@ -16,12 +16,29 @@ import 'package:workouts_presentation/src/workout_week_state.dart';
 import 'package:workouts_presentation/src/workout_widgets.dart';
 import 'package:workouts_presentation/src/workouts_controller.dart';
 
+/// What a logged workout was picked from (#343), for the usage event: a
+/// label only, never its name.
+enum LogWorkoutSource {
+  /// One of the plan's items.
+  plan,
+
+  /// An activity from onboarding (offered when there's no plan).
+  activity,
+
+  /// A workout type Apple Health recorded in the last 90 days.
+  recorded,
+
+  /// "Something else": the person's own words, or Apple's list.
+  other,
+}
+
 /// One thing the person can say they did: [name], and what it counts toward.
 @immutable
 class _Choice {
-  const _Choice(this.name, {this.planItemId, this.activityType});
+  const _Choice(this.name, this.source, {this.planItemId, this.activityType});
 
   final String name;
+  final LogWorkoutSource source;
   final String? planItemId;
   final String? activityType;
 
@@ -29,11 +46,12 @@ class _Choice {
   bool operator ==(Object other) =>
       other is _Choice &&
       other.name == name &&
+      other.source == source &&
       other.planItemId == planItemId &&
       other.activityType == activityType;
 
   @override
-  int get hashCode => Object.hash(name, planItemId, activityType);
+  int get hashCode => Object.hash(name, source, planItemId, activityType);
 }
 
 /// The two days a workout can be logged for.
@@ -70,8 +88,9 @@ class LogWorkoutModule extends ConsumerStatefulWidget {
   /// Back to where it was opened from.
   final VoidCallback onBack;
 
-  /// A workout was stored. The app closes the screen and shows the banner.
-  final void Function(LoggedWorkout workout) onLogged;
+  /// A workout was stored, and what it was picked from. The app closes the
+  /// screen, shows the banner and sends the usage event.
+  final void Function(LoggedWorkout workout, LogWorkoutSource source) onLogged;
 
   /// Onboarding's activities by name ("Tennis", "A run"), offered when
   /// there's no plan.
@@ -127,7 +146,11 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
   _Choice? get _choice => _somethingElse
       ? (_name.text.trim().isEmpty
             ? null
-            : _Choice(_name.text.trim(), activityType: _typeOfName))
+            : _Choice(
+                _name.text.trim(),
+                LogWorkoutSource.other,
+                activityType: _typeOfName,
+              ))
       : _picked;
 
   /// Domain event: a choice picked (local UI state only).
@@ -165,7 +188,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
     switch (result) {
       case Ok(:final value):
         setState(() => _saving = false);
-        widget.onLogged(value);
+        widget.onLogged(value, choice.source);
       case Err(:final failure):
         setState(() {
           _saving = false;
@@ -407,16 +430,20 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
 
     final plan = stored?.plan.items ?? const <PlanItem>[];
     for (final item in plan) {
-      add(_Choice(item.name, planItemId: item.id));
+      add(_Choice(item.name, LogWorkoutSource.plan, planItemId: item.id));
     }
     if (plan.isEmpty) {
       for (final name in widget.activities) {
-        add(_Choice(name));
+        add(_Choice(name, LogWorkoutSource.activity));
       }
     }
     for (final t in recorded) {
       add(
-        _Choice(workoutTypeName(t.activityType), activityType: t.activityType),
+        _Choice(
+          workoutTypeName(t.activityType),
+          LogWorkoutSource.recorded,
+          activityType: t.activityType,
+        ),
       );
     }
     return choices;
