@@ -28,6 +28,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/food/saved' => AnalyticsScreen.savedFoods,
   '/food/review/:mealId' => AnalyticsScreen.foodReview,
   '/workouts/plan' => AnalyticsScreen.workoutPlan,
+  '/workouts/log' => AnalyticsScreen.logWorkout,
   '/workouts/links' => AnalyticsScreen.workoutLinks,
   '/workouts/setup' => AnalyticsScreen.workoutSetup,
   '/week' => AnalyticsScreen.week,

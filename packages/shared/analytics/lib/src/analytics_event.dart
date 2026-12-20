@@ -133,6 +133,10 @@ enum AnalyticsScreen {
   /// `/workouts/plan`, the workout plan (#292; never what's in it).
   workoutPlan,
 
+  /// `/workouts/log`, "Log a workout" from the + sheet (#341; never what
+  /// was logged).
+  logWorkout,
+
   /// `/workouts/links`, "What counts" (#292).
   workoutLinks,
 
@@ -277,6 +281,9 @@ enum AnalyticsButton {
 
   /// The + sheet's Scan a barcode (#238).
   addBarcode,
+
+  /// The + sheet's "Log a workout" (#341).
+  addWorkout,
 
   /// The + sheet's "Having a craving?".
   addCraving,

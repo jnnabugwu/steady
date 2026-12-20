@@ -131,6 +131,7 @@ import 'package:steady/usage_sharing_card.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
+import 'package:workouts_domain/workouts_domain.dart' show LoggedWorkout;
 import 'package:workouts_presentation/workouts_presentation.dart';
 
 part 'app_router.g.dart';
@@ -182,6 +183,7 @@ GoRouter router(Ref ref) {
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
             TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
             TypedGoRoute<WorkoutPlanRoute>(path: 'workouts/plan'),
+            TypedGoRoute<LogWorkoutRoute>(path: 'workouts/log'),
             TypedGoRoute<WorkoutLinksRoute>(path: 'workouts/links'),
             TypedGoRoute<WorkoutSetupRoute>(path: 'workouts/setup'),
           ],
@@ -278,6 +280,9 @@ Future<void> _openAddSheet(BuildContext context) async {
         onBarcodeRequested: () => choose(AddSheetChoice.barcode),
         onLabelRequested: () => choose(AddSheetChoice.label),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
+        onWorkoutRequested: ref.watch(workoutsSupportAvailableProvider)
+            ? () => choose(AddSheetChoice.workout)
+            : null,
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
             : null,
@@ -318,6 +323,18 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.byHand:
       _tapped(context, AnalyticsButton.addByHand);
       await const FoodLogRoute(start: FoodLogStart.byHand).push<void>(context);
+    case AddSheetChoice.workout:
+      _tapped(context, AnalyticsButton.addWorkout);
+      final workout = await const LogWorkoutRoute().push<LoggedWorkout>(
+        context,
+      );
+      if (workout != null && context.mounted) {
+        showWorkoutLoggedBanner(
+          context,
+          workout,
+          bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
+        );
+      }
     case AddSheetChoice.craving:
       _tapped(context, AnalyticsButton.addCraving);
       await HomeRoute._craving(context, container);
@@ -1702,6 +1719,35 @@ class WorkoutPlanRoute extends GoRouteData with $WorkoutPlanRoute {
           ),
     );
   }
+}
+
+/// `/workouts/log`: "Log a workout" ([LogWorkoutModule], #341), iPhone only,
+/// opened from the + sheet and redirecting home where the workout week isn't
+/// bound. Presented over the shell like [WorkoutPlanRoute]. It pops with the
+/// stored [LoggedWorkout], and the + sheet's caller shows the undo banner
+/// ([showWorkoutLoggedBanner]) over Today. Onboarding's activities come from
+/// [logWorkoutActivitiesProvider], so the screen never reads onboarding.
+class LogWorkoutRoute extends GoRouteData with $LogWorkoutRoute {
+  /// Creates the route.
+  const LogWorkoutRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoWorkouts(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => Consumer(
+    builder: (context, ref, _) => LogWorkoutModule(
+      activities: ref.watch(logWorkoutActivitiesProvider),
+      onBack: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
+      onLogged: (workout) => context.pop(workout),
+    ),
+  );
 }
 
 /// `/workouts/links`: "What counts" ([WorkoutLinksModule], #292), iPhone

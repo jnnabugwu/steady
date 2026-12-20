@@ -154,3 +154,28 @@ final FutureProvider<Set<OnboardingActivity>?> aboutMePlanActivitiesProvider =
       if (data.plan.isEmpty) return null;
       return activitiesFromPlan(data.plan, data.links);
     });
+
+/// The activities onboarding's screen 5 or About me kept, by the name "Log a
+/// workout" (#341) offers them under when there's no plan: `Tennis`, `The
+/// gym`, `A walk`, `A run`, `Yoga`. "Other" has no name to offer. Empty where
+/// onboarding isn't bound (the Mac) or About me can't be read, so
+/// `workouts_presentation` never reads onboarding itself.
+final Provider<List<String>> logWorkoutActivitiesProvider =
+    Provider.autoDispose<List<String>>((ref) {
+      if (!ref.watch(onboardingSupportAvailableProvider)) return const [];
+      final activities =
+          ref.watch(aboutMeControllerProvider).value?.aboutMe.activities ??
+          const <OnboardingActivity>{};
+      return [
+        for (final a in OnboardingActivity.values)
+          if (activities.contains(a))
+            ?switch (a) {
+              OnboardingActivity.tennis => 'Tennis',
+              OnboardingActivity.gym => 'The gym',
+              OnboardingActivity.walks => 'A walk',
+              OnboardingActivity.runs => 'A run',
+              OnboardingActivity.yoga => 'Yoga',
+              OnboardingActivity.other => null,
+            },
+      ];
+    });

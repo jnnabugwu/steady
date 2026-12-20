@@ -90,14 +90,17 @@ class WorkoutSetupDismissal extends _$WorkoutSetupDismissal {
 }
 
 /// Whether Today shows the "Plan your workout week" card: the workout week
-/// is on this device, the plan has been read and is empty, and the person
-/// hasn't said "Not now".
+/// is on this device, the plan has been read and is empty, the person
+/// hasn't said "Not now", and nothing was logged by hand (#341): someone
+/// logging workouts without a plan sees their workouts on the card, which
+/// still has its "Plan" link.
 @riverpod
 bool workoutSetupOffered(Ref ref) {
   if (!ref.watch(workoutsSupportAvailableProvider)) return false;
   if (ref.watch(workoutSetupDismissalProvider)) return false;
   final data = ref.watch(workoutsControllerProvider);
-  return data.value?.plan.isEmpty ?? false;
+  final stored = data.value;
+  return stored != null && stored.plan.isEmpty && stored.logged.isEmpty;
 }
 
 /// Where the workout week reads Apple Health's workouts from, or `null`

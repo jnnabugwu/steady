@@ -86,6 +86,12 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               factory: $WorkoutPlanRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'workouts/log',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: LogWorkoutRoute.$parentNavigatorKey,
+              factory: $LogWorkoutRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'workouts/links',
               hasOverriddenOnExit: false,
               parentNavigatorKey: WorkoutLinksRoute.$parentNavigatorKey,
@@ -407,6 +413,27 @@ mixin $WorkoutPlanRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/workouts/plan');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $LogWorkoutRoute on GoRouteData {
+  static LogWorkoutRoute _fromState(GoRouterState state) =>
+      const LogWorkoutRoute();
+
+  @override
+  String get location => GoRouteData.$location('/workouts/log');
 
   @override
   void go(BuildContext context) => context.go(location);

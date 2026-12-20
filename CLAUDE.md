@@ -306,8 +306,9 @@ steady/
 │   │   │                            # lib/testing.dart in-memory fake
 │   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support;
 │   │   │                            # lib/testing/ contract
-│   │   └── workouts_presentation/   # providers, WorkoutsController, workoutWindowContaining;
-│   │                                # no screens yet
+│   │   └── workouts_presentation/   # providers, WorkoutsController, workoutWindowContaining,
+│   │                                # the plan / "What counts" / setup / Log a workout screens,
+│   │                                # the undo banner, Today's card, the Week view
 │   └── notes/                      # Planned (RAG) — headless for now, see docs §8
 │       ├── notes_domain/
 │       └── notes_data/              # Talks to RAGKitCore via rag_kit plugin (see §8)
@@ -820,6 +821,25 @@ hold shares. Features expose callbacks (`onMakeSticker`, `onShareStone`); `app_r
 Clipboard) and expiring in 10 minutes; no Meta App ID (#33 stays deferred). **Share** reuses
 `weekCardSharerProvider`. Left off on purpose: weight, cravings, coach text, streaks, "missed".
 `sticker_copied` (`sticker` from `stickerLabels`, `way`: copy or share) is in `AnalyticsEvent` and PRIVACY.md.
+
+**Logging a workout by hand (#341, tracking #344).** The + sheet has a "Log a workout" link
+(`AddSheet.onWorkoutRequested`, shown only where `workoutsSupportAvailableProvider` is `true`;
+food_log never imports workouts, `app_router.dart` wires it and records `addWorkout`). It opens
+`LogWorkoutRoute` (`/workouts/log`, under `HomeRoute`, on the root navigator, home where the workout
+week isn't bound), which shows workouts' `LogWorkoutModule`: the plan's items, else onboarding's
+activities (`logWorkoutActivitiesProvider` in `app/lib/onboarding_workouts.dart`; workouts_presentation
+never reads onboarding), then the workout types Health recorded in the last 90 days, then "Something
+else" (the person's own name, or Apple's list), a day (today, or yesterday; never the future) and
+optional minutes (1 to 1,440), then **Log workout** (`WorkoutsController.logWorkout`). **No calories,
+estimated or typed, and nothing is written to Apple Health**; it says so on the screen, and says
+"Apple Health already has one" (`alreadyRecorded`) before a save that would count twice. The route
+pops with the stored `LoggedWorkout`, and the caller shows `showWorkoutLoggedBanner` (the saved foods'
+banner's twin: "Logged Tennis", Undo, 6 s). A logged workout is a dashed stone like a "yes" on Today's
+card and the Week view; with no plan it counts under "Workouts" ("2 workouts this week.") or "Other",
+and **the "Plan your workout week" invite steps aside once anything is logged** (the card, which keeps
+its "Plan" link, takes its place). The Week view lists each logged workout with a Delete that asks
+once more. Screen name `logWorkout`; the usage event for a saved log and the PRIVACY.md and App
+Privacy entries are #343's.
 
 **Planning the week (#292).** Three routes, nested under `HomeRoute`, on the root navigator over
 the shell, redirecting home where the workout week isn't bound: `WorkoutPlanRoute`
