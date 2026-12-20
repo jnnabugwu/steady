@@ -201,29 +201,33 @@ was moved to a later release (2026-12-12, #233). Before review: the privacy chec
 
 ---
 
-## Planned: a workout week
+## 1.3.3 to now — Released and in TestFlight
 
-Decided 2026-12-14, not built, no version number yet. Steps show how much someone moved, not
-which workouts they did. Steady will let the person set a plan of up to five items a week
-("Lift, 3 times"), pull the matching workouts in from Apple Health, and show the week as stones
-on the days they happened. Free, iPhone only. Tracking issue: #297.
+The workout week shipped before this (its plan, Health links and reminders, #291 to #297);
+these are the changes after 1.3.3. Which of them are on the App Store and which are still in
+TestFlight isn't recorded here: check App Store Connect before quoting a version.
 
-- **Health links:** each plan item counts the workout types the person chooses from what Apple
-  Health has for them. For a planned workout Health didn't record (no watch, or not worn), they
-  can say they did it; that stays on the phone, shown apart from a recorded one, and is never
-  written to Apple Health.
-- **Two opt-in reminders**, off until turned on: a morning note on what's planned, and an evening
-  "Did you get X in?" answered on the lock screen. They're separate from the check-in reminder.
-- **Private:** workouts are read from Apple Health on the iPhone, and the plan and answers stay
-  on it (in the phone's own device backup like any app data, never in Steady's CloudKit store, and
-Apple Health keeps its own copy of its workouts). Steady sends none of it anywhere; the only thing
-that leaves is three anonymous usage events of counts and yes/nos, if usage sharing is on
-(`docs/PRIVACY.md`); the App Privacy label will list Fitness for analytics (decided 2026-12-14,
-to be entered in App Store Connect before that release). Asking to read workouts is a new Health permission
-  sheet, shown from a screen that says why.
-- **No streaks or scores.** Empty days are never "missed", and the copy never says behind.
+- **Charles dances.** The Story card's tortoise dances (Shimmy is picked first; Two-step and
+  Hop too), and Charles shimmies after each saved check-in. With Reduce Motion on he stays still.
+- **Film with Charles.** From Share your week, film a short video with him on screen, or
+  choose one, then share it or save it to Photos. Temp files only, never sent anywhere.
+- **A metric's week and month.** Tap Eaten, Burned, Steps or Weight to see the week or the
+  month, a bar a day, the average, and the week before. Nothing is called a goal or a miss.
+- **"Nothing from Apple Health this week"** shows when Health looks switched off, and opens
+  the Health app. "Not now" hides it for 14 days.
+- **Today redesigned.** Charles stands on the week card with the greeting, and tonight's stone is
+  the check-in button. He says a **quote of the day** first (bundled, nothing fetched), then
+  asks the question, and signs off "Steadily stacking days." once you've checked in.
+- **Check-in screen:** its week card has the same Share button as Today's.
+- **Log a workout by hand** (#341, #343). From the +, pick it from your plan, from what Health
+  recorded, or name your own, with a day (today or yesterday) and optional minutes. It shows as
+  a stone, can be deleted from the Week tab, has no calories, and is never written to Apple
+  Health. The "Plan your workout week" invite steps aside once anything is logged. One new
+  anonymous usage event, `workout_logged` (where from, what it was picked from, minutes given
+  yes/no); Fitness for Analytics was entered in App Store Connect on 2026-12-19.
 
-Decision record: `docs/technical_decisions.md`, "A workout week".
+Decision records: `docs/technical_decisions.md`, "A workout week" and "Addendum: logging a
+workout by hand".
 
 ---
 
