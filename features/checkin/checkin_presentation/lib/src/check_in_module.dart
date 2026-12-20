@@ -18,8 +18,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 /// successfully it calls [onCheckInCompleted], and the app layer decides
 /// what happens next.
 ///
-/// Also hosts the "Share week" action (see `showShareWeekDialog`) until a
-/// week view exists.
+/// The week card's Share (the same button as on Today) opens the share card
+/// (`showShareWeekDialog`).
 ///
 /// Built from `shadcn_flutter` and `ui_kit` widgets only, so it needs a
 /// `ShadcnApp` ancestor and no Material ones.
@@ -61,18 +61,10 @@ class CheckInModule extends StatelessWidget {
                     date: day,
                     onCheckInCompleted: onCheckInCompleted,
                   ),
-                  CairnWeekCard(date: day),
-                  // Entry point for the week share card until a week view
-                  // exists to host it. Independent of this day's check-in
-                  // state: the card reads the whole week itself.
-                  Center(
-                    child: GhostButton(
-                      key: const Key('shareWeekButton'),
-                      onPressed: () =>
-                          unawaited(showShareWeekDialog(context, date: day)),
-                      leading: const Icon(LucideIcons.share),
-                      child: const Text('Share week'),
-                    ),
+                  CairnWeekCard(
+                    date: day,
+                    onShare: () =>
+                        unawaited(showShareWeekDialog(context, date: day)),
                   ),
                 ],
               ),

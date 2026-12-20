@@ -32,10 +32,11 @@ import 'package:ui_kit/ui_kit.dart';
 /// A [GlassCard] with no outer padding, so a host screen lays it out: the
 /// check-in screen and the app's Today screen both do.
 ///
-/// With [onShare], a full-width "Share your week" button sits under the
-/// cairn once the week has loaded; the app opens its Story share card from
-/// it (CLAUDE.md §5: the feature only reports the tap). The cairn itself is
-/// [CairnWeekSummary], which the Story card shows too.
+/// With [onShare], a small "Share" button, the same as Today's week card's,
+/// sits under the cairn once the week has loaded; the check-in screen opens
+/// the share card from it (CLAUDE.md §5: the feature only reports the
+/// tap). The cairn itself is [CairnWeekSummary], which the Story card shows
+/// too.
 class CairnWeekCard extends ConsumerWidget {
   /// Creates the week card for the week [date] falls in.
   const CairnWeekCard({
@@ -137,17 +138,19 @@ class CairnWeekCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 cairn,
-                // The card's main action (option C on the share-button
-                // canvas): full width, teal, under the cairn.
+                // The same Share as Today's week card (TodayWeekCard): a
+                // small outlined button under the cairn, on the left.
                 const SizedBox(height: 12),
-                SizedBox(
-                  height: 44,
-                  child: PrimaryButton(
-                    key: const Key('cairnWeekShareButton'),
-                    onPressed: share,
-                    alignment: Alignment.center,
-                    leading: const Icon(LucideIcons.share, size: 16),
-                    child: const Text('Share your week'),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    height: 44,
+                    child: OutlineButton(
+                      key: const Key('cairnWeekShareButton'),
+                      onPressed: share,
+                      leading: const Icon(LucideIcons.share, size: 16),
+                      child: const Text('Share'),
+                    ),
                   ),
                 ),
               ],

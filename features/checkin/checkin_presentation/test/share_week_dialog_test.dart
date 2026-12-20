@@ -58,7 +58,7 @@ void main() {
   });
 
   Future<void> tapShareWeek(WidgetTester tester, {bool settle = true}) async {
-    await tester.tap(find.byKey(const Key('shareWeekButton')));
+    await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
     if (settle) {
       await tester.pumpAndSettle();
     } else {
@@ -90,6 +90,45 @@ void main() {
       await tester.pump();
     }
     await tapShareWeek(tester, settle: settle);
+  }
+
+  /// Opens the dialog from a plain button, for the dialog's own loading and
+  /// error states: the check-in screen's Share shows only once the week has
+  /// loaded, like Today's.
+  Future<void> openDialogDirectly(
+    WidgetTester tester, {
+    bool settle = true,
+  }) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          checkInRepositoryProvider.overrideWithValue(FakeCheckInRepository()),
+          weekMetricsRepositoryProvider.overrideWithValue(metrics),
+          weekCardSharerProvider.overrideWithValue(sharer.call),
+        ],
+        child: ShadcnApp(
+          theme: steadyTheme,
+          home: Builder(
+            builder: (context) => Center(
+              child: PrimaryButton(
+                key: const Key('openShareWeek'),
+                onPressed: () =>
+                    unawaited(showShareWeekDialog(context, date: day)),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('openShareWeek')));
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
   }
 
   Future<void> toggleNumbers(WidgetTester tester) async {
@@ -311,7 +350,7 @@ void main() {
       metrics.onGetRange = (_, _) =>
           const Err(PlatformChannelFailure('store down'));
 
-      await openDialog(tester);
+      await openDialogDirectly(tester);
 
       expect(
         find.descendant(
@@ -328,7 +367,7 @@ void main() {
       final pending = Completer<Result<List<DailyMetric>>>();
       metrics.onGetRange = (_, _) => pending.future;
 
-      await openDialog(tester, settle: false);
+      await openDialogDirectly(tester, settle: false);
       // The preview's skeleton and the bar, once the load passes 300 ms.
       await tester.pump(SteadyLoading.delay);
 
@@ -360,13 +399,13 @@ void main() {
     ) async {
       final pending = Completer<Result<List<DailyMetric>>>();
       metrics.onGetRange = (_, _) => pending.future;
-      await openDialog(tester, settle: false);
+      await openDialogDirectly(tester, settle: false);
       // Close it and open it again, timing the new dialog's skeleton from
       // the frame it's built in.
       await tester.tap(find.byKey(const Key('shareWeekCancelButton')));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      await tester.tap(find.byKey(const Key('shareWeekButton')));
+      await tester.tap(find.byKey(const Key('openShareWeek')));
       await tester.pump();
       await tester.pump(SteadyLoading.delay);
       expect(
