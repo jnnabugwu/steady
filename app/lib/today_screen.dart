@@ -55,6 +55,7 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
+import 'package:steady/daily_quote.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -158,6 +159,7 @@ class TodayScreen extends ConsumerWidget {
     // greeting reads the clock's time on each build.
     final today = ref.watch(checkInTodayProvider);
     final now = ref.read(checkInClockProvider)();
+    final dailyQuote = quoteFor(today);
     final padding = MediaQuery.paddingOf(context);
     // The same 30-day Health read the metric tiles share; empty on the Mac
     // and while it loads or fails.
@@ -260,6 +262,9 @@ class TodayScreen extends ConsumerWidget {
                             TodayWeekCard(
                               date: today,
                               greeting: greetingFor(now),
+                              quote: dailyQuote.text,
+                              quoteAuthor: dailyQuote.author,
+                              signOff: checkInSignOff,
                               liveCaloriesEaten: healthCaloriesEaten,
                               addedCaloriesEaten: steadyCaloriesEaten,
                               onShare: switch (onShareWeekRequested) {
