@@ -200,7 +200,6 @@ void main() {
             onSearchRequested: () => picked.add('search'),
             onBarcodeRequested: () => picked.add('barcode'),
             onAddByHandRequested: () => picked.add('byHand'),
-            onImportRequested: () => picked.add('import'),
             onClosed: () => picked.add('closed'),
           ),
         ),
@@ -223,7 +222,6 @@ void main() {
       AddSheet(
         onDescribeRequested: () {},
         onAddByHandRequested: () {},
-        onImportRequested: () {},
         onClosed: () {},
       ),
     );

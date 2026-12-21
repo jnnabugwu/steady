@@ -216,7 +216,7 @@ enum AnalyticsButton {
   /// The announcement box's button.
   openAnnouncement,
 
-  /// Week's import button, for a Cal AI PDF.
+  /// Settings' "Import Cal AI PDF" button (#370; it was Week's header).
   importPdf,
 
   /// A metric tile on Today or the Week tab, opening its week and month
@@ -287,9 +287,6 @@ enum AnalyticsButton {
 
   /// The + sheet's "Having a craving?".
   addCraving,
-
-  /// The + sheet's "Import a Cal AI PDF".
-  addImport,
 
   /// A food entry on Today's food card.
   openFoodEntry,

@@ -38,7 +38,6 @@ void main() {
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
             onWorkoutRequested: workout ? () => picked.add('workout') : null,
-            onImportRequested: () => picked.add('import'),
             onClosed: () => picked.add('closed'),
           ),
         ),
@@ -60,35 +59,35 @@ void main() {
     expect(picked, ['workout']);
   });
 
-  testWidgets('closed: three tiles and two links; the lists are not built', (
-    tester,
-  ) async {
-    await pump(tester, photo: true, search: true, barcode: true, label: true);
-    for (final key in [
-      'addSheetPhotoGroup',
-      'addSheetDescribe',
-      'addSheetSearchGroup',
-      'addSheetCraving',
-      'addSheetImport',
-    ]) {
-      expect(shown(key), isTrue, reason: key);
-    }
-    for (final key in [
-      'addSheetPhoto',
-      'addSheetBarcode',
-      'addSheetLabel',
-      'addSheetSearch',
-      'addSheetByHand',
-    ]) {
-      expect(shown(key), isFalse, reason: key);
-    }
-    final tops = [
-      for (final key in ['addSheetPhotoGroup', 'addSheetCraving'])
-        tester.getTopLeft(find.byKey(Key(key))).dy,
-    ];
-    expect(tops, orderedEquals([...tops]..sort()));
-    expect(find.byType(PaidBadge), findsNothing);
-  });
+  testWidgets(
+    'closed: three tiles and the craving link; the lists are not built',
+    (tester) async {
+      await pump(tester, photo: true, search: true, barcode: true, label: true);
+      for (final key in [
+        'addSheetPhotoGroup',
+        'addSheetDescribe',
+        'addSheetSearchGroup',
+        'addSheetCraving',
+      ]) {
+        expect(shown(key), isTrue, reason: key);
+      }
+      for (final key in [
+        'addSheetPhoto',
+        'addSheetBarcode',
+        'addSheetLabel',
+        'addSheetSearch',
+        'addSheetByHand',
+      ]) {
+        expect(shown(key), isFalse, reason: key);
+      }
+      final tops = [
+        for (final key in ['addSheetPhotoGroup', 'addSheetCraving'])
+          tester.getTopLeft(find.byKey(Key(key))).dy,
+      ];
+      expect(tops, orderedEquals([...tops]..sort()));
+      expect(find.byType(PaidBadge), findsNothing);
+    },
+  );
 
   testWidgets('Photo opens its three options, and a second tap closes them', (
     tester,
@@ -175,15 +174,16 @@ void main() {
   testWidgets('no craving link where it is not bound', (tester) async {
     await pump(tester, craving: false);
     expect(shown('addSheetCraving'), isFalse);
-    expect(shown('addSheetImport'), isTrue);
   });
 
   testWidgets('the links and close call their callbacks', (tester) async {
     await pump(tester);
-    for (final key in ['addSheetCraving', 'addSheetImport', 'addSheetClose']) {
+    for (final key in ['addSheetCraving', 'addSheetClose']) {
       await tapKey(tester, key);
     }
-    expect(picked, ['craving', 'import', 'closed']);
+    expect(picked, ['craving', 'closed']);
+    // The Cal AI import isn't on the sheet any more (#370): it's in Settings.
+    expect(shown('addSheetImport'), isFalse);
   });
 
   testWidgets('saved and recent foods show closed, hide while a group is '
@@ -211,7 +211,6 @@ void main() {
       builder: (context, choose) => AddSheet(
         onDescribeRequested: () => choose(AddSheetChoice.describe),
         onAddByHandRequested: () => choose(AddSheetChoice.byHand),
-        onImportRequested: () => choose(AddSheetChoice.importPdf),
         onClosed: () => choose(null),
       ),
     );

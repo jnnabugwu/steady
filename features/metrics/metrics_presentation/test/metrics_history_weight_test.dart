@@ -63,7 +63,6 @@ void main() {
         child: ShadcnApp(
           theme: steadyTheme,
           home: MetricsHistoryModule(
-            onImportRequested: () {},
             onOpenSettings: () {},
             onOpenMetric: (m, d) => openedMetrics.add((m, d)),
             onOpenWeight: weight ? openedWeight.add : null,

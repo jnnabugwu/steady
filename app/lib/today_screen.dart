@@ -7,7 +7,7 @@
 ///
 /// 1. The header: today's date in teal and a gear [GlassIconButton] that
 ///    opens Settings. The time-of-day greeting is Charles's, on the week
-///    card. The Cal AI PDF import is on the Week tab's header.
+///    card. The Cal AI PDF import is in Settings (#370).
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
 /// 3. This week and tonight's check-in: checkin's [TodayWeekCard], where

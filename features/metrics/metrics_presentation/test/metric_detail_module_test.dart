@@ -221,7 +221,6 @@ void main() {
           child: ShadcnApp(
             theme: steadyTheme,
             home: MetricsHistoryModule(
-              onImportRequested: () {},
               onOpenSettings: () {},
               onOpenMetric: (m, d) => opened.add((m, d)),
             ),

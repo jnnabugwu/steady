@@ -207,7 +207,6 @@ void main() {
             onDescribeRequested: () => picked.add('describe'),
             onLabelRequested: () => picked.add('label'),
             onAddByHandRequested: () => picked.add('byHand'),
-            onImportRequested: () => picked.add('import'),
             onClosed: () => picked.add('closed'),
           ),
         ),
@@ -230,7 +229,6 @@ void main() {
         child: AddSheet(
           onDescribeRequested: () {},
           onAddByHandRequested: () {},
-          onImportRequested: () {},
           onClosed: () {},
         ),
       ),

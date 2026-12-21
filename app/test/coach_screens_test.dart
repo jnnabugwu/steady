@@ -256,7 +256,9 @@ void main() {
 
     testWidgets('the + sheet: Describe it, Search foods and Add by hand open '
         'Log food; '
-        'the craving and import rows are there', (tester) async {
+        'the craving row is there, and the Cal AI import is not (#370)', (
+      tester,
+    ) async {
       final container = await pumpApp(
         tester,
         isIOS: true,
@@ -268,7 +270,7 @@ void main() {
       // No Snap a photo row until it's built (#230).
       expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
       expect(find.byKey(const Key('addSheetCraving')), findsOneWidget);
-      expect(find.byKey(const Key('addSheetImport')), findsOneWidget);
+      expect(find.byKey(const Key('addSheetImport')), findsNothing);
       await tapKey(tester, 'addSheetDescribe');
       expect(find.byType(AddSheet), findsNothing);
       expect(location(container), '/food/log');
@@ -292,12 +294,6 @@ void main() {
       expect(find.byKey(const Key('foodSearchScreen')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
-      await tapKey(tester, 'glassTabBarAdd');
-      await tapKey(tester, 'addSheetImport');
-      expect(location(container), '/import');
-
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
       await tapKey(tester, 'glassTabBarAdd');
       await tapKey(tester, 'addSheetClose');
       expect(find.byType(AddSheet), findsNothing);
