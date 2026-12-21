@@ -174,6 +174,8 @@ Map<String, Object?> healthFoodEntriesToWire(List<HealthFoodEntry> entries) => {
         'carbsG': e.carbsGrams,
         'fatG': e.fatGrams,
         'estimated': e.estimated,
+        'mealName': e.mealName,
+        'mealTemplateId': e.mealTemplateId,
       },
   ],
 };
@@ -200,6 +202,8 @@ List<HealthFoodEntry> healthFoodEntriesFromWire(Object? raw) {
           carbsGrams: _grams(row, 'carbsG'),
           fatGrams: _grams(row, 'fatG'),
           estimated: row['estimated'] == true,
+          mealName: _optionalString(row, 'mealName'),
+          mealTemplateId: _optionalString(row, 'mealTemplateId'),
         )
       else
         throw FormatException('Expected each entry to be a map', row),

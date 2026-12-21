@@ -41,7 +41,8 @@
   protein, carbohydrates and fat sample for each macro it has, all carrying `SteadyEntryId`,
   `SteadyMealId`, `SteadyRevision` (new each save, so read-back never joins a macro left from
   an earlier save), `HKMetadataKeyWasUserEntered` and, for a confirmed estimate,
-  `SteadyEstimated`. Only values the person saved, checked first (kcal 1–5,000, grams
+  `SteadyEstimated`; a food logged from a saved meal also carries `SteadyMealName` and
+  `SteadyMealTemplateId` (My meals, #367). Only values the person saved, checked first (kcal 1–5,000, grams
   0–1,000, a time from the start of yesterday to now; `validateHealthFoodEntries`). Health
   is the food log: Steady keeps no copy of an entry. `docs/technical_decisions.md`,
   "Logging weight writes it to Apple Health" and "Voice food logging writes to Apple Health,
@@ -208,7 +209,8 @@ steady/
 │   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
 │   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
 │   │   │                            # (copy, version) + its repository; SavedFood +
-│   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237);
+│   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237); Meal +
+│   │   │                            # MealRepository (My meals, #367);
 │   │   │                            # NutritionLabel, LabelReader, FoodCameraFailure (#239);
 │   │   │                            # FoodEstimateNotifications, FoodBackgroundWork (#231);
 │   │   │                            # FoodPhotoSource, FoodPhotoShrinker, FoodPhotoStore,
@@ -220,7 +222,8 @@ steady/
 │   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
 │   │   │                            # (health_sync's food writes), pending_estimates.json
 │   │   │                            # food_estimate_consent.json and saved_foods.json
-│   │   │                            # (FileSavedFoodRepository) (device-only, §7);
+│   │   │                            # (FileSavedFoodRepository), meals.json
+│   │   │                            # (FileMealRepository) (device-only, §7);
 │   │   │                            # MethodChannelLabelReader + parseNutritionLabel (#239,
 │   │   │                            # steady/label_reader); the steady/food_estimates
 │   │   │                            # channel (#231, §8); the photo's shrink (`image`, on an
@@ -537,7 +540,7 @@ copy:
 | Per-entity controllers (`checkInControllerProvider(date)`) | auto-dispose (default) | One per day; freed when the screen pops, so a provider doesn't pile up per date visited. |
 | Screen controllers (weekly view, etc.) | auto-dispose (default) | Screen-scoped. |
 | `appAttestProvider`, `appAttestKeyStoreProvider` and `steadyProxyClientProvider` (declared in `app/lib/providers.dart`; bound on iOS only) | `keepAlive: true` | One `SteadyProxyClient` per install, for every proxy caller: they share the App Attest key, and the client keeps one request in flight across them (§11). |
-| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238), `foodSearchProvider` (#285) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
+| `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238), `foodSearchProvider` (#285), `mealRepositoryProvider` (#367) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
@@ -1455,6 +1458,19 @@ synced, in the person's own device backup. Missing or unreadable reads as empty,
 write replaces it. Names are unique (saving one again updates it). Recents are never stored:
 they're read from Health each time. Settings → Saved foods → Delete removes the file.
 
+**Meals are device-only too** (My meals, #367). `FileMealRepository` (`food_log_data`) keeps
+`meals.json` (`{"version": 1, "meals": [{id, name, savedAt, items: [{name, amount?, kcal, proteinG?,
+carbsG?, fatG?, estimated}]}]}`) next to `saved_foods.json`: never SwiftData/CloudKit, never synced,
+in the person's own device backup. A meal is a name (unique, at most 60) and 1 to 20 items, each a
+food a saved food could be (a name, 1 to 5,000 kcal); its totals are always worked out from the
+items (`Meal.total`), "about" when any item is an estimate. Missing or unreadable reads as empty.
+**Logging a meal** (`QuickLogController.logMeal`, one tap at a `FoodPortion` that scales every item)
+writes each item to Health like a saved food, with `SteadyMealName` (the name then, a copy) and
+`SteadyMealTemplateId` (the meal's id) on every sample; renaming or deleting the meal never changes
+past entries, and Health stays the log: Steady keeps only the definition. Both keys are checked
+(`validateMealLabel`, 1 to 60 characters), stay inside Health and are absent on food that isn't
+from a meal. No screen yet: the Create a meal, See all and + sheet issues come next (#368, #369).
+
 **The workout plan is device-only too** (#297). The plan (up to 5 items:
 name, times a week, optional days), the links from Apple Health workout types to plan items and
 the "yes" answers for planned workouts Health didn't record are kept in `workouts.json` ("The
@@ -1717,7 +1733,8 @@ and the profiles are regenerated (#148), so it signs.
   `food_estimate_consent.json` (`foodEstimateConsentFile`); and
   `pendingEstimateRepositoryProvider` to `FilePendingEstimateRepository` on
   `pending_estimates.json` (`pendingEstimatesFile`); `savedFoodRepositoryProvider` to
-  `FileSavedFoodRepository` on `saved_foods.json` (`savedFoodsFile`), which
+  `FileSavedFoodRepository` on `saved_foods.json` (`savedFoodsFile`), `mealRepositoryProvider` to
+  `FileMealRepository` on `meals.json` (`mealsFile`, #367), which
   `exportSavedFoodRepositoryProvider` watches; `foodEstimateNotificationsProvider`
   to `MethodChannelFoodEstimateNotifications` and `foodBackgroundWorkProvider` to
   `MethodChannelBackgroundWork` (#231; unbound, nothing is notified and work runs as is);

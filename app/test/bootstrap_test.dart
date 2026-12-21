@@ -702,6 +702,7 @@ void main() {
         expect(() => mac.read(foodEstimatorProvider), unbound);
         expect(() => mac.read(pendingEstimateRepositoryProvider), unbound);
         expect(() => mac.read(savedFoodRepositoryProvider), unbound);
+        expect(() => mac.read(mealRepositoryProvider), unbound);
         expect(() => mac.read(productLookupProvider), unbound);
         expect(() => mac.read(foodSearchProvider), unbound);
         expect(mac.read(exportSavedFoodRepositoryProvider), isNull);
@@ -734,6 +735,35 @@ void main() {
           (ok) => ok.value.single.name,
           'name',
           'Oats',
+        ),
+      );
+    });
+
+    test('iOS binds meals (#367) to the device-only meals.json in app support, '
+        'which a relaunch reads', () async {
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final store = ios.read(mealRepositoryProvider);
+      expect(store, isA<FileMealRepository>());
+      expect(
+        await store.addMeal(
+          name: 'Bowl',
+          items: const [FoodItemDraft(name: 'Oats', kcal: 150)],
+        ),
+        isA<Ok<Meal>>(),
+      );
+      expect(File('${support.path}/meals.json').existsSync(), isTrue);
+
+      final relaunch = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(
+        await relaunch.read(mealRepositoryProvider).meals(),
+        isA<Ok<List<Meal>>>().having(
+          (ok) => ok.value.single.name,
+          'name',
+          'Bowl',
         ),
       );
     });

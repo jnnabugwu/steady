@@ -151,6 +151,106 @@ void main() {
     );
   });
 
+  group('QuickLogController, a saved meal (#367)', () {
+    final bowl = Meal(
+      id: 'meal-7',
+      name: 'Post-gym bowl',
+      savedAt: DateTime.utc(2026, 12),
+      items: const [
+        FoodItemDraft(name: 'Rice', amount: '1 cup', kcal: 200, carbsGrams: 45),
+        FoodItemDraft(
+          name: 'Chicken',
+          kcal: 280,
+          proteinGrams: 40,
+          estimated: true,
+        ),
+      ],
+    );
+
+    Future<ProviderContainer> listening() async {
+      final c = container();
+      final sub = c.listen(quickLogControllerProvider, (_, _) {});
+      addTearDown(sub.close);
+      return c;
+    }
+
+    test('writes every item scaled, as one meal carrying its name and id, '
+        'after asking for write access', () async {
+      final c = await listening();
+      final logged = await c
+          .read(quickLogControllerProvider.notifier)
+          .logMeal(bowl, FoodPortion.oneAndHalf, askWrite: askWrite);
+
+      expect(writeAsks, 1);
+      final entries = fakes.log.entries.values.toList();
+      expect(logged?.entries, entries);
+      expect(logged?.name, 'Post-gym bowl');
+      expect(entries.map((e) => e.name), ['Rice', 'Chicken']);
+      expect(entries.map((e) => e.kcal), [300, 420]);
+      expect(entries.map((e) => e.mealName).toSet(), {'Post-gym bowl'});
+      expect(entries.map((e) => e.mealTemplateId).toSet(), {'meal-7'});
+      expect(entries.map((e) => e.mealId).toSet(), hasLength(1));
+      expect(entries.map((e) => e.estimated), [false, true]);
+      expect(fakes.analytics.events.single.properties, {
+        'method': 'saved',
+        'items': 2,
+        'edited': false,
+      });
+    });
+
+    test('a food that is not from a meal has neither', () async {
+      final c = await listening();
+      await c
+          .read(quickLogControllerProvider.notifier)
+          .logSavedFood(oatmeal, FoodPortion.one, askWrite: askWrite);
+      final entry = fakes.log.entries.values.single;
+      expect(entry.mealName, isNull);
+      expect(entry.mealTemplateId, isNull);
+    });
+
+    test('Undo removes every item', () async {
+      final c = await listening();
+      final controller = c.read(quickLogControllerProvider.notifier);
+      final logged = await controller.logMeal(
+        bowl,
+        FoodPortion.one,
+        askWrite: askWrite,
+      );
+      expect(fakes.log.entries, hasLength(2));
+      expect(await controller.undoQuickLog(logged!), isTrue);
+      expect(fakes.log.entries, isEmpty);
+    });
+
+    test('renaming or deleting the meal later leaves past entries as '
+        'logged', () async {
+      final c = await listening();
+      await c
+          .read(quickLogControllerProvider.notifier)
+          .logMeal(bowl, FoodPortion.one, askWrite: askWrite);
+      await fakes.meals.addMeal(name: bowl.name, items: bowl.items);
+      await fakes.meals.deleteAllMeals();
+      expect(fakes.log.entries.values.map((e) => e.mealName).toSet(), {
+        'Post-gym bowl',
+      });
+    });
+
+    test('a portion that makes an item more than Health takes saves '
+        'nothing and never asks', () async {
+      final c = await listening();
+      final big = bowl.copyWith(items: [bowl.items.first.copyWith(kcal: 3000)]);
+      final logged = await c
+          .read(quickLogControllerProvider.notifier)
+          .logMeal(big, FoodPortion.two, askWrite: askWrite);
+      expect(logged, isNull);
+      expect(writeAsks, 0);
+      expect(fakes.log.entries, isEmpty);
+      expect(
+        c.read(quickLogControllerProvider).error,
+        isA<ValidationFailure>(),
+      );
+    });
+  });
+
   group('SavedFoodsSection', () {
     late List<QuickLogged> logged;
     late int edits;

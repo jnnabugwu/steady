@@ -39,6 +39,21 @@ void main() {
       );
     });
 
+    test(
+      'a meal’s name and template id, when given, are 1 to 60 characters',
+      () {
+        HealthFoodEntry named(String? name, [String? id]) =>
+            entry().copyWith(mealName: name, mealTemplateId: id);
+        expect(validate([named('Post-gym bowl', 'meal-7')]), isNull);
+        expect(validate([named('x' * 60, 'y' * 60)]), isNull);
+        expect(validate([named(null)]), isNull);
+        expect(validate([named('  ')]), isA<ValidationFailure>());
+        expect(validate([named('x' * 61)]), isA<ValidationFailure>());
+        expect(validate([named('ok', '')]), isA<ValidationFailure>());
+        expect(validate([named('ok', 'y' * 61)]), isA<ValidationFailure>());
+      },
+    );
+
     test('rejects an empty save', () {
       expect(validate([]), isA<ValidationFailure>());
     });

@@ -421,6 +421,14 @@ Future<Directory> foodPhotosDirectory() async =>
 Future<File> savedFoodsFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/saved_foods.json');
 
+/// The device-only file of meals (My meals, #367): `meals.json` in the
+/// application support directory, next to `saved_foods.json`. Each meal's
+/// name and its foods' names, amounts, calories and macros, never a photo.
+/// Never synced (App Store 5.1.3(ii)); in the person's own device backup.
+/// Looked up on first use.
+Future<File> mealsFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/meals.json');
+
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
 /// onboarding, the check-in reminder, food logging and speech-to-text,
@@ -660,6 +668,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     exportSavedFoodRepositoryProvider.overrideWith(
       (ref) => ref.watch(savedFoodRepositoryProvider),
+    ),
+    // My meals (#367): a device-only file like saved foods, never synced.
+    // Logging one writes its items to Apple Health.
+    mealRepositoryProvider.overrideWith(
+      (ref) => FileMealRepository.locatedBy(mealsFile),
     ),
     // Estimates in the background (#231): the request runs under an iOS
     // background task, and a result that comes back while Steady isn't on

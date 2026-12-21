@@ -130,9 +130,30 @@ class QuickLogController extends _$QuickLogController {
     FoodPortion portion, {
     required FoodWriteAccessRequest askWrite,
   }) => _log(
-    foodPortionOf(food.toDraft(), portion),
+    [foodPortionOf(food.toDraft(), portion)],
     FoodLogMethod.saved,
     askWrite,
+    name: food.name,
+  );
+
+  /// Domain event: MealLogged. Saves [portion] of [meal], every item scaled
+  /// by it, to Apple Health now as one meal, after [askWrite]. Each entry
+  /// carries the meal's name and id (`SteadyMealName`,
+  /// `SteadyMealTemplateId`), so the name stays on past entries when the
+  /// meal is renamed or deleted. Returns what was logged, or `null` when it
+  /// wasn't. A portion that makes an item more than Health takes (5,000
+  /// calories) saves nothing and says why.
+  Future<QuickLogged?> logMeal(
+    Meal meal,
+    FoodPortion portion, {
+    required FoodWriteAccessRequest askWrite,
+  }) => _log(
+    meal.draftsAt(portion),
+    FoodLogMethod.saved,
+    askWrite,
+    name: meal.name,
+    mealName: meal.name,
+    mealTemplateId: meal.id,
   );
 
   /// Domain event: RecentFoodLogged. Saves [portion] of [food] to Apple
@@ -142,9 +163,10 @@ class QuickLogController extends _$QuickLogController {
     FoodPortion portion, {
     required FoodWriteAccessRequest askWrite,
   }) => _log(
-    foodPortionOf(food.toDraft(), portion),
+    [foodPortionOf(food.toDraft(), portion)],
     FoodLogMethod.recent,
     askWrite,
+    name: food.name,
   );
 
   /// Domain event: QuickLogUndone. Removes what [logged] saved from Apple
@@ -174,13 +196,16 @@ class QuickLogController extends _$QuickLogController {
   }
 
   Future<QuickLogged?> _log(
-    FoodItemDraft draft,
+    List<FoodItemDraft> drafts,
     FoodLogMethod method,
-    FoodWriteAccessRequest askWrite,
-  ) async {
+    FoodWriteAccessRequest askWrite, {
+    required String name,
+    String? mealName,
+    String? mealTemplateId,
+  }) async {
     if (!ref.mounted || state.isLoading) return null;
     final eatenAt = ref.read(foodLogClockProvider)();
-    if (validateFoodMeal([draft], eatenAt: eatenAt, now: eatenAt)
+    if (validateFoodMeal(drafts, eatenAt: eatenAt, now: eatenAt)
         case final invalid?) {
       state = AsyncError(invalid, StackTrace.current);
       return null;
@@ -201,9 +226,14 @@ class QuickLogController extends _$QuickLogController {
         state = AsyncError(refused, StackTrace.current);
         return null;
       }
-      final saved = await ref.read(foodLogRepositoryProvider).saveMeal([
-        draft,
-      ], eatenAt: eatenAt);
+      final saved = await ref
+          .read(foodLogRepositoryProvider)
+          .saveMeal(
+            drafts,
+            eatenAt: eatenAt,
+            mealName: mealName,
+            mealTemplateId: mealTemplateId,
+          );
       if (!ref.mounted) return null;
       switch (saved) {
         case Ok(:final value):
@@ -218,7 +248,7 @@ class QuickLogController extends _$QuickLogController {
                 ),
               );
           state = const AsyncData(null);
-          return QuickLogged(name: draft.name ?? '', entries: value);
+          return QuickLogged(name: name, entries: value);
         case Err(:final failure):
           state = AsyncError(failure, StackTrace.current);
           return null;
