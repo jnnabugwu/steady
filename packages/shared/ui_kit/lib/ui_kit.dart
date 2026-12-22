@@ -5,6 +5,7 @@ library;
 export 'src/design_tokens.dart';
 export 'src/steady_theme.dart';
 export 'src/widgets/cairn_week.dart';
+export 'src/widgets/dismiss_keyboard_on_tap.dart';
 export 'src/widgets/glass_card.dart';
 export 'src/widgets/glass_icon_button.dart';
 export 'src/widgets/glass_tab_bar.dart';
