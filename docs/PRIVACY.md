@@ -57,6 +57,14 @@ or deleting a saved food never changes food already in Apple Health. You can del
 in Settings → Saved foods. The recent foods shown next to them aren't saved anywhere: Steady
 reads them from the food it wrote to Apple Health in the last 30 days.
 
+From the version with My meals (after 1.3.3), on iPhone, the meals you create (each one's name, the
+foods in it with their amounts, calories, protein, carbs and fat, whether each number was an estimate,
+and when you saved it) are kept **on that iPhone** only, the same way as saved foods: not in iCloud
+storage, not synced to your other devices, and included in an iCloud Backup of the phone like any other
+app data. Nothing about a meal is sent anywhere. Logging one saves its foods to Apple Health, with the
+meal's name, so Today can show it as one meal; changing or deleting a meal never changes food already
+in Apple Health. You can delete them all in Settings → Saved foods and meals.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of
@@ -409,7 +417,7 @@ any time.
   whether each of the two workout reminders is on (yes or no, never a time); when you log a workout by hand,
   that you did, where from (the + sheet), what you picked it from (your plan, an activity you chose in the
   introduction, a type Health recorded, or something else) and whether you gave minutes (yes or no), never its name, the minutes
-  or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, when you copy
+  or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
   whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS

@@ -1471,7 +1471,10 @@ writes each item to Health like a saved food, with `SteadyMealName` (the name th
 `SteadyMealTemplateId` (the meal's id) on every sample; renaming or deleting the meal never changes
 past entries, and Health stays the log: Steady keeps only the definition. Both keys are checked
 (`validateMealLabel`, 1 to 60 characters), stay inside Health and are absent on food that isn't
-from a meal. **Create a meal (#368):** the + sheet's "Create a meal" link opens `CreateMealRoute` (`/food/meals/new`) and
+from a meal. **Usage events (#371):** `meal_saved` (`items`, `from`: createMeal or edit; recorded by the router's
+`onSaved`) and `meal_logged` (`items`, `portion`: half, one, oneAndHalf or two; `from`: chip or list; recorded by
+`QuickLogController.logMeal` and `logRecentMeal`, next to `food_logged`), in `AnalyticsEvent` and PRIVACY.md; never a
+name or a number. No new App Privacy answer (`docs/testflight.md` §6, checked 2026-12-21). **Create a meal (#368):** the + sheet's "Create a meal" link opens `CreateMealRoute` (`/food/meals/new`) and
 `EditMealRoute` (`/food/meals/:mealId`), both under `HomeRoute` on the root navigator, redirecting home where food
 logging isn't bound. They show food_log's `CreateMealModule` (name, totals worked out from the items, Save, and
 Delete with a confirm when editing; callbacks `onBack`, `onSaved`, `onDeleted`) and its `MealItemPicker` (saved
