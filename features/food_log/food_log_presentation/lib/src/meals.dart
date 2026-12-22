@@ -78,4 +78,21 @@ class Meals extends _$Meals {
       link.close();
     }
   }
+
+  /// Domain event: MealsDeleted (Settings, "Delete saved foods and meals").
+  /// Returns `null` once deleted, else why they weren't. Never touches Apple
+  /// Health.
+  Future<Failure?> deleteAllMeals() async {
+    final link = ref.keepAlive();
+    try {
+      final result = await ref.read(mealRepositoryProvider).deleteAllMeals();
+      if (ref.mounted && result is Ok<Unit>) ref.invalidateSelf();
+      return switch (result) {
+        Ok() => null,
+        Err(:final failure) => failure,
+      };
+    } finally {
+      link.close();
+    }
+  }
 }

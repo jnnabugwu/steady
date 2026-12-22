@@ -493,4 +493,42 @@ void main() {
     expect(meals.map((m) => m.mealId), ['breakfast', 'lunch']);
     expect(meals.last.items.map((e) => e.entryId), ['a', 'c']);
   });
+
+  group('a meal logged from a saved meal (#369)', () {
+    testWidgets('is titled with the meal name, items underneath', (
+      tester,
+    ) async {
+      await fakes.log.saveMeal(
+        const [
+          FoodItemDraft(name: 'Rice', kcal: 200),
+          FoodItemDraft(name: 'Grilled chicken', kcal: 280),
+        ],
+        eatenAt: DateTime(2026, 12, 9, 8, 10),
+        mealName: 'Post-gym bowl',
+        mealTemplateId: 'meal-7',
+      );
+      await pump(tester);
+      expect(find.text('Post-gym bowl'), findsOneWidget);
+      expect(find.text('480'), findsOneWidget);
+      final caption = tester.widget<Text>(
+        find.byWidgetPredicate(
+          (w) => w.key.toString().contains('foodTodayMealCaption-'),
+        ),
+      );
+      expect(caption.data, 'Rice, Grilled chicken · 8:10 AM · meal');
+    });
+
+    testWidgets('food from no meal keeps its time and how it was logged', (
+      tester,
+    ) async {
+      await saveMeals();
+      await pump(tester);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w.key.toString().contains('foodTodayMealTitle-'),
+        ),
+        findsNothing,
+      );
+    });
+  });
 }

@@ -1655,8 +1655,8 @@ class FoodEntryRoute extends GoRouteData with $FoodEntryRoute {
 
 /// `/food/saved`: the saved foods screen ([SavedFoodsModule], #237),
 /// iPhone only: rename, change or delete each saved food (never anything
-/// already in Apple Health). Opened from the + sheet's "Edit" and from
-/// Settings' "Edit saved foods".
+/// already in Apple Health). Opened from the + sheet's "See all" and from
+/// Settings' "Edit saved foods and meals".
 ///
 /// Nested under [HomeRoute], so Today is beneath it on a cold start, and
 /// presented on the root navigator over the shell, like [FoodLogRoute], so
@@ -1675,10 +1675,32 @@ class SavedFoodsRoute extends GoRouteData with $SavedFoodsRoute {
       _homeWhereNoFoodLog(context);
 
   @override
-  Widget build(BuildContext context, GoRouterState state) => SavedFoodsModule(
-    onBack: () =>
-        context.canPop() ? context.pop() : const HomeRoute().go(context),
-  );
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return SavedFoodsModule(
+      onBack: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
+      // See all (#369): a row's + logs it, and the undo banner shows over
+      // this screen, which stays open.
+      onLogged: (food) {
+        _refreshFoodReaders(container);
+        showFoodLoggedBanner(
+          context,
+          food,
+          bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
+          onUndone: () => _refreshFoodReaders(container),
+        );
+      },
+      onHealthWriteRequested: () => _askFoodWrite(container),
+      onOpenSettings: () => unawaited(_openAccountSettings(container)),
+      onCreateMealRequested: () {
+        _tapped(context, AnalyticsButton.addMeal);
+        unawaited(const CreateMealRoute().push<void>(context));
+      },
+      onEditMealRequested: (id) =>
+          unawaited(EditMealRoute(mealId: id).push<void>(context)),
+    );
+  }
 }
 
 /// `/food/meals/new`: Create a meal ([CreateMealModule], My meals, #368),

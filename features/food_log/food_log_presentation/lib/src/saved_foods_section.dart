@@ -5,6 +5,7 @@ import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_format.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:food_log_presentation/src/food_log_flow.dart';
+import 'package:food_log_presentation/src/meals.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:food_log_presentation/src/saved_foods.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -87,6 +88,8 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
     }
     final saved = ref.watch(savedFoodsProvider);
     final recentRead = ref.watch(recentFoodsProvider);
+    final mealsRead = ref.watch(mealsProvider);
+    final recentMealsRead = ref.watch(recentMealsProvider);
     final logging = ref.watch(quickLogControllerProvider);
 
     final query = widget.query;
@@ -103,20 +106,76 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
       for (final f in recentRead.value ?? const <RecentFood>[])
         if (!savedKeys.contains(f.key) && matches(f.name)) f,
     ];
+    // My meals (#369): the saved meals, then recent meals whose definition
+    // is gone (one still saved shows once, as the saved meal).
+    final allMeals = mealsRead.value ?? const <Meal>[];
+    final mealIds = {for (final m in allMeals) m.id};
+    final savedMeals = [
+      for (final m in allMeals)
+        if (matches(m.name)) m,
+    ];
+    final recentMeals = [
+      for (final m in recentMealsRead.value ?? const <RecentMeal>[])
+        if (!mealIds.contains(m.templateId) && matches(m.name)) m,
+    ];
     final firstRead =
         (saved.isLoading && !saved.hasValue) ||
         (recentRead.isLoading && !recentRead.hasValue);
     final failed = saved.hasError || recentRead.hasError;
-    if (!firstRead && !failed && savedFoods.isEmpty && recentFoods.isEmpty) {
+    final nothing =
+        savedFoods.isEmpty &&
+        recentFoods.isEmpty &&
+        savedMeals.isEmpty &&
+        recentMeals.isEmpty;
+    if (!firstRead && !failed && nothing) {
       return const SizedBox.shrink();
     }
     // Searching: say nothing about a list the person isn't looking at.
-    if (query != null && failed && savedFoods.isEmpty && recentFoods.isEmpty) {
+    if (query != null && failed && nothing) {
       return const SizedBox.shrink();
     }
     final busy = logging.isLoading;
 
     final rows = <Widget>[
+      if (savedMeals.isNotEmpty || recentMeals.isNotEmpty)
+        _subheading(FoodLogCopy.myMeals),
+      for (final meal in savedMeals)
+        _FoodRow(
+          key: Key('savedMeal-${meal.id}'),
+          food: foodPortionOf(meal.total, _portion),
+          detail: FoodLogCopy.mealDetail(meal.items.length),
+          isMeal: true,
+          enabled: !busy,
+          onPressed: () => unawaited(
+            _log(
+              () => _controller.logMeal(
+                meal,
+                _portion,
+                askWrite: widget.onHealthWriteRequested,
+              ),
+            ),
+          ),
+        ),
+      for (final meal in recentMeals)
+        _FoodRow(
+          key: Key('recentMeal-${meal.templateId}'),
+          food: foodPortionOf(
+            combinedFoodDraft(meal.items, name: meal.name),
+            _portion,
+          ),
+          detail: FoodLogCopy.mealDetail(meal.items.length),
+          isMeal: true,
+          enabled: !busy,
+          onPressed: () => unawaited(
+            _log(
+              () => _controller.logRecentMeal(
+                meal,
+                _portion,
+                askWrite: widget.onHealthWriteRequested,
+              ),
+            ),
+          ),
+        ),
       if (savedFoods.isNotEmpty) _subheading(FoodLogCopy.saved),
       for (final food in savedFoods)
         _FoodRow(
@@ -183,13 +242,14 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                   ),
                 ),
               ),
-              if (savedFoods.isNotEmpty && query == null)
+              if ((savedFoods.isNotEmpty || savedMeals.isNotEmpty) &&
+                  query == null)
                 GhostButton(
                   key: const Key('savedFoodsEdit'),
                   onPressed: busy ? null : widget.onEditRequested,
                   child: const Text(FoodLogCopy.editSaved),
                 ),
-              _PortionPill(
+              PortionPill(
                 portion: _portion,
                 enabled: !busy,
                 onChanged: (portion) => setState(() => _portion = portion),
@@ -210,6 +270,41 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                     child: Row(
                       spacing: 6,
                       children: [
+                        for (final meal in savedMeals)
+                          _FoodChip(
+                            key: Key('savedMeal-${meal.id}'),
+                            food: foodPortionOf(meal.total, _portion),
+                            isMeal: true,
+                            enabled: !busy,
+                            onPressed: () => unawaited(
+                              _log(
+                                () => _controller.logMeal(
+                                  meal,
+                                  _portion,
+                                  askWrite: widget.onHealthWriteRequested,
+                                ),
+                              ),
+                            ),
+                          ),
+                        for (final meal in recentMeals)
+                          _FoodChip(
+                            key: Key('recentMeal-${meal.templateId}'),
+                            food: foodPortionOf(
+                              combinedFoodDraft(meal.items, name: meal.name),
+                              _portion,
+                            ),
+                            isMeal: true,
+                            enabled: !busy,
+                            onPressed: () => unawaited(
+                              _log(
+                                () => _controller.logRecentMeal(
+                                  meal,
+                                  _portion,
+                                  askWrite: widget.onHealthWriteRequested,
+                                ),
+                              ),
+                            ),
+                          ),
                         for (final food in savedFoods)
                           _FoodChip(
                             key: Key('savedFood-${food.id}'),
@@ -270,7 +365,8 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                   ),
                 ),
               ),
-              if (savedFoods.isNotEmpty && query == null)
+              if ((savedFoods.isNotEmpty || savedMeals.isNotEmpty) &&
+                  query == null)
                 GhostButton(
                   key: const Key('savedFoodsEdit'),
                   onPressed: busy ? null : widget.onEditRequested,
@@ -343,8 +439,16 @@ class _FoodRow extends StatelessWidget {
     required this.food,
     required this.enabled,
     required this.onPressed,
+    this.detail,
+    this.isMeal = false,
     super.key,
   });
+
+  /// Replaces the amount in the second line (a meal's item count).
+  final String? detail;
+
+  /// A saved meal: a stack icon in front of its name.
+  final bool isMeal;
 
   /// The food at the picked amount: what a tap writes.
   final FoodItemDraft food;
@@ -355,11 +459,12 @@ class _FoodRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final name = food.name ?? FoodLogCopy.unnamedFood;
     final kcal = '${foodKcalLabel(food.kcal, about: food.estimated)} cal';
-    final detail = food.amount == null ? kcal : '${food.amount} · $kcal';
+    final lead = detail ?? food.amount;
+    final detailText = lead == null ? kcal : '$lead · $kcal';
     return Semantics(
       button: true,
       enabled: enabled,
-      label: 'Log $name, $detail',
+      label: 'Log $name, $detailText',
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
@@ -386,7 +491,7 @@ class _FoodRow extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        detail,
+                        detailText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: SteadyType.body,
@@ -394,8 +499,8 @@ class _FoodRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                const Icon(
-                  LucideIcons.plus,
+                Icon(
+                  isMeal ? LucideIcons.layers : LucideIcons.plus,
                   size: 18,
                   color: SteadyColors.textSecondary,
                 ),
@@ -489,8 +594,12 @@ class _FoodChip extends StatelessWidget {
     required this.food,
     required this.enabled,
     required this.onPressed,
+    this.isMeal = false,
     super.key,
   });
+
+  /// A saved meal: a small stack icon in front of its name.
+  final bool isMeal;
 
   final FoodItemDraft food;
   final bool enabled;
@@ -526,6 +635,12 @@ class _FoodChip extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 spacing: 8,
                 children: [
+                  if (isMeal)
+                    const Icon(
+                      LucideIcons.layers,
+                      size: 16,
+                      color: SteadyColors.textSecondary,
+                    ),
                   Flexible(
                     child: Text(
                       name,
@@ -554,15 +669,22 @@ class _FoodChip extends StatelessWidget {
 
 /// The portion as one pill ("1×") that goes to the next one on a tap:
 /// ½, 1, 1½, 2, then ½ again.
-class _PortionPill extends StatelessWidget {
-  const _PortionPill({
+class PortionPill extends StatelessWidget {
+  /// Creates the pill.
+  const PortionPill({
     required this.portion,
     required this.enabled,
     required this.onChanged,
+    super.key,
   });
 
+  /// The picked portion.
   final FoodPortion portion;
+
+  /// Whether a tap does anything.
   final bool enabled;
+
+  /// Called with the next portion on a tap.
   final ValueChanged<FoodPortion> onChanged;
 
   @override

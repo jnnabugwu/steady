@@ -100,6 +100,7 @@ void main() {
             ),
           ],
           savedFoodRepositoryProvider.overrideWithValue(saved),
+          mealRepositoryProvider.overrideWithValue(InMemoryMealRepository()),
         ],
         if (tracking != null)
           onboardingFoodTrackingProvider.overrideWith((ref) async => tracking),
@@ -536,6 +537,30 @@ void main() {
       await tester.pumpAndSettle();
       await tapKey(tester, 'savedFoodsEditButton');
       expect(find.byType(SavedFoodsModule), findsOneWidget);
+    });
+  });
+
+  group('See all (#369)', () {
+    testWidgets('a row logs from the screen with the undo banner; Create a '
+        'meal opens its screen', (tester) async {
+      await saved.addSavedFood(const FoodItemDraft(name: 'Oats', kcal: 150));
+      final container = await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'savedFoodsEdit');
+      expect(find.text('What’s on the menu?'), findsOneWidget);
+
+      final id =
+          ((await saved.savedFoods()) as Ok<List<SavedFood>>).value.first.id;
+      await tapKey(tester, 'savedFoodLog-$id');
+      await tester.pumpAndSettle();
+      expect(health.foodEntries, hasLength(1));
+      expect(find.text('Logged Oats'), findsOneWidget);
+      expect(find.byType(SavedFoodsModule), findsOneWidget);
+
+      await tapKey(tester, 'seeAllCreateMeal');
+      expect(location(container), '/food/meals/new');
+      expect(find.byType(CreateMealModule), findsOneWidget);
     });
   });
 

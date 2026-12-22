@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers.dart';
 
@@ -336,6 +337,96 @@ void main() {
       expect(fakes.log.entries.values.length, 2);
     });
 
+    group('meals (#369)', () {
+      final bowl = Meal(
+        id: 'meal-7',
+        name: 'Post-gym bowl',
+        savedAt: DateTime.utc(2026, 12),
+        items: const [
+          FoodItemDraft(name: 'Rice', kcal: 200),
+          FoodItemDraft(name: 'Chicken', kcal: 280),
+        ],
+      );
+
+      Future<void> logMealEarlier(String id, String name, DateTime at) =>
+          fakes.log.saveMeal(
+            const [
+              FoodItemDraft(name: 'Rice', kcal: 200),
+              FoodItemDraft(name: 'Chicken', kcal: 280),
+            ],
+            eatenAt: at,
+            mealName: name,
+            mealTemplateId: id,
+          );
+
+      testWidgets('a saved meal is a chip first; one tap logs it at the '
+          'picked amount, as one meal', (tester) async {
+        await fakes.meals.addMeal(name: bowl.name, items: bowl.items);
+        await pump(tester, compact: true);
+        await tester.pumpAndSettle();
+        final chip = find.byWidgetPredicate(
+          (w) => w.key.toString().contains('savedMeal-'),
+        );
+        expect(chip, findsOneWidget);
+        expect(find.text('Post-gym bowl'), findsOneWidget);
+        expect(find.text('480'), findsOneWidget);
+        await tapKey(tester, 'foodPortionCycle'); // 1½×
+        await tester.tap(chip);
+        await tester.pumpAndSettle();
+        expect(logged.single.name, 'Post-gym bowl');
+        expect(logged.single.entries.map((e) => e.kcal), [300, 420]);
+        final names = {for (final e in fakes.log.entries.values) e.mealName};
+        expect(names, {'Post-gym bowl'});
+      });
+
+      testWidgets('logging a meal never fills Recent with its items; a '
+          'recent meal still saved shows once', (tester) async {
+        fakes.log.access = FoodWriteAccess.allowed;
+        final saved = ((await fakes.meals.addMeal(
+          name: bowl.name,
+          items: bowl.items,
+        )) as Ok<Meal>).value;
+        await logMealEarlier(
+          saved.id,
+          'Post-gym bowl',
+          DateTime(2026, 12, 9, 8),
+        );
+        await pump(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Post-gym bowl'), findsOneWidget);
+        expect(find.text('Rice'), findsNothing);
+        expect(find.text('Chicken'), findsNothing);
+      });
+
+      testWidgets('a recent meal whose definition was deleted still shows '
+          'and logs its items again as one meal', (tester) async {
+        fakes.log.access = FoodWriteAccess.allowed;
+        await logMealEarlier('gone', 'Old bowl', DateTime(2026, 12, 9, 8));
+        await pump(tester, compact: true);
+        await tester.pumpAndSettle();
+        expect(find.text('Old bowl'), findsOneWidget);
+        await tapKey(tester, 'recentMeal-gone');
+        await tester.pumpAndSettle();
+        expect(logged.single.entries, hasLength(2));
+        expect(
+          fakes.log.entries.values.where((e) => e.mealName == 'Old bowl'),
+          hasLength(4),
+        );
+      });
+
+      testWidgets('only meals saved: the section and See all still show', (
+        tester,
+      ) async {
+        fakes.saved.foods.clear();
+        await fakes.meals.addMeal(name: bowl.name, items: bowl.items);
+        await pump(tester, compact: true);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('savedFoodsSection')), findsOneWidget);
+        await tapKey(tester, 'savedFoodsEdit');
+        expect(edits, 1);
+      });
+    });
+
     testWidgets('Health write off: says where, with Open Settings', (
       tester,
     ) async {
@@ -477,11 +568,142 @@ void main() {
     });
   });
 
+  group('See all: saved foods and meals (#369)', () {
+    late List<QuickLogged> logged;
+    late List<String> editedMeals;
+    late int creates;
+
+    setUp(() {
+      logged = [];
+      editedMeals = [];
+      creates = 0;
+      fakes.log.access = FoodWriteAccess.allowed;
+    });
+
+    Future<Meal> addBowl() async {
+      final result = await fakes.meals.addMeal(
+        name: 'Post-gym bowl',
+        items: const [
+          FoodItemDraft(name: 'Rice', kcal: 200),
+          FoodItemDraft(name: 'Chicken', kcal: 280),
+        ],
+      );
+      return (result as Ok<Meal>).value;
+    }
+
+    Future<void> pump(WidgetTester tester) async {
+      await pumpFood(
+        tester,
+        fakes,
+        SavedFoodsModule(
+          onBack: () {},
+          onLogged: logged.add,
+          onHealthWriteRequested: askWrite,
+          onCreateMealRequested: () => creates++,
+          onEditMealRequested: editedMeals.add,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Charles asks what is on the menu; All lists foods and meals '
+        'A to Z, a meal tagged', (tester) async {
+      final bowl = await addBowl();
+      await pump(tester);
+      expect(find.text('What’s on the menu?'), findsOneWidget);
+      expect(find.byType(SteadyTortoise), findsOneWidget);
+      expect(find.byKey(Key('mealRow-${bowl.id}')), findsOneWidget);
+      expect(find.text('Meal'), findsOneWidget);
+      expect(find.text('2 items · 480 cal'), findsOneWidget);
+      final mealTop = tester.getTopLeft(find.byKey(Key('mealRow-${bowl.id}')));
+      final foodTop = tester.getTopLeft(
+        find.byKey(const Key('savedFoodRow-oats')),
+      );
+      expect(foodTop.dy, lessThan(mealTop.dy)); // Oatmeal, then Post-gym
+    });
+
+    testWidgets('the tabs show only meals or only foods; search filters on '
+        'the phone', (tester) async {
+      final bowl = await addBowl();
+      await pump(tester);
+      await tapKey(tester, 'seeAllTab-meals');
+      expect(find.byKey(Key('mealRow-${bowl.id}')), findsOneWidget);
+      expect(find.byKey(const Key('savedFoodRow-oats')), findsNothing);
+      await tapKey(tester, 'seeAllTab-foods');
+      expect(find.byKey(Key('mealRow-${bowl.id}')), findsNothing);
+      expect(find.byKey(const Key('savedFoodRow-oats')), findsOneWidget);
+      await tapKey(tester, 'seeAllTab-all');
+      await tester.enterText(find.byKey(const Key('seeAllSearch')), 'bowl');
+      await tester.pump();
+      expect(find.byKey(Key('mealRow-${bowl.id}')), findsOneWidget);
+      expect(find.byKey(const Key('savedFoodRow-oats')), findsNothing);
+      await tester.enterText(find.byKey(const Key('seeAllSearch')), 'zzz');
+      await tester.pump();
+      expect(find.text('Nothing here matches that.'), findsOneWidget);
+    });
+
+    testWidgets('a row logs on its +, at the pill amount; a meal as one '
+        'meal', (tester) async {
+      final bowl = await addBowl();
+      await pump(tester);
+      await tapKey(tester, 'foodPortionCycle'); // 1½×
+      await tapKey(tester, 'mealLog-${bowl.id}');
+      await tester.pumpAndSettle();
+      expect(logged.single.name, 'Post-gym bowl');
+      expect(logged.single.entries.map((e) => e.kcal), [300, 420]);
+      await tapKey(tester, 'savedFoodLog-oats');
+      await tester.pumpAndSettle();
+      expect(logged.last.entries.single.kcal, 233);
+    });
+
+    testWidgets('Create a meal is pinned, and the empty states say what to '
+        'do', (tester) async {
+      fakes.saved.foods.clear();
+      await pump(tester);
+      expect(find.byKey(const Key('seeAllCreateMeal')), findsOneWidget);
+      expect(
+        find.text(
+          'Nothing saved yet. Create a meal, or turn on “Save for next time” when you log food.',
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'seeAllTab-meals');
+      expect(
+        find.text(
+          'No meals yet. Create one from foods you often eat together.',
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'seeAllCreateMeal');
+      expect(creates, 1);
+    });
+
+    testWidgets('a meal opens to edit', (tester) async {
+      final bowl = await addBowl();
+      await pump(tester);
+      await tapKey(tester, 'mealEdit-${bowl.id}');
+      expect(editedMeals, [bowl.id]);
+    });
+
+    testWidgets('without the logging callbacks there is no +', (tester) async {
+      await addBowl();
+      await pumpFood(tester, fakes, SavedFoodsModule(onBack: () {}));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('savedFoodLog-oats')), findsNothing);
+      expect(find.byKey(const Key('foodPortionCycle')), findsNothing);
+      expect(find.byKey(const Key('seeAllCreateMeal')), findsNothing);
+    });
+  });
+
   group('SavedFoodsSettingsCard', () {
     testWidgets('Delete saved foods asks first, then deletes them all, and '
         'nothing in Health', (tester) async {
       fakes.log.access = FoodWriteAccess.allowed;
       await logEarlier('Oatmeal', '1 cup', 155, 7);
+      await fakes.meals.addMeal(
+        name: 'Post-gym bowl',
+        items: const [FoodItemDraft(name: 'Rice', kcal: 200)],
+      );
       var edits = 0;
       await pumpFood(
         tester,
@@ -489,7 +711,7 @@ void main() {
         SavedFoodsSettingsCard(onEditRequested: () => edits++),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1 saved food'), findsOneWidget);
+      expect(find.text('1 saved food · 1 meal'), findsOneWidget);
       expect(find.byKey(const Key('savedFoodsStorageLine')), findsOneWidget);
       await tapKey(tester, 'savedFoodsEditButton');
       expect(edits, 1);
@@ -505,8 +727,12 @@ void main() {
       await tapKey(tester, 'savedFoodsDeleteConfirm');
       await tester.pumpAndSettle();
       expect(fakes.saved.foods, isEmpty);
-      expect(find.text('Saved foods deleted.'), findsOneWidget);
-      expect(find.text('No saved foods'), findsOneWidget);
+      expect(
+        await fakes.meals.meals(),
+        isA<Ok<List<Meal>>>().having((r) => r.value, 'meals', isEmpty),
+      );
+      expect(find.text('Saved foods and meals deleted.'), findsOneWidget);
+      expect(find.text('No saved foods · No meals'), findsOneWidget);
       expect(fakes.log.entries, hasLength(1));
     });
 

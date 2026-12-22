@@ -73,6 +73,21 @@ class SavedFoods extends _$SavedFoods {
   }
 }
 
+/// The meals Steady wrote to Apple Health lately, merged by meal
+/// (`ReadRecentMeals`, #369): read back from Health, never stored.
+///
+/// Auto-dispose, like [recentFoods]; invalidated with it.
+@Riverpod(retry: _retryUnlessFailure)
+Future<List<RecentMeal>> recentMeals(Ref ref) async {
+  final result = await ReadRecentMeals(ref.watch(foodLogRepositoryProvider))(
+    now: ref.watch(foodLogClockProvider)(),
+  );
+  return switch (result) {
+    Ok(:final value) => value,
+    Err(:final failure) => throw failure,
+  };
+}
+
 /// The foods Steady wrote to Apple Health lately, merged by name and amount
 /// (`ReadRecentFoods`, #237): read back from Health, never stored. A
 /// Health error throws its [Failure] into `AsyncError`.
@@ -154,6 +169,23 @@ class QuickLogController extends _$QuickLogController {
     name: meal.name,
     mealName: meal.name,
     mealTemplateId: meal.id,
+  );
+
+  /// Domain event: RecentMealLogged. Saves [portion] of the meal [meal]
+  /// as it was last logged, to Apple Health now, after [askWrite]: a
+  /// one-off, for a meal whose definition is gone. Carries the same meal
+  /// name and id, so it stays one recent meal.
+  Future<QuickLogged?> logRecentMeal(
+    RecentMeal meal,
+    FoodPortion portion, {
+    required FoodWriteAccessRequest askWrite,
+  }) => _log(
+    [for (final item in meal.items) foodPortionOf(item, portion)],
+    FoodLogMethod.recent,
+    askWrite,
+    name: meal.name,
+    mealName: meal.name,
+    mealTemplateId: meal.templateId,
   );
 
   /// Domain event: RecentFoodLogged. Saves [portion] of [food] to Apple
@@ -260,5 +292,6 @@ class QuickLogController extends _$QuickLogController {
 
   void _refresh() => ref
     ..invalidate(foodEntriesForDayProvider)
-    ..invalidate(recentFoodsProvider);
+    ..invalidate(recentFoodsProvider)
+    ..invalidate(recentMealsProvider);
 }

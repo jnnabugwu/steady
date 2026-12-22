@@ -66,6 +66,7 @@ void main() {
           savedFoodRepositoryProvider.overrideWithValue(
             InMemorySavedFoodRepository(),
           ),
+          mealRepositoryProvider.overrideWithValue(InMemoryMealRepository()),
         ],
         if (workouts) ...[
           workoutsSupportAvailableProvider.overrideWithValue(true),
