@@ -77,11 +77,12 @@ import HealthKit
 ///   Returns `nil`.
 /// - `saveFoodEntries({entries})` saves each entry
 ///   (`{entryId, mealId, kcal, at, name?, amount?, proteinG?, carbsG?,
-///   fatG?, estimated}`, `at` in epoch milliseconds) as a dietary energy
+///   fatG?, estimated, mealName?, mealTemplateId?}`, `at` in epoch milliseconds) as a dietary energy
 ///   sample plus one sample per macro it has, all at `at`, with
 ///   `HKMetadataKeyFoodType` (the name), `SteadyEntryId`, `SteadyMealId`,
 ///   `SteadyRevision` (new for each save), `SteadyAmount`,
-///   `HKMetadataKeyWasUserEntered` and, for an estimate, `SteadyEstimated`. Checked again here: kcal 1–5,000, grams 0–1,000, a
+///   `HKMetadataKeyWasUserEntered`, for an estimate `SteadyEstimated`, and for a food
+///   logged from a saved meal `SteadyMealName` and `SteadyMealTemplateId`. Checked again here: kcal 1–5,000, grams 0–1,000, a
 ///   time from the start of yesterday to now. An entry id already in Health
 ///   is replaced: the new samples are saved, then the old ones deleted
 ///   (of the types Steady may still write; one of a macro turned off since
@@ -489,6 +490,10 @@ private final class HealthKitHandler {
     static let revision = "SteadyRevision"
     static let amount = "SteadyAmount"
     static let estimated = "SteadyEstimated"
+    /// The saved meal's name when it was logged, and its id (My meals).
+    /// Absent on any food that isn't from a meal.
+    static let mealName = "SteadyMealName"
+    static let mealTemplateId = "SteadyMealTemplateId"
   }
 
   private static var foodWriteDeniedError: FlutterError {
@@ -542,6 +547,8 @@ private final class HealthKitHandler {
     let amount: String?
     let grams: [(HKQuantityType, Double)]
     let estimated: Bool
+    let mealName: String?
+    let mealTemplateId: String?
   }
 
   /// Parses and checks `saveFoodEntries`' entries, or `nil` if any is
@@ -568,6 +575,19 @@ private final class HealthKitHandler {
       else { return nil }
       let at = Date(timeIntervalSince1970: atMillis / 1000)
       guard at >= earliest, at <= now else { return nil }
+      // A meal's name and template id, when given: not blank, at most 60
+      // characters (the Dart side checks the same first).
+      var mealText: [String?] = []
+      for key in ["mealName", "mealTemplateId"] {
+        guard let raw = map[key], !(raw is NSNull) else {
+          mealText.append(nil)
+          continue
+        }
+        guard let text = (raw as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !text.isEmpty, text.unicodeScalars.count <= 60
+        else { return nil }
+        mealText.append(text)
+      }
       var grams: [(HKQuantityType, Double)] = []
       for (key, type) in [("proteinG", protein), ("carbsG", carbs), ("fatG", fat)] {
         guard let raw = map[key], !(raw is NSNull) else { continue }
@@ -580,7 +600,8 @@ private final class HealthKitHandler {
         FoodEntry(
           entryId: entryId, mealId: mealId, kcal: kcal, at: at,
           name: map["name"] as? String, amount: map["amount"] as? String, grams: grams,
-          estimated: (map["estimated"] as? Bool) ?? false))
+          estimated: (map["estimated"] as? Bool) ?? false,
+          mealName: mealText[0], mealTemplateId: mealText[1]))
     }
     return entries
   }
@@ -615,6 +636,8 @@ private final class HealthKitHandler {
       if let name = entry.name, !name.isEmpty { metadata[HKMetadataKeyFoodType] = name }
       if let amount = entry.amount, !amount.isEmpty { metadata[FoodKey.amount] = amount }
       if entry.estimated { metadata[FoodKey.estimated] = true }
+      if let mealName = entry.mealName { metadata[FoodKey.mealName] = mealName }
+      if let templateId = entry.mealTemplateId { metadata[FoodKey.mealTemplateId] = templateId }
       samples.append(
         HKQuantitySample(
           type: Self.dietaryEnergy,
@@ -863,6 +886,8 @@ private final class HealthKitHandler {
         "carbsG": own?["carbsG"] ?? NSNull(),
         "fatG": own?["fatG"] ?? NSNull(),
         "estimated": (metadata[FoodKey.estimated] as? NSNumber)?.boolValue ?? false,
+        "mealName": metadata[FoodKey.mealName] as? String ?? NSNull(),
+        "mealTemplateId": metadata[FoodKey.mealTemplateId] as? String ?? NSNull(),
       ]
     }
   }

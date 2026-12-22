@@ -63,8 +63,11 @@ class HealthFoodLogRepository implements FoodLogRepository {
   ResultFuture<List<FoodEntry>> saveMeal(
     List<FoodItemDraft> items, {
     required DateTime eatenAt,
+    String? mealName,
+    String? mealTemplateId,
   }) async {
-    if (validateFoodMeal(items, eatenAt: eatenAt, now: _clock())
+    if (validateFoodMeal(items, eatenAt: eatenAt, now: _clock()) ??
+            validateMealLabel(mealName, mealTemplateId)
         case final invalid?) {
       return Err(invalid);
     }
@@ -82,6 +85,8 @@ class HealthFoodLogRepository implements FoodLogRepository {
           carbsGrams: item.carbsGrams,
           fatGrams: item.fatGrams,
           estimated: item.estimated,
+          mealName: _text(mealName),
+          mealTemplateId: _text(mealTemplateId),
         ),
     ];
     return switch (await _health.saveFoodEntries([
@@ -157,6 +162,8 @@ class HealthFoodLogRepository implements FoodLogRepository {
     carbsGrams: entry.carbsGrams,
     fatGrams: entry.fatGrams,
     estimated: entry.estimated,
+    mealName: entry.mealName,
+    mealTemplateId: entry.mealTemplateId,
   );
 
   static FoodEntry _fromHealth(HealthFoodEntry entry) => FoodEntry(
@@ -170,6 +177,8 @@ class HealthFoodLogRepository implements FoodLogRepository {
     carbsGrams: entry.carbsGrams,
     fatGrams: entry.fatGrams,
     estimated: entry.estimated,
+    mealName: entry.mealName,
+    mealTemplateId: entry.mealTemplateId,
   );
 
   /// The domain's failure for what Health answered.

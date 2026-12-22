@@ -221,7 +221,7 @@ final class QuickLogControllerProvider
 }
 
 String _$quickLogControllerHash() =>
-    r'56575f67b49003f9f600d3545487acd249f82cfb';
+    r'a7511e7203bf1e016196f10cbc9b8c4a0bfc1f65';
 
 /// Logging a saved or recent food in one tap, from the + sheet (#237), and
 /// undoing it from the banner. `AsyncData(null)` until something happens,

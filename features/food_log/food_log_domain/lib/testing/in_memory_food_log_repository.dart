@@ -61,8 +61,11 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
   ResultFuture<List<FoodEntry>> saveMeal(
     List<FoodItemDraft> items, {
     required DateTime eatenAt,
+    String? mealName,
+    String? mealTemplateId,
   }) async {
-    if (validateFoodMeal(items, eatenAt: eatenAt, now: _clock())
+    if (validateFoodMeal(items, eatenAt: eatenAt, now: _clock()) ??
+            validateMealLabel(mealName, mealTemplateId)
         case final invalid?) {
       return Err(invalid);
     }
@@ -81,6 +84,8 @@ class InMemoryFoodLogRepository implements FoodLogRepository {
           carbsGrams: item.carbsGrams,
           fatGrams: item.fatGrams,
           estimated: item.estimated,
+          mealName: _text(mealName),
+          mealTemplateId: _text(mealTemplateId),
         ),
     ];
     for (final entry in saved) {

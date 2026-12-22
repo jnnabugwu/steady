@@ -28,6 +28,7 @@ class FoodFakes {
       productLookup = FakeProductLookup(products: {nutella.code: nutella}),
       foodSearch = FakeFoodSearch(results: {'nutella': nutellaHits}),
       saved = InMemorySavedFoodRepository(clock: () => testNow),
+      meals = InMemoryMealRepository(clock: () => testNow),
       analytics = RecordingAnalytics();
 
   /// Apple Health.
@@ -54,6 +55,7 @@ class FoodFakes {
 
   /// Saved foods (`saved_foods.json`).
   final InMemorySavedFoodRepository saved;
+  final InMemoryMealRepository meals;
 
   /// Usage events.
   final RecordingAnalytics analytics;
@@ -123,6 +125,7 @@ class FoodFakes {
     productLookupProvider.overrideWithValue(productLookup),
     foodSearchProvider.overrideWithValue(foodSearch),
     savedFoodRepositoryProvider.overrideWithValue(saved),
+    mealRepositoryProvider.overrideWithValue(meals),
     foodLogClockProvider.overrideWithValue(() => testNow),
     foodAppOnScreenProvider.overrideWithValue(() => onScreen),
     foodEstimateNotificationsProvider.overrideWithValue(notifications),
