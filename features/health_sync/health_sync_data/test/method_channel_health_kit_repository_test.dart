@@ -687,6 +687,8 @@ void main() {
             'carbsG': 15.0,
             'fatG': 7.5,
             'estimated': true,
+            'mealName': null,
+            'mealTemplateId': null,
           },
           {
             'entryId': '7B2E',
@@ -699,9 +701,43 @@ void main() {
             'carbsG': null,
             'fatG': null,
             'estimated': false,
+            'mealName': null,
+            'mealTemplateId': null,
           },
         ],
       });
+    });
+
+    test(
+      'saveFoodEntries sends a meal’s name and template id (#367)',
+      () async {
+        answer((_) => null);
+        expect(
+          okValue(
+            await food.saveFoodEntries([
+              latte.copyWith(
+                mealName: 'Post-gym bowl',
+                mealTemplateId: 'meal-7',
+              ),
+            ]),
+          ),
+          unit,
+        );
+        final sent = (calls.single.arguments as Map)['entries'] as List;
+        expect((sent.single as Map)['mealName'], 'Post-gym bowl');
+        expect((sent.single as Map)['mealTemplateId'], 'meal-7');
+      },
+    );
+
+    test('a blank or 61-character meal name is refused before the channel '
+        '(#367)', () async {
+      for (final bad in ['  ', 'x' * 61]) {
+        final result = await food.saveFoodEntries([
+          latte.copyWith(mealName: bad),
+        ]);
+        expect(result, isA<Err<Unit>>(), reason: bad);
+      }
+      expect(calls, isEmpty);
     });
 
     final invalid = <String, HealthFoodEntry>{
@@ -792,6 +828,37 @@ void main() {
       expect(calls.single.method, 'steadyFoodEntries');
       expect(calls.single.arguments, {'date': '2026-11-26'});
       expect(entries, [latte, banana]);
+    });
+
+    test('steadyFoodEntries reads a meal’s name and template id, and an '
+        'entry from before meals has neither (#367)', () async {
+      answer(
+        (_) => [
+          {
+            'entryId': '6F1C',
+            'mealId': 'A93D',
+            'kcal': 190,
+            'at': latte.at.millisecondsSinceEpoch,
+            'mealName': 'Post-gym bowl',
+            'mealTemplateId': 'meal-7',
+          },
+          {
+            'entryId': '7B2E',
+            'mealId': 'A93D',
+            'kcal': 105,
+            'at': banana.at.millisecondsSinceEpoch,
+            'mealName': null,
+            'mealTemplateId': null,
+          },
+        ],
+      );
+      final entries = okValue(
+        await food.steadyFoodEntries(DateTime(2026, 11, 26, 14)),
+      );
+      expect(entries.first.mealName, 'Post-gym bowl');
+      expect(entries.first.mealTemplateId, 'meal-7');
+      expect(entries.last.mealName, isNull);
+      expect(entries.last.mealTemplateId, isNull);
     });
 
     test(

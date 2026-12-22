@@ -27,9 +27,16 @@ abstract class FoodLogRepository {
   /// its own entry id, and all of them one meal id, both made here. Returns
   /// the saved entries, in [items]' order. All or nothing: one invalid item
   /// ([validateFoodMeal]) saves none.
+  ///
+  /// A food logged from a saved meal passes [mealName] (the name now, a
+  /// copy) and [mealTemplateId] (the meal's id): every entry carries them
+  /// (`SteadyMealName`, `SteadyMealTemplateId`) and they stay in Health.
+  /// Both are checked ([validateMealLabel]).
   ResultFuture<List<FoodEntry>> saveMeal(
     List<FoodItemDraft> items, {
     required DateTime eatenAt,
+    String? mealName,
+    String? mealTemplateId,
   });
 
   /// Replaces the saved entry with [entry]'s id by [entry] (an edit: its

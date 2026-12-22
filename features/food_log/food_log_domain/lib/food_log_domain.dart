@@ -38,6 +38,11 @@
 ///   by `ReadRecentFoods` and never stored; logged again in one tap at a
 ///   `FoodPortion` (`foodPortionOf`).
 ///
+/// - My meals (#367): `Meal` and `MealRepository`, device-only
+///   (`meals.json`); logged in one tap at a `FoodPortion`, written to
+///   Health with the meal's name and id as metadata
+///   (`FoodLogRepository.saveMeal`).
+///
 /// `package:food_log_domain/testing.dart` has in-memory stand-ins.
 library;
 
@@ -55,6 +60,8 @@ export 'src/food_photo.dart';
 export 'src/food_portion.dart';
 export 'src/food_product.dart';
 export 'src/food_search.dart';
+export 'src/meal.dart';
+export 'src/meal_repository.dart';
 export 'src/nutrition_label.dart';
 export 'src/pending_estimate.dart';
 export 'src/pending_estimate_repository.dart';

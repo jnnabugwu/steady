@@ -683,6 +683,79 @@ final class SavedFoodRepositoryProvider
 String _$savedFoodRepositoryHash() =>
     r'6230331b80ff1cdae117a4d418b80e2477a1bf09';
 
+/// The meals the person saved to log again in one tap (My meals, #367),
+/// kept on this iPhone only (`FileMealRepository`, `meals.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemoryMealRepository`). Reading it without an override throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+
+@ProviderFor(mealRepository)
+final mealRepositoryProvider = MealRepositoryProvider._();
+
+/// The meals the person saved to log again in one tap (My meals, #367),
+/// kept on this iPhone only (`FileMealRepository`, `meals.json`; never
+/// synced, CLAUDE.md §7).
+///
+/// Typed against the domain interface only (CLAUDE.md §3).
+/// `app/lib/providers.dart` binds it on iOS only. Tests override it
+/// (`InMemoryMealRepository`). Reading it without an override throws.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes
+/// (D6).
+
+final class MealRepositoryProvider
+    extends $FunctionalProvider<MealRepository, MealRepository, MealRepository>
+    with $Provider<MealRepository> {
+  /// The meals the person saved to log again in one tap (My meals, #367),
+  /// kept on this iPhone only (`FileMealRepository`, `meals.json`; never
+  /// synced, CLAUDE.md §7).
+  ///
+  /// Typed against the domain interface only (CLAUDE.md §3).
+  /// `app/lib/providers.dart` binds it on iOS only. Tests override it
+  /// (`InMemoryMealRepository`). Reading it without an override throws.
+  ///
+  /// `keepAlive`: the file store owns the queue that serialises its writes
+  /// (D6).
+  MealRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mealRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mealRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MealRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  MealRepository create(Ref ref) {
+    return mealRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MealRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MealRepository>(value),
+    );
+  }
+}
+
+String _$mealRepositoryHash() => r'feda9c73fd4a43303cbe33a80205152e009a3bc4';
+
 /// Where the person's agreement to what an estimate sends is kept
 /// (`FoodEstimateConsentRepository`), or `null` where it isn't bound, which
 /// reads as "not given" (`foodEstimateConsentGivenProvider`).

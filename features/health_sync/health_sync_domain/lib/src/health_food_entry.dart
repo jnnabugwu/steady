@@ -9,6 +9,10 @@ const int minFoodEntryKcal = 1;
 /// The most kilocalories one food entry may have.
 const int maxFoodEntryKcal = 5000;
 
+/// The most characters a meal's name or template id may have in Health
+/// (`SteadyMealName`, `SteadyMealTemplateId`), counted in code points.
+const int maxFoodEntryMealTextChars = 60;
+
 /// The most grams of protein, carbohydrates or fat one food entry may have.
 const double maxFoodEntryGrams = 1000;
 
@@ -61,6 +65,16 @@ abstract class HealthFoodEntry with _$HealthFoodEntry {
     /// Whether the numbers came from an estimate the person confirmed
     /// (`SteadyEstimated`), rather than typed by hand.
     @Default(false) bool estimated,
+
+    /// The name of the saved meal this item was logged from, as it was
+    /// then (`SteadyMealName`): a copy, so renaming or deleting the meal
+    /// later never changes it. `null` for any food that isn't from a meal,
+    /// and for every entry written before this existed.
+    String? mealName,
+
+    /// The saved meal's id (`SteadyMealTemplateId`), so recents can tell
+    /// which meal an entry came from. `null` like [mealName].
+    String? mealTemplateId,
   }) = _HealthFoodEntry;
 }
 
@@ -72,6 +86,8 @@ abstract class HealthFoodEntry with _$HealthFoodEntry {
 /// - a non-blank `entryId` and `mealId`;
 /// - `kcal` from [minFoodEntryKcal] to [maxFoodEntryKcal];
 /// - each macro given is finite and from 0 to [maxFoodEntryGrams];
+/// - a `mealName` or `mealTemplateId`, when given, not blank once trimmed
+///   and at most [maxFoodEntryMealTextChars] code points;
 /// - `at` no earlier than the start of yesterday (local midnight before
 ///   [now]'s day) and no later than [now].
 ///
@@ -105,6 +121,15 @@ ValidationFailure? validateHealthFoodEntries(
           (!grams.isFinite || grams < 0 || grams > maxFoodEntryGrams)) {
         return const ValidationFailure(
           'Protein, carbs and fat must be from 0 to 1,000 g per item',
+        );
+      }
+    }
+    for (final text in [entry.mealName, entry.mealTemplateId]) {
+      if (text != null &&
+          (text.trim().isEmpty ||
+              text.trim().runes.length > maxFoodEntryMealTextChars)) {
+        return const ValidationFailure(
+          'A meal’s name and id must be 1 to 60 characters',
         );
       }
     }

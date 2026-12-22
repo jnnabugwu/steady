@@ -35,14 +35,19 @@
 ///   one tap (#237), in `saved_foods.json` on this iPhone only. Never
 ///   SwiftData or CloudKit, never synced (CLAUDE.md §7).
 ///
+/// - `FileMealRepository`: the meals the person saved to log again in one
+///   tap (My meals, #367), in `meals.json` on this iPhone only. Never
+///   SwiftData or CloudKit, never synced (CLAUDE.md §7).
+///
 /// `package:food_log_data/testing/...` has the contracts every
 /// `FoodLogRepository`, `PendingEstimateRepository` and
-/// `SavedFoodRepository` shares; this package
+/// `SavedFoodRepository` and `MealRepository` share; this package
 /// runs them against its implementations and the domain's in-memory ones.
 library;
 
 export 'src/file_food_estimate_consent_repository.dart';
 export 'src/file_food_photo_store.dart';
+export 'src/file_meal_repository.dart';
 export 'src/file_pending_estimate_repository.dart';
 export 'src/file_saved_food_repository.dart';
 export 'src/food_estimate_channel.dart';
@@ -52,6 +57,8 @@ export 'src/food_proxy_wire.dart';
 export 'src/health_food_log_repository.dart';
 export 'src/hosted_food_estimator.dart';
 export 'src/image_food_photo_shrinker.dart';
+export 'src/meals_json.dart'
+    show decodeMealsFile, encodeMealsFile, mealsFileVersion;
 export 'src/method_channel_barcode_scanner.dart';
 export 'src/method_channel_label_reader.dart';
 export 'src/nutrition_label_parser.dart';

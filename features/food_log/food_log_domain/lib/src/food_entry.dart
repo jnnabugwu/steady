@@ -53,6 +53,16 @@ abstract class FoodEntry with _$FoodEntry {
     /// Whether the numbers came from an estimate the person confirmed,
     /// rather than typed by hand.
     @Default(false) bool estimated,
+
+    /// The name of the saved meal this item was logged from, as it was
+    /// then: a copy, so renaming or deleting the meal later never changes
+    /// it. `null` for food that isn't from a meal and for entries from
+    /// before meals.
+    String? mealName,
+
+    /// The saved meal's id, so recents can tell which meal an entry came
+    /// from. `null` like [mealName].
+    String? mealTemplateId,
   }) = _FoodEntry;
 }
 
@@ -131,6 +141,25 @@ ValidationFailure? validateFoodEntry(FoodEntry entry, {required DateTime now}) {
         fatGrams: entry.fatGrams,
       ) ??
       validateFoodTime(entry.loggedAt, now: now);
+}
+
+/// The most characters a meal's name or template id may have on an entry
+/// (health_sync_domain's `maxFoodEntryMealTextChars`).
+const int mealLabelMaxChars = 60;
+
+/// Why a meal's [name] and [templateId], written on every entry logged from
+/// it, can't be saved, or `null`: each, when given, is not blank once
+/// trimmed and at most [mealLabelMaxChars] code points.
+ValidationFailure? validateMealLabel(String? name, String? templateId) {
+  for (final text in [name, templateId]) {
+    if (text != null &&
+        (text.trim().isEmpty || text.trim().runes.length > mealLabelMaxChars)) {
+      return const ValidationFailure(
+        'A meal’s name and id must be 1 to 60 characters',
+      );
+    }
+  }
+  return null;
 }
 
 /// Why an item's numbers can't be saved, or `null` when they can

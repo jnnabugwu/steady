@@ -123,6 +123,65 @@ void runFoodLogRepositoryContractTests(FoodLogRepositoryBuilder build) {
         expect(ok(await log.entriesFor(now)), unorderedEquals(saved));
       });
 
+      test('a meal’s name and template id are on every entry, read back, and '
+          'an edit keeps them (#367)', () async {
+        final log = repo();
+        final saved = ok(
+          await log.saveMeal(
+            [eggs, toast],
+            eatenAt: earlier,
+            mealName: ' Breakfast ',
+            mealTemplateId: 'meal-7',
+          ),
+        );
+        for (final entry in saved) {
+          expect(entry.mealName, 'Breakfast');
+          expect(entry.mealTemplateId, 'meal-7');
+        }
+        final read = ok(await log.entriesFor(now));
+        expect(read.map((e) => e.mealName).toSet(), {'Breakfast'});
+        expect(read.map((e) => e.mealTemplateId).toSet(), {'meal-7'});
+        final edited = ok(
+          await log.updateEntry(saved.first.copyWith(kcal: 99)),
+        );
+        expect(edited.mealName, 'Breakfast');
+        expect(
+          ok(await log.entriesFor(now)).map((e) => e.mealTemplateId).toSet(),
+          {'meal-7'},
+        );
+      });
+
+      test(
+        'food saved without a meal has no name or template id (#367)',
+        () async {
+          final log = repo();
+          final saved = ok(await log.saveMeal([eggs], eatenAt: earlier));
+          expect(saved.single.mealName, isNull);
+          expect(saved.single.mealTemplateId, isNull);
+          expect(ok(await log.entriesFor(now)).single.mealName, isNull);
+        },
+      );
+
+      test('a blank or too long meal name or template id saves nothing '
+          '(#367)', () async {
+        final log = repo();
+        for (final (name, id) in [
+          ('  ', 'meal-7'),
+          ('x' * 61, 'meal-7'),
+          ('Breakfast', ' '),
+          ('Breakfast', 'y' * 61),
+        ]) {
+          final result = await log.saveMeal(
+            [eggs],
+            eatenAt: earlier,
+            mealName: name,
+            mealTemplateId: id,
+          );
+          expect(result, isA<Err<List<FoodEntry>>>(), reason: '$name $id');
+        }
+        expect(ok(await log.entriesFor(now)), isEmpty);
+      });
+
       test('two meals get different meal and entry ids', () async {
         final log = repo();
         final first = ok(await log.saveMeal([eggs], eatenAt: earlier));
