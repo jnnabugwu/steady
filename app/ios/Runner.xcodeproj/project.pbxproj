@@ -7,28 +7,37 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		06FE77ECE4B6D131BDBCE13B /* SteadyFoodWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0E3353BC3C1CDD1E795076 /* SteadyFoodWidgetsBundle.swift */; };
+		088C9C9302AB02FA545FA768 /* FoodWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8BF770638D2109B2F771D5 /* FoodWidgetStore.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
+		257EF9511257ED895085983D /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DF1C3D30718BDB515CEDAF36 /* SwiftUI.framework */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
+		46B9F2DC2D0258CA165B821D /* FoodWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D3D37083D235AD50BD449BB /* FoodWidget.swift */; };
+		6F158DA15B39091F16F95DF5 /* FoodWidgetChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFE4DD9524792240CA19973 /* FoodWidgetChannel.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
+		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		8B84ED92E949E8657BD226C4 /* SteadyFoodWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F04070E4C16D37E93B1BB501 /* SteadyFoodWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
+		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
+		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1B2C3D40000000000000001 /* HealthKitChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000002 /* HealthKitChannel.swift */; };
 		A1B2C3D40000000000000005 /* AppAttestChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* AppAttestChannel.swift */; };
 		A1B2C3D40000000000000007 /* CheckInReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */; };
 		A1B2C3D40000000000000009 /* SpeechChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* SpeechChannel.swift */; };
-		A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002392 /* LabelReaderChannel.swift */; };
 		A1B2C3D40000000000002381 /* BarcodeScannerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */; };
+		A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002392 /* LabelReaderChannel.swift */; };
+		A679B9460A2CE8FAAE31EB00 /* FoodWidgetStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA8BF770638D2109B2F771D5 /* FoodWidgetStore.swift */; };
 		F00DE5710000000000000001 /* FoodEstimateChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000002 /* FoodEstimateChannel.swift */; };
-		F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE6950000000000000002 /* WorkoutReminderChannel.swift */; };
 		F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000004 /* FoodPhotoChannel.swift */; };
 		F00DE5720000000000000003 /* StickerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5720000000000000004 /* StickerChannel.swift */; };
+		F00DE5730000000000000003 /* StoryVideoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5730000000000000004 /* StoryVideoChannel.swift */; };
 		F00DE57A0000000000000003 /* DanceVideoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE57A0000000000000004 /* DanceVideoChannel.swift */; };
 		F00DE57B0000000000000003 /* DanceVideoComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE57B0000000000000004 /* DanceVideoComposer.swift */; };
-		F00DE5730000000000000003 /* StoryVideoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5730000000000000004 /* StoryVideoChannel.swift */; };
-		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
-		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
-		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
-		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE6950000000000000002 /* WorkoutReminderChannel.swift */; };
+		F458ACC4EABF6E63B203D5AF /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = EDF9B0B62A4093FFABACEE3F /* WidgetKit.framework */; };
+		FB6B55493987B261849320CB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 980E70517F2220049563F7C2 /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -38,6 +47,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
+		};
+		CDC298B399EA6932C69D8FE3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1987B086EEA3AFBAF46C5333;
+			remoteInfo = SteadyFoodWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -52,30 +68,32 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E4FFCDA4E475FBBB0F0AC608 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8B84ED92E949E8657BD226C4 /* SteadyFoodWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0476D593CA4B176196652F3F /* SteadyFoodWidgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = SteadyFoodWidgets.entitlements; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		2D3D37083D235AD50BD449BB /* FoodWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodWidget.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
 		74858FAE1ED2DC5600515810 /* AppDelegate.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		77D6BAF87D6DF72056696A8C /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		A1B2C3D40000000000000002 /* HealthKitChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D40000000000000006 /* AppAttestChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttestChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInReminderChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D4000000000000000A /* SpeechChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D40000000000002392 /* LabelReaderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelReaderChannel.swift; sourceTree = "<group>"; };
-		A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerChannel.swift; sourceTree = "<group>"; };
-		F00DE5710000000000000002 /* FoodEstimateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodEstimateChannel.swift; sourceTree = "<group>"; };
-		F00DE6950000000000000002 /* WorkoutReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReminderChannel.swift; sourceTree = "<group>"; };
-		F00DE5710000000000000004 /* FoodPhotoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodPhotoChannel.swift; sourceTree = "<group>"; };
-		F00DE5720000000000000004 /* StickerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerChannel.swift; sourceTree = "<group>"; };
-		F00DE57A0000000000000004 /* DanceVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanceVideoChannel.swift; sourceTree = "<group>"; };
-		F00DE57B0000000000000004 /* DanceVideoComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanceVideoComposer.swift; sourceTree = "<group>"; };
-		F00DE5730000000000000004 /* StoryVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryVideoChannel.swift; sourceTree = "<group>"; };
+		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
 		9740EEB31CF90195004384FC /* Generated.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Generated.xcconfig; path = Flutter/Generated.xcconfig; sourceTree = "<group>"; };
@@ -84,10 +102,39 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
+		980E70517F2220049563F7C2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		A1B2C3D40000000000000002 /* HealthKitChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000006 /* AppAttestChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttestChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInReminderChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D4000000000000000A /* SpeechChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000002392 /* LabelReaderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelReaderChannel.swift; sourceTree = "<group>"; };
+		DC0E3353BC3C1CDD1E795076 /* SteadyFoodWidgetsBundle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SteadyFoodWidgetsBundle.swift; sourceTree = "<group>"; };
+		DF1C3D30718BDB515CEDAF36 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		EDF9B0B62A4093FFABACEE3F /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		F00DE5710000000000000002 /* FoodEstimateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodEstimateChannel.swift; sourceTree = "<group>"; };
+		F00DE5710000000000000004 /* FoodPhotoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodPhotoChannel.swift; sourceTree = "<group>"; };
+		F00DE5720000000000000004 /* StickerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerChannel.swift; sourceTree = "<group>"; };
+		F00DE5730000000000000004 /* StoryVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryVideoChannel.swift; sourceTree = "<group>"; };
+		F00DE57A0000000000000004 /* DanceVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanceVideoChannel.swift; sourceTree = "<group>"; };
+		F00DE57B0000000000000004 /* DanceVideoComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanceVideoComposer.swift; sourceTree = "<group>"; };
+		F00DE6950000000000000002 /* WorkoutReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReminderChannel.swift; sourceTree = "<group>"; };
+		F04070E4C16D37E93B1BB501 /* SteadyFoodWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SteadyFoodWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		FA8BF770638D2109B2F771D5 /* FoodWidgetStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodWidgetStore.swift; sourceTree = "<group>"; };
+		FDFE4DD9524792240CA19973 /* FoodWidgetChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FoodWidgetChannel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		6B848B7A689CFD1AA3A50414 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB6B55493987B261849320CB /* Foundation.framework in Frameworks */,
+				F458ACC4EABF6E63B203D5AF /* WidgetKit.framework in Frameworks */,
+				257EF9511257ED895085983D /* SwiftUI.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EB1CF9000F007C117D /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -105,6 +152,18 @@
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
 			);
 			path = RunnerTests;
+			sourceTree = "<group>";
+		};
+		652560DBE3FEEA00F07E1AC8 /* SteadyFoodWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				DC0E3353BC3C1CDD1E795076 /* SteadyFoodWidgetsBundle.swift */,
+				2D3D37083D235AD50BD449BB /* FoodWidget.swift */,
+				77D6BAF87D6DF72056696A8C /* Info.plist */,
+				0476D593CA4B176196652F3F /* SteadyFoodWidgets.entitlements */,
+			);
+			name = SteadyFoodWidgets;
+			path = SteadyFoodWidgets;
 			sourceTree = "<group>";
 		};
 		9740EEB11CF90186004384FC /* Flutter */ = {
@@ -126,6 +185,8 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
+				B1CB1E2550B37BA3595682A7 /* Frameworks */,
+				652560DBE3FEEA00F07E1AC8 /* SteadyFoodWidgets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -134,6 +195,7 @@
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
+				F04070E4C16D37E93B1BB501 /* SteadyFoodWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -163,13 +225,50 @@
 				F00DE57B0000000000000004 /* DanceVideoComposer.swift */,
 				F00DE5730000000000000004 /* StoryVideoChannel.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				FA8BF770638D2109B2F771D5 /* FoodWidgetStore.swift */,
+				FDFE4DD9524792240CA19973 /* FoodWidgetChannel.swift */,
 			);
 			path = Runner;
+			sourceTree = "<group>";
+		};
+		B1CB1E2550B37BA3595682A7 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				E8AA8758BC7F7E529F39111E /* iOS */,
+				EDF9B0B62A4093FFABACEE3F /* WidgetKit.framework */,
+				DF1C3D30718BDB515CEDAF36 /* SwiftUI.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		E8AA8758BC7F7E529F39111E /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				980E70517F2220049563F7C2 /* Foundation.framework */,
+			);
+			name = iOS;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		1987B086EEA3AFBAF46C5333 /* SteadyFoodWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 59C9F48885148EE64FAF4C68 /* Build configuration list for PBXNativeTarget "SteadyFoodWidgets" */;
+			buildPhases = (
+				6235FAC44A37B14FD847E427 /* Sources */,
+				6B848B7A689CFD1AA3A50414 /* Frameworks */,
+				C6B97F7F3E5AC9C9310CF36A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SteadyFoodWidgets;
+			productName = SteadyFoodWidgets;
+			productReference = F04070E4C16D37E93B1BB501 /* SteadyFoodWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		331C8080294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C8087294A63A400263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -188,9 +287,6 @@
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 		97C146ED1CF9000F007C117D /* Runner */ = {
-			packageProductDependencies = (
-				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
-			);
 			isa = PBXNativeTarget;
 			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
 			buildPhases = (
@@ -199,13 +295,18 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				E4FFCDA4E475FBBB0F0AC608 /* Embed Foundation Extensions */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				ADCA98E39A6D6FFBFEA1285B /* PBXTargetDependency */,
 			);
 			name = Runner;
+			packageProductDependencies = (
+				78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */,
+			);
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
@@ -214,9 +315,6 @@
 
 /* Begin PBXProject section */
 		97C146E61CF9000F007C117D /* Project object */ = {
-			packageReferences = (
-				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */,
-			);
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
@@ -242,12 +340,16 @@
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
+			packageReferences = (
+				781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */,
+			);
 			productRefGroup = 97C146EF1CF9000F007C117D /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
+				1987B086EEA3AFBAF46C5333 /* SteadyFoodWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -268,6 +370,13 @@
 				3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */,
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6B97F7F3E5AC9C9310CF36A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,6 +425,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6235FAC44A37B14FD847E427 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				06FE77ECE4B6D131BDBCE13B /* SteadyFoodWidgetsBundle.swift in Sources */,
+				46B9F2DC2D0258CA165B821D /* FoodWidget.swift in Sources */,
+				A679B9460A2CE8FAAE31EB00 /* FoodWidgetStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		97C146EA1CF9000F007C117D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -336,6 +455,8 @@
 				F00DE57A0000000000000003 /* DanceVideoChannel.swift in Sources */,
 				F00DE57B0000000000000003 /* DanceVideoComposer.swift in Sources */,
 				F00DE5730000000000000003 /* StoryVideoChannel.swift in Sources */,
+				088C9C9302AB02FA545FA768 /* FoodWidgetStore.swift in Sources */,
+				6F158DA15B39091F16F95DF5 /* FoodWidgetChannel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -346,6 +467,12 @@
 			isa = PBXTargetDependency;
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
+		};
+		ADCA98E39A6D6FFBFEA1285B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = SteadyFoodWidgets;
+			target = 1987B086EEA3AFBAF46C5333 /* SteadyFoodWidgets */;
+			targetProxy = CDC298B399EA6932C69D8FE3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -369,6 +496,32 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		09FA0B879E71F33866017B9B /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SteadyFoodWidgets/SteadyFoodWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = UXZV3C926U;
+				INFOPLIST_FILE = SteadyFoodWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jmagic.steady.FoodWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Profile;
+		};
 		249021D3217E4FDB00AE95B9 /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -427,8 +580,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = UXZV3C926U;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -608,8 +761,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = UXZV3C926U;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -632,8 +785,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				DEVELOPMENT_TEAM = UXZV3C926U;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = Runner/Info.plist;
@@ -649,6 +802,57 @@
 			};
 			name = Release;
 		};
+		DE6042AE9754F29486E2B066 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SteadyFoodWidgets/SteadyFoodWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = UXZV3C926U;
+				INFOPLIST_FILE = SteadyFoodWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jmagic.steady.FoodWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F9B8CA5C38A12831D61A35A3 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = SteadyFoodWidgets/SteadyFoodWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				DEVELOPMENT_TEAM = UXZV3C926U;
+				INFOPLIST_FILE = SteadyFoodWidgets/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = com.jmagic.steady.FoodWidgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -658,6 +862,16 @@
 				331C8088294A63A400263BE5 /* Debug */,
 				331C8089294A63A400263BE5 /* Release */,
 				331C808A294A63A400263BE5 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		59C9F48885148EE64FAF4C68 /* Build configuration list for PBXNativeTarget "SteadyFoodWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F9B8CA5C38A12831D61A35A3 /* Release */,
+				DE6042AE9754F29486E2B066 /* Debug */,
+				09FA0B879E71F33866017B9B /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -683,12 +897,14 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
 /* Begin XCLocalSwiftPackageReference section */
-		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage" */ = {
+		781AD8BC2B33823900A9FFBB /* XCLocalSwiftPackageReference "FlutterGeneratedPluginSwiftPackage" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage;
 		};
 /* End XCLocalSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */ = {
 			isa = XCSwiftPackageProductDependency;

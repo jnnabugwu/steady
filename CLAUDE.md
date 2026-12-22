@@ -1624,6 +1624,20 @@ released with `.notifyOthersOnDeactivation`; a call, Siri, a route change or goi
 background ends a session as `interrupted`. The 3 s silence and 60 s limits are Dart's
 (`MethodChannelSpeechRecognizer` in `speech_data`), where they're tested.
 
+**The Lock Screen widget** (#234, not yet tried on a phone) is the `SteadyFoodWidgets` extension
+(`app/ios/SteadyFoodWidgets/`, WidgetKit + SwiftUI: Lock Screen rectangular, inline and circular,
+plus a small Home Screen one) and `app/ios/Runner/FoodWidgetChannel.swift` on `steady/food_widget`
+(`save`, `clear`), with `FoodWidgetStore.swift` compiled into both targets. Dart:
+`FoodWidget` (`food_log_domain`), `MethodChannelFoodWidget` (`food_log_data`), `foodWidgetProvider`
+(bound on iOS only) and `app/lib/food_widget_sync.dart`, which `_refreshFoodReaders` and launch/resume
+call. **It's the one place Steady keeps a copy of Health values on the phone:** one day's totals in
+`group.com.jmagic.steady/food_widget.json`, complete file protection, excluded from backup, never
+synced, written only while the widget is installed (`WidgetCenter.getCurrentConfigurations`), cleared
+when the day is empty. Decision record: `docs/technical_decisions.md`, item 13. The extension's bundle id
+is `com.jmagic.steady.FoodWidgets` and it needs the App Group and the App ID registered (below). The
+"Embed Foundation Extensions" phase must stay **before** "Thin Binary" in Runner's build phases, or
+Xcode reports a dependency cycle.
+
 **Reading a label's native code** (#239) is `app/ios/Runner/LabelReaderChannel.swift` on
 `steady/label_reader` (`read`), runner-adjacent like HealthKit: it asks for the camera
 wherever it isn't `authorized` (iOS 27 can say "denied" before asking; `SteadyCamera`),

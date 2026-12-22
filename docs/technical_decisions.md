@@ -529,6 +529,22 @@ today's food on the Lock Screen and in the Dynamic Island (item 13).
       Group `UserDefaults` (a copy of Health values, against "Steady keeps no copy") and has
       open bugs (#179, a cold-start tap loses its link; #152, iOS 26 updates). 1.2.0 ships
       without it; #234 waits for a later release. The design below stands until then.
+    - **Decided 2026-12-21: a Lock Screen widget, not a Live Activity** (Jordan, #234). A
+      Live Activity can't be updated with Steady closed and ends within 8 hours, so it would
+      often be gone or stale by evening; a widget has no such limit. Cost, accepted: a widget
+      can't read Health while the phone is locked, so Steady writes **one day's totals**
+      (calories, protein, carbs, fat, meal count; no names or entries) to a file in an app
+      group (`group.com.jmagic.steady`, `food_widget.json`): complete file protection,
+      excluded from backup, never synced, replaced on every save, deleted when there's nothing
+      for the day, **and never written at all unless the widget is actually on a Lock Screen
+      or Home Screen**. That's a small on-device copy of Health values, which the earlier
+      "Steady keeps no copy" line ruled out; it isn't iCloud (5.1.3(ii) is about iCloud) and
+      isn't sent anywhere, so no new App Privacy answer, and PRIVACY.md says so. The widget
+      shows a snapshot only on the day it was written, redraws at midnight, and marks the
+      numbers `privacySensitive`. Accessory (Lock Screen) sizes plus a small Home Screen one.
+      Built with the system's WidgetKit and a small `steady/food_widget` channel, no package.
+      Dynamic Island is out. The notes below describe the Live Activity design that was not
+      built.
     - **What it shows: only what's recorded** (Jordan, 2026-12-07): calories eaten and
       protein, carbs and fat eaten today, as saved in Apple Health. No estimate progress and
       no "estimating" or "ready" state: an estimate's progress shows in the app only (item

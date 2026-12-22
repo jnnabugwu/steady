@@ -201,6 +201,13 @@ DateTime Function() foodLogClock(Ref ref) => DateTime.now;
 @Riverpod(keepAlive: true)
 FoodEstimateNotifications? foodEstimateNotifications(Ref ref) => null;
 
+/// The Lock Screen widget's hand-off (#234): today's totals, written for the
+/// widget extension to read (`MethodChannelFoodWidget`, `steady/food_widget`),
+/// or `null` where there's no widget (the Mac, and tests that don't override
+/// it). Typed against the domain interface only (CLAUDE.md §3).
+@Riverpod(keepAlive: true)
+FoodWidget? foodWidget(Ref ref) => null;
+
 /// The background task an estimate's request runs under, so it can come
 /// back after Steady leaves the screen (#231), or `null` to run it as is
 /// (the Mac, and tests that don't override it).

@@ -60,6 +60,7 @@ export 'src/image_food_photo_shrinker.dart';
 export 'src/meals_json.dart'
     show decodeMealsFile, encodeMealsFile, mealsFileVersion;
 export 'src/method_channel_barcode_scanner.dart';
+export 'src/method_channel_food_widget.dart';
 export 'src/method_channel_label_reader.dart';
 export 'src/nutrition_label_parser.dart';
 export 'src/open_food_facts_dto.dart';

@@ -23,6 +23,7 @@ export 'testing/fake_food_estimate_notifications.dart';
 export 'testing/fake_food_estimator.dart';
 export 'testing/fake_food_photo_source.dart';
 export 'testing/fake_food_search.dart';
+export 'testing/fake_food_widget.dart';
 export 'testing/fake_label_reader.dart';
 export 'testing/in_memory_food_estimate_consent_repository.dart';
 export 'testing/in_memory_food_log_repository.dart';

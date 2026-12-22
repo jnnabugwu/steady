@@ -37,6 +37,7 @@ import UserNotifications
     SteadyBarcodeChannel.register(with: engineBridge.pluginRegistry)
     SteadyFoodEstimates.register(with: engineBridge.pluginRegistry)
     SteadyFoodPhoto.register(with: engineBridge.pluginRegistry)
+    SteadyFoodWidget.register(with: engineBridge.pluginRegistry)
     SteadySticker.register(with: engineBridge.pluginRegistry)
     SteadyDanceVideo.register(with: engineBridge.pluginRegistry)
     SteadyStoryVideo.register(with: engineBridge.pluginRegistry)
