@@ -117,6 +117,7 @@ import 'package:steady/about_card.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
+import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
@@ -286,7 +287,6 @@ Future<void> _openAddSheet(BuildContext context) async {
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
             : null,
-        onImportRequested: () => choose(AddSheetChoice.importPdf),
         onClosed: () => choose(null),
       ),
     ),
@@ -338,9 +338,6 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.craving:
       _tapped(context, AnalyticsButton.addCraving);
       await HomeRoute._craving(context, container);
-    case AddSheetChoice.importPdf:
-      _tapped(context, AnalyticsButton.addImport);
-      await WeekRoute._import(context, container);
     case AddSheetChoice.photo:
       _tapped(context, AnalyticsButton.addPhoto);
       // Paid, and needs consent, like Estimate: both before the camera.
@@ -602,8 +599,8 @@ void _invalidateImportReaders(ProviderContainer container) => container
 
 /// `/week`, the Week tab: the metrics history ([MetricsHistoryModule]), every
 /// imported day with the latest week's tiles. A placeholder for the week
-/// view proper. Its header has the import button and the gear, which
-/// goes to Settings.
+/// view proper. Its header has the gear, which goes to Settings (the Cal AI
+/// import is in Settings too, #370).
 class WeekRoute extends GoRouteData with $WeekRoute {
   /// Creates the Week route.
   const WeekRoute();
@@ -627,10 +624,6 @@ class WeekRoute extends GoRouteData with $WeekRoute {
       onOpenWeight: container.read(metricsHealthKitRepositoryProvider) == null
           ? null
           : (day) => _openMetric(context, null, day: day),
-      onImportRequested: () {
-        _tapped(context, AnalyticsButton.importPdf);
-        unawaited(_import(context, container));
-      },
       onOpenSettings: () {
         _tapped(context, AnalyticsButton.weekSettings);
         const SettingsRoute().go(context);
@@ -656,8 +649,10 @@ class WeekRoute extends GoRouteData with $WeekRoute {
 /// with "About me" first ([AboutMeSettingsCard], iPhone only, opening
 /// [AboutMeRoute]), the Apple Health section ([AppleHealthCard]), "Cravings"
 /// ([CravingSettingsCard], iPhone only), "Coach" ([CoachSettingsCard],
-/// iPhone only), "Sample data" ([SampleDataCard], shown only while the
-/// sample export's days are in the store), "Privacy" ([PrivacyCard], the
+/// iPhone only), "Cal AI import" ([CalAiImportCard], #370: the PDF import,
+/// no longer on the + sheet or Week's header), "Sample data"
+/// ([SampleDataCard], shown only while the sample export's days are in the
+/// store), "Privacy" ([PrivacyCard], the
 /// privacy policy link App Store guideline 5.1.1(i) asks for), "Usage
 /// sharing" ([UsageSharingCard], builds with a PostHog key) and the
 /// debug-only Developer
@@ -743,6 +738,19 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         onEditRequested: () {
           _tapped(context, AnalyticsButton.editSavedFoods);
           unawaited(const SavedFoodsRoute().push<void>(context));
+        },
+      ),
+      // The Cal AI PDF import (#370), moved here from the + sheet and Week's
+      // header. Same `/import` route as before.
+      CalAiImportCard(
+        onImportRequested: () {
+          _tapped(context, AnalyticsButton.importPdf);
+          unawaited(
+            WeekRoute._import(
+              context,
+              ProviderScope.containerOf(context, listen: false),
+            ),
+          );
         },
       ),
       const SampleDataCard(),

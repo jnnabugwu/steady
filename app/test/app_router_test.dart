@@ -269,8 +269,13 @@ void main() {
     testWidgets('the import flow is presented over the shell', (tester) async {
       await pumpApp(tester);
 
-      await tapTab(tester, 'Week');
-      await tester.tap(find.byKey(const Key('importButton_header')));
+      await tester.tap(find.byKey(const Key('settingsButton_header')));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('calAiImportButton')),
+        200,
+      );
+      await tester.tap(find.byKey(const Key('calAiImportButton')));
       await tester.pumpAndSettle();
 
       expect(find.byType(PdfImportModule), findsOneWidget);

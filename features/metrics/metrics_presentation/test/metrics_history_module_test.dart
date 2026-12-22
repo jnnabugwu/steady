@@ -22,12 +22,11 @@ import 'helpers/fake_metrics_repository.dart';
 
 void main() {
   late FakeMetricsRepository repository;
-  late int importRequests;
   late int settingsRequests;
+  final emptyText = find.text('No days yet. Log a meal with + to get started.');
 
   setUp(() {
     repository = FakeMetricsRepository();
-    importRequests = 0;
     settingsRequests = 0;
   });
 
@@ -47,7 +46,6 @@ void main() {
       child: ShadcnApp(
         theme: steadyTheme,
         home: MetricsHistoryModule(
-          onImportRequested: () => importRequests++,
           onOpenSettings: () => settingsRequests++,
           banner: banner,
           footer: footer,
@@ -69,9 +67,7 @@ void main() {
       expect(banner, findsOneWidget);
       expect(
         tester.getTopLeft(banner).dy,
-        lessThan(
-          tester.getTopLeft(find.byKey(const Key('importButton_empty'))).dy,
-        ),
+        lessThan(tester.getTopLeft(emptyText).dy),
       );
     });
 
@@ -86,9 +82,7 @@ void main() {
       expect(footer, findsOneWidget);
       expect(
         tester.getTopLeft(footer).dy,
-        greaterThan(
-          tester.getBottomLeft(find.byKey(const Key('importButton_empty'))).dy,
-        ),
+        greaterThan(tester.getBottomLeft(emptyText).dy),
       );
     });
 
@@ -126,7 +120,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('importButton_empty')), findsOneWidget);
+      expect(emptyText, findsOneWidget);
       expect(find.byKey(const Key('testWorkouts')), findsOneWidget);
     });
 
@@ -161,7 +155,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SteadyProgressBar), findsNothing);
       expect(find.byType(SteadySkeleton), findsNothing);
-      expect(find.byKey(const Key('importButton_empty')), findsOneWidget);
+      expect(emptyText, findsOneWidget);
     });
 
     testWidgets('the gear button calls onOpenSettings', (tester) async {
@@ -172,21 +166,18 @@ void main() {
       await tester.pump();
 
       expect(settingsRequests, 1);
-      expect(importRequests, 0);
       expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     });
 
-    testWidgets('empty state offers the import button', (tester) async {
+    testWidgets('empty state points at the + and has no import button', (
+      tester,
+    ) async {
       await pumpInScope(tester);
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('No days yet. Log a meal with + to get started.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('importButton_empty')));
-      await tester.pump();
-      expect(importRequests, 1);
+      expect(emptyText, findsOneWidget);
+      expect(find.byKey(const Key('importButton_empty')), findsNothing);
+      expect(find.text('Import Cal AI PDF'), findsNothing);
     });
 
     testWidgets('renders one row per day, newest first, with a summary', (
@@ -372,7 +363,7 @@ void main() {
       });
     });
 
-    testWidgets('the header import button calls onImportRequested', (
+    testWidgets('the header has the gear and no import button (#370)', (
       tester,
     ) async {
       repository.onGetRange = (_, _) =>
@@ -380,10 +371,9 @@ void main() {
 
       await pumpInScope(tester);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('importButton_header')));
-      await tester.pump();
 
-      expect(importRequests, 1);
+      expect(find.byKey(const Key('openSettingsButton')), findsOneWidget);
+      expect(find.byKey(const Key('importButton_header')), findsNothing);
     });
 
     testWidgets('renders the Failure and retries on tap', (tester) async {

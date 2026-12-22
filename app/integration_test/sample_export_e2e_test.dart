@@ -63,10 +63,14 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // The import is on the Week tab's header.
-    await tester.tap(find.text('Week'));
+    // The import is in Settings (#370): Today's gear, then its card.
+    await tester.tap(find.byKey(const Key('settingsButton_header')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('importButton_header')));
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('calAiImportButton')),
+      200,
+    );
+    await tester.tap(find.byKey(const Key('calAiImportButton')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('pdfImport_sampleButton')));
     // Loading the asset and parsing on a PDFium worker run outside the
@@ -97,6 +101,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(PdfImportModule), findsNothing);
+    // Back on Settings; the imported days are on the Week tab.
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
     // The history's re-read goes over the store's platform channel, outside
     // the fake clock, so pumpAndSettle can return before it lands.

@@ -16,16 +16,14 @@ export 'package:metrics_presentation/src/metric_format.dart'
 /// The metrics history screen: every imported day, newest first. It's the
 /// Week tab's screen, and its header also holds the settings (gear) button.
 ///
-/// Pass 02 ("Native Glass", issue #68): a 34px title with round glass
-/// import and settings buttons, a [MetricTile] per metric for the seven
+/// Pass 02 ("Native Glass", issue #68): a 34px title with a round glass
+/// settings button, a [MetricTile] per metric for the seven
 /// days ending on the newest day (sparklines in the metric colours), then
 /// one glass card per day.
 ///
-/// Knows nothing about routing, PDF import or settings (CLAUDE.md §5): when
-/// the user asks to import a Cal AI PDF it calls [onImportRequested], and
-/// the app layer decides what happens next (and invalidates
-/// `metricsHistoryControllerProvider` once an import lands). The gear calls
-/// [onOpenSettings] the same way.
+/// Knows nothing about routing or settings (CLAUDE.md §5): the gear calls
+/// [onOpenSettings]. The Cal AI PDF import isn't here any more: it's in
+/// Settings (#370).
 ///
 /// Built from `shadcn_flutter` and `ui_kit` widgets only, so it needs a
 /// `ShadcnApp` ancestor and no Material ones.
@@ -41,7 +39,6 @@ export 'package:metrics_presentation/src/metric_format.dart'
 class MetricsHistoryModule extends ConsumerWidget {
   /// Creates the metrics history screen.
   const MetricsHistoryModule({
-    required this.onImportRequested,
     required this.onOpenSettings,
     this.banner,
     this.footer,
@@ -61,9 +58,6 @@ class MetricsHistoryModule extends ConsumerWidget {
   /// Weight, with the same `day` as [onOpenMetric]. `null` leaves the row
   /// and the weight chips out (no Weight screen, as on the Mac).
   final void Function(DateTime? day)? onOpenWeight;
-
-  /// Called when the user asks to import a Cal AI PDF.
-  final void Function() onImportRequested;
 
   /// Called when the user taps the settings (gear) button.
   final void Function() onOpenSettings;
@@ -116,12 +110,7 @@ class MetricsHistoryModule extends ConsumerWidget {
           }();
 
     return Scaffold(
-      headers: [
-        _Header(
-          onImportRequested: onImportRequested,
-          onOpenSettings: onOpenSettings,
-        ),
-      ],
+      headers: [_Header(onOpenSettings: onOpenSettings)],
       child: SafeArea(
         top: false,
         child: Column(
@@ -157,10 +146,7 @@ class MetricsHistoryModule extends ConsumerWidget {
           onRetry: () => ref.invalidate(metricsHistoryControllerProvider),
         ),
         AsyncValue(:final value?) => switch (mergeLiveHealth(value, health)) {
-          final days when days.isEmpty => _EmptyState(
-            onImportRequested: onImportRequested,
-            workouts: workouts,
-          ),
+          final days when days.isEmpty => _EmptyState(workouts: workouts),
           final days => _HistoryList(
             days: days,
             workouts: workouts,
@@ -175,15 +161,11 @@ class MetricsHistoryModule extends ConsumerWidget {
   }
 }
 
-/// The Pass 02 screen header: the 34px title, then the round glass import
-/// and settings buttons.
+/// The Pass 02 screen header: the 34px title, then the round glass settings
+/// button.
 class _Header extends StatelessWidget {
-  const _Header({
-    required this.onImportRequested,
-    required this.onOpenSettings,
-  });
+  const _Header({required this.onOpenSettings});
 
-  final void Function() onImportRequested;
   final void Function() onOpenSettings;
 
   @override
@@ -216,13 +198,6 @@ class _Header extends StatelessWidget {
               ),
             ),
             GlassIconButton(
-              key: const Key('importButton_header'),
-              icon: LucideIcons.arrowDownToLine,
-              semanticLabel: 'Import Cal AI PDF',
-              onPressed: onImportRequested,
-            ),
-            const SizedBox(width: 8),
-            GlassIconButton(
               key: const Key('openSettingsButton'),
               icon: LucideIcons.settings,
               semanticLabel: 'Settings',
@@ -235,37 +210,8 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// A full-width 44px teal pill: shadcn's [PrimaryButton], which
-/// `steadyTheme` already colours teal and rounds to a full pill.
-class _TealPill extends StatelessWidget {
-  const _TealPill({
-    required this.buttonKey,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final Key buttonKey;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: PrimaryButton(
-        key: buttonKey,
-        onPressed: onPressed,
-        alignment: Alignment.center,
-        child: Text(label, style: _pillLabel),
-      ),
-    );
-  }
-}
-
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onImportRequested, this.workouts});
-
-  final void Function() onImportRequested;
+  const _EmptyState({this.workouts});
 
   /// The workout week view, under the card: a plan or a Health workout
   /// shows before the first import too. Owns the space above it.
@@ -290,12 +236,6 @@ class _EmptyState extends StatelessWidget {
                   const Text(
                     'No days yet. Log a meal with + to get started.',
                     style: SteadyType.cardTitle,
-                  ),
-                  const SizedBox(height: 14),
-                  _TealPill(
-                    buttonKey: const Key('importButton_empty'),
-                    onPressed: onImportRequested,
-                    label: 'Import Cal AI PDF',
                   ),
                 ],
               ),

@@ -155,9 +155,13 @@ void main() {
       tester,
     ) async {
       final container = await pumpApp(tester);
-      await tester.tap(find.text('Week'));
+      await tester.tap(find.byKey(const Key('settingsButton_header')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('importButton_header')));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('calAiImportButton')),
+        200,
+      );
+      await tester.tap(find.byKey(const Key('calAiImportButton')));
       await tester.pumpAndSettle();
 
       nativeStatus = () => 'noAccount';

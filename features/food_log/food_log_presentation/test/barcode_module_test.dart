@@ -264,7 +264,6 @@ void main() {
               onBarcodeRequested: () => picked.add('barcode'),
               onLabelRequested: () => picked.add('label'),
               onAddByHandRequested: () => picked.add('byHand'),
-              onImportRequested: () => picked.add('import'),
               onClosed: () => picked.add('closed'),
             ),
           ),
@@ -273,7 +272,7 @@ void main() {
       await tester.pumpAndSettle();
       double top(String k) => tester.getTopLeft(key(k)).dy;
       // Photo's list holds both, barcode first (#310).
-      expect(top('addSheetPhotoGroup'), lessThan(top('addSheetImport')));
+      expect(key('addSheetPhotoGroup'), findsOneWidget);
       await tester.tap(key('addSheetPhotoGroup'));
       await tester.pumpAndSettle();
       expect(top('addSheetBarcode'), lessThan(top('addSheetLabel')));

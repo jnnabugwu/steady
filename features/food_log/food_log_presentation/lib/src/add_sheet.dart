@@ -29,14 +29,11 @@ enum AddSheetChoice {
 
   /// "Having a craving?" (iPhone only).
   craving,
-
-  /// "Import a Cal AI PDF".
-  importPdf,
 }
 
 /// The + sheet (#229, grouped in #310): three tiles under "Log food", then
-/// saved and recent foods, then "Having a craving?" and "Import a Cal AI
-/// PDF", which moved in from Today and Week.
+/// saved and recent foods, then "Log a workout" and "Having a craving?". The
+/// Cal AI import is no longer here: it's in Settings (#370).
 ///
 /// - **Photo** opens a short list in place: Snap a photo, Scan a barcode and
 ///   Read a label.
@@ -62,7 +59,6 @@ class AddSheet extends StatefulWidget {
   const AddSheet({
     required this.onDescribeRequested,
     required this.onAddByHandRequested,
-    required this.onImportRequested,
     required this.onClosed,
     this.onPhotoRequested,
     this.onSearchRequested,
@@ -102,9 +98,6 @@ class AddSheet extends StatefulWidget {
   /// "Log a workout" (#341), or `null` for no row: where the workout week
   /// isn't bound. This package never imports workouts; the app wires it.
   final VoidCallback? onWorkoutRequested;
-
-  /// "Import a Cal AI PDF".
-  final VoidCallback onImportRequested;
 
   /// Close, or a tap outside.
   final VoidCallback onClosed;
@@ -273,30 +266,16 @@ class _AddSheetState extends State<AddSheet> {
                   onPressed: workout,
                 ),
               ),
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Row(
-                children: [
-                  if (craving != null)
-                    Expanded(
-                      child: _Link(
-                        key: const Key('addSheetCraving'),
-                        icon: LucideIcons.heartHandshake,
-                        title: 'Having a craving?',
-                        onPressed: craving,
-                      ),
-                    ),
-                  Expanded(
-                    child: _Link(
-                      key: const Key('addSheetImport'),
-                      icon: LucideIcons.fileUp,
-                      title: 'Import Cal AI PDF',
-                      onPressed: widget.onImportRequested,
-                    ),
-                  ),
-                ],
+            if (craving != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _Link(
+                  key: const Key('addSheetCraving'),
+                  icon: LucideIcons.heartHandshake,
+                  title: 'Having a craving?',
+                  onPressed: craving,
+                ),
               ),
-            ),
           ],
         ),
       ),

@@ -691,7 +691,7 @@ opens Search foods (#285), where the typing happens) and Add by hand. One group 
 and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows saved
 and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
 chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. "Having a
-craving?" (iPhone) and "Import Cal AI PDF" are two links at the bottom. The callbacks, the
+craving?" (iPhone) and "Log a workout" are links at the bottom (the Cal AI import left the sheet, #370). The callbacks, the
 `AddSheetChoice` values and the usage events are unchanged. Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, inside the tab).
@@ -715,7 +715,7 @@ day's protein, carbs and fat from Apple Health, every source, as labelled chips 
 `macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
-AI PDF import is on Week's header, not Today's.
+AI PDF import is in Settings → "Cal AI import" (`CalAiImportCard`, #370), not on Today, Week or the + sheet.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
 (`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
 Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
@@ -936,7 +936,7 @@ on) show only when screen 5 made a plan, wired to the reminders like the plan sc
 (`onWorkoutRemindersChosen`, `onWorkoutRemindersRead`; "Planning the week", above).
 
 Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
-Week's header has the import button for everyone.
+Settings' "Cal AI import" card has the import for everyone (#370).
 
 **About me (`/settings/about-me`, #172).** Every onboarding answer can be changed later:
 Settings opens with an "About me" row (onboarding's `AboutMeSettingsCard`, shown only
@@ -1094,7 +1094,7 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
 - `food_logged` (`method`: voice, typed, photo, manual, label, barcode, search, saved or recent;
   `items`; `edited`) is recorded by `FoodLogFlow` and `QuickLogController`; the buttons are
   `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addSearch`, `addBarcode`,
-  `addLabel`, `addByHand`, `addCraving` and `addImport` (the + and its sheet),
+  `addLabel`, `addByHand` and `addCraving` (the + and its sheet),
   `foodPhotoLibrary` and `foodPhotoDescribeInstead` (the photo screen), plus
   `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner), `estimateByHand` and
   `unlockFoodEstimate` (a row's Try again when the estimate needs the subscription).
