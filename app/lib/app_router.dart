@@ -84,6 +84,7 @@ import 'package:food_log_presentation/food_log_presentation.dart'
     show
         AddSheet,
         AddSheetChoice,
+        CreateMealModule,
         FoodEntryModule,
         FoodEstimateConsentModule,
         FoodEstimatesSettingsCard,
@@ -183,6 +184,8 @@ GoRouter router(Ref ref) {
             TypedGoRoute<FoodReviewRoute>(path: 'food/review/:mealId'),
             TypedGoRoute<FoodEntryRoute>(path: 'food/entries/:entryId'),
             TypedGoRoute<SavedFoodsRoute>(path: 'food/saved'),
+            TypedGoRoute<CreateMealRoute>(path: 'food/meals/new'),
+            TypedGoRoute<EditMealRoute>(path: 'food/meals/:mealId'),
             TypedGoRoute<WorkoutPlanRoute>(path: 'workouts/plan'),
             TypedGoRoute<LogWorkoutRoute>(path: 'workouts/log'),
             TypedGoRoute<WorkoutLinksRoute>(path: 'workouts/links'),
@@ -284,6 +287,7 @@ Future<void> _openAddSheet(BuildContext context) async {
         onWorkoutRequested: ref.watch(workoutsSupportAvailableProvider)
             ? () => choose(AddSheetChoice.workout)
             : null,
+        onCreateMealRequested: () => choose(AddSheetChoice.createMeal),
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
             : null,
@@ -335,6 +339,9 @@ Future<void> _openAddSheet(BuildContext context) async {
           bottom: AppShell.bottomInset(MediaQuery.paddingOf(context).bottom),
         );
       }
+    case AddSheetChoice.createMeal:
+      _tapped(context, AnalyticsButton.addMeal);
+      await const CreateMealRoute().push<void>(context);
     case AddSheetChoice.craving:
       _tapped(context, AnalyticsButton.addCraving);
       await HomeRoute._craving(context, container);
@@ -1669,6 +1676,57 @@ class SavedFoodsRoute extends GoRouteData with $SavedFoodsRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => SavedFoodsModule(
+    onBack: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+  );
+}
+
+/// `/food/meals/new`: Create a meal ([CreateMealModule], My meals, #368),
+/// iPhone only. Opened from the + sheet's "Create a meal".
+///
+/// Nested under [HomeRoute], so Today is beneath it on a cold start, and
+/// presented on the root navigator over the shell, like [SavedFoodsRoute].
+/// Redirects home where food logging isn't bound (the Mac).
+class CreateMealRoute extends GoRouteData with $CreateMealRoute {
+  /// Creates the route.
+  const CreateMealRoute();
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => CreateMealModule(
+    onBack: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+  );
+}
+
+/// `/food/meals/<mealId>`: change a saved meal, or delete it
+/// ([CreateMealModule] with a meal id, #368). A meal that isn't saved says
+/// so. Presented like [CreateMealRoute].
+class EditMealRoute extends GoRouteData with $EditMealRoute {
+  /// Creates the route.
+  const EditMealRoute({required this.mealId});
+
+  /// The meal to change.
+  final String mealId;
+
+  /// Presents the screen over the shell rather than inside the Today tab.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoFoodLog(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => CreateMealModule(
+    mealId: mealId,
     onBack: () =>
         context.canPop() ? context.pop() : const HomeRoute().go(context),
   );

@@ -19,6 +19,7 @@ void main() {
     bool label = false,
     bool craving = true,
     bool workout = false,
+    bool meal = false,
     Widget? savedFoods,
   }) async {
     await pumpFood(
@@ -37,6 +38,7 @@ void main() {
             onLabelRequested: label ? () => picked.add('label') : null,
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
+            onCreateMealRequested: meal ? () => picked.add('meal') : null,
             onWorkoutRequested: workout ? () => picked.add('workout') : null,
             onClosed: () => picked.add('closed'),
           ),
@@ -57,6 +59,17 @@ void main() {
     expect(shown('addSheetWorkout'), isTrue);
     await tester.tap(find.byKey(const Key('addSheetWorkout')));
     expect(picked, ['workout']);
+  });
+
+  testWidgets('"Create a meal" shows only where it is bound, and taps once', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(shown('addSheetCreateMeal'), isFalse);
+    await pump(tester, meal: true);
+    expect(shown('addSheetCreateMeal'), isTrue);
+    await tester.tap(find.byKey(const Key('addSheetCreateMeal')));
+    expect(picked, ['meal']);
   });
 
   testWidgets(

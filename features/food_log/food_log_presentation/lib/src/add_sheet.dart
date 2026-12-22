@@ -1,3 +1,4 @@
+import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -26,6 +27,9 @@ enum AddSheetChoice {
 
   /// "Log a workout" (#341): where the workout week is bound.
   workout,
+
+  /// "Create a meal" (#368): the Create a meal screen.
+  createMeal,
 
   /// "Having a craving?" (iPhone only).
   craving,
@@ -64,6 +68,7 @@ class AddSheet extends StatefulWidget {
     this.onSearchRequested,
     this.onBarcodeRequested,
     this.onLabelRequested,
+    this.onCreateMealRequested,
     this.onCravingRequested,
     this.onWorkoutRequested,
     this.needsSubscription = false,
@@ -91,6 +96,9 @@ class AddSheet extends StatefulWidget {
 
   /// Add by hand.
   final VoidCallback onAddByHandRequested;
+
+  /// "Create a meal" (#368), or `null` for no link.
+  final VoidCallback? onCreateMealRequested;
 
   /// "Having a craving?", or `null` for no row.
   final VoidCallback? onCravingRequested;
@@ -126,6 +134,7 @@ class _AddSheetState extends State<AddSheet> {
     final barcode = widget.onBarcodeRequested;
     final label = widget.onLabelRequested;
     final craving = widget.onCravingRequested;
+    final createMeal = widget.onCreateMealRequested;
     final workout = widget.onWorkoutRequested;
     final hasPhotoGroup = photo != null || barcode != null || label != null;
     final open = hasPhotoGroup || _open != _OpenGroup.photo ? _open : null;
@@ -264,6 +273,16 @@ class _AddSheetState extends State<AddSheet> {
                   icon: LucideIcons.dumbbell,
                   title: 'Log a workout',
                   onPressed: workout,
+                ),
+              ),
+            if (createMeal != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: _Link(
+                  key: const Key('addSheetCreateMeal'),
+                  icon: LucideIcons.layers,
+                  title: FoodLogCopy.createMeal,
+                  onPressed: createMeal,
                 ),
               ),
             if (craving != null)

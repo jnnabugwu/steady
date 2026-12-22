@@ -80,6 +80,18 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               factory: $SavedFoodsRoute._fromState,
             ),
             GoRouteData.$route(
+              path: 'food/meals/new',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: CreateMealRoute.$parentNavigatorKey,
+              factory: $CreateMealRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'food/meals/:mealId',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: EditMealRoute.$parentNavigatorKey,
+              factory: $EditMealRoute._fromState,
+            ),
+            GoRouteData.$route(
               path: 'workouts/plan',
               hasOverriddenOnExit: false,
               parentNavigatorKey: WorkoutPlanRoute.$parentNavigatorKey,
@@ -392,6 +404,51 @@ mixin $SavedFoodsRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/food/saved');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $CreateMealRoute on GoRouteData {
+  static CreateMealRoute _fromState(GoRouterState state) =>
+      const CreateMealRoute();
+
+  @override
+  String get location => GoRouteData.$location('/food/meals/new');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $EditMealRoute on GoRouteData {
+  static EditMealRoute _fromState(GoRouterState state) =>
+      EditMealRoute(mealId: state.pathParameters['mealId']!);
+
+  EditMealRoute get _self => this as EditMealRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/food/meals/${Uri.encodeComponent(_self.mealId)}');
 
   @override
   void go(BuildContext context) => context.go(location);
