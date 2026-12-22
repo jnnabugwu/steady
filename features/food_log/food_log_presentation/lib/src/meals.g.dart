@@ -65,7 +65,7 @@ final class MealsProvider extends $AsyncNotifierProvider<Meals, List<Meal>> {
   Meals create() => Meals();
 }
 
-String _$mealsHash() => r'1cec50f251298a6b9bc99a7b765e218017f7fd4b';
+String _$mealsHash() => r'e9af2e4ffd150348c682d8944c3c2e93c3c4be51';
 
 /// The meals the person saved (My meals, #367), A to Z: the Create a meal
 /// screen and, later, the + sheet and the Log food screen read it. A change

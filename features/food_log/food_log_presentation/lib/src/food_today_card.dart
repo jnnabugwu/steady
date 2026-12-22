@@ -417,11 +417,65 @@ class _MealRows extends StatelessWidget {
     final how = meal.items.any((item) => item.estimated)
         ? FoodLogCopy.described
         : FoodLogCopy.byHand;
+    // A meal logged from a saved meal (#369) is titled with the meal's name
+    // as it was then (`SteadyMealName`), its item names underneath. Older
+    // entries, and food not from a meal, keep the time and how it was logged.
+    final title = [
+      for (final item in meal.items)
+        if (item.mealName?.trim().isNotEmpty ?? false) item.mealName!.trim(),
+    ].firstOrNull;
+    if (title == null) {
+      return Column(
+        key: Key('foodTodayMeal-${meal.mealId}'),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('${foodTimeLabel(meal.at)} · $how', style: _caption),
+          for (final item in meal.items) _EntryRow(item, onEntrySelected),
+        ],
+      );
+    }
+    final names = [
+      for (final item in meal.items)
+        if (item.name?.trim().isNotEmpty ?? false) item.name!.trim(),
+    ].join(', ');
+    final total = meal.items.fold(0, (sum, item) => sum + item.kcal);
+    final about = meal.items.any((item) => item.estimated);
     return Column(
       key: Key('foodTodayMeal-${meal.mealId}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('${foodTimeLabel(meal.at)} · $how', style: _caption),
+        Semantics(
+          header: true,
+          label: '$title, ${foodKcalLabel(total, about: about)} calories',
+          excludeSemantics: true,
+          child: Row(
+            key: Key('foodTodayMealTitle-${meal.mealId}'),
+            spacing: 12,
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: SteadyType.body.copyWith(
+                    color: SteadyColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(foodKcalLabel(total, about: about), style: SteadyType.body),
+            ],
+          ),
+        ),
+        Text(
+          [
+            if (names.isNotEmpty) names,
+            foodTimeLabel(meal.at),
+            FoodLogCopy.mealTag.toLowerCase(),
+          ].join(' · '),
+          key: Key('foodTodayMealCaption-${meal.mealId}'),
+          style: _caption,
+        ),
         for (final item in meal.items) _EntryRow(item, onEntrySelected),
       ],
     );

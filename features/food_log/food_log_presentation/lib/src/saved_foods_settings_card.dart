@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
+import 'package:food_log_presentation/src/meals.dart';
 import 'package:food_log_presentation/src/providers.dart';
 import 'package:food_log_presentation/src/saved_foods.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -59,9 +60,9 @@ class _SavedFoodsSettingsCardState
       _deleting = true;
       _deleted = null;
     });
-    final failure = await ref
-        .read(savedFoodsProvider.notifier)
-        .deleteAllSavedFoods();
+    final failure =
+        await ref.read(savedFoodsProvider.notifier).deleteAllSavedFoods() ??
+        await ref.read(mealsProvider.notifier).deleteAllMeals();
     if (!mounted) return;
     setState(() {
       _deleting = false;
@@ -75,12 +76,19 @@ class _SavedFoodsSettingsCardState
       return const SizedBox.shrink();
     }
     final foods = ref.watch(savedFoodsProvider);
-    final count = foods.value?.length;
+    final meals = ref.watch(mealsProvider);
+    final foodCount = foods.value?.length;
+    final mealCount = meals.value?.length;
+    // Both counts are read before the card says anything or enables a button.
+    final count = foodCount == null || mealCount == null
+        ? null
+        : foodCount + mealCount;
     final destructive = Theme.of(context).colorScheme.destructive;
     final status = switch (_deleted) {
       true => FoodLogCopy.savedFoodsDeleted,
       false => FoodLogCopy.savedFoodsDeleteFailed,
-      null when foods.hasError => FoodLogCopy.savedFoodsFailed,
+      null when foods.hasError || meals.hasError =>
+        FoodLogCopy.savedFoodsFailed,
       null => null,
     };
 
@@ -101,7 +109,8 @@ class _SavedFoodsSettingsCardState
             const SizedBox(height: 8),
             if (count != null) ...[
               Text(
-                FoodLogCopy.savedFoodsCount(count),
+                '${FoodLogCopy.savedFoodsCount(foodCount!)} · '
+                '${FoodLogCopy.mealsCount(mealCount!)}',
                 key: const Key('savedFoodsCount'),
                 style: SteadyType.body.copyWith(
                   color: SteadyColors.textPrimary,

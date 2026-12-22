@@ -94,6 +94,59 @@ abstract class _$SavedFoods extends $AsyncNotifier<List<SavedFood>> {
   }
 }
 
+/// The meals Steady wrote to Apple Health lately, merged by meal
+/// (`ReadRecentMeals`, #369): read back from Health, never stored.
+///
+/// Auto-dispose, like [recentFoods]; invalidated with it.
+
+@ProviderFor(recentMeals)
+final recentMealsProvider = RecentMealsProvider._();
+
+/// The meals Steady wrote to Apple Health lately, merged by meal
+/// (`ReadRecentMeals`, #369): read back from Health, never stored.
+///
+/// Auto-dispose, like [recentFoods]; invalidated with it.
+
+final class RecentMealsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<RecentMeal>>,
+          List<RecentMeal>,
+          FutureOr<List<RecentMeal>>
+        >
+    with $FutureModifier<List<RecentMeal>>, $FutureProvider<List<RecentMeal>> {
+  /// The meals Steady wrote to Apple Health lately, merged by meal
+  /// (`ReadRecentMeals`, #369): read back from Health, never stored.
+  ///
+  /// Auto-dispose, like [recentFoods]; invalidated with it.
+  RecentMealsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _retryUnlessFailure,
+        name: r'recentMealsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$recentMealsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<RecentMeal>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<RecentMeal>> create(Ref ref) {
+    return recentMeals(ref);
+  }
+}
+
+String _$recentMealsHash() => r'eff70e4c7355d1d2fa1f4a4ff418d6d20168f985';
+
 /// The foods Steady wrote to Apple Health lately, merged by name and amount
 /// (`ReadRecentFoods`, #237): read back from Health, never stored. A
 /// Health error throws its [Failure] into `AsyncError`.
@@ -221,7 +274,7 @@ final class QuickLogControllerProvider
 }
 
 String _$quickLogControllerHash() =>
-    r'a7511e7203bf1e016196f10cbc9b8c4a0bfc1f65';
+    r'bf32e47da87f57d2edf847c27d66981227b25f12';
 
 /// Logging a saved or recent food in one tap, from the + sheet (#237), and
 /// undoing it from the banner. `AsyncData(null)` until something happens,

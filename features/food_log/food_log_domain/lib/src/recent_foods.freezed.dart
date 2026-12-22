@@ -315,4 +315,292 @@ as bool,
 
 }
 
+/// @nodoc
+mixin _$RecentMeal {
+
+/// The meal's id when it was logged (`Meal.id`, `SteadyMealTemplateId`).
+ String get templateId;/// The meal's name when it was logged: a copy.
+ String get name;/// When it was last eaten.
+ DateTime get lastLoggedAt;/// The items of the latest logging, in the order they were saved.
+ List<FoodItemDraft> get items;
+/// Create a copy of RecentMeal
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RecentMealCopyWith<RecentMeal> get copyWith => _$RecentMealCopyWithImpl<RecentMeal>(this as RecentMeal, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as RecentMeal;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RecentMeal&&(identical(other.templateId, _this.templateId) || other.templateId == _this.templateId)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.lastLoggedAt, _this.lastLoggedAt) || other.lastLoggedAt == _this.lastLoggedAt)&&const DeepCollectionEquality().equals(other.items, _this.items));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as RecentMeal;
+  return Object.hash(runtimeType,_this.templateId,_this.name,_this.lastLoggedAt,const DeepCollectionEquality().hash(_this.items));
+}
+
+@override
+String toString() {
+  final _this = this as RecentMeal;
+  return 'RecentMeal(templateId: ${_this.templateId}, name: ${_this.name}, lastLoggedAt: ${_this.lastLoggedAt}, items: ${_this.items})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RecentMealCopyWith<$Res>  {
+  factory $RecentMealCopyWith(RecentMeal value, $Res Function(RecentMeal) _then) = _$RecentMealCopyWithImpl;
+@useResult
+$Res call({
+ String templateId, String name, DateTime lastLoggedAt, List<FoodItemDraft> items
+});
+
+
+
+
+}
+/// @nodoc
+class _$RecentMealCopyWithImpl<$Res>
+    implements $RecentMealCopyWith<$Res> {
+  _$RecentMealCopyWithImpl(this._self, this._then);
+
+  final RecentMeal _self;
+  final $Res Function(RecentMeal) _then;
+
+/// Create a copy of RecentMeal
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? templateId = null,Object? name = null,Object? lastLoggedAt = null,Object? items = null,}) {
+  return _then(RecentMeal(
+templateId: null == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,lastLoggedAt: null == lastLoggedAt ? _self.lastLoggedAt : lastLoggedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<FoodItemDraft>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RecentMeal].
+extension RecentMealPatterns on RecentMeal {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RecentMeal value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RecentMeal() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RecentMeal value)  $default,){
+final _that = this;
+switch (_that) {
+case _RecentMeal():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RecentMeal value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RecentMeal() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String templateId,  String name,  DateTime lastLoggedAt,  List<FoodItemDraft> items)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RecentMeal() when $default != null:
+return $default(_that.templateId,_that.name,_that.lastLoggedAt,_that.items);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String templateId,  String name,  DateTime lastLoggedAt,  List<FoodItemDraft> items)  $default,) {final _that = this;
+switch (_that) {
+case _RecentMeal():
+return $default(_that.templateId,_that.name,_that.lastLoggedAt,_that.items);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String templateId,  String name,  DateTime lastLoggedAt,  List<FoodItemDraft> items)?  $default,) {final _that = this;
+switch (_that) {
+case _RecentMeal() when $default != null:
+return $default(_that.templateId,_that.name,_that.lastLoggedAt,_that.items);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _RecentMeal extends RecentMeal {
+  const _RecentMeal({required this.templateId, required this.name, required this.lastLoggedAt, required  List<FoodItemDraft> items}): _items = items,super._();
+  
+
+/// The meal's id when it was logged (`Meal.id`, `SteadyMealTemplateId`).
+@override final  String templateId;
+/// The meal's name when it was logged: a copy.
+@override final  String name;
+/// When it was last eaten.
+@override final  DateTime lastLoggedAt;
+/// The items of the latest logging, in the order they were saved.
+ final  List<FoodItemDraft> _items;
+/// The items of the latest logging, in the order they were saved.
+@override List<FoodItemDraft> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
+
+/// Create a copy of RecentMeal
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RecentMealCopyWith<_RecentMeal> get copyWith => __$RecentMealCopyWithImpl<_RecentMeal>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RecentMeal&&(identical(other.templateId, templateId) || other.templateId == templateId)&&(identical(other.name, name) || other.name == name)&&(identical(other.lastLoggedAt, lastLoggedAt) || other.lastLoggedAt == lastLoggedAt)&&const DeepCollectionEquality().equals(other.items, _items));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,templateId,name,lastLoggedAt,const DeepCollectionEquality().hash(_items));
+}
+
+@override
+String toString() {
+    return 'RecentMeal(templateId: $templateId, name: $name, lastLoggedAt: $lastLoggedAt, items: $items)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RecentMealCopyWith<$Res> implements $RecentMealCopyWith<$Res> {
+  factory _$RecentMealCopyWith(_RecentMeal value, $Res Function(_RecentMeal) _then) = __$RecentMealCopyWithImpl;
+@override @useResult
+$Res call({
+ String templateId, String name, DateTime lastLoggedAt, List<FoodItemDraft> items
+});
+
+
+
+
+}
+/// @nodoc
+class __$RecentMealCopyWithImpl<$Res>
+    implements _$RecentMealCopyWith<$Res> {
+  __$RecentMealCopyWithImpl(this._self, this._then);
+
+  final _RecentMeal _self;
+  final $Res Function(_RecentMeal) _then;
+
+/// Create a copy of RecentMeal
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? templateId = null,Object? name = null,Object? lastLoggedAt = null,Object? items = null,}) {
+  return _then(_RecentMeal(
+templateId: null == templateId ? _self.templateId : templateId // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,lastLoggedAt: null == lastLoggedAt ? _self.lastLoggedAt : lastLoggedAt // ignore: cast_nullable_to_non_nullable
+as DateTime,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<FoodItemDraft>,
+  ));
+}
+
+
+}
+
 // dart format on

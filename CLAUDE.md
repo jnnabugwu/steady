@@ -1475,7 +1475,17 @@ logging isn't bound. They show food_log's `CreateMealModule` (name, totals worke
 Delete with a confirm when editing; callbacks `onBack`, `onSaved`, `onDeleted`) and its `MealItemPicker` (saved
 and recent foods, Search all foods through the free Open Food Facts search, Add by hand); `Meals`
 (`mealsProvider`) saves and deletes through `MealRepository`. Nothing is written to Health, and editing a saved
-food never changes a meal. See all and the + sheet's meal chips come next (#369).
+food never changes a meal.
+**Meals in the + sheet and See all (#369):** the chips row leads with saved meals (a stack icon, name,
+calories), then recent meals whose definition was deleted (`recentMealsOf`, from Health entries sharing a
+`SteadyMealTemplateId`, logged again as a one-off by `QuickLogController.logRecentMeal`), then foods. A meal's
+entries never fill the recent foods (`recentFoodsOf` skips them). The row's "Edit" became **See all**: it opens
+`SavedFoodsRoute`, now "Saved foods and meals": Charles and "What's on the menu?", a search (on the phone),
+All | My meals | Foods, a + on each row at the amount pill's portion (the router shows the undo banner and the
+screen stays open), a pencil on each row (a meal opens `EditMealRoute`) and "Create a meal" pinned at the
+bottom. Today's food card titles a meal logged from a saved meal with its name (`SteadyMealName`) and total,
+its item names, time and "meal" underneath; the item rows stay below it so each can still be edited.
+Settings' card is "Saved foods and meals" (both counts; Delete removes both stores, never Health).
 
 **The workout plan is device-only too** (#297). The plan (up to 5 items:
 name, times a week, optional days), the links from Apple Health workout types to plan items and

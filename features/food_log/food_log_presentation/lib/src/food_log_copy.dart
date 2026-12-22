@@ -855,8 +855,43 @@ abstract final class FoodLogCopy {
   /// Its recent foods.
   static const recent = 'Recent';
 
+  // --- See all: saved foods and meals (#369) ---
+
+  /// Charles's line at the top of See all.
+  static const seeAllGreeting = 'What’s on the menu?';
+
+  /// The search field's hint.
+  static const seeAllSearch = 'Search saved foods and meals';
+
+  /// The tabs.
+  static const seeAllAll = 'All';
+
+  /// The Foods tab.
+  static const seeAllFoods = 'Foods';
+
+  /// The "Meal" tag on a meal in the All list.
+  static const mealTag = 'Meal';
+
+  /// Nothing saved at all.
+  static const seeAllEmpty =
+      'Nothing saved yet. Create a meal, or turn on “Save for next time” '
+      'when you log food.';
+
+  /// The My meals tab, with none.
+  static const noMeals =
+      'No meals yet. Create one from foods you often eat together.';
+
+  /// A search that matches nothing.
+  static const seeAllNoMatch = 'Nothing here matches that.';
+
+  /// The + sheet's list heading for saved meals (#369).
+  static const myMeals = 'My meals';
+
+  /// A meal's second line: "3 items".
+  static String mealDetail(int items) => items == 1 ? '1 item' : '$items items';
+
   /// Opens the saved foods screen.
-  static const editSaved = 'Edit';
+  static const editSaved = 'See all';
 
   /// The amount picker's label, for VoiceOver.
   static const portionLabel = 'How much';
@@ -879,7 +914,7 @@ abstract final class FoodLogCopy {
       'Couldn’t remove it just now. Delete it from Today instead.';
 
   /// The saved foods screen's title.
-  static const savedFoodsTitle = 'Saved foods';
+  static const savedFoodsTitle = 'Saved foods and meals';
 
   /// On the saved foods screen: editing never reaches Health.
   static const savedFoodsNote =
@@ -899,13 +934,13 @@ abstract final class FoodLogCopy {
       'Couldn’t read or save your saved foods just now. Try again.';
 
   /// Settings' card title.
-  static const savedFoodsCardTitle = 'Saved foods';
+  static const savedFoodsCardTitle = 'Saved foods and meals';
 
   /// Settings' line on where they're kept.
   static const savedFoodsStorageLine =
-      'Saved foods stay on this iPhone. Steady doesn’t sync them. If your '
-      'iPhone backs up to iCloud, they’re included in that backup, like '
-      'other app data.';
+      'Saved foods and meals stay on this iPhone. Steady doesn’t sync them. '
+      'If your iPhone backs up to iCloud, they’re included in that backup, '
+      'like other app data.';
 
   /// Settings' count: "3 saved foods".
   static String savedFoodsCount(int count) => switch (count) {
@@ -914,26 +949,33 @@ abstract final class FoodLogCopy {
     _ => '$count saved foods',
   };
 
+  /// Settings' meals count: "2 meals".
+  static String mealsCount(int count) => switch (count) {
+    0 => 'No meals',
+    1 => '1 meal',
+    _ => '$count meals',
+  };
+
   /// Settings' button to the saved foods screen.
-  static const editSavedFoods = 'Edit saved foods';
+  static const editSavedFoods = 'Edit saved foods and meals';
 
   /// Settings' delete button.
-  static const deleteSavedFoods = 'Delete saved foods';
+  static const deleteSavedFoods = 'Delete saved foods and meals';
 
   /// The delete dialog's title.
-  static const deleteSavedFoodsTitle = 'Delete saved foods?';
+  static const deleteSavedFoodsTitle = 'Delete saved foods and meals?';
 
   /// The delete dialog's text.
   static const deleteSavedFoodsBody =
-      'This removes every saved food on this iPhone. Food you’ve already '
-      'logged stays in Apple Health. It can’t be undone.';
+      'This removes every saved food and meal on this iPhone. Food you’ve '
+      'already logged stays in Apple Health. It can’t be undone.';
 
   /// After deleting them.
-  static const savedFoodsDeleted = 'Saved foods deleted.';
+  static const savedFoodsDeleted = 'Saved foods and meals deleted.';
 
   /// When deleting them failed.
   static const savedFoodsDeleteFailed =
-      'Couldn’t delete saved foods. Try again.';
+      'Couldn’t delete saved foods and meals. Try again.';
 
   /// What the screen says for [failure], an estimate's failure, or for a
   /// `notFood` estimate when [failure] is `null`. [otherLimitReached]: see

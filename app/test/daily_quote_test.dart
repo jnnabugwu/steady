@@ -52,10 +52,7 @@ void main() {
     });
 
     test('works for dates before the list started', () {
-      expect(
-        () => quoteFor(DateTime(2025, 6), quotes: list),
-        returnsNormally,
-      );
+      expect(() => quoteFor(DateTime(2025, 6), quotes: list), returnsNormally);
     });
   });
 

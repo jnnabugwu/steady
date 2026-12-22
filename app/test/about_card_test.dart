@@ -34,6 +34,7 @@ void main() {
           savedFoodRepositoryProvider.overrideWithValue(
             InMemorySavedFoodRepository(),
           ),
+          mealRepositoryProvider.overrideWithValue(InMemoryMealRepository()),
         ],
         appLinkOpenerProvider.overrideWithValue((uri) async {
           opened.add(uri);
