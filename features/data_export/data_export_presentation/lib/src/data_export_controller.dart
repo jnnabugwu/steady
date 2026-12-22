@@ -63,6 +63,7 @@ class DataExportController extends _$DataExportController {
       exportedAt: ref.read(exportClockProvider)(),
       coachRepository: ref.read(exportCoachRepositoryProvider),
       savedFoodRepository: ref.read(exportSavedFoodRepositoryProvider),
+      mealRepository: ref.read(exportMealRepositoryProvider),
     );
     final ExportBundle bundle;
     switch (read) {

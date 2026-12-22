@@ -239,6 +239,41 @@ void main() {
     });
   });
 
+  group('meals (#371)', () {
+    test('without a meal repository (the Mac), meals is null', () async {
+      final result = await readExportBundle(
+        _FakeDailyMetricRepository(const Ok([])),
+        exportedAt: exportedAt,
+      );
+      expect((result as Ok<ExportBundle>).value.meals, isNull);
+    });
+
+    test('with one (the iPhone), every meal is bundled', () async {
+      final repo = InMemoryMealRepository();
+      await repo.addMeal(
+        name: 'Bowl',
+        items: const [FoodItemDraft(name: 'Rice', kcal: 200)],
+      );
+      final result = await readExportBundle(
+        _FakeDailyMetricRepository(const Ok([])),
+        exportedAt: exportedAt,
+        mealRepository: repo,
+      );
+      expect((result as Ok<ExportBundle>).value.meals!.single.name, 'Bowl');
+    });
+
+    test('a meal Err fails the export: never partial', () async {
+      const failure = MealStorageFailure('locked');
+      final repo = InMemoryMealRepository()..failure = failure;
+      final result = await readExportBundle(
+        _FakeDailyMetricRepository(const Ok([])),
+        exportedAt: exportedAt,
+        mealRepository: repo,
+      );
+      expect((result as Err<ExportBundle>).failure, failure);
+    });
+  });
+
   group('saved foods (#237)', () {
     final foods = [
       SavedFood(id: 'x', name: 'Toast', kcal: 120, savedAt: DateTime.utc(2026)),

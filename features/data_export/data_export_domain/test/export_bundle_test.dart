@@ -120,8 +120,8 @@ void main() {
       final json = decode(bundle(const []));
 
       expect(json.keys, ['schemaVersion', 'exportedAt', 'dailyMetrics']);
-      expect(json['schemaVersion'], 3);
-      expect(ExportBundle.schemaVersion, 3);
+      expect(json['schemaVersion'], 4);
+      expect(ExportBundle.schemaVersion, 4);
       expect(json['exportedAt'], exportedAt.toUtc().toIso8601String());
       expect(json['exportedAt'], endsWith('Z'));
       expect(json['dailyMetrics'], isEmpty);
@@ -245,7 +245,7 @@ void main() {
       final json = decode(unreadable);
       expect(json.containsKey('coachSessions'), isTrue);
       expect(json['coachSessions'], isNull);
-      expect(json['schemaVersion'], 3);
+      expect(json['schemaVersion'], 4);
       expect(json['dailyMetrics'], decode(bundle([fullDay]))['dailyMetrics']);
 
       final states = [
@@ -311,6 +311,68 @@ void main() {
     });
   });
 
+  group('meals (#371)', () {
+    final exportedAt = DateTime.utc(2026, 12, 21, 18);
+    ExportBundle withMeals(List<Meal>? meals) => ExportBundle(
+      exportedAt: exportedAt,
+      dailyMetrics: const [],
+      meals: meals,
+    );
+    Map<String, Object?> decode(ExportBundle b) =>
+        jsonDecode(b.encodeJson()) as Map<String, Object?>;
+
+    final bowl = Meal(
+      id: 'never-exported',
+      name: 'Post-gym bowl',
+      savedAt: DateTime.utc(2026, 12, 20, 9),
+      items: const [
+        FoodItemDraft(name: 'Rice', amount: '1 cup', kcal: 200, carbsGrams: 45),
+        FoodItemDraft(name: 'Chicken', kcal: 280, estimated: true),
+      ],
+    );
+    final apple = Meal(
+      id: 'also-never',
+      name: 'Apple',
+      savedAt: DateTime.utc(2026, 12),
+      items: const [FoodItemDraft(name: 'Apple', kcal: 95)],
+    );
+
+    test('JSON: version 4, meals by name, items in order, never an id', () {
+      final json = decode(withMeals([bowl, apple]));
+      expect(json['schemaVersion'], 4);
+      final meals = json['meals']! as List<Object?>;
+      expect(
+        [for (final m in meals) (m! as Map)['name']],
+        ['Apple', 'Post-gym bowl'],
+      );
+      expect((meals.last! as Map).keys, ExportBundle.mealColumns);
+      expect((meals.last! as Map)['savedAt'], '2026-12-20T09:00:00.000Z');
+      final items = (meals.last! as Map)['items']! as List<Object?>;
+      expect((items.first! as Map).keys, ExportBundle.mealItemColumns);
+      expect(items.first, {
+        'name': 'Rice',
+        'amount': '1 cup',
+        'kcal': 200,
+        'proteinGrams': null,
+        'carbsGrams': 45,
+        'fatGrams': null,
+        'estimated': false,
+      });
+      expect((items.last! as Map)['estimated'], true);
+      expect(withMeals([bowl]).encodeJson(), isNot(contains('never-')));
+    });
+
+    test('none saved is [], no food logging (null) leaves the key out', () {
+      expect(decode(withMeals(const []))['meals'], isEmpty);
+      expect(decode(withMeals(null)).containsKey('meals'), isFalse);
+    });
+
+    test('the CSV is unchanged', () {
+      expect(withMeals([bowl]).encodeCsv(), withMeals(null).encodeCsv());
+      expect(withMeals([bowl]).encodeCsv(), isNot(contains('Post-gym')));
+    });
+  });
+
   group('saved foods (#237)', () {
     final exportedAt = DateTime.utc(2026, 12, 9, 18);
     ExportBundle withFoods(List<SavedFood>? foods) => ExportBundle(
@@ -346,7 +408,7 @@ void main() {
         'dailyMetrics',
         'savedFoods',
       ]);
-      expect(json['schemaVersion'], 3);
+      expect(json['schemaVersion'], 4);
       expect(ExportBundle.savedFoodColumns, [
         'name',
         'amount',

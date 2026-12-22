@@ -131,8 +131,8 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
       endsWith(
-        'but not the conversation itself. Your saved foods are in the JSON '
-        'file too.',
+        'but not the conversation itself. Your saved foods and meals are '
+        'in the JSON file too.',
       ),
     );
   });
