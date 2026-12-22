@@ -1352,7 +1352,9 @@ holds. An export is a local file the user chooses to share, so those numbers lea
 only by their own hand. The JSON's `schemaVersion` (2) marks the change; 3 adds
 `savedFoods` on the iPhone (#237: each saved food's name, amount, kcal, macros, `estimated`
 and `savedAt`, never its id; the key is absent where saved foods aren't bound), and a failed
-read of them fails the export like the daily rows. The CSV doesn't change. An export is never
+read of them fails the export like the daily rows; 4 adds `meals` on the iPhone (My meals, #371: each
+meal's name, `savedAt` and items with name, amount, kcal, macros and `estimated`, never ids; absent where
+food logging isn't bound, and a failed read fails the export too). The CSV doesn't change. An export is never
 partial: a failed read of the daily rows fails it, and no file is shared. **The one exception
 is coach history** (decided 2026-10-25): if `coach_sessions.json` can't be read, the export
 still goes ahead with every daily row, the JSON's `coachSessions` is `null` (distinct from `[]`,

@@ -75,6 +75,9 @@ DateTime _midnightOf(DateTime moment) =>
 /// Otherwise a corrupt coach file would block exporting their metrics
 /// until they deleted coach history.
 ///
+/// **Meals** (#371) are read the same way through [mealRepository], after
+/// the saved foods, and a failure fails the export too.
+///
 /// **Saved foods** (#237) are read through [savedFoodRepository] when
 /// there is one (the iPhone), after the rows. Unlike coach history, a
 /// failure here fails the export: the file store already reads damaged
@@ -85,6 +88,7 @@ ResultFuture<ExportBundle> readExportBundle(
   required DateTime exportedAt,
   CoachRepository? coachRepository,
   SavedFoodRepository? savedFoodRepository,
+  MealRepository? mealRepository,
 }) async {
   final result = await repository.getRange(exportRangeStart, exportRangeEnd);
   final List<DailyMetric> dailyMetrics;
@@ -113,6 +117,15 @@ ResultFuture<ExportBundle> readExportBundle(
         return Err(failure);
     }
   }
+  List<Meal>? meals;
+  if (mealRepository != null) {
+    switch (await mealRepository.meals()) {
+      case Ok(:final value):
+        meals = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
   return Ok(
     ExportBundle(
       exportedAt: exportedAt,
@@ -120,6 +133,7 @@ ResultFuture<ExportBundle> readExportBundle(
       coachSessions: coachSessions,
       coachHistoryFailure: coachHistoryFailure,
       savedFoods: savedFoods,
+      meals: meals,
     ),
   );
 }

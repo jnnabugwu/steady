@@ -51,6 +51,11 @@ enum CoachHistoryLeftOut {
 /// The CSV stays one row per day. Absent where there are no saved foods
 /// to read (the Mac).
 ///
+/// **Meals** (My meals, #371) are in the JSON only too, as `meals`: each
+/// one's name, when it was saved and its items (name, amount, calories,
+/// macros, `estimated`), never its id. Absent where there are no meals to
+/// read (the Mac).
+///
 /// **Null is not zero.** A missing field is written as an empty CSV cell
 /// and a JSON `null`, never `0`: "logged zero" and "nothing recorded" mean
 /// different things (see `DailyMetric`).
@@ -90,6 +95,11 @@ abstract class ExportBundle with _$ExportBundle {
     /// lists them by name. `null` where this device has none to read (the
     /// Mac): the JSON leaves the `savedFoods` key out.
     List<SavedFood>? savedFoods,
+
+    /// The saved meals to export (iPhone, #371), in any order: the JSON
+    /// lists them by name. `null` where this device has none to read (the
+    /// Mac): the JSON leaves the `meals` key out.
+    List<Meal>? meals,
   }) = _ExportBundle;
 
   const ExportBundle._();
@@ -117,7 +127,10 @@ abstract class ExportBundle with _$ExportBundle {
   /// - 3: adds `savedFoods` ([savedFoodColumns], #237), present only in an
   ///   export made on a device with food logging (the iPhone): an array,
   ///   `[]` for none.
-  static const int schemaVersion = 3;
+  /// - 4: adds `meals` ([mealColumns], [mealItemColumns], #371), present
+  ///   only in an export made on a device with food logging (the iPhone):
+  ///   an array, `[]` for none. Each meal has its `items`.
+  static const int schemaVersion = 4;
 
   /// CSV header and JSON object keys for one day, in their stable order.
   /// Named after the `DailyMetric` fields.
@@ -132,6 +145,16 @@ abstract class ExportBundle with _$ExportBundle {
   /// JSON object keys for one saved food, in their stable order.
   static List<String> get savedFoodColumns => [
     for (final (name, _) in _savedFoodFields) name,
+  ];
+
+  /// JSON object keys for one meal, in their stable order.
+  static List<String> get mealColumns => [
+    for (final (name, _) in _mealFields) name,
+  ];
+
+  /// JSON object keys for one item of a meal, in their stable order.
+  static List<String> get mealItemColumns => [
+    for (final (name, _) in _mealItemFields) name,
   ];
 
   /// The file to hand to the share sheet for [format]:
@@ -160,9 +183,9 @@ abstract class ExportBundle with _$ExportBundle {
     return buffer.toString();
   }
 
-  /// `{"schemaVersion": 3, "exportedAt": ..., "dailyMetrics": [...],
-  /// "coachSessions": [...], "savedFoods": [...]}`, indented, with one
-  /// object per day sorted by date and every key present. A null field
+  /// `{"schemaVersion": 4, "exportedAt": ..., "dailyMetrics": [...],
+  /// "coachSessions": [...], "savedFoods": [...], "meals": [...]}`, indented,
+  /// with one object per day sorted by date and every key present. A null field
   /// stays `null`.
   ///
   /// `coachSessions` is an array when [coachSessions] isn't `null`: one
@@ -187,6 +210,11 @@ abstract class ExportBundle with _$ExportBundle {
       'savedFoods': [
         for (final food in sortSavedFoods(foods))
           {for (final (name, read) in _savedFoodFields) name: read(food)},
+      ],
+    if (meals case final saved?)
+      'meals': [
+        for (final meal in sortMeals(saved))
+          {for (final (name, read) in _mealFields) name: read(meal)},
       ],
   });
 
@@ -230,6 +258,30 @@ final List<(String, Object? Function(SavedFood))> _savedFoodFields = [
   ('fatGrams', (f) => f.fatGrams),
   ('estimated', (f) => f.estimated),
   ('savedAt', (f) => f.savedAt.toUtc().toIso8601String()),
+];
+
+/// One saved meal's exported fields, in key order. Never its id.
+final List<(String, Object? Function(Meal))> _mealFields = [
+  ('name', (m) => m.name),
+  ('savedAt', (m) => m.savedAt.toUtc().toIso8601String()),
+  (
+    'items',
+    (m) => [
+      for (final item in m.items)
+        {for (final (name, read) in _mealItemFields) name: read(item)},
+    ],
+  ),
+];
+
+/// One item of a meal, in key order.
+final List<(String, Object? Function(FoodItemDraft))> _mealItemFields = [
+  ('name', (i) => i.name),
+  ('amount', (i) => i.amount),
+  ('kcal', (i) => i.kcal),
+  ('proteinGrams', (i) => i.proteinGrams),
+  ('carbsGrams', (i) => i.carbsGrams),
+  ('fatGrams', (i) => i.fatGrams),
+  ('estimated', (i) => i.estimated),
 ];
 
 /// [date]'s calendar date as `yyyy-MM-dd`, ignoring any time of day.

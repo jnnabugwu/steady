@@ -46,6 +46,15 @@ CoachRepository? exportCoachRepository(Ref ref) => null;
 @Riverpod(keepAlive: true)
 SavedFoodRepository? exportSavedFoodRepository(Ref ref) => null;
 
+/// The `MealRepository` the export reads saved meals from (My meals,
+/// #371), or `null` where this device has no food logging (the Mac).
+/// Bound on iOS only, like [exportSavedFoodRepositoryProvider]; typed
+/// against `food_log_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+MealRepository? exportMealRepository(Ref ref) => null;
+
 /// Hands the finished export file to the system share sheet.
 ///
 /// Defaults to the real `share_plus` implementation, which needs no

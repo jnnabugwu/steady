@@ -118,8 +118,8 @@ class DataExportModule extends ConsumerWidget {
                                     : 'Includes daily metrics and '
                                           'check-ins.') +
                                 (hasSavedFoods
-                                    ? ' Your saved foods are in the JSON '
-                                          'file too.'
+                                    ? ' Your saved foods and meals are in '
+                                          'the JSON file too.'
                                     : ''),
                             key: const Key('exportContentsLine'),
                             style: SteadyType.body.copyWith(

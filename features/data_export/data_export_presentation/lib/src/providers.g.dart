@@ -242,6 +242,69 @@ final class ExportSavedFoodRepositoryProvider
 String _$exportSavedFoodRepositoryHash() =>
     r'356f16006f40ff195fe3cd04d4881dff0e007669';
 
+/// The `MealRepository` the export reads saved meals from (My meals,
+/// #371), or `null` where this device has no food logging (the Mac).
+/// Bound on iOS only, like [exportSavedFoodRepositoryProvider]; typed
+/// against `food_log_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(exportMealRepository)
+final exportMealRepositoryProvider = ExportMealRepositoryProvider._();
+
+/// The `MealRepository` the export reads saved meals from (My meals,
+/// #371), or `null` where this device has no food logging (the Mac).
+/// Bound on iOS only, like [exportSavedFoodRepositoryProvider]; typed
+/// against `food_log_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class ExportMealRepositoryProvider
+    extends
+        $FunctionalProvider<MealRepository?, MealRepository?, MealRepository?>
+    with $Provider<MealRepository?> {
+  /// The `MealRepository` the export reads saved meals from (My meals,
+  /// #371), or `null` where this device has no food logging (the Mac).
+  /// Bound on iOS only, like [exportSavedFoodRepositoryProvider]; typed
+  /// against `food_log_domain` only.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  ExportMealRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exportMealRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exportMealRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<MealRepository?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  MealRepository? create(Ref ref) {
+    return exportMealRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(MealRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<MealRepository?>(value),
+    );
+  }
+}
+
+String _$exportMealRepositoryHash() =>
+    r'394256deec0fd0b6db5f8435f72c57faf3e3bda1';
+
 /// Hands the finished export file to the system share sheet.
 ///
 /// Defaults to the real `share_plus` implementation, which needs no

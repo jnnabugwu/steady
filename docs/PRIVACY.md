@@ -461,10 +461,10 @@ and you can turn any of them off before you share.
 ## Your data, your control
 
 - **Export:** in Steady's Settings you can export your data as CSV or JSON. From version
-  1.2.0, on iPhone, the JSON file also has your saved foods (the CSV doesn't).
+  1.2.0, on iPhone, the JSON file also has your saved foods and your meals (the CSV doesn't).
 - **Delete:** deleting the app removes its data from that device. Craving check-ins can also
   be deleted on their own in Settings → Cravings, coach conversations in Settings →
-  Coach, and (from version 1.2.0) saved foods in Settings → Saved foods. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
+  Coach, and (from version 1.2.0) saved foods and meals in Settings → Saved foods and meals. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
 - **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.

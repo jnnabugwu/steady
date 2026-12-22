@@ -669,6 +669,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     exportSavedFoodRepositoryProvider.overrideWith(
       (ref) => ref.watch(savedFoodRepositoryProvider),
     ),
+    // The export reads meals through the same instance (#371).
+    exportMealRepositoryProvider.overrideWith(
+      (ref) => ref.watch(mealRepositoryProvider),
+    ),
     // My meals (#367): a device-only file like saved foods, never synced.
     // Logging one writes its items to Apple Health.
     mealRepositoryProvider.overrideWith(
