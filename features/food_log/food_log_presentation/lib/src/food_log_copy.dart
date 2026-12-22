@@ -961,7 +961,123 @@ abstract final class FoodLogCopy {
     FoodLogWriteDeniedFailure() => healthWriteOff,
     FoodLogHealthUnavailableFailure() => healthUnavailable,
     ValidationFailure(:final message) => message,
-    SavedFoodStorageFailure() || NotFoundFailure() => savedFoodsFailed,
+    SavedFoodStorageFailure() ||
+    MealStorageFailure() ||
+    NotFoundFailure() => savedFoodsFailed,
     _ => healthFailed,
   };
+
+  // --- My meals: Create a meal and the Add items picker (#368) ---
+
+  /// The + sheet's link, and Log food's button.
+  static const createMeal = 'Create a meal';
+
+  /// The Create a meal screen's title when making a new one.
+  static const createMealTitle = 'Create a meal';
+
+  /// The title when changing a saved meal.
+  static const editMealTitle = 'Edit meal';
+
+  /// The meal name field's label.
+  static const mealNameLabel = 'Meal name';
+
+  /// The meal name field's hint.
+  static const mealNameHint = 'Post-gym bowl';
+
+  /// Under the totals: where they come from.
+  static const mealTotalsCaption = 'Added up from the foods below.';
+
+  /// The foods list heading.
+  static const mealFoods = 'Foods';
+
+  /// A new meal with no foods yet.
+  static const mealNoFoods =
+      'Nothing in this meal yet. Add the foods you usually eat together.';
+
+  /// Opens the picker.
+  static const addItemsToMeal = 'Add items to this meal';
+
+  /// Saves the meal.
+  static const saveMeal = 'Save meal';
+
+  /// Deletes the meal being edited.
+  static const deleteMeal = 'Delete meal';
+
+  /// Asked before a meal is deleted.
+  static const deleteMealAsk =
+      'Delete this meal? What you already logged from it stays as it is.';
+
+  /// Confirms the delete.
+  static const deleteMealConfirm = 'Yes, delete it';
+
+  /// Keeps the meal.
+  static const keepMeal = 'Keep it';
+
+  /// Under the Create a meal screen: where meals live, and what changing
+  /// one does.
+  static const mealStorageNote =
+      'Meals stay on this iPhone, like saved foods. Changing or deleting '
+      'one doesn’t change anything you’ve already logged.';
+
+  /// Removes one food from the meal.
+  static String removeMealItem(String name) => 'Remove $name';
+
+  /// A meal's items count: "3 foods".
+  static String mealItemCount(int count) =>
+      count == 1 ? '1 food' : '$count foods';
+
+  /// The meal that couldn't be read for editing.
+  static const mealGone = 'That meal isn’t saved any more.';
+
+  /// The picker's title.
+  static const pickItemsTitle = 'Add items';
+
+  /// The picker's search field.
+  static const pickItemsSearch = 'Search saved foods';
+
+  /// The picker's Saved tab.
+  static const pickSaved = 'Saved';
+
+  /// The picker's Recent tab.
+  static const pickRecent = 'Recent';
+
+  /// The picker's empty Saved tab.
+  static const pickNoSaved =
+      'No saved foods yet. Search all foods or add one by hand below.';
+
+  /// The picker's empty Recent tab.
+  static const pickNoRecent =
+      'Nothing logged lately. Search all foods or add one by hand below.';
+
+  /// The picker's search found nothing.
+  static const pickNoMatch = 'Nothing matches that.';
+
+  /// The picker's confirm button.
+  static String addNItems(int count) => count == 0
+      ? 'Add items'
+      : (count == 1 ? 'Add 1 item' : 'Add $count items');
+
+  /// Toggles a food in the picker, for VoiceOver.
+  static String pickItem(String name) => 'Add $name to the meal';
+
+  /// While a meal is being saved or deleted.
+  static const savingMealLabel = 'Saving your meal';
+
+  /// Searches Open Food Facts.
+  static const searchAllFoods = 'Search all foods';
+
+  /// The all-foods search field.
+  static const searchAllFoodsHint = 'Search Open Food Facts';
+
+  /// Adds a food typed in.
+  static const addItemByHand = 'Add by hand';
+
+  /// Confirms a food typed in.
+  static const addTypedItem = 'Add to meal';
+
+  /// An all-foods result that can't be added (no amount to work out).
+  static const searchNoAmount = 'That one has no calories recorded.';
+
+  /// Look-up failed.
+  static const searchFailed = 'Couldn’t reach Open Food Facts just now.';
 }

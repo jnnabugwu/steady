@@ -126,6 +126,13 @@ enum AnalyticsScreen {
   /// `/food/saved`, the saved foods screen (#237; never what they are).
   savedFoods,
 
+  /// `/food/meals/new`, Create a meal and its Add items picker (#368; never
+  /// a meal's name or foods).
+  createMeal,
+
+  /// `/food/meals/:mealId`, changing a saved meal (#368).
+  editMeal,
+
   /// `/food/review/:mealId`, an estimate made in the background, to check
   /// before it's saved (never what's in it).
   foodReview,
@@ -287,6 +294,9 @@ enum AnalyticsButton {
 
   /// The + sheet's "Having a craving?".
   addCraving,
+
+  /// The + sheet's "Create a meal" (#368).
+  addMeal,
 
   /// A food entry on Today's food card.
   openFoodEntry,

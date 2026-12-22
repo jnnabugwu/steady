@@ -254,6 +254,16 @@ void main() {
       expect(location(container), '/settings');
     });
 
+    testWidgets('the + sheet: Create a meal opens its screen', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapKey(tester, 'glassTabBarAdd');
+      expect(find.byKey(const Key('addSheetCreateMeal')), findsOneWidget);
+      await tapKey(tester, 'addSheetCreateMeal');
+      expect(find.byType(AddSheet), findsNothing);
+      expect(location(container), '/food/meals/new');
+      expect(find.byType(CreateMealModule), findsOneWidget);
+    });
+
     testWidgets('the + sheet: Describe it, Search foods and Add by hand open '
         'Log food; '
         'the craving row is there, and the Cal AI import is not (#370)', (

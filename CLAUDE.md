@@ -1469,7 +1469,13 @@ writes each item to Health like a saved food, with `SteadyMealName` (the name th
 `SteadyMealTemplateId` (the meal's id) on every sample; renaming or deleting the meal never changes
 past entries, and Health stays the log: Steady keeps only the definition. Both keys are checked
 (`validateMealLabel`, 1 to 60 characters), stay inside Health and are absent on food that isn't
-from a meal. No screen yet: the Create a meal, See all and + sheet issues come next (#368, #369).
+from a meal. **Create a meal (#368):** the + sheet's "Create a meal" link opens `CreateMealRoute` (`/food/meals/new`) and
+`EditMealRoute` (`/food/meals/:mealId`), both under `HomeRoute` on the root navigator, redirecting home where food
+logging isn't bound. They show food_log's `CreateMealModule` (name, totals worked out from the items, Save, and
+Delete with a confirm when editing; callbacks `onBack`, `onSaved`, `onDeleted`) and its `MealItemPicker` (saved
+and recent foods, Search all foods through the free Open Food Facts search, Add by hand); `Meals`
+(`mealsProvider`) saves and deletes through `MealRepository`. Nothing is written to Health, and editing a saved
+food never changes a meal. See all and the + sheet's meal chips come next (#369).
 
 **The workout plan is device-only too** (#297). The plan (up to 5 items:
 name, times a week, optional days), the links from Apple Health workout types to plan items and

@@ -33,6 +33,7 @@
 library;
 
 export 'src/add_sheet.dart';
+export 'src/create_meal_module.dart';
 export 'src/estimate_notifications_prompt.dart';
 export 'src/food_camera.dart';
 export 'src/food_entries.dart';
@@ -53,7 +54,9 @@ export 'src/food_photo_flow.dart';
 export 'src/food_photo_module.dart';
 export 'src/food_search_step.dart';
 export 'src/food_today_card.dart';
+export 'src/meal_item_picker.dart';
 export 'src/meal_time.dart';
+export 'src/meals.dart';
 export 'src/pending_meals.dart';
 export 'src/plugin_food_camera.dart';
 export 'src/providers.dart';
