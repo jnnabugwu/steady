@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_format.dart';
@@ -282,6 +283,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                                   meal,
                                   _portion,
                                   askWrite: widget.onHealthWriteRequested,
+                                  from: MealLogFrom.chip,
                                 ),
                               ),
                             ),
@@ -301,6 +303,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                                   meal,
                                   _portion,
                                   askWrite: widget.onHealthWriteRequested,
+                                  from: MealLogFrom.chip,
                                 ),
                               ),
                             ),

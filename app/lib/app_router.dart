@@ -1725,7 +1725,23 @@ class CreateMealRoute extends GoRouteData with $CreateMealRoute {
   Widget build(BuildContext context, GoRouterState state) => CreateMealModule(
     onBack: () =>
         context.canPop() ? context.pop() : const HomeRoute().go(context),
+    onSaved: (meal, {required edited}) =>
+        _mealSaved(context, meal.items.length, edited),
   );
+}
+
+/// A meal was saved (#371): records `meal_saved` with the item count and
+/// where from, never the meal's name or any number. The screen goes back by
+/// itself ([CreateMealModule] calls `onBack` after `onSaved`).
+void _mealSaved(BuildContext context, int items, bool edited) {
+  ProviderScope.containerOf(context, listen: false)
+      .read(analyticsProvider)
+      .record(
+        AnalyticsEvent.mealSaved(
+          items: items,
+          from: edited ? MealSavedFrom.edit : MealSavedFrom.createMeal,
+        ),
+      );
 }
 
 /// `/food/meals/<mealId>`: change a saved meal, or delete it
@@ -1751,6 +1767,8 @@ class EditMealRoute extends GoRouteData with $EditMealRoute {
     mealId: mealId,
     onBack: () =>
         context.canPop() ? context.pop() : const HomeRoute().go(context),
+    onSaved: (meal, {required edited}) =>
+        _mealSaved(context, meal.items.length, edited),
   );
 }
 

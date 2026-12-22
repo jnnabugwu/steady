@@ -17,6 +17,12 @@ void main() {
             source: source,
             minutes: true,
           ),
+        AnalyticsEvent.mealSaved(items: 3, from: MealSavedFrom.edit),
+        AnalyticsEvent.mealLogged(
+          items: 3,
+          portion: MealPortionLabel.oneAndHalf,
+          from: MealLogFrom.chip,
+        ),
         AnalyticsEvent.workoutRemindersChanged(morning: true, evening: false),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
@@ -134,6 +140,29 @@ void main() {
             .having((e) => e.properties, 'properties', {
               'sticker': 'justHim',
               'way': 'copy',
+            }),
+      );
+      expect(
+        AnalyticsEvent.mealSaved(items: 3, from: MealSavedFrom.createMeal),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'meal_saved')
+            .having((e) => e.properties, 'properties', {
+              'items': 3,
+              'from': 'createMeal',
+            }),
+      );
+      expect(
+        AnalyticsEvent.mealLogged(
+          items: 2,
+          portion: MealPortionLabel.half,
+          from: MealLogFrom.list,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'meal_logged')
+            .having((e) => e.properties, 'properties', {
+              'items': 2,
+              'portion': 'half',
+              'from': 'list',
             }),
       );
       expect(

@@ -390,6 +390,41 @@ enum FoodLogMethod {
   recent,
 }
 
+/// Where a meal was saved from, for [AnalyticsEvent.mealSaved]: a label only.
+enum MealSavedFrom {
+  /// A new meal, from Create a meal (#368).
+  createMeal,
+
+  /// A saved meal changed and saved again.
+  edit,
+}
+
+/// Where a saved meal was logged from, for [AnalyticsEvent.mealLogged]: a
+/// label only.
+enum MealLogFrom {
+  /// A meal chip in the + sheet (#369).
+  chip,
+
+  /// A row in a list: the + sheet's list or See all.
+  list,
+}
+
+/// The amount a meal was logged at, for [AnalyticsEvent.mealLogged]: a fixed
+/// label, never a number the person typed. Same names as `FoodPortion`.
+enum MealPortionLabel {
+  /// Half of it.
+  half,
+
+  /// As saved.
+  one,
+
+  /// One and a half.
+  oneAndHalf,
+
+  /// Twice as much.
+  two,
+}
+
 /// Where a workout was logged by hand from, for
 /// [AnalyticsEvent.workoutLogged]: a label only.
 enum WorkoutLogFrom {
@@ -700,6 +735,26 @@ final class AnalyticsEvent {
       'result': result,
     });
   }
+
+  /// A meal was saved (My meals, #371): how many [items] it has and [from]
+  /// where. Never its name, an item's name or any number of calories.
+  factory AnalyticsEvent.mealSaved({
+    required int items,
+    required MealSavedFrom from,
+  }) => AnalyticsEvent._('meal_saved', {'items': items, 'from': from.name});
+
+  /// A saved meal was logged to Apple Health (My meals, #371): how many
+  /// [items] it wrote, the [portion] and [from] where. Never its name or any
+  /// number of calories.
+  factory AnalyticsEvent.mealLogged({
+    required int items,
+    required MealPortionLabel portion,
+    required MealLogFrom from,
+  }) => AnalyticsEvent._('meal_logged', {
+    'items': items,
+    'portion': portion.name,
+    'from': from.name,
+  });
 
   /// A workout was logged by hand (#341): [from] where, what it was picked
   /// from ([source]) and whether the person gave [minutes]. Never its name,

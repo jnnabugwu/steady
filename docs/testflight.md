@@ -240,6 +240,11 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **Entered 2026-12-19, by Jordan:** Fitness is Analytics and App Functionality in App Store
   Connect (App Privacy). `workout_logged` is the same kind of data (a yes/no and fixed labels), so it
   needs no new row.
+- **Checked 2026-12-21 (My meals, #371): no new answer.** `meal_saved` (`items`, `from`) and
+  `meal_logged` (`items`, `portion`, `from`) are counts and fixed labels, the same kind of Product
+  Interaction data already declared for Analytics (not linked, not tracking), like `food_logged`. A
+  meal's name, items and numbers never leave the phone (not the proxy, Anthropic, Open Food Facts or
+  CloudKit) and nothing is sent that isn't already covered. Nothing to enter in App Store Connect.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 

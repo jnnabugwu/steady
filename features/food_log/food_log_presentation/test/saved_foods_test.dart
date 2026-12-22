@@ -192,11 +192,24 @@ void main() {
       expect(entries.map((e) => e.mealTemplateId).toSet(), {'meal-7'});
       expect(entries.map((e) => e.mealId).toSet(), hasLength(1));
       expect(entries.map((e) => e.estimated), [false, true]);
-      expect(fakes.analytics.events.single.properties, {
+      // The food log's own event, then the meal's: counts and fixed labels,
+      // never the name or a number of calories.
+      final events = fakes.analytics.events;
+      expect(events.map((e) => e.name), ['food_logged', 'meal_logged']);
+      expect(events.first.properties, {
         'method': 'saved',
         'items': 2,
         'edited': false,
       });
+      expect(events.last.properties, {
+        'items': 2,
+        'portion': 'oneAndHalf',
+        'from': 'list',
+      });
+      expect(
+        fakes.analytics.events.map((e) => e.properties.toString()).join(),
+        isNot(contains('Post-gym')),
+      );
     });
 
     test('a food that is not from a meal has neither', () async {
@@ -377,6 +390,11 @@ void main() {
         expect(logged.single.entries.map((e) => e.kcal), [300, 420]);
         final names = {for (final e in fakes.log.entries.values) e.mealName};
         expect(names, {'Post-gym bowl'});
+        expect(fakes.analytics.events.last.properties, {
+          'items': 2,
+          'portion': 'oneAndHalf',
+          'from': 'chip',
+        });
       });
 
       testWidgets('logging a meal never fills Recent with its items; a '
@@ -663,7 +681,8 @@ void main() {
       expect(find.byKey(const Key('seeAllCreateMeal')), findsOneWidget);
       expect(
         find.text(
-          'Nothing saved yet. Create a meal, or turn on “Save for next time” when you log food.',
+          'Nothing saved yet. Create a meal, or turn on “Save for next time” '
+          'when you log food.',
         ),
         findsOneWidget,
       );

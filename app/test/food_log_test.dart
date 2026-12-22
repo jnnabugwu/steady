@@ -564,6 +564,33 @@ void main() {
     });
   });
 
+  group('meal_saved (#371)', () {
+    testWidgets('saving a meal sends its item count and where from, and '
+        'never its name or a number', (tester) async {
+      await pumpApp(tester);
+      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'addSheetCreateMeal');
+      await tester.enterText(
+        find.byKey(const Key('mealNameField')),
+        'Secret bowl',
+      );
+      await tapKey(tester, 'mealAddItems');
+      await tapKey(tester, 'mealPickerByHand');
+      await tester.enterText(find.byKey(const Key('foodItemName')), 'Banana');
+      await tester.enterText(find.byKey(const Key('foodItemKcal')), '105');
+      await tester.pump();
+      await tapKey(tester, 'mealPickerAddTyped');
+      await tapKey(tester, 'mealPickerDone');
+      await tapKey(tester, 'mealSave');
+      await tester.pumpAndSettle();
+      expect(client.sent('meal_saved'), [
+        {'items': 1, 'from': 'createMeal'},
+      ]);
+      expect(client.sent('meal_saved').toString(), isNot(contains('Secret')));
+    });
+  });
+
   group("Today's food-logging announcement (#235)", () {
     final title = find.text(foodLogAnnouncement.title);
 

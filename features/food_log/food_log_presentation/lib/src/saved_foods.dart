@@ -162,13 +162,18 @@ class QuickLogController extends _$QuickLogController {
     Meal meal,
     FoodPortion portion, {
     required FoodWriteAccessRequest askWrite,
-  }) => _log(
-    meal.draftsAt(portion),
-    FoodLogMethod.saved,
-    askWrite,
-    name: meal.name,
-    mealName: meal.name,
-    mealTemplateId: meal.id,
+    MealLogFrom from = MealLogFrom.list,
+  }) => _logMeal(
+    () => _log(
+      meal.draftsAt(portion),
+      FoodLogMethod.saved,
+      askWrite,
+      name: meal.name,
+      mealName: meal.name,
+      mealTemplateId: meal.id,
+    ),
+    portion,
+    from,
   );
 
   /// Domain event: RecentMealLogged. Saves [portion] of the meal [meal]
@@ -179,14 +184,41 @@ class QuickLogController extends _$QuickLogController {
     RecentMeal meal,
     FoodPortion portion, {
     required FoodWriteAccessRequest askWrite,
-  }) => _log(
-    [for (final item in meal.items) foodPortionOf(item, portion)],
-    FoodLogMethod.recent,
-    askWrite,
-    name: meal.name,
-    mealName: meal.name,
-    mealTemplateId: meal.templateId,
+    MealLogFrom from = MealLogFrom.list,
+  }) => _logMeal(
+    () => _log(
+      [for (final item in meal.items) foodPortionOf(item, portion)],
+      FoodLogMethod.recent,
+      askWrite,
+      name: meal.name,
+      mealName: meal.name,
+      mealTemplateId: meal.templateId,
+    ),
+    portion,
+    from,
   );
+
+  /// Runs [log], and once a meal is in Apple Health records `meal_logged`:
+  /// the item count, a fixed portion label and where from. Never its name.
+  Future<QuickLogged?> _logMeal(
+    Future<QuickLogged?> Function() log,
+    FoodPortion portion,
+    MealLogFrom from,
+  ) async {
+    final logged = await log();
+    if (logged != null && ref.mounted) {
+      ref
+          .read(analyticsProvider)
+          .record(
+            AnalyticsEvent.mealLogged(
+              items: logged.entries.length,
+              portion: MealPortionLabel.values.byName(portion.name),
+              from: from,
+            ),
+          );
+    }
+    return logged;
+  }
 
   /// Domain event: RecentFoodLogged. Saves [portion] of [food] to Apple
   /// Health now, after [askWrite]. Returns what was logged, or `null`.

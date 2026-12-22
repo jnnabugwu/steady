@@ -226,6 +226,14 @@ TestFlight isn't recorded here: check App Store Connect before quoting a version
   anonymous usage event, `workout_logged` (where from, what it was picked from, minutes given
   yes/no); Fitness for Analytics was entered in App Store Connect on 2026-12-19.
 
+- **My meals** (#367 to #371). Create a meal from saved foods, recent foods, a food search or by
+  hand, then log it in one tap from the + sheet's chips or from **See all** (now "Saved foods and
+  meals": search, All / My meals / Foods, a + on each row). Today shows a logged meal under its name.
+  A meal stays on the phone, in the phone's own backup, and is in the JSON export (`schemaVersion` 4);
+  logging one saves its foods to Apple Health. Two anonymous usage events, `meal_saved` and
+  `meal_logged` (counts and fixed labels, never a name or a number); no new App Privacy answer.
+- **The Cal AI import moved** to Settings → Cal AI import (#370).
+
 Decision records: `docs/technical_decisions.md`, "A workout week" and "Addendum: logging a
 workout by hand".
 
