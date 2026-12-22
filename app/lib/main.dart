@@ -39,6 +39,7 @@ import 'package:steady/app_router.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
+import 'package:steady/food_widget_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
@@ -512,8 +513,12 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   }
 
   void _refreshHealth() {
+    final container = ProviderScope.containerOf(context, listen: false);
     unawaited(
-      ref.read(healthAccessControllerProvider.notifier).refreshHealthData(),
+      ref
+          .read(healthAccessControllerProvider.notifier)
+          .refreshHealthData()
+          .then((_) => syncFoodWidget(container)),
     );
     // A workout recorded while Steady was away (#294): the workout week
     // reads Health's workouts again.

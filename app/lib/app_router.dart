@@ -120,6 +120,7 @@ import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
 import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
+import 'package:steady/food_widget_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/onboarding_workouts.dart';
@@ -1397,11 +1398,15 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
 /// live Health totals behind the calories tile and the week card (#199
 /// counts Steady's entries there), so both follow a save at once, and who
 /// Today's announcements are for (the food-logging one is for people who
-/// haven't logged food yet, #235).
-void _refreshFoodReaders(ProviderContainer container) => container
-  ..invalidate(foodEntriesForDayProvider)
-  ..invalidate(healthDayTotalsProvider)
-  ..invalidate(announcementCandidatesProvider);
+/// haven't logged food yet, #235), and the Lock Screen widget (#234).
+void _refreshFoodReaders(ProviderContainer container) {
+  container
+    ..invalidate(foodEntriesForDayProvider)
+    ..invalidate(healthDayTotalsProvider)
+    ..invalidate(announcementCandidatesProvider);
+  // The Lock Screen widget follows a save, edit or delete (#234).
+  unawaited(syncFoodWidget(container));
+}
 
 /// Where food logging isn't bound (the Mac), `/`; else `null`.
 String? _homeWhereNoFoodLog(BuildContext context) =>

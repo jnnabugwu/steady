@@ -60,6 +60,7 @@ export 'src/food_photo.dart';
 export 'src/food_portion.dart';
 export 'src/food_product.dart';
 export 'src/food_search.dart';
+export 'src/food_widget.dart';
 export 'src/meal.dart';
 export 'src/meal_repository.dart';
 export 'src/nutrition_label.dart';

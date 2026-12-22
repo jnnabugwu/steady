@@ -242,7 +242,10 @@ workout by hand".
 
 ## Later, not scheduled
 
-- **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity, #234):
+- **Today's food on the Lock Screen** (a widget, #234): decided 2026-12-21 to build a Lock Screen
+  widget instead of a Live Activity (no 8-hour limit; it needs a small app-group copy of the day's
+  totals, written only while the widget is installed). Code on a branch, not tried on a phone.
+- **Today's food in the Dynamic Island** (a Live Activity, #234, dropped for the widget above):
   designed for 1.2.0, then moved out after its checkpoint (#233, 2026-12-12): an activity
   lasts at most 8 hours, Apple's guidelines ask for a start and an end, and the Flutter
   package stores a copy of the day's totals. A Lock Screen widget is worth weighing too.

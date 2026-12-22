@@ -65,6 +65,15 @@ app data. Nothing about a meal is sent anywhere. Logging one saves its foods to 
 meal's name, so Today can show it as one meal; changing or deleting a meal never changes food already
 in Apple Health. You can delete them all in Settings → Saved foods and meals.
 
+From the version with the Lock Screen widget, on iPhone, **if you add the widget** ("Today's food"),
+Steady keeps one small file **on that iPhone** for it: today's calories eaten, protein, carbs and fat,
+and how many meals you saved, taken from Apple Health. The widget can't read Apple Health while the
+phone is locked, so this is how it shows them. The file holds one day and nothing else (no food
+names), is replaced each time you save food, isn't in iCloud storage or an iCloud Backup, isn't synced
+and isn't sent anywhere. Steady writes nothing for it until the widget is on a Lock Screen or Home
+Screen, and removes it when there's nothing for the day. Removing the widget and opening Steady
+deletes it.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of

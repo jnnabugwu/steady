@@ -688,6 +688,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     foodBackgroundWorkProvider.overrideWithValue(
       const MethodChannelBackgroundWork(),
     ),
+    // The Lock Screen widget (#234): today's totals, written to the app
+    // group for the extension to read. `steady/food_widget`
+    // (`app/ios/Runner/FoodWidgetChannel.swift`). Unbound, no widget.
+    foodWidgetProvider.overrideWith((ref) => MethodChannelFoodWidget()),
     // Snap a photo (#230): the camera (the `camera` plugin, asked for
     // natively first on `steady/food_photo`), the system photo picker (no
     // photo-library permission), the shrink on an isolate, and the photo

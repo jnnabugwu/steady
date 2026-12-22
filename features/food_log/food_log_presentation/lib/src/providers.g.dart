@@ -1069,6 +1069,61 @@ final class FoodEstimateNotificationsProvider
 String _$foodEstimateNotificationsHash() =>
     r'b98bae86dc9d50c281560c27471b89c42594af32';
 
+/// The Lock Screen widget's hand-off (#234): today's totals, written for the
+/// widget extension to read (`MethodChannelFoodWidget`, `steady/food_widget`),
+/// or `null` where there's no widget (the Mac, and tests that don't override
+/// it). Typed against the domain interface only (CLAUDE.md §3).
+
+@ProviderFor(foodWidget)
+final foodWidgetProvider = FoodWidgetProvider._();
+
+/// The Lock Screen widget's hand-off (#234): today's totals, written for the
+/// widget extension to read (`MethodChannelFoodWidget`, `steady/food_widget`),
+/// or `null` where there's no widget (the Mac, and tests that don't override
+/// it). Typed against the domain interface only (CLAUDE.md §3).
+
+final class FoodWidgetProvider
+    extends $FunctionalProvider<FoodWidget?, FoodWidget?, FoodWidget?>
+    with $Provider<FoodWidget?> {
+  /// The Lock Screen widget's hand-off (#234): today's totals, written for the
+  /// widget extension to read (`MethodChannelFoodWidget`, `steady/food_widget`),
+  /// or `null` where there's no widget (the Mac, and tests that don't override
+  /// it). Typed against the domain interface only (CLAUDE.md §3).
+  FoodWidgetProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'foodWidgetProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$foodWidgetHash();
+
+  @$internal
+  @override
+  $ProviderElement<FoodWidget?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  FoodWidget? create(Ref ref) {
+    return foodWidget(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(FoodWidget? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<FoodWidget?>(value),
+    );
+  }
+}
+
+String _$foodWidgetHash() => r'52726f481b78a795732d1d0a39ce6ea9eddbf412';
+
 /// The background task an estimate's request runs under, so it can come
 /// back after Steady leaves the screen (#231), or `null` to run it as is
 /// (the Mac, and tests that don't override it).
