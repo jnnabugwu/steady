@@ -542,27 +542,30 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
       routerConfig: ref.watch(routerProvider),
       // An estimate that came back while Steady is on screen (#231): the
       // banner over every screen, at the top. Renders nothing otherwise.
-      builder: (context, child) => Stack(
-        children: [
-          ?child,
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: FoodEstimateReadyBanner(
-              onReview: (mealId) {
-                ref
-                    .read(analyticsProvider)
-                    .record(
-                      AnalyticsEvent.buttonTapped(
-                        AnalyticsButton.reviewFoodEstimateBanner,
-                      ),
-                    );
-                openFoodEstimateReview(_router, mealId);
-              },
+      // Tapping outside a field closes the keyboard, on every screen (#382).
+      builder: (context, child) => DismissKeyboardOnTap(
+        child: Stack(
+          children: [
+            ?child,
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: FoodEstimateReadyBanner(
+                onReview: (mealId) {
+                  ref
+                      .read(analyticsProvider)
+                      .record(
+                        AnalyticsEvent.buttonTapped(
+                          AnalyticsButton.reviewFoodEstimateBanner,
+                        ),
+                      );
+                  openFoodEstimateReview(_router, mealId);
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
