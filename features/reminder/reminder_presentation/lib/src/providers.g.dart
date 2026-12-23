@@ -256,13 +256,70 @@ String _$reminderCheckInRepositoryHash() =>
 /// The clock the reminder schedules from. Tests pin it.
 ///
 /// `keepAlive`: cheap and stateless (D6).
+/// This device's weekly promises (#398), or `null` where there are none:
+/// the notification then asks about logging.
 
-@ProviderFor(reminderClock)
-final reminderClockProvider = ReminderClockProvider._();
+@ProviderFor(reminderPromiseRepository)
+final reminderPromiseRepositoryProvider = ReminderPromiseRepositoryProvider._();
 
 /// The clock the reminder schedules from. Tests pin it.
 ///
 /// `keepAlive`: cheap and stateless (D6).
+/// This device's weekly promises (#398), or `null` where there are none:
+/// the notification then asks about logging.
+
+final class ReminderPromiseRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PromiseRepository?,
+          PromiseRepository?,
+          PromiseRepository?
+        >
+    with $Provider<PromiseRepository?> {
+  /// The clock the reminder schedules from. Tests pin it.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  /// This device's weekly promises (#398), or `null` where there are none:
+  /// the notification then asks about logging.
+  ReminderPromiseRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'reminderPromiseRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$reminderPromiseRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PromiseRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PromiseRepository? create(Ref ref) {
+    return reminderPromiseRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PromiseRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PromiseRepository?>(value),
+    );
+  }
+}
+
+String _$reminderPromiseRepositoryHash() =>
+    r'f623efb1d8ed0cf8760657f5fd66a273c4b9ade8';
+
+@ProviderFor(reminderClock)
+final reminderClockProvider = ReminderClockProvider._();
 
 final class ReminderClockProvider
     extends
@@ -272,9 +329,6 @@ final class ReminderClockProvider
           DateTime Function()
         >
     with $Provider<DateTime Function()> {
-  /// The clock the reminder schedules from. Tests pin it.
-  ///
-  /// `keepAlive`: cheap and stateless (D6).
   ReminderClockProvider._()
     : super(
         from: null,

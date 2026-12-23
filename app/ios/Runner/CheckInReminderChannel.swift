@@ -35,6 +35,9 @@ import UserNotifications
 /// iOS → Dart: `answersArrived`, no arguments.
 enum SteadyCheckInReminder {
   static let categoryIdentifier = "steady.checkInReminder"
+  /// A reminder about the week's promise (#398): the same answers, worded
+  /// for a promise.
+  static let promiseCategoryIdentifier = "steady.checkInReminder.promise"
   private static let requestPrefix = "steady.checkInReminder."
   private static let pendingKey = "steady.checkInReminder.pendingAnswers"
 
@@ -58,6 +61,21 @@ enum SteadyCheckInReminder {
     let center = UNUserNotificationCenter.current()
     delegate.previous = center.delegate
     center.delegate = delegate
+  }
+
+  private static let promiseTitles = [
+    "logged": "Kept it", "partial": "Partly", "skipped": "Not today",
+  ]
+
+  static var promiseCategory: UNNotificationCategory {
+    let actions = answers.map { answer in
+      UNNotificationAction(
+        identifier: answer.status, title: promiseTitles[answer.status] ?? answer.title,
+        options: [], icon: UNNotificationActionIcon(systemImageName: answer.symbol))
+    }
+    return UNNotificationCategory(
+      identifier: promiseCategoryIdentifier, actions: actions, intentIdentifiers: [],
+      options: [])
   }
 
   /// The answers' category, with its three actions. Registered with every
@@ -182,9 +200,11 @@ enum SteadyCheckInReminder {
         parts.count == 3
       else { continue }
       let content = UNMutableNotificationContent()
-      content.title = title
-      content.body = body
-      content.categoryIdentifier = categoryIdentifier
+      let promise = reminder["promise"] as? String
+      content.title = promise == nil ? title : "Did you keep your promise?"
+      content.body = promise ?? body
+      content.categoryIdentifier =
+        promise == nil ? categoryIdentifier : promiseCategoryIdentifier
       content.threadIdentifier = categoryIdentifier
       content.userInfo = ["date": date]
       content.sound = nil
@@ -229,7 +249,10 @@ private final class CheckInReminderNotificationDelegate: NSObject,
   weak var previous: UNUserNotificationCenterDelegate?
 
   private func isReminder(_ notification: UNNotification) -> Bool {
-    notification.request.content.categoryIdentifier == SteadyCheckInReminder.categoryIdentifier
+    [
+      SteadyCheckInReminder.categoryIdentifier,
+      SteadyCheckInReminder.promiseCategoryIdentifier,
+    ].contains(notification.request.content.categoryIdentifier)
   }
 
   func userNotificationCenter(

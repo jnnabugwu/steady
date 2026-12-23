@@ -43,6 +43,11 @@ CheckInRepository reminderCheckInRepository(Ref ref) =>
 /// The clock the reminder schedules from. Tests pin it.
 ///
 /// `keepAlive`: cheap and stateless (D6).
+/// This device's weekly promises (#398), or `null` where there are none:
+/// the notification then asks about logging.
+@Riverpod(keepAlive: true)
+PromiseRepository? reminderPromiseRepository(Ref ref) => null;
+
 @Riverpod(keepAlive: true)
 DateTime Function() reminderClock(Ref ref) => DateTime.now;
 

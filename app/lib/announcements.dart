@@ -16,9 +16,15 @@
 library;
 
 import 'package:announcements_domain/announcements_domain.dart';
+import 'package:checkin_presentation/checkin_presentation.dart'
+    show
+        checkInClockProvider,
+        promiseRepositoryProvider,
+        promiseSupportAvailableProvider;
 import 'package:failures/failures.dart';
 import 'package:food_log_presentation/food_log_presentation.dart'
     show foodLogRepositoryProvider, foodLogSupportAvailableProvider;
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
@@ -51,6 +57,16 @@ const checkInReminderAnnouncement = Announcement(
   actionLabel: 'Set it up',
 );
 
+/// The weekly promise (#400).
+const promiseAnnouncement = Announcement(
+  id: '2026-12-promise',
+  title: 'New: one promise a week',
+  body:
+      'Pick one small thing for the week. Each evening, say whether you '
+      'kept it.',
+  actionLabel: 'Make one',
+);
+
 /// The announcements for this person, newest first. Bound to
 /// `announcementCandidatesProvider` on iOS (`providers.dart`).
 ///
@@ -65,6 +81,10 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   final reminders = ref.read(reminderSupportAvailableProvider)
       ? ref.read(reminderSettingsRepositoryProvider)
       : null;
+  final promises = ref.read(promiseSupportAvailableProvider)
+      ? ref.read(promiseRepositoryProvider)
+      : null;
+  final week = weekStartFor(ref.read(checkInClockProvider)().toLocal());
   final foodLog = ref.read(foodLogSupportAvailableProvider)
       ? ref.read(foodLogRepositoryProvider)
       : null;
@@ -78,6 +98,10 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
     if (!done) return const [];
   }
   return [
+    // For people with no promise this week.
+    if (promises != null)
+      if (await promises.promiseFor(week) case Ok(value: null))
+        promiseAnnouncement,
     // For people who haven't logged food in Steady yet: whether Steady
     // has written any food to Apple Health, on any day.
     if (foodLog != null)
@@ -93,6 +117,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
 
 /// Where an announcement's button goes.
 enum AnnouncementDestination {
+  /// The promise editor, over Today.
+  promise,
+
   /// The + sheet, where food logging starts.
   addSheet,
 
@@ -104,6 +131,8 @@ enum AnnouncementDestination {
 /// doesn't know (nothing happens; it's already recorded as seen).
 AnnouncementDestination? openAnnouncement(Announcement announcement) =>
     switch (announcement.id) {
+      _ when announcement.id == promiseAnnouncement.id =>
+        AnnouncementDestination.promise,
       _ when announcement.id == foodLogAnnouncement.id =>
         AnnouncementDestination.addSheet,
       _ when announcement.id == checkInReminderAnnouncement.id =>

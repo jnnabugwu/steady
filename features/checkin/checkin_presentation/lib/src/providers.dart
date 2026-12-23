@@ -91,3 +91,17 @@ class CheckInToday extends _$CheckInToday {
     if (DateTime(now.year, now.month, now.day) != state) ref.invalidateSelf();
   }
 }
+
+/// Whether this device has the weekly promise (#398): `false` by default, so
+/// the parked Mac and tests that don't bind it keep the logging check-in.
+@Riverpod(keepAlive: true)
+bool promiseSupportAvailable(Ref ref) => false;
+
+/// Where promises are kept. Bound on iOS only.
+@Riverpod(keepAlive: true)
+PromiseRepository promiseRepository(Ref ref) =>
+    throw UnimplementedError('promiseRepositoryProvider is bound on iOS only');
+
+/// Called after a promise is saved, so the app can reschedule the reminder.
+@Riverpod(keepAlive: true)
+void Function() promisesChanged(Ref ref) => () {};

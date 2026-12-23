@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_data/health_sync_data.dart';
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart'
     show reminderSettingsChangedProvider;
@@ -77,6 +78,26 @@ void main() {
     ),
   );
 
+  /// A promise for this week, so the promise announcement (#400) stays out
+  /// of the way of the others' tests.
+  void promiseThisWeek() {
+    final week = weekStartFor(DateTime.now());
+    String two(int n) => n.toString().padLeft(2, '0');
+    File('${support.path}/promises.json').writeAsStringSync(
+      jsonEncode({
+        'version': 1,
+        'promises': [
+          {
+            'week': '${week.year}-${two(week.month)}-${two(week.day)}',
+            'text': 'Walk',
+          },
+        ],
+      }),
+    );
+  }
+
+  setUp(promiseThisWeek);
+
   List<Override> iosOverrides() => appProviderOverridesFor(isIOS: true);
 
   Future<ProviderContainer> ios({
@@ -90,6 +111,15 @@ void main() {
     foodInHealth = foodLogged;
     return container;
   }
+
+  test('with no promise this week, the promise comes first', () async {
+    File('${support.path}/promises.json').deleteSync();
+    final container = await ios();
+    expect(
+      await container.read(currentAnnouncementProvider.future),
+      promiseAnnouncement,
+    );
+  });
 
   test('iOS binds the device-only announcements.json', () async {
     final container = await ios();

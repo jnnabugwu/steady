@@ -362,6 +362,11 @@ Future<File> onboardingFile() async =>
 Future<File> reminderFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/reminder.json');
 
+/// The device-only weekly promises (#398): `promises.json` in the
+/// application support directory, next to `reminder.json`. Never synced.
+Future<File> promisesFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/promises.json');
+
 /// The device-only workout week (#291): `workouts.json` in the application
 /// support directory, next to `onboarding.json`. The plan, the links from
 /// Apple Health's workout types and the person's "yes" answers. Kept out of
@@ -495,6 +500,24 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     reminderSettingsRepositoryProvider.overrideWith(
       (ref) => FileReminderSettingsRepository.locatedBy(reminderFile),
+    ),
+    // The weekly promise (#398): a device-only file. The reminder asks
+    // about it, so saving one reschedules, and Today's announcement is for
+    // people without one.
+    promiseSupportAvailableProvider.overrideWithValue(true),
+    promiseRepositoryProvider.overrideWith(
+      (ref) => FilePromiseRepository.locatedBy(promisesFile),
+    ),
+    reminderPromiseRepositoryProvider.overrideWith(
+      (ref) => ref.watch(promiseRepositoryProvider),
+    ),
+    promisesChangedProvider.overrideWith(
+      (ref) => () {
+        startReminderSync(
+          ref.read(reminderSyncProvider.notifier).syncCheckInReminders(),
+        );
+        ref.invalidate(announcementCandidatesProvider);
+      },
     ),
     reminderCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),

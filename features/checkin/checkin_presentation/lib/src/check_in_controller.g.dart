@@ -80,7 +80,7 @@ final class CheckInControllerProvider
   }
 }
 
-String _$checkInControllerHash() => r'6a45bd754ca3d5d76fa45d6a1c37d3463632dcc8';
+String _$checkInControllerHash() => r'b5d190a159af30cc9768eb47a76d5999cce0beb4';
 
 /// One calendar day's check-in status.
 ///

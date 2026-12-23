@@ -785,6 +785,11 @@ final class AnalyticsEvent {
     'evening': evening,
   });
 
+  /// A week's promise was saved (#398): whether it's [sameAsLast] week's.
+  /// Never the words.
+  factory AnalyticsEvent.promiseSaved({required bool sameAsLast}) =>
+      AnalyticsEvent._('promise_saved', {'same_as_last': sameAsLast});
+
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
   /// was the bundled [sample] export.
   factory AnalyticsEvent.pdfImported({

@@ -7,6 +7,19 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## One promise a week is what the check-in answers (2026-12-23)
+
+**Status: decided, built.** Tracking issue: #398.
+
+- A promise is one line for a Friday to Thursday week. The daily check-in of that week answers it:
+  Kept it is `logged`, Partly is `partial`, Not today is `skipped`, so the shared store's schema
+  doesn't change. With no promise, the card asks about logging as before.
+- Device-only (`promises.json`), because a promise can be health information (5.1.3(ii)). Never sent
+  to the coach, so the coach consent version is unchanged.
+- It lives in the check-in feature rather than a new one: the promise is the check-in's question.
+- Known gap (#407): the coach's weekly check-in still talks about these statuses as logging, and old
+  weeks' stones keep their old meaning.
+
 ## Dance with Charles: his frames are redrawn before Core Animation sees them (2026-12-19)
 
 **Status: fixed and checked on an iPhone 17 Pro (iOS 27.2.1).**

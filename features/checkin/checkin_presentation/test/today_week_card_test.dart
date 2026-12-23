@@ -1,6 +1,7 @@
 // TodayWeekCard: Charles's question, tonight's stone as the check-in
 // button, the picker, the counts and Share.
 import 'package:checkin_domain/checkin_domain.dart';
+import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
@@ -242,6 +243,105 @@ void main() {
         expect(words.bottom, lessThan(cairn.top));
         expect(tester.takeException(), isNull);
       });
+    });
+  });
+
+  group('TodayWeekCard with the weekly promise', () {
+    final thisWeek = DateTime(2026, 10, 16);
+    final lastWeek = DateTime(2026, 10, 9);
+
+    Future<InMemoryPromiseRepository> show(
+      WidgetTester tester,
+      List<WeekPromise> saved, {
+      bool offerReminder = false,
+      VoidCallback? onRemind,
+    }) async {
+      tester.view.physicalSize = const Size(390, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final promises = InMemoryPromiseRepository(saved);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            checkInRepositoryProvider.overrideWithValue(repository),
+            weekMetricsRepositoryProvider.overrideWithValue(metrics),
+            checkInClockProvider.overrideWithValue(
+              () => DateTime(2026, 10, 22, 21),
+            ),
+            promiseSupportAvailableProvider.overrideWithValue(true),
+            promiseRepositoryProvider.overrideWithValue(promises),
+          ],
+          child: ShadcnApp(
+            theme: steadyTheme,
+            home: SingleChildScrollView(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TodayWeekCard(
+                    date: today,
+                    greeting: 'Good evening',
+                    offerPromiseReminder: offerReminder,
+                    onPromiseReminderRequested: onRemind,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return promises;
+    }
+
+    testWidgets('shows the promise and answers it', (tester) async {
+      await show(tester, [WeekPromise(weekStart: thisWeek, text: 'Walk')]);
+
+      expect(find.text('Walk'), findsOneWidget);
+      expect(
+        find.text('Did you keep your promise today? Tap tonight’s stone.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('cairnTodayButton')));
+      await tester.pumpAndSettle();
+      expect(find.text('Kept it'), findsOneWidget);
+      // The picker's option and the legend's entry.
+      expect(find.text('Not today'), findsNWidgets(2));
+      expect(find.text('Fully'), findsNothing);
+    });
+
+    testWidgets('with none, makes one and asks for the reminder', (
+      tester,
+    ) async {
+      var reminders = 0;
+      final promises = await show(
+        tester,
+        const [],
+        offerReminder: true,
+        onRemind: () => reminders++,
+      );
+
+      await tester.tap(find.byKey(const Key('promiseMake')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('promiseField')), ' Walk ');
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('promiseSave')));
+      await tester.pumpAndSettle();
+
+      expect(promises.saved[thisWeek]?.text, 'Walk');
+      expect(reminders, 1);
+      expect(find.byKey(const Key('weekPromise')), findsOneWidget);
+    });
+
+    testWidgets("keeps last week's in one tap", (tester) async {
+      final promises = await show(tester, [
+        WeekPromise(weekStart: lastWeek, text: 'Water first'),
+      ]);
+
+      await tester.tap(find.byKey(const Key('promiseKeep')));
+      await tester.pumpAndSettle();
+
+      expect(promises.saved[thisWeek]?.text, 'Water first');
     });
   });
 }

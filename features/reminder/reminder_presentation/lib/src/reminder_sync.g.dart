@@ -97,7 +97,7 @@ final class ReminderSyncProvider extends $NotifierProvider<ReminderSync, void> {
   }
 }
 
-String _$reminderSyncHash() => r'a044f9bdb30fcc026291d5b0574684ba68e492c6';
+String _$reminderSyncHash() => r'd11084d3dce7c8f22087a6e9ef4f290b19bea1a7';
 
 /// Brings the phone's reminders in line with Steady (#211). Run at launch,
 /// on every return to the app, after every check-in, and when an answer

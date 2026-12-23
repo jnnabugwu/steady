@@ -459,7 +459,15 @@ class _DropInState extends State<_DropIn> with SingleTickerProviderStateMixin {
 /// keys the cairn's tan numbers (no count).
 class CairnLegend extends StatelessWidget {
   /// Creates the legend for [days].
-  const CairnLegend({required this.days, this.compact = false, super.key});
+  const CairnLegend({
+    required this.days,
+    this.compact = false,
+    this.skippedLabel = 'Skipped',
+    super.key,
+  });
+
+  /// The skipped entry's name: "Not today" in a week with a promise.
+  final String skippedLabel;
 
   /// Only Skipped and Eaten: the week card's legend, where the counts of
   /// logged fully and partial sit beside the Share button instead.
@@ -498,7 +506,7 @@ class CairnLegend extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      label,
+                      status == LoggingStatus.skipped ? skippedLabel : label,
                       style: const TextStyle(
                         fontFamilyFallback: SteadyType.fontFamilyFallback,
                         fontSize: 13,

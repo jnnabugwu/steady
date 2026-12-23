@@ -5,9 +5,11 @@ import 'package:checkin_presentation/src/cairn_week_card.dart';
 import 'package:checkin_presentation/src/check_in_controller.dart';
 import 'package:checkin_presentation/src/check_in_format.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
+import 'package:checkin_presentation/src/promise_editor.dart';
 import 'package:checkin_presentation/src/providers.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
 import 'package:checkin_presentation/src/week_card_data.dart';
+import 'package:checkin_presentation/src/week_promise_controller.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -20,6 +22,11 @@ import 'package:ui_kit/ui_kit.dart';
 /// and a pick logs the check-in, closes the picker and drops the stone.
 /// Under the cairn, a smaller Share button and the week's counts of days
 /// logged fully and partial.
+///
+/// **With the weekly promise (#398)** ([promiseSupportAvailableProvider]) the
+/// card shows this week's promise, and the check-in answers it (Kept it /
+/// Partly / Not today, stored as the same three statuses). With no promise it
+/// offers to make one, or keep last week's, and asks about logging as before.
 ///
 /// It replaces the separate check-in card on Today; the check-in screen
 /// (`CheckInModule`) keeps `CheckInCard` and `CairnWeekCard`.
@@ -40,8 +47,16 @@ class TodayWeekCard extends ConsumerStatefulWidget {
     this.addedCaloriesEaten = const {},
     this.onShare,
     this.onCheckInCompleted,
+    this.offerPromiseReminder = false,
+    this.onPromiseReminderRequested,
     super.key,
   });
+
+  /// Whether the promise editor offers to turn the reminder on.
+  final bool offerPromiseReminder;
+
+  /// The person made a promise with "Remind me each evening" on.
+  final VoidCallback? onPromiseReminderRequested;
 
   /// Today (any time of day; normalized to midnight).
   final DateTime date;
@@ -94,6 +109,21 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
     }
   }
 
+  Future<void> _savePromise(DateTime weekStart, String text) => ref
+      .read(weekPromiseControllerProvider(weekStart).notifier)
+      .makeWeekPromise(text);
+
+  Future<void> _editPromise(DateTime weekStart, String? initial) async {
+    final draft = await showPromiseEditor(
+      context,
+      initial: initial,
+      offerReminder: widget.offerPromiseReminder,
+    );
+    if (draft == null || !mounted) return;
+    await _savePromise(weekStart, draft.text);
+    if (draft.remind && mounted) widget.onPromiseReminderRequested?.call();
+  }
+
   @override
   Widget build(BuildContext context) {
     final d = widget.date;
@@ -103,8 +133,14 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
     final week = ref.watch(weekCardControllerProvider(weekStart));
     final today = ref.watch(checkInTodayProvider);
     final current = checkIn.value;
+    final promises = ref.watch(promiseSupportAvailableProvider)
+        ? ref.watch(weekPromiseControllerProvider(weekStart)).value
+        : null;
+    final promise = promises?.current;
     final ask = current != null
         ? 'Thanks, that’s tonight’s stone.'
+        : promise != null
+        ? 'Did you keep your promise today? Tap tonight’s stone.'
         : 'How did logging go today? Tap tonight’s stone.';
 
     final body = switch (week) {
@@ -125,10 +161,11 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
         liveCaloriesEaten: widget.liveCaloriesEaten,
         addedCaloriesEaten: widget.addedCaloriesEaten,
         compactLegend: true,
+        headlineWord: promise != null ? 'kept' : 'logged',
         onTodayPressed: checkIn.isLoading
             ? null
             : () => setState(() => _pickerOpen = !_pickerOpen),
-        below: (days) => _below(days, current, checkIn),
+        below: (days) => _below(days, current, checkIn, promise != null),
       ),
       _ => const SizedBox(height: 160),
     };
@@ -142,7 +179,30 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
         label: 'Loading your week',
         barOffset: SteadyLoading.barOffsetInPadding(16),
         skeleton: const SizedBox(height: 160),
-        child: week.isLoading && !week.hasValue ? null : body,
+        child: week.isLoading && !week.hasValue
+            ? null
+            : promises == null
+            ? body
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 14,
+                children: [
+                  if (promise != null)
+                    _ThisWeek(
+                      text: promise.text,
+                      onEdit: () =>
+                          unawaited(_editPromise(weekStart, promise.text)),
+                    )
+                  else
+                    _MakePromise(
+                      previous: promises.previous?.text,
+                      onMake: () => unawaited(_editPromise(weekStart, null)),
+                      onKeep: (text) =>
+                          unawaited(_savePromise(weekStart, text)),
+                    ),
+                  body,
+                ],
+              ),
       ),
     );
     // Charles and his words sit above the card, his feet on its top edge.
@@ -252,6 +312,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
     List<CairnDay> days,
     CheckInStatus? current,
     AsyncValue<CheckInStatus?> checkIn,
+    bool promised,
   ) {
     final logged = days.where((x) => x.status == LoggingStatus.logged).length;
     final partial = days.where((x) => x.status == LoggingStatus.partial).length;
@@ -272,9 +333,10 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                     key: Key('checkInButton_${status.name}'),
                     status: loggingStatusFor(status),
                     label: switch (status) {
-                      CheckInStatus.logged => 'Fully',
-                      CheckInStatus.partial => 'Partial',
-                      CheckInStatus.skipped => 'Skipped',
+                      CheckInStatus.logged => promised ? 'Kept it' : 'Fully',
+                      CheckInStatus.partial => promised ? 'Partly' : 'Partial',
+                      CheckInStatus.skipped =>
+                        promised ? 'Not today' : 'Skipped',
                     },
                     selected: current == status,
                     onPressed: checkIn.isLoading
@@ -307,13 +369,13 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
             _Count(
               key: const Key('countLogged'),
               count: logged,
-              label: 'logged fully',
+              label: promised ? 'kept' : 'logged fully',
               tinted: true,
             ),
             _Count(
               key: const Key('countPartial'),
               count: partial,
-              label: 'partial',
+              label: promised ? 'partly' : 'partial',
               tinted: false,
             ),
           ],
@@ -371,6 +433,85 @@ class _Count extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// This week's promise, with Edit.
+class _ThisWeek extends StatelessWidget {
+  const _ThisWeek({required this.text, required this.onEdit});
+
+  final String text;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 2,
+          children: [
+            const Text('THIS WEEK I PROMISE', style: SteadyType.eyebrow),
+            Text(
+              text,
+              key: const Key('weekPromise'),
+              style: SteadyType.cardTitle,
+            ),
+          ],
+        ),
+      ),
+      GhostButton(
+        key: const Key('promiseEdit'),
+        onPressed: onEdit,
+        child: const Text('Edit'),
+      ),
+    ],
+  );
+}
+
+/// No promise this week: make one, or keep last week's.
+class _MakePromise extends StatelessWidget {
+  const _MakePromise({
+    required this.previous,
+    required this.onMake,
+    required this.onKeep,
+  });
+
+  final String? previous;
+  final VoidCallback onMake;
+  final ValueChanged<String> onKeep;
+
+  @override
+  Widget build(BuildContext context) {
+    final last = previous;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          last == null ? PromiseCopy.make : 'A new week',
+          style: SteadyType.cardTitle,
+        ),
+        Text(
+          last == null ? PromiseCopy.makeHint : 'Last week: $last',
+          style: SteadyType.body,
+        ),
+        if (last != null)
+          OutlineButton(
+            key: const Key('promiseKeep'),
+            onPressed: () => onKeep(last),
+            alignment: Alignment.center,
+            child: const Text('Keep the same promise'),
+          ),
+        PrimaryButton(
+          key: const Key('promiseMake'),
+          onPressed: onMake,
+          alignment: Alignment.center,
+          child: Text(last == null ? 'Make a promise' : 'Make a new one'),
+        ),
+      ],
     );
   }
 }
