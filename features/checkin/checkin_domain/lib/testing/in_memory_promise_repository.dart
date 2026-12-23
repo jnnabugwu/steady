@@ -18,6 +18,14 @@ class InMemoryPromiseRepository implements PromiseRepository {
       failWith != null ? Err(failWith!) : Ok(saved[weekStart]);
 
   @override
+  ResultFuture<List<WeekPromise>> promises() async => failWith != null
+      ? Err(failWith!)
+      : Ok(
+          saved.values.toList()
+            ..sort((a, b) => a.weekStart.compareTo(b.weekStart)),
+        );
+
+  @override
   ResultFuture<Unit> save(WeekPromise promise) async {
     if (failWith != null) return Err(failWith!);
     saved[promise.weekStart] = promise;

@@ -5,6 +5,7 @@ import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/providers.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
 import 'package:checkin_presentation/src/week_card_data.dart';
+import 'package:checkin_presentation/src/week_promise_controller.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -123,7 +124,13 @@ class CairnWeekCard extends ConsumerWidget {
             ),
           ),
         ),
-        AsyncValue(:final value?) => _cairn(day, today, value, checkIn),
+        AsyncValue(:final value?) => _cairn(
+          day,
+          today,
+          value,
+          checkIn,
+          promised: ref.watch(weekPromiseProvider(weekStart)) != null,
+        ),
         _ => null,
       },
     );
@@ -162,8 +169,9 @@ class CairnWeekCard extends ConsumerWidget {
     DateTime day,
     DateTime today,
     WeekCardData data,
-    AsyncValue<CheckInStatus?> checkIn,
-  ) {
+    AsyncValue<CheckInStatus?> checkIn, {
+    required bool promised,
+  }) {
     // The day's controller is the fresher source for [day]. Its last saved
     // status counts while a write is in flight or after one failed, the
     // same value the check-in card shows.
@@ -177,6 +185,7 @@ class CairnWeekCard extends ConsumerWidget {
           : null,
       liveCaloriesEaten: liveCaloriesEaten,
       addedCaloriesEaten: addedCaloriesEaten,
+      promised: promised,
     );
   }
 }
@@ -198,13 +207,13 @@ class CairnWeekSummary extends StatelessWidget {
     this.onTodayPressed,
     this.compactLegend = false,
     this.below,
-    this.headlineWord = 'logged',
+    this.promised = false,
     super.key,
   });
 
-  /// The headline's last word: "5 of 6 days logged", or "kept" in a week
-  /// with a promise (#398).
-  final String headlineWord;
+  /// Whether the week had a promise (#398), so its stones say whether it was
+  /// kept rather than whether food was logged ([weekHeadline]).
+  final bool promised;
 
   /// Tapped when today's stone is pressed, or `null` for a stone that isn't
   /// a button ([CairnWeek.onTodayPressed]).
@@ -275,14 +284,9 @@ class CairnWeekSummary extends StatelessWidget {
         ? 'This week · $span'
         : 'Week of ${dayAndDate(first)} · $span';
 
-    final checkedIn = days.where((d) => d.status != null);
-    final withFood = checkedIn
-        .where((d) => d.status != LoggingStatus.skipped)
-        .length;
-    final headline = checkedIn.isEmpty
-        ? 'No days checked in yet'
-        : '$withFood of ${checkedIn.length} '
-              '${checkedIn.length == 1 ? 'day' : 'days'} $headlineWord';
+    final headline =
+        weekHeadline(days.map((d) => d.status), promised: promised) ??
+        'No days checked in yet';
 
     final footer = below?.call(days);
     final summary = Row(
@@ -291,6 +295,7 @@ class CairnWeekSummary extends StatelessWidget {
         CairnWeek(
           key: const Key('checkInCairn'),
           days: days,
+          promised: promised,
           onTodayPressed: onTodayPressed,
         ),
         Expanded(
@@ -313,7 +318,7 @@ class CairnWeekSummary extends StatelessWidget {
               CairnLegend(
                 days: days,
                 compact: compactLegend,
-                skippedLabel: headlineWord == 'kept' ? 'Not today' : 'Skipped',
+                promised: promised,
               ),
             ],
           ),

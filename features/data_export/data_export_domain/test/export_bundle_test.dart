@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/data_export_domain.dart';
@@ -120,8 +121,8 @@ void main() {
       final json = decode(bundle(const []));
 
       expect(json.keys, ['schemaVersion', 'exportedAt', 'dailyMetrics']);
-      expect(json['schemaVersion'], 4);
-      expect(ExportBundle.schemaVersion, 4);
+      expect(json['schemaVersion'], 5);
+      expect(ExportBundle.schemaVersion, 5);
       expect(json['exportedAt'], exportedAt.toUtc().toIso8601String());
       expect(json['exportedAt'], endsWith('Z'));
       expect(json['dailyMetrics'], isEmpty);
@@ -245,7 +246,7 @@ void main() {
       final json = decode(unreadable);
       expect(json.containsKey('coachSessions'), isTrue);
       expect(json['coachSessions'], isNull);
-      expect(json['schemaVersion'], 4);
+      expect(json['schemaVersion'], 5);
       expect(json['dailyMetrics'], decode(bundle([fullDay]))['dailyMetrics']);
 
       final states = [
@@ -311,6 +312,34 @@ void main() {
     });
   });
 
+  group('weekly promises (#401)', () {
+    ExportBundle bundle(List<WeekPromise>? promises) => ExportBundle(
+      exportedAt: DateTime.utc(2026, 12, 23),
+      dailyMetrics: const [],
+      promises: promises,
+    );
+    Map<String, Object?> decode(ExportBundle b) =>
+        jsonDecode(b.encodeJson()) as Map<String, Object?>;
+
+    test('JSON: each week and its words, oldest first', () {
+      final json = decode(
+        bundle([
+          WeekPromise(weekStart: DateTime(2026, 12, 18), text: 'Walk'),
+          WeekPromise(weekStart: DateTime(2026, 12, 11), text: 'Water first'),
+        ]),
+      );
+      expect(json['promises'], [
+        {'weekStart': '2026-12-11', 'text': 'Water first'},
+        {'weekStart': '2026-12-18', 'text': 'Walk'},
+      ]);
+    });
+
+    test('none made is [], no promises here (the Mac) leaves the key out', () {
+      expect(decode(bundle(const []))['promises'], isEmpty);
+      expect(decode(bundle(null)).containsKey('promises'), isFalse);
+    });
+  });
+
   group('meals (#371)', () {
     final exportedAt = DateTime.utc(2026, 12, 21, 18);
     ExportBundle withMeals(List<Meal>? meals) => ExportBundle(
@@ -337,9 +366,9 @@ void main() {
       items: const [FoodItemDraft(name: 'Apple', kcal: 95)],
     );
 
-    test('JSON: version 4, meals by name, items in order, never an id', () {
+    test('JSON: meals by name, items in order, never an id', () {
       final json = decode(withMeals([bowl, apple]));
-      expect(json['schemaVersion'], 4);
+      expect(json['schemaVersion'], 5);
       final meals = json['meals']! as List<Object?>;
       expect(
         [for (final m in meals) (m! as Map)['name']],
@@ -408,7 +437,7 @@ void main() {
         'dailyMetrics',
         'savedFoods',
       ]);
-      expect(json['schemaVersion'], 4);
+      expect(json['schemaVersion'], 5);
       expect(ExportBundle.savedFoodColumns, [
         'name',
         'amount',

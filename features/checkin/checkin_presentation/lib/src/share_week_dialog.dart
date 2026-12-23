@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:checkin_presentation/src/week_card.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
 import 'package:checkin_presentation/src/week_card_data.dart';
+import 'package:checkin_presentation/src/week_promise_controller.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -189,6 +190,11 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                                 child: WeekCard(
                                   data: value,
                                   showNumbers: _showNumbers,
+                                  promised:
+                                      ref.watch(
+                                        weekPromiseProvider(widget.weekStart),
+                                      ) !=
+                                      null,
                                 ),
                               ),
                             ),

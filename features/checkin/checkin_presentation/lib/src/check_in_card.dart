@@ -8,6 +8,7 @@ import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/providers.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
 import 'package:checkin_presentation/src/week_card_data.dart';
+import 'package:checkin_presentation/src/week_promise_controller.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -36,11 +37,7 @@ import 'package:ui_kit/ui_kit.dart';
 /// [onCheckInCompleted]. Knows nothing about routing (CLAUDE.md §5).
 class CheckInCard extends ConsumerStatefulWidget {
   /// Creates the check-in card for [date].
-  const CheckInCard({
-    required this.date,
-    this.onCheckInCompleted,
-    super.key,
-  });
+  const CheckInCard({required this.date, this.onCheckInCompleted, super.key});
 
   /// The day to check in for. Any time of day is accepted; it is normalized
   /// to midnight before keying [checkInControllerProvider].
@@ -52,12 +49,6 @@ class CheckInCard extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<CheckInCard> createState() => _CheckInCardState();
-
-  static String _label(CheckInStatus status) => switch (status) {
-    CheckInStatus.logged => 'Logged fully',
-    CheckInStatus.partial => 'Partial',
-    CheckInStatus.skipped => 'Skipped',
-  };
 }
 
 class _CheckInCardState extends ConsumerState<CheckInCard> {
@@ -90,6 +81,19 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
     // `CheckInController.logCheckIn`), so a write in flight or a failed
     // change keeps the saved tile selected, matching the cairn.
     final current = checkIn.value;
+    // A week with a promise asks about it; any other week, past ones
+    // included, asks about logging as it did (#402).
+    final weekStart = weekCardStart(day);
+    final promise = ref.watch(weekPromiseProvider(weekStart));
+    final promiseLoading =
+        ref.watch(promiseSupportAvailableProvider) &&
+        switch (ref.watch(weekPromiseControllerProvider(weekStart))) {
+          AsyncValue(isLoading: true, hasValue: false, hasError: false) => true,
+          _ => false,
+        };
+    final asks = promise != null
+        ? 'Did you keep your promise'
+        : 'How did tracking go';
     final eyebrow = isToday
         ? "Tonight's check-in"
         : 'Check-in · ${dayAndDate(day)}';
@@ -98,14 +102,15 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
     final title = current != null
         ? 'Added to this week’s stack'
         : isToday
-        ? 'How did tracking go today?'
-        : 'How did tracking go on ${fullWeekday(day)}?';
+        ? '$asks today?'
+        : '$asks on ${fullWeekday(day)}?';
 
     // The first read: nothing known yet, not even a failure. Anything
     // loading after that (with a saved status, or after a failed read) is
     // a save.
     final firstRead =
-        checkIn.isLoading && !checkIn.hasValue && !checkIn.hasError;
+        promiseLoading ||
+        (checkIn.isLoading && !checkIn.hasValue && !checkIn.hasError);
 
     final card = GlassCard(
       // The first read shows a skeleton of the card, since the title and
@@ -113,7 +118,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
       // so it gets the bar on the card, with the tiles disabled
       // (docs/ux_practices.md, "Loading").
       child: SteadyLoading(
-        loading: checkIn.isLoading,
+        loading: firstRead || checkIn.isLoading,
         label: firstRead ? 'Loading your check-in' : 'Saving your check-in',
         barOffset: SteadyLoading.barOffsetInPadding(18),
         skeleton: _CheckInCardSkeleton(eyebrow: eyebrow, title: title),
@@ -133,6 +138,12 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                         key: const Key('checkInTitle'),
                         style: SteadyType.cardTitle,
                       ),
+                      if (promise != null)
+                        Text(
+                          promise.text,
+                          key: const Key('checkInPromise'),
+                          style: SteadyType.body,
+                        ),
                     ],
                   ),
                   // One error state covers both the initial read and a failed
@@ -152,7 +163,10 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                           child: StatusOptionTile(
                             key: Key('checkInButton_${status.name}'),
                             status: loggingStatusFor(status),
-                            label: CheckInCard._label(status),
+                            label: checkInLabel(
+                              status,
+                              promised: promise != null,
+                            ),
                             selected: current == status,
                             // Disabled while the initial read or a write is in
                             // flight; the controller also ignores writes then.

@@ -39,6 +39,20 @@ class FilePromiseRepository implements PromiseRepository {
       });
 
   @override
+  ResultFuture<List<WeekPromise>> promises() => _run((file) async {
+    final all = await _read(file);
+    return Ok([
+      // yyyy-MM-dd keys sort by date. One that isn't a date is left out.
+      for (final key in all.keys.toList()..sort())
+        if (DateTime.tryParse(key) case final week?)
+          WeekPromise(
+            weekStart: DateTime(week.year, week.month, week.day),
+            text: all[key]!,
+          ),
+    ]);
+  });
+
+  @override
   ResultFuture<Unit> save(WeekPromise promise) => _run((file) async {
     final all = await _read(file);
     all[_key(promise.weekStart)] = promise.text;

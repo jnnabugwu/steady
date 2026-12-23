@@ -47,6 +47,7 @@ class DataExportModule extends ConsumerWidget {
     final hasCoach = ref.watch(exportCoachRepositoryProvider) != null;
     // So are saved foods (#237), in the JSON only.
     final hasSavedFoods = ref.watch(exportSavedFoodRepositoryProvider) != null;
+    final hasPromises = ref.watch(exportPromiseRepositoryProvider) != null;
 
     return Scaffold(
       headers: [_Header(onBack: onBack)],
@@ -120,6 +121,9 @@ class DataExportModule extends ConsumerWidget {
                                 (hasSavedFoods
                                     ? ' Your saved foods and meals are in '
                                           'the JSON file too.'
+                                    : '') +
+                                (hasPromises
+                                    ? ' So are your weekly promises.'
                                     : ''),
                             key: const Key('exportContentsLine'),
                             style: SteadyType.body.copyWith(

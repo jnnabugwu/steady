@@ -9,6 +9,9 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  # Weekly promises (iPhone, #401), through the domain interface only.
+  checkin_domain:
+    path: ../../checkin/checkin_domain
   # Coach sessions' date, kind and summary (iPhone), through the domain
   # interface only; never coach_data (CLAUDE.md §3).
   coach_domain:

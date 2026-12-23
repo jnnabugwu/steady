@@ -17,8 +17,17 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 - Device-only (`promises.json`), because a promise can be health information (5.1.3(ii)). Never sent
   to the coach, so the coach consent version is unchanged.
 - It lives in the check-in feature rather than a new one: the promise is the check-in's question.
-- Known gap (#407): the coach's weekly check-in still talks about these statuses as logging, and old
-  weeks' stones keep their old meaning.
+- **A stone is worded by its own week** (#402, #407): a week with a promise reads Kept it / Partly / Not
+  today everywhere (Today, the check-in screen, both share cards, the cairn's spoken label); a week
+  without one, past weeks included, keeps the logging words. "N of M days kept" counts Kept it only;
+  the logging headline still counts logged fully and partial.
+- **A new week** (#406) shows how many days last week's promise was kept, "Keep the same promise",
+  "Make a new one" and "Share last week". A week with no kept days says nothing about it. Only the
+  week just before counts: after longer away, the card starts afresh.
+- **In the JSON export** (`schemaVersion` 5, `promises`: `weekStart` and `text`). A failed read fails
+  the export, like saved foods. The CSV doesn't change.
+- Known gap: a promise made mid-week rewords the days already checked in that week, which were
+  answered about logging. The day a promise was made isn't stored.
 
 ## Dance with Charles: his frames are redrawn before Core Animation sees them (2026-12-19)
 

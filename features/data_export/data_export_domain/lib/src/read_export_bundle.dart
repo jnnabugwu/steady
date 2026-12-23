@@ -1,3 +1,4 @@
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/src/export_bundle.dart';
@@ -78,6 +79,9 @@ DateTime _midnightOf(DateTime moment) =>
 /// **Meals** (#371) are read the same way through [mealRepository], after
 /// the saved foods, and a failure fails the export too.
 ///
+/// **Weekly promises** (#401) are read last through [promiseRepository], and
+/// a failure fails the export too.
+///
 /// **Saved foods** (#237) are read through [savedFoodRepository] when
 /// there is one (the iPhone), after the rows. Unlike coach history, a
 /// failure here fails the export: the file store already reads damaged
@@ -89,6 +93,7 @@ ResultFuture<ExportBundle> readExportBundle(
   CoachRepository? coachRepository,
   SavedFoodRepository? savedFoodRepository,
   MealRepository? mealRepository,
+  PromiseRepository? promiseRepository,
 }) async {
   final result = await repository.getRange(exportRangeStart, exportRangeEnd);
   final List<DailyMetric> dailyMetrics;
@@ -126,6 +131,15 @@ ResultFuture<ExportBundle> readExportBundle(
         return Err(failure);
     }
   }
+  List<WeekPromise>? promises;
+  if (promiseRepository != null) {
+    switch (await promiseRepository.promises()) {
+      case Ok(:final value):
+        promises = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+  }
   return Ok(
     ExportBundle(
       exportedAt: exportedAt,
@@ -134,6 +148,7 @@ ResultFuture<ExportBundle> readExportBundle(
       coachHistoryFailure: coachHistoryFailure,
       savedFoods: savedFoods,
       meals: meals,
+      promises: promises,
     ),
   );
 }

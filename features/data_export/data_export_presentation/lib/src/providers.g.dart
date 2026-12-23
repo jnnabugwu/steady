@@ -305,6 +305,71 @@ final class ExportMealRepositoryProvider
 String _$exportMealRepositoryHash() =>
     r'394256deec0fd0b6db5f8435f72c57faf3e3bda1';
 
+/// The `PromiseRepository` the export reads weekly promises from (#401), or
+/// `null` where this device has none (the Mac). Bound on iOS only; typed
+/// against `checkin_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(exportPromiseRepository)
+final exportPromiseRepositoryProvider = ExportPromiseRepositoryProvider._();
+
+/// The `PromiseRepository` the export reads weekly promises from (#401), or
+/// `null` where this device has none (the Mac). Bound on iOS only; typed
+/// against `checkin_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class ExportPromiseRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PromiseRepository?,
+          PromiseRepository?,
+          PromiseRepository?
+        >
+    with $Provider<PromiseRepository?> {
+  /// The `PromiseRepository` the export reads weekly promises from (#401), or
+  /// `null` where this device has none (the Mac). Bound on iOS only; typed
+  /// against `checkin_domain` only.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  ExportPromiseRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'exportPromiseRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$exportPromiseRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PromiseRepository?> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PromiseRepository? create(Ref ref) {
+    return exportPromiseRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PromiseRepository? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PromiseRepository?>(value),
+    );
+  }
+}
+
+String _$exportPromiseRepositoryHash() =>
+    r'f424f5d9479b4719cdd340938b9a23c07e154b9b';
+
 /// Hands the finished export file to the system share sheet.
 ///
 /// Defaults to the real `share_plus` implementation, which needs no

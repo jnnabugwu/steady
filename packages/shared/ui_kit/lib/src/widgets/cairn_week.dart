@@ -71,6 +71,7 @@ class CairnWeek extends StatelessWidget {
     required this.days,
     this.width = 150,
     this.onTodayPressed,
+    this.promised = false,
     super.key,
   }) : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
 
@@ -81,6 +82,10 @@ class CairnWeek extends StatelessWidget {
   /// a button. The tap target is the stone's row, with a little room above
   /// and below, drawn over the stack (key `cairnTodayButton`).
   final VoidCallback? onTodayPressed;
+
+  /// Whether the week had a promise (#398): each day is spoken as kept,
+  /// partly or not today.
+  final bool promised;
 
   /// Width of the letters and stones. The artboard's card uses 150. The
   /// calories column, when shown, adds [caloriesWidth].
@@ -141,10 +146,10 @@ class CairnWeek extends StatelessWidget {
     _ => '',
   };
 
-  static String _spoken(LoggingStatus? status) => switch (status) {
-    LoggingStatus.logged => 'logged fully',
-    LoggingStatus.partial => 'partial',
-    LoggingStatus.skipped => 'skipped',
+  String _spoken(LoggingStatus? status) => switch (status) {
+    LoggingStatus.logged => promised ? 'kept' : 'logged fully',
+    LoggingStatus.partial => promised ? 'partly' : 'partial',
+    LoggingStatus.skipped => promised ? 'not today' : 'skipped',
     null => 'not checked in yet',
   };
 
@@ -462,12 +467,13 @@ class CairnLegend extends StatelessWidget {
   const CairnLegend({
     required this.days,
     this.compact = false,
-    this.skippedLabel = 'Skipped',
+    this.promised = false,
     super.key,
   });
 
-  /// The skipped entry's name: "Not today" in a week with a promise.
-  final String skippedLabel;
+  /// Whether the week had a promise (#398): the entries read Kept it,
+  /// Partly and Not today rather than Logged fully, Partial and Skipped.
+  final bool promised;
 
   /// Only Skipped and Eaten: the week card's legend, where the counts of
   /// logged fully and partial sit beside the Share button instead.
@@ -476,10 +482,15 @@ class CairnLegend extends StatelessWidget {
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
 
-  static const _entries = <(LoggingStatus, String, Color)>[
-    (LoggingStatus.logged, 'Logged fully', SteadyColors.statusLogged),
-    (LoggingStatus.partial, 'Partial', SteadyColors.statusPartial),
-    (LoggingStatus.skipped, 'Skipped', SteadyColors.statusSkipped),
+  static const _entries = <(LoggingStatus, String, String, Color)>[
+    (
+      LoggingStatus.logged,
+      'Logged fully',
+      'Kept it',
+      SteadyColors.statusLogged,
+    ),
+    (LoggingStatus.partial, 'Partial', 'Partly', SteadyColors.statusPartial),
+    (LoggingStatus.skipped, 'Skipped', 'Not today', SteadyColors.statusSkipped),
   ];
 
   @override
@@ -488,7 +499,7 @@ class CairnLegend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 6,
       children: [
-        for (final (status, label, color) in _entries)
+        for (final (status, label, promiseLabel, color) in _entries)
           if (!compact || status == LoggingStatus.skipped)
             MergeSemantics(
               child: Row(
@@ -506,7 +517,7 @@ class CairnLegend extends StatelessWidget {
                   ),
                   Expanded(
                     child: Text(
-                      status == LoggingStatus.skipped ? skippedLabel : label,
+                      promised ? promiseLabel : label,
                       style: const TextStyle(
                         fontFamilyFallback: SteadyType.fontFamilyFallback,
                         fontSize: 13,

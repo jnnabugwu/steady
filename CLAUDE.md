@@ -1384,6 +1384,17 @@ to `coach_consent.json`: decided once, on the first launch of a build with it, f
 that finishes later never counts a session made since launch), and never changed. It's what lets the paywall offer two weeks free to people who
 used 1.0's free coach. Never synced; in the person's own device backup.
 
+**The weekly promise is device-only too** (#398). `FilePromiseRepository` (`checkin_data`) keeps
+`promises.json` (`{"version": 1, "promises": [{"week": "yyyy-MM-dd", "text"}]}`, one promise of at
+most 80 characters per Friday–Thursday week) next to `reminder.json`: never SwiftData/CloudKit, never
+synced, in the person's own device backup. Missing or unreadable reads as none. The daily check-in
+answers it with the same three statuses (Kept it = `logged`, Partly = `partial`, Not today =
+`skipped`), so the shared store is unchanged. A week is worded by whether it had a promise
+(`weekPromiseProvider(weekStart)`, `weekHeadline`, `checkInLabel`): a new place that names a status or
+counts days takes `promised` too. Never sent to the coach; in the JSON export (`promises`,
+`schemaVersion` 5). Bound on iOS only (`promiseSupportAvailableProvider`). Decision record:
+`docs/technical_decisions.md`, "One promise a week is what the check-in answers".
+
 **The coach consent answer is device-only too.** `FileCoachConsentRepository`
 (`coach_data`) keeps `coach_consent.json` (`{"version": n}`, the consent text's version the
 person agreed to) next to `coach_sessions.json`: never SwiftData/CloudKit, never synced, in

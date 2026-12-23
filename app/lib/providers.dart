@@ -508,6 +508,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     promiseRepositoryProvider.overrideWith(
       (ref) => FilePromiseRepository.locatedBy(promisesFile),
     ),
+    // The export reads promises through the same instance (#401).
+    exportPromiseRepositoryProvider.overrideWith(
+      (ref) => ref.watch(promiseRepositoryProvider),
+    ),
     reminderPromiseRepositoryProvider.overrideWith(
       (ref) => ref.watch(promiseRepositoryProvider),
     ),
