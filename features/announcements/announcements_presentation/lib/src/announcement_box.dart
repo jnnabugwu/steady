@@ -13,7 +13,8 @@ import 'package:ui_kit/ui_kit.dart';
 ///
 /// Its action button calls [onOpen] with the announcement, after it's
 /// recorded as seen; the app decides where that goes. "Not now" just
-/// records it. Either way it never shows again on this device.
+/// records it, and so does "Got it", the one button of an announcement with
+/// no action. Either way it never shows again on this device.
 ///
 /// The tortoise keeps its one calm face (CLAUDE.md §5, "The mascot"). The
 /// box is one small fixed blur region, like the tab bar (#64).
@@ -80,33 +81,60 @@ class AnnouncementBox extends ConsumerWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(announcement.body, style: SteadyType.body),
+                          if (announcement.signedBy case final name?) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              name,
+                              key: const Key('announcementSignedBy'),
+                              style: SteadyType.body.copyWith(fontSize: 12),
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
                             children: [
-                              SizedBox(
-                                height: 44,
-                                child: PrimaryButton(
-                                  key: const Key('announcementOpen'),
-                                  onPressed: () => unawaited(
-                                    controller.openAnnouncement().then((a) {
-                                      if (a != null) onOpen(a);
-                                    }),
+                              if (announcement.actionLabel
+                                  case final label?) ...[
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 44,
                                   ),
-                                  child: Text(announcement.actionLabel),
-                                ),
-                              ),
-                              SizedBox(
-                                height: 44,
-                                child: GhostButton(
-                                  key: const Key('announcementDismiss'),
-                                  onPressed: () => unawaited(
-                                    controller.dismissAnnouncement(),
+                                  child: PrimaryButton(
+                                    key: const Key('announcementOpen'),
+                                    onPressed: () => unawaited(
+                                      controller.openAnnouncement().then((a) {
+                                        if (a != null) onOpen(a);
+                                      }),
+                                    ),
+                                    child: Text(label),
                                   ),
-                                  child: const Text('Not now'),
                                 ),
-                              ),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 44,
+                                  ),
+                                  child: GhostButton(
+                                    key: const Key('announcementDismiss'),
+                                    onPressed: () => unawaited(
+                                      controller.dismissAnnouncement(),
+                                    ),
+                                    child: const Text('Not now'),
+                                  ),
+                                ),
+                              ] else
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 44,
+                                  ),
+                                  child: PrimaryButton(
+                                    key: const Key('announcementDismiss'),
+                                    onPressed: () => unawaited(
+                                      controller.dismissAnnouncement(),
+                                    ),
+                                    child: const Text('Got it'),
+                                  ),
+                                ),
                             ],
                           ),
                         ],

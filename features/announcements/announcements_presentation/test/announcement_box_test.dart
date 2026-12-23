@@ -74,6 +74,27 @@ void main() {
     expect(find.byKey(const Key('announcementBox')), findsNothing);
   });
 
+  testWidgets('one with no action has a single "Got it", signed', (
+    tester,
+  ) async {
+    const note = Announcement(
+      id: 'note',
+      title: 'Note',
+      body: 'Body.',
+      signedBy: 'Charles',
+    );
+    await pump(tester, candidates: const [note]);
+    expect(find.text('Charles'), findsOneWidget);
+    expect(find.text('Not now'), findsNothing);
+    expect(find.byKey(const Key('announcementOpen')), findsNothing);
+
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('announcementBox')), findsNothing);
+    expect(repository.seenIds, {'note'});
+    expect(opened, isEmpty);
+  });
+
   testWidgets('nothing when there are none, or all are seen', (tester) async {
     await pump(tester, candidates: const []);
     expect(find.byKey(const Key('announcementBox')), findsNothing);
@@ -101,9 +122,8 @@ void main() {
     repository.failWith = null;
 
     // Who it's for is read again (as on resume).
-    ProviderScope.containerOf(
-      tester.element(find.byType(AnnouncementBox)),
-    ).invalidate(announcementCandidatesProvider);
+    ProviderScope.containerOf(tester.element(find.byType(AnnouncementBox)))
+        .invalidate(announcementCandidatesProvider);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('announcementBox')), findsNothing);
   });
