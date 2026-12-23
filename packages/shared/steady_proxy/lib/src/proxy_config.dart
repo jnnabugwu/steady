@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// Built from `--dart-define`s ([SteadyProxyConfig.fromEnvironment]). The
 /// defines keep the names they had when the coach was the proxy's only
-/// caller, because the release scripts and fastlane pass them by name:
+/// caller, because the release script passes them by name:
 ///
 /// - `COACH_PROXY_URL`: the proxy's base URL, one per build type (a debug
 ///   build points at a Preview deployment, TestFlight and the App Store at

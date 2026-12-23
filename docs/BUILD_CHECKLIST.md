@@ -544,7 +544,7 @@ Research: `docs/research/revenuecat_paywall.md` (#168).
       customer attributes; the only package that imports the SDK. The shared contract runs
       against it (over a fake of the plugin's native side) and the fake.
 - [x] Bound on iOS only (`appProviderOverridesFor(isIOS: true)`), configured once at launch
-      with `--dart-define=REVENUECAT_API_KEY` (build script, Fastfile, Ship iOS secret). No key,
+      with `--dart-define=REVENUECAT_API_KEY` (build script). No key,
       or a Test Store key outside debug: not configured, and the SDK is never touched.
 - [x] `app/ios/Products.storekit` for Xcode runs and the Simulator (not set in the shared
       scheme: pick it under Edit Scheme → Run → Options → StoreKit Configuration).
@@ -627,12 +627,10 @@ Research: `docs/research/revenuecat_paywall.md` (#168).
       no longer uses Foundation Models (#151). The App Attest entitlement
       (`com.apple.developer.devicecheck.appattest-environment`, #150) is set: `development`
       for Debug, `production` for Release and Profile. The App ID has the App Attest
-      capability and match's profile is regenerated (#148).
+      capability (#148).
 - [ ] TestFlight steps for the first external build: `docs/testflight.md`.
-- [x] Manual ship workflow: fastlane `beta` (TestFlight) and `release` (App Review) lanes,
-      run only from Actions → Ship iOS (`docs/fastlane.md`).
-- [x] fastlane one-time setup: App Store Connect API key, private match repo, repo secrets
-      (`docs/fastlane.md`).
+- [x] Releases are built on a Mac with `scripts/build-ios-ipa.sh` and uploaded by hand
+      (`docs/ios_release.md`). fastlane and the Ship iOS workflow were removed 2026-12-23.
 - [ ] Real app icons (currently placeholder from scaffold).
 - [ ] Decide iOS's hardware/OS floor (`CLAUDE.md` §11). Now has a reason to resolve:
       friends' iPhones. HealthKit and SwiftData/CloudKit don't need A17 Pro+. SwiftData

@@ -52,16 +52,9 @@ review.
 
 ## 3. Archive and upload
 
-Either:
-
-- **Flutter:** `cd app && flutter build ipa --release`. This writes
-  `build/ios/archive/Runner.xcarchive` and `build/ios/ipa/*.ipa`. Upload the `.ipa` with
-  the Transporter app, or open the `.xcarchive` in Xcode (Window → Organizer) →
-  Distribute App → App Store Connect → Upload.
-- **Xcode:** open `app/ios/Runner.xcworkspace`, select "Any iOS Device (arm64)", Product →
-  Archive, then Organizer → Distribute App → App Store Connect → Upload.
-- **GitHub Actions:** Actions → Ship iOS → Run workflow → lane `beta` builds, checks and
-  uploads it with fastlane. One-time setup (API key, match, secrets): [`docs/fastlane.md`](fastlane.md).
+Build with `scripts/build-ios-ipa.sh`, then upload `app/build/ios/ipa/*.ipa` with the Transporter
+app. Keys, signing and the provisioning profile: [`docs/ios_release.md`](ios_release.md). A plain
+`flutter build ipa` leaves out the coach proxy's address, so its coach says it's off.
 
 The entitlements say `aps-environment: development`; App Store distribution signing switches
 it to production. In Organizer, check the signed entitlements before uploading if unsure.
