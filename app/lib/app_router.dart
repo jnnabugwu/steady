@@ -108,11 +108,15 @@ import 'package:food_log_presentation/food_log_presentation.dart'
 import 'package:go_router/go_router.dart';
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
 import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart'
-    show CheckInReminderSettingsCard;
+    show
+        CheckInReminderSettingsCard,
+        reminderSettingsControllerProvider,
+        reminderSupportAvailableProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/about_card.dart';
 import 'package:steady/announcements.dart';
@@ -546,6 +550,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         onOpen: (announcement) {
           _tapped(context, AnalyticsButton.openAnnouncement);
           switch (openAnnouncement(announcement)) {
+            case AnnouncementDestination.promise:
+              unawaited(_makePromise(context, container));
             case AnnouncementDestination.addSheet:
               unawaited(_openAddSheet(context));
             case AnnouncementDestination.settings:
@@ -556,6 +562,35 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         },
       ),
     );
+  }
+
+  /// The promise announcement's button: the editor over Today, offering
+  /// the reminder while it's off.
+  static Future<void> _makePromise(
+    BuildContext context,
+    ProviderContainer container,
+  ) async {
+    final week = weekStartFor(container.read(checkInTodayProvider));
+    final promises = weekPromiseControllerProvider(week);
+    final reminders = container.read(reminderSupportAvailableProvider);
+    final offer =
+        reminders &&
+        container
+                .read(reminderSettingsControllerProvider)
+                .value
+                ?.settings
+                .enabled ==
+            false;
+    await container.read(promises.future);
+    if (!context.mounted) return;
+    final draft = await showPromiseEditor(context, offerReminder: offer);
+    if (draft == null) return;
+    await container.read(promises.notifier).makeWeekPromise(draft.text);
+    if (draft.remind) {
+      await container
+          .read(reminderSettingsControllerProvider.notifier)
+          .turnOnCheckInReminder();
+    }
   }
 
   /// The nudge's "Talk now": the paywall first while not subscribed

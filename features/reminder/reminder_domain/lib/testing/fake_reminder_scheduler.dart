@@ -65,16 +65,21 @@ class FakeReminderScheduler implements ReminderScheduler {
     return Ok(permissionNow);
   }
 
+  /// The promises the last [schedule] was given.
+  Map<DateTime, String> scheduledPromises = const {};
+
   @override
   ResultFuture<Unit> schedule(
     List<DateTime> times, {
     required String title,
     required String body,
+    Map<DateTime, String> promises = const {},
   }) async {
     if (failWith != null) return Err(failWith!);
     scheduleCalls++;
     scheduled = List.unmodifiable(times);
     copy = (title: title, body: body);
+    scheduledPromises = Map.unmodifiable(promises);
     return const Ok(unit);
   }
 

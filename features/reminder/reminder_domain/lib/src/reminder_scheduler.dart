@@ -31,10 +31,13 @@ abstract class ReminderScheduler {
   /// Replaces every scheduled check-in reminder with one at each of [times]
   /// (local), for the day each falls on, saying [title] and [body]. An
   /// empty list cancels them all.
+  /// A time whose day (local midnight) is in [promises] asks about that
+  /// week's promise (#398) instead of [title] and [body].
   ResultFuture<Unit> schedule(
     List<DateTime> times, {
     required String title,
     required String body,
+    Map<DateTime, String> promises = const {},
   });
 
   /// Answers given on a notification and not yet cleared, oldest first, at

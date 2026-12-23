@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:failures/failures.dart';
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:reminder_domain/reminder_domain.dart';
 import 'package:reminder_presentation/src/providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -99,10 +100,20 @@ class ReminderSync extends _$ReminderSync {
       settings: settings,
       checkedInDays: checkedIn,
     );
+    final promises = <DateTime, String>{};
+    final repository = ref.read(reminderPromiseRepositoryProvider);
+    if (repository != null) {
+      for (final time in times) {
+        final day = DateTime(time.year, time.month, time.day);
+        final read = await repository.promiseFor(weekStartFor(day));
+        if (read case Ok(value: final promise?)) promises[day] = promise.text;
+      }
+    }
     if (await scheduler.schedule(
           times,
           title: ReminderCopy.title,
           body: ReminderCopy.body,
+          promises: promises,
         )
         case Err(:final failure)) {
       _logged(failure, null);

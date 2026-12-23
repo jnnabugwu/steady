@@ -44,6 +44,8 @@
 ///    saying something new once (`announcements.dart`).
 library;
 
+import 'dart:async';
+
 import 'package:account_presentation/account_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_presentation/coach_presentation.dart';
@@ -53,6 +55,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
+import 'package:reminder_presentation/reminder_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/daily_quote.dart';
@@ -181,6 +184,11 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
+    // A new promise offers the reminder while it's off (#396).
+    final offerReminder =
+        ref.watch(reminderSupportAvailableProvider) &&
+        ref.watch(reminderSettingsControllerProvider).value?.settings.enabled ==
+            false;
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
     // The workouts card and the invite to plan the week never show
     // together: with no plan the invite comes first (until "Not now"), and
@@ -267,6 +275,15 @@ class TodayScreen extends ConsumerWidget {
                               signOff: checkInSignOff,
                               liveCaloriesEaten: healthCaloriesEaten,
                               addedCaloriesEaten: steadyCaloriesEaten,
+                              offerPromiseReminder: offerReminder,
+                              onPromiseReminderRequested: () => unawaited(
+                                ref
+                                    .read(
+                                      reminderSettingsControllerProvider
+                                          .notifier,
+                                    )
+                                    .turnOnCheckInReminder(),
+                              ),
                               onShare: switch (onShareWeekRequested) {
                                 final share? => () => share(today),
                                 null => null,

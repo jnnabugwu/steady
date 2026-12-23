@@ -65,6 +65,16 @@ app data. Nothing about a meal is sent anywhere. Logging one saves its foods to 
 meal's name, so Today can show it as one meal; changing or deleting a meal never changes food already
 in Apple Health. You can delete them all in Settings → Saved foods and meals.
 
+## Weekly promises
+
+From the version with weekly promises, on iPhone, the one promise you write for a week is kept **on
+that iPhone** only: not in iCloud storage, not synced to your other devices, and included in an iCloud
+Backup of the phone like any other app data. It isn't sent to the coach, to Anthropic or to Steady's
+server. If the evening reminder is on, the notification shows your promise, so it can appear on your
+lock screen. Your daily answer is saved as that day's check-in, like before. If usage sharing is on,
+saving a promise is one anonymous event that says only whether it's the same as last week's, never
+the words. The data export doesn't include promises yet. Deleting the app removes them.
+
 ## Getting started
 
 The first time you open Steady on iPhone, a short introduction asks a few questions, each of

@@ -198,8 +198,13 @@ class CairnWeekSummary extends StatelessWidget {
     this.onTodayPressed,
     this.compactLegend = false,
     this.below,
+    this.headlineWord = 'logged',
     super.key,
   });
+
+  /// The headline's last word: "5 of 6 days logged", or "kept" in a week
+  /// with a promise (#398).
+  final String headlineWord;
 
   /// Tapped when today's stone is pressed, or `null` for a stone that isn't
   /// a button ([CairnWeek.onTodayPressed]).
@@ -277,7 +282,7 @@ class CairnWeekSummary extends StatelessWidget {
     final headline = checkedIn.isEmpty
         ? 'No days checked in yet'
         : '$withFood of ${checkedIn.length} '
-              '${checkedIn.length == 1 ? 'day' : 'days'} logged';
+              '${checkedIn.length == 1 ? 'day' : 'days'} $headlineWord';
 
     final footer = below?.call(days);
     final summary = Row(
@@ -305,7 +310,11 @@ class CairnWeekSummary extends StatelessWidget {
                   ),
                 ],
               ),
-              CairnLegend(days: days, compact: compactLegend),
+              CairnLegend(
+                days: days,
+                compact: compactLegend,
+                skippedLabel: headlineWord == 'kept' ? 'Not today' : 'Skipped',
+              ),
             ],
           ),
         ),

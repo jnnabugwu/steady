@@ -392,3 +392,152 @@ abstract class _$CheckInToday extends $Notifier<DateTime> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Whether this device has the weekly promise (#398): `false` by default, so
+/// the parked Mac and tests that don't bind it keep the logging check-in.
+
+@ProviderFor(promiseSupportAvailable)
+final promiseSupportAvailableProvider = PromiseSupportAvailableProvider._();
+
+/// Whether this device has the weekly promise (#398): `false` by default, so
+/// the parked Mac and tests that don't bind it keep the logging check-in.
+
+final class PromiseSupportAvailableProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether this device has the weekly promise (#398): `false` by default, so
+  /// the parked Mac and tests that don't bind it keep the logging check-in.
+  PromiseSupportAvailableProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'promiseSupportAvailableProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$promiseSupportAvailableHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return promiseSupportAvailable(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$promiseSupportAvailableHash() =>
+    r'f0af7b9c0a92d61b3dc77c19bb640ffb13497ba9';
+
+/// Where promises are kept. Bound on iOS only.
+
+@ProviderFor(promiseRepository)
+final promiseRepositoryProvider = PromiseRepositoryProvider._();
+
+/// Where promises are kept. Bound on iOS only.
+
+final class PromiseRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PromiseRepository,
+          PromiseRepository,
+          PromiseRepository
+        >
+    with $Provider<PromiseRepository> {
+  /// Where promises are kept. Bound on iOS only.
+  PromiseRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'promiseRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$promiseRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PromiseRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  PromiseRepository create(Ref ref) {
+    return promiseRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PromiseRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PromiseRepository>(value),
+    );
+  }
+}
+
+String _$promiseRepositoryHash() => r'3c7b4f7574425bf0db6abc626a6ff89d03c13b7f';
+
+/// Called after a promise is saved, so the app can reschedule the reminder.
+
+@ProviderFor(promisesChanged)
+final promisesChangedProvider = PromisesChangedProvider._();
+
+/// Called after a promise is saved, so the app can reschedule the reminder.
+
+final class PromisesChangedProvider
+    extends
+        $FunctionalProvider<void Function(), void Function(), void Function()>
+    with $Provider<void Function()> {
+  /// Called after a promise is saved, so the app can reschedule the reminder.
+  PromisesChangedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'promisesChangedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$promisesChangedHash();
+
+  @$internal
+  @override
+  $ProviderElement<void Function()> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void Function() create(Ref ref) {
+    return promisesChanged(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void Function()>(value),
+    );
+  }
+}
+
+String _$promisesChangedHash() => r'abe312fc3e1c9a20edf3bfd2d473eae6466f07f8';

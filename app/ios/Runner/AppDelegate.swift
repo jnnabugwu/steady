@@ -253,6 +253,8 @@ private enum SteadyAccountChannel {
 enum SteadyNotificationCategories {
   static func register() {
     UNUserNotificationCenter.current().setNotificationCategories(
-      SteadyWorkoutReminder.categories.union([SteadyCheckInReminder.category]))
+      SteadyWorkoutReminder.categories.union([
+        SteadyCheckInReminder.category, SteadyCheckInReminder.promiseCategory,
+      ]))
   }
 }

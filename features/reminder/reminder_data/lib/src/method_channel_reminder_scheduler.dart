@@ -17,7 +17,8 @@ const checkInReminderChannelName = 'steady/checkin_reminder';
 ///   or `allowed`. iOS's `provisional` and `ephemeral` are `allowed`.
 /// - `schedule` with `{"reminders": [{"date": "yyyy-MM-dd", "hour": int,
 ///   "minute": int}], "title": String, "body": String}` replaces every
-///   pending check-in reminder; `[]` cancels them.
+///   pending check-in reminder; `[]` cancels them. A reminder with a
+///   `"promise": String` asks about that promise, with its own answers.
 /// - `pendingAnswers` returns `[{"date": "yyyy-MM-dd", "status": "logged" |
 ///   "partial" | "skipped", "answeredAt": int (ms since epoch)}]`.
 /// - `clearAnswers` with `{"answers": [{"date", "answeredAt"}]}` removes
@@ -56,12 +57,18 @@ class MethodChannelReminderScheduler implements ReminderScheduler {
     List<DateTime> times, {
     required String title,
     required String body,
+    Map<DateTime, String> promises = const {},
   }) => _invoke(
     'schedule',
     arguments: {
       'reminders': [
         for (final t in times)
-          {'date': encodeReminderDate(t), 'hour': t.hour, 'minute': t.minute},
+          {
+            'date': encodeReminderDate(t),
+            'hour': t.hour,
+            'minute': t.minute,
+            'promise': ?promises[DateTime(t.year, t.month, t.day)],
+          },
       ],
       'title': title,
       'body': body,

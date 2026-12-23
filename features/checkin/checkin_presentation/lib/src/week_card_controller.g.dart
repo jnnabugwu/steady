@@ -90,7 +90,7 @@ final class WeekCardControllerProvider
 }
 
 String _$weekCardControllerHash() =>
-    r'333330fdcdaf03a49ecc38d1c8971296f483c1cd';
+    r'32e086b4bb9e402eb090cc5b2d1f98e53e133aa4';
 
 /// The data for one week's share card.
 ///
