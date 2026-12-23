@@ -8,7 +8,7 @@ import UserNotifications
 /// `MethodChannelReminderScheduler` in `features/reminder/reminder_data`;
 /// change both together.
 ///
-/// **Why answers are kept here.** Tapping Logged fully, Partial or Skipped
+/// **Why answers are kept here.** Tapping Went well, Partly or Not today
 /// launches Steady in the background if it isn't running, and with the
 /// UIScene setup that starts no Flutter engine. So the delegate writes the
 /// answer to `UserDefaults` and calls iOS back. Dart saves it as that day's
@@ -45,9 +45,9 @@ enum SteadyCheckInReminder {
   /// and SF Symbol. Registered at launch, before Dart runs, so the titles
   /// live here.
   private static let answers: [(status: String, title: String, symbol: String)] = [
-    ("logged", "Logged fully", "checkmark.circle"),
-    ("partial", "Partial", "circle.lefthalf.filled"),
-    ("skipped", "Skipped", "minus.circle"),
+    ("logged", "Went well", "checkmark.circle"),
+    ("partial", "Partly", "circle.lefthalf.filled"),
+    ("skipped", "Not today", "minus.circle"),
   ]
 
   private static let delegate = CheckInReminderNotificationDelegate()

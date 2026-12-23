@@ -3,19 +3,19 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'reminder_answer.freezed.dart';
 
 /// The three answers the notification offers, named like the check-in
-/// card's options ("Logged fully", "Partial", "Skipped").
+/// card's options ("Went well", "Partly", "Not today").
 ///
 /// The reminder's own vocabulary, not `CheckInStatus`: this domain doesn't
 /// depend on another feature's. `reminder_presentation` maps it when it
 /// saves an answer as a check-in.
 enum ReminderChoice {
-  /// "Logged fully".
+  /// "Went well".
   logged,
 
-  /// "Partial".
+  /// "Partly".
   partial,
 
-  /// "Skipped".
+  /// "Not today".
   skipped,
 }
 

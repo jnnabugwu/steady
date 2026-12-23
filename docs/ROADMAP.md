@@ -238,6 +238,7 @@ TestFlight isn't recorded here: check App Store Connect before quoting a version
   new week Today says how many days it was kept, and offers the same one, a new one or sharing last week.
   Onboarding ends with it, the reminder shows it, and it can go on the Story picture. The words stay on
   the phone; the coach isn't told them, so it now says "check-ins" instead of "logging".
+  With no promise, the check-in and the reminder ask "How did today go?" instead of how logging went.
 - **The Cal AI import moved** to Settings → Cal AI import (#370; on `main` since 2026-12-21, in no build yet).
 
 Decision records: `docs/technical_decisions.md`, "A workout week" and "Addendum: logging a

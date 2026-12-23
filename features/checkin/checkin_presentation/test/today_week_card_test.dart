@@ -94,13 +94,13 @@ void main() {
 
       expect(find.text('Good evening!'), findsOneWidget);
       expect(
-        find.text('How did logging go today? Tap tonight’s stone.'),
+        find.text('How did today go? Tap tonight’s stone.'),
         findsOneWidget,
       );
       expect(find.byType(StatusOptionTile), findsNothing);
-      // The legend keeps only Skipped: the counts sit beside Share.
-      expect(find.text('Logged fully'), findsNothing);
-      expect(find.text('Skipped'), findsOneWidget);
+      // The legend keeps only Not today: the counts sit beside Share.
+      expect(find.text('Went well'), findsNothing);
+      expect(find.text('Not today'), findsOneWidget);
     });
 
     testWidgets(
@@ -135,15 +135,15 @@ void main() {
       expect(repository.logCheckInCalls, isEmpty);
     });
 
-    testWidgets('counts logged fully and partial; Share reports its tap', (
+    testWidgets('counts went well and partly; Share reports its tap', (
       tester,
     ) async {
       var shared = 0;
       await show(tester, onShare: () => shared++);
 
-      // The stubbed week: 3 logged fully, 2 partial, 1 skipped.
-      expect(find.text('3 logged fully', findRichText: true), findsOneWidget);
-      expect(find.text('2 partial', findRichText: true), findsOneWidget);
+      // The stubbed week: 3 went well, 2 partly, 1 not today.
+      expect(find.text('3 went well', findRichText: true), findsOneWidget);
+      expect(find.text('2 partly', findRichText: true), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
       expect(shared, 1);
@@ -193,7 +193,7 @@ void main() {
         );
         expect(find.text('Aesop'), findsOneWidget);
         expect(
-          find.text('How did logging go today? Tap tonight’s stone.'),
+          find.text('How did today go? Tap tonight’s stone.'),
           findsOneWidget,
         );
         expect(find.byKey(const Key('charlesSignOff')), findsNothing);
@@ -315,7 +315,7 @@ void main() {
       expect(find.text('Kept it'), findsOneWidget);
       // The picker's option and the legend's entry.
       expect(find.text('Not today'), findsNWidgets(2));
-      expect(find.text('Fully'), findsNothing);
+      expect(find.text('Went well'), findsNothing);
     });
 
     testWidgets('with none, makes one and asks for the reminder', (

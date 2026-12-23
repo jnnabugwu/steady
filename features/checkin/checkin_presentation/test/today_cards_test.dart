@@ -95,7 +95,7 @@ void main() {
       );
 
       expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
-      expect(title(tester), 'How did tracking go today?');
+      expect(title(tester), 'How did today go?');
       expect(find.byType(StatusOptionTile), findsNWidgets(3));
 
       await tester.tap(find.byKey(const Key('checkInButton_logged')));
@@ -182,7 +182,7 @@ void main() {
       await pump(tester, CheckInCard(date: DateTime(2026, 10, 20)));
 
       expect(find.text('CHECK-IN · TUE, OCT 20'), findsOneWidget);
-      expect(title(tester), 'How did tracking go on Tuesday?');
+      expect(title(tester), 'How did Tuesday go?');
     });
   });
 
@@ -194,7 +194,7 @@ void main() {
         (DateTime(2026, 10, 16), DateTime(2026, 10, 22)),
       ]);
       expect(find.text('THIS WEEK · FRI–THU'), findsOneWidget);
-      expect(find.text('5 of 6 days logged'), findsOneWidget);
+      expect(find.text('3 of 6 days went well'), findsOneWidget);
       expect(find.byType(CairnLegend), findsOneWidget);
       final days = cairn(tester).days;
       expect(
@@ -418,7 +418,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cairn(tester).days.last.status, LoggingStatus.logged);
-      expect(find.text('6 of 7 days logged'), findsOneWidget);
+      expect(find.text('4 of 7 days went well'), findsOneWidget);
       expect(metrics.getRangeCalls, hasLength(2));
     });
   });

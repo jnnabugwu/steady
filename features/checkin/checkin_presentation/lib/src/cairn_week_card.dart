@@ -191,7 +191,7 @@ class CairnWeekCard extends ConsumerWidget {
 }
 
 /// The week's [CairnWeek] beside its eyebrow ("This week · Fri–Thu"), its
-/// headline ("5 of 5 days logged") and its [CairnLegend]: what
+/// headline ("5 of 5 days went well") and its [CairnLegend]: what
 /// [CairnWeekCard] shows inside its glass card, and what the app's Story
 /// share card shows. Reads no providers; the caller passes the week.
 class CairnWeekSummary extends StatelessWidget {

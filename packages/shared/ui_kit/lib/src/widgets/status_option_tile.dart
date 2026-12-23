@@ -3,7 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/src/design_tokens.dart';
 import 'package:ui_kit/src/widgets/logging_status_indicator.dart';
 
-/// One of the check-in options ("Logged fully" / "Partial" / "Skipped"),
+/// One of the check-in options ("Went well" / "Partly" / "Not today"),
 /// per the Pass 02 A2 artboard: a 72px-tall, [SteadyRadii.option] (20px)
 /// tile with the status's 22×9 pill swatch at the top and the [label] at
 /// the bottom.
@@ -100,7 +100,7 @@ class StatusOptionTile extends StatelessWidget {
                 child: const SizedBox(width: 22, height: 9),
               ),
               ExcludeSemantics(
-                // Two lines fit under the swatch in 72px, so "Logged fully"
+                // Two lines fit under the swatch in 72px, so a label
                 // wraps on a narrow phone instead of truncating.
                 child: Text(
                   label,

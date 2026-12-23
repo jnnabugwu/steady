@@ -22,8 +22,8 @@ Apple-only), each with their own private copy of their data.*
   Friday→Thursday, but the start date can be dragged anywhere — always locked to a 7-day span).
 - A **metrics history page** with separate cards per metric (calories eaten, calories burned,
   steps), each with its own mini chart, matching the same 7-day window.
-- A daily **end-of-day check-in** (logged fully / partial / skipped) — the real signal for
-  "how's my tracking going," since it's self-reported rather than inferred.
+- A daily **end-of-day check-in** (went well / partly / not today, or whether the week's
+  promise was kept) — the real signal for how the week is going, since it's self-reported rather than inferred.
 - **Craving support on iPhone**: a one-tap "Having a craving?" flow (strength, what's behind
   it, an optional guided minute of imagery, "Still want it?") with equally neutral endings, no
   scores or streaks, and "eating something is a good call" when you're hungry. Stored only on
@@ -150,7 +150,7 @@ iPhone too, since they quote that data. The session is a deliberate 5 minutes (d
 An always-visible home-screen card is the zero-friction path for whenever the user is already
 in the app. On the iPhone, someone who wants it can turn on an evening reminder (Settings →
 Check-in reminder, off until they do): the notification *is* the check-in, answered on the
-lock screen with Logged fully, Partial or Skipped, and it skips days already checked in. It
+lock screen with Went well, Partly or Not today, and it skips days already checked in. It
 isn't a nudge to go and log: food logging happens in Cal AI, which has its own reminders. The
 coach's nudge card stays the in-app prompt, and the coach stays something the user goes to,
 never something that chases them. Decision records: `docs/technical_decisions.md`, "A

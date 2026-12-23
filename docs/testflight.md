@@ -105,7 +105,7 @@ TestFlight → Test Information:
   3. Setup: no login or credentials needed. Open the app to the Today tab.
   - Sample data: open Settings (the gear at the top right of Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
   - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady reads steps, active and resting energy, weight and dietary energy, live, and never stores Health data in iCloud. It writes to Health only what the user saves: a weight they log (Today > weight card > Log weight) and, from 1.2.0, food they log (calories, and protein, carbs and fat when given and the user allows writing each), each asked for on the first save.
-  - Check-in: on Today, tap Logged fully, Partial or Skipped.
+  - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
   - Cravings: Today > Having a craving?
   - Coach: Coach tab > Turn on the coach > read the consent screen > Allow and continue (Not now leaves it off and sends nothing) > Start a chat. Needs a network connection. Settings > Coach has the switch to turn it off again. The weekly check-in appears Friday to Sunday once 4 of the previous 7 days have a check-in, so the January sample won't show it.
   - Settings also has data export, the privacy policy, and Delete coach history / Delete craving history.
@@ -126,7 +126,7 @@ TestFlight → Test Information:
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:
   1. Tap the Steady icon.
-  2. Today: tap **Logged fully**.
+  2. Today: tap tonight's stone, then **Went well**.
   3. **Settings → Cal AI import → Import Cal AI PDF → Try a sample export → Import 7 days → Done**.
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.

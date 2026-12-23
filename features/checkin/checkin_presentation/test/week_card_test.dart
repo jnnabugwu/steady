@@ -58,7 +58,7 @@ void main() {
       expect(find.text('STEADY'), findsOneWidget);
       expect(find.text('Fri Aug 21 – Thu Aug 27'), findsOneWidget);
       // Logged and partial have food; skipped is checked in, not a miss.
-      expect(find.text('2 of 3 days logged'), findsOneWidget);
+      expect(find.text('1 of 3 days went well'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

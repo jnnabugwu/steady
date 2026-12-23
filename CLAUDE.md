@@ -737,9 +737,9 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
 **One check-in spot on Today (#357).** `TodayWeekCard` (checkin_presentation) is Today's check-in and
 week card in one: Charles stands on its top edge, left, with the greeting and the question (no box);
 tonight's stone in the cairn is the button (`CairnWeek.onTodayPressed`, key `cairnTodayButton`) and
-opens Fully / Partial / Skipped inside the card; a pick logs, closes it and he shimmies. A smaller
-Share button and the counts "N logged fully" / "N partial" sit under the cairn; the legend keeps only
-Skipped and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
+opens Went well / Partly / Not today inside the card; a pick logs, closes it and he shimmies. A smaller
+Share button and the counts "N went well" / "N partly" sit under the cairn; the legend keeps only
+Not today and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
 (`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Charles says a quote of the day first (#359):** `TodayWeekCard` takes `quote`, `quoteAuthor` and `signOff`
 from `TodayScreen`, which picks them in `app/lib/daily_quote.dart`: a bundled list, `quoteFor(day)` a pure
 function of the local date, nothing fetched or stored (no privacy change). His talk is two parts under a thin
@@ -1395,7 +1395,9 @@ used 1.0's free coach. Never synced; in the person's own device backup.
 most 80 characters per Friday–Thursday week) next to `reminder.json`: never SwiftData/CloudKit, never
 synced, in the person's own device backup. Missing or unreadable reads as none. The daily check-in
 answers it with the same three statuses (Kept it = `logged`, Partly = `partial`, Not today =
-`skipped`), so the shared store is unchanged. A week is worded by whether it had a promise
+`skipped`), so the shared store is unchanged. With no promise the check-in asks "How did today go?"
+(Went well / Partly / Not today; only the first answer differs), never about logging. A week is worded
+by whether it had a promise
 (`weekPromiseProvider(weekStart)`, `weekHeadline`, `checkInLabel`): a new place that names a status or
 counts days takes `promised` too. Never sent to the coach; in the JSON export (`promises`,
 `schemaVersion` 5). Bound on iOS only (`promiseSupportAvailableProvider`). Decision record:

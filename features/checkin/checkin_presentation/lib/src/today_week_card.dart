@@ -16,17 +16,17 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Today's week card: the one place to check in. Charles stands on the
-/// card's top edge, on the left, asking how logging went (the [greeting]
+/// card's top edge, on the left, asking how the day went (the [greeting]
 /// and the question are his, with no box). Tonight's stone in the cairn is
-/// the button: tapping it opens Fully / Partial / Skipped inside the card,
+/// the button: tapping it opens Went well / Partly / Not today inside the card,
 /// and a pick logs the check-in, closes the picker and drops the stone.
 /// Under the cairn, a smaller Share button and the week's counts of days
-/// logged fully and partial.
+/// that went well and partly.
 ///
 /// **With the weekly promise (#398)** ([promiseSupportAvailableProvider]) the
 /// card shows this week's promise, and the check-in answers it (Kept it /
 /// Partly / Not today, stored as the same three statuses). With no promise it
-/// offers to make one, or keep last week's, and asks about logging as before.
+/// offers to make one, or keep last week's, and asks how the day went.
 ///
 /// It replaces the separate check-in card on Today; the check-in screen
 /// (`CheckInModule`) keeps `CheckInCard` and `CairnWeekCard`.
@@ -163,7 +163,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
         ? 'Thanks, that’s tonight’s stone.'
         : promise != null
         ? 'Did you keep your promise today? Tap tonight’s stone.'
-        : 'How did logging go today? Tap tonight’s stone.';
+        : 'How did today go? Tap tonight’s stone.';
 
     final body = switch (week) {
       AsyncValue(:final error?) => Text(
@@ -358,9 +358,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                   child: StatusOptionTile(
                     key: Key('checkInButton_${status.name}'),
                     status: loggingStatusFor(status),
-                    label: status == CheckInStatus.logged && !promised
-                        ? 'Fully'
-                        : checkInLabel(status, promised: promised),
+                    label: checkInLabel(status, promised: promised),
                     selected: current == status,
                     onPressed: checkIn.isLoading
                         ? null
@@ -392,13 +390,13 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
             _Count(
               key: const Key('countLogged'),
               count: logged,
-              label: promised ? 'kept' : 'logged fully',
+              label: promised ? 'kept' : 'went well',
               tinted: true,
             ),
             _Count(
               key: const Key('countPartial'),
               count: partial,
-              label: promised ? 'partly' : 'partial',
+              label: 'partly',
               tinted: false,
             ),
           ],
@@ -408,7 +406,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
   }
 }
 
-/// "3 logged fully": the number first and bold, in a quiet pill.
+/// "3 went well": the number first and bold, in a quiet pill.
 class _Count extends StatelessWidget {
   const _Count({
     required this.count,

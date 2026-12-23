@@ -83,8 +83,8 @@ class CairnWeek extends StatelessWidget {
   /// and below, drawn over the stack (key `cairnTodayButton`).
   final VoidCallback? onTodayPressed;
 
-  /// Whether the week had a promise (#398): each day is spoken as kept,
-  /// partly or not today.
+  /// Whether the week had a promise (#398): a good day is spoken as
+  /// kept rather than went well.
   final bool promised;
 
   /// Width of the letters and stones. The artboard's card uses 150. The
@@ -147,9 +147,9 @@ class CairnWeek extends StatelessWidget {
   };
 
   String _spoken(LoggingStatus? status) => switch (status) {
-    LoggingStatus.logged => promised ? 'kept' : 'logged fully',
-    LoggingStatus.partial => promised ? 'partly' : 'partial',
-    LoggingStatus.skipped => promised ? 'not today' : 'skipped',
+    LoggingStatus.logged => promised ? 'kept' : 'went well',
+    LoggingStatus.partial => 'partly',
+    LoggingStatus.skipped => 'not today',
     null => 'not checked in yet',
   };
 
@@ -458,8 +458,8 @@ class _DropInState extends State<_DropIn> with SingleTickerProviderStateMixin {
 }
 
 /// Counts per status for a [CairnWeek]'s days, as in the artboard's card:
-/// a swatch, the status name and the count, for logged fully, partial and
-/// skipped (zero counts included). Days without a status aren't counted.
+/// a swatch, the status name and the count, for went well, partly and not
+/// today (zero counts included). Days without a status aren't counted.
 /// When any day has calories eaten, a last "Eaten" row with a tan swatch
 /// keys the cairn's tan numbers (no count).
 class CairnLegend extends StatelessWidget {
@@ -471,26 +471,26 @@ class CairnLegend extends StatelessWidget {
     super.key,
   });
 
-  /// Whether the week had a promise (#398): the entries read Kept it,
-  /// Partly and Not today rather than Logged fully, Partial and Skipped.
+  /// Whether the week had a promise (#398): the first entry reads
+  /// Kept it rather than Went well.
   final bool promised;
 
-  /// Only Skipped and Eaten: the week card's legend, where the counts of
-  /// logged fully and partial sit beside the Share button instead.
+  /// Only Not today and Eaten: the week card's legend, where the counts of
+  /// went well and partly sit beside the Share button instead.
   final bool compact;
 
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
 
   static const _entries = <(LoggingStatus, String, String, Color)>[
+    (LoggingStatus.logged, 'Went well', 'Kept it', SteadyColors.statusLogged),
+    (LoggingStatus.partial, 'Partly', 'Partly', SteadyColors.statusPartial),
     (
-      LoggingStatus.logged,
-      'Logged fully',
-      'Kept it',
-      SteadyColors.statusLogged,
+      LoggingStatus.skipped,
+      'Not today',
+      'Not today',
+      SteadyColors.statusSkipped,
     ),
-    (LoggingStatus.partial, 'Partial', 'Partly', SteadyColors.statusPartial),
-    (LoggingStatus.skipped, 'Skipped', 'Not today', SteadyColors.statusSkipped),
   ];
 
   @override

@@ -119,14 +119,20 @@ provider and who handles reports.
 
 - A promise is one line for a Friday to Thursday week. The daily check-in of that week answers it:
   Kept it is `logged`, Partly is `partial`, Not today is `skipped`, so the shared store's schema
-  doesn't change. With no promise, the card asks about logging as before.
+  doesn't change. With no promise, it asks "How did today go?"
+  (below).
 - Device-only (`promises.json`), because a promise can be health information (5.1.3(ii)). Never sent
   to the coach, so the coach consent version is unchanged.
 - It lives in the check-in feature rather than a new one: the promise is the check-in's question.
 - **A stone is worded by its own week** (#402, #407): a week with a promise reads Kept it / Partly / Not
   today everywhere (Today, the check-in screen, both share cards, the cairn's spoken label); a week
-  without one, past weeks included, keeps the logging words. "N of M days kept" counts Kept it only;
-  the logging headline still counts logged fully and partial.
+  without one, past weeks included, reads Went well / Partly / Not today. "N of M days kept" and "N of M
+  days went well" count the first answer only; with none that went well it says "N days checked in".
+- **With no promise, the check-in asks "How did today go?"** (Jordan, 2026-12-23), not how logging went:
+  a stone shouldn't mean two unrelated things, and Steady is the food log now, so it can see what was
+  logged in it. Someone who skips a week still places a stone. The same three statuses are stored. Check-ins
+  answered before this were about logging and are shown in the new words. What the coach is sent is
+  unchanged ("logged fully", which the proxy already doesn't take as proof that food was logged).
 - **A new week** (#406) shows how many days last week's promise was kept, "Keep the same promise",
   "Make a new one" and "Share last week". A week with no kept days says nothing about it. Only the
   week just before counts: after longer away, the card starts afresh.
@@ -151,7 +157,7 @@ provider and who handles reports.
   `same_as_last`, which counted an edit as a new promise), a `shareLastWeek` button, and
   `story_shared`'s `promise`. Never the words.
 - **Charles announces it** (Jordan, 2026-12-23): the box on Today says the week's stones stand for the
-  promise once there is one (without one, Today still asks about logging), that every answer stacks
+  promise once there is one (without one, Today asks how the day went), that every answer stacks
   (accountability without the guilt), and that groups are coming soon. It has one "Got it" button and
   points at the week card above, which has "Make a promise", so there's one button for it on screen,
   not two.
@@ -785,7 +791,9 @@ iOS when the person finishes with it on. People who already use Steady are never
 Today shows one card (`ReminderOfferCard`, "Turn on" / "No thanks"), only while they've never answered.
 `reminder.json` existing is the answer, whatever it says: a "no" there, in onboarding, in Settings or
 from iOS is stored as off, and neither the card nor the promise editor offers it again. The card
-replaces the reminder's announcement. Each answer is a `checkin_reminder_answered` event (`on`, `from`).
+replaces the reminder's announcement. The notification's words changed too: "How did today go?" with
+Went well / Partly / Not today ("One promise a week is what the check-in answers"). Each answer to the
+card is a `checkin_reminder_answered` event (`on`, `from`).
 
 **Why it came up.** The 10pm reminder was dropped because it was a second nudge about food
 logging, which Cal AI already reminds people about. Jordan proposed a different notification:
