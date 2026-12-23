@@ -46,15 +46,16 @@ const foodLogAnnouncement = Announcement(
   actionLabel: 'Try it',
 );
 
-/// The weekly promise (#400), said by Charles: what a stone means now, and
-/// that groups are on the way. It has no button of its own, since the week
+/// The weekly promise (#400), said by Charles: what a stone means once
+/// there's a promise (until then Today still asks about logging), and that
+/// groups are on the way. It has no button of its own, since the week
 /// card right above it has "Make a promise".
 const promiseAnnouncement = Announcement(
   id: '2026-12-promise',
   title: 'One promise a week',
   body:
-      'Each stone now stands for one small promise, not food logging. Every '
-      'answer stacks: accountability without the guilt. Make yours above.\n'
+      'Make a small promise above, and this week’s stones stand for that, not '
+      'food logging. Every answer stacks: accountability without the guilt.\n'
       'Groups are coming soon, so be on the lookout.',
   signedBy: 'Charles',
 );
