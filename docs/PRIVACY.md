@@ -415,7 +415,7 @@ any time.
   what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
-  other app); which of its switches were on (yes or no, never the numbers on it); and, from the version with the dancing Story video, which dance it had (still, two-step, hop or shimmy). From
+  other app); which of its switches were on (yes or no, never the numbers or the promise on it); and, from the version with the dancing Story video, which dance it had (still, two-step, hop or shimmy). From
   version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
   photographed, added by hand, read from a label, scanned from a barcode, found by a search,
@@ -474,7 +474,8 @@ The Story picture (Today → this week's card → Share) always shows your check
 you choose whether it also shows calories eaten, calories burned and steps, and how much your
 weight changed as a percentage, over the past week or since the date it names (never your
 weight itself). They start on,
-and you can turn any of them off before you share.
+and you can turn any of them off before you share. Your weekly promise can go on it too: that starts
+off, so your words are on a picture only when you put them there.
 
 ## Your data, your control
 

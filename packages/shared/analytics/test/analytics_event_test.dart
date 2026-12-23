@@ -288,6 +288,7 @@ void main() {
               'eaten': true,
               'health': false,
               'weight': true,
+              'promise': false,
               'dance': 'none',
             }),
       );
@@ -323,6 +324,7 @@ void main() {
           'eaten': false,
           'health': false,
           'weight': false,
+          'promise': false,
           'dance': 'none',
         },
       );

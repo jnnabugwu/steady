@@ -14,9 +14,10 @@
 /// ("A Story share card, with the week's weight change",
 /// `docs/technical_decisions.md`). Weight is only ever a percentage, from
 /// the real weigh-ins ([weeklyWeightChange]), never pounds or kilograms.
-/// Nothing is stored or sent by Steady: the picture is rendered, handed to
-/// the share sheet and dropped (App Store 5.1.3: a share the person makes
-/// themselves).
+/// The week's promise is a switch too, but **off** (#405): it's the person's
+/// own words. Nothing is stored or sent by Steady: the picture is rendered,
+/// handed to the share sheet and dropped (App Store 5.1.3: a share the
+/// person makes themselves).
 library;
 
 import 'dart:async';
@@ -87,6 +88,7 @@ class StoryCard extends StatelessWidget {
     required this.showHealth,
     required this.showWeight,
     this.promised = false,
+    this.promise,
     this.today,
     this.dance,
     this.danceTime,
@@ -112,6 +114,9 @@ class StoryCard extends StatelessWidget {
 
   /// Whether the week had a promise, so its days read as kept, not logged.
   final bool promised;
+
+  /// The promise's own words above the week, or `null` to leave them off.
+  final String? promise;
 
   /// The week's check-ins and stored calories eaten.
   final WeekCardData week;
@@ -205,14 +210,17 @@ class StoryCard extends StatelessWidget {
                               horizontal: 18,
                               vertical: 16,
                             ),
-                            child: CairnWeekSummary(
-                              data: week,
-                              today: today ?? day,
-                              day: day,
-                              promised: promised,
-                              liveCaloriesEaten: liveCaloriesEaten,
-                              addedCaloriesEaten: addedCaloriesEaten,
-                              showCalories: showEaten,
+                            child: _WithPromise(
+                              promise: promise,
+                              child: CairnWeekSummary(
+                                data: week,
+                                today: today ?? day,
+                                day: day,
+                                promised: promised,
+                                liveCaloriesEaten: liveCaloriesEaten,
+                                addedCaloriesEaten: addedCaloriesEaten,
+                                showCalories: showEaten,
+                              ),
                             ),
                           ),
                           ?tiles,
@@ -241,6 +249,34 @@ class StoryCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The week, under the person's own promise when they chose to show it.
+class _WithPromise extends StatelessWidget {
+  const _WithPromise({required this.promise, required this.child});
+
+  final String? promise;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = promise;
+    if (words == null) return child;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('My promise'.toUpperCase(), style: SteadyType.eyebrow),
+        const SizedBox(height: 2),
+        Text(
+          words,
+          key: const Key('storyPromise'),
+          style: SteadyType.cardTitle,
+        ),
+        const SizedBox(height: 14),
+        child,
+      ],
     );
   }
 }
@@ -289,6 +325,10 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   bool _eaten = true;
   bool _health = true;
   bool _weight = true;
+
+  /// Off, unlike the numbers: a promise is the person's own words, and can
+  /// be about their health (#405).
+  bool _promise = false;
   bool _sharing = false;
   // The shimmy is the default, so the dance shows on a first open; Still is
   // one tap away.
@@ -441,7 +481,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                         'Share your week',
                         style: SteadyType.cardTitle,
                       ),
-                      Text(
+                      const Text(
                         "A Story-sized picture. You choose what's on it.",
                         style: SteadyType.body,
                       ),
@@ -493,6 +533,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                                     day: day,
                                     today: ref.watch(checkInTodayProvider),
                                     promised: promise != null,
+                                    promise: _promise ? promise?.text : null,
                                     week: value,
                                     metrics: metrics,
                                     liveCaloriesEaten: liveEaten,
@@ -513,6 +554,16 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                       ),
                     ),
                     if (canDance) _danceRow(),
+                    if (promise != null)
+                      _switch(
+                        key: 'storyPromiseSwitch',
+                        label: 'My promise',
+                        hint: 'Your own words, on the picture',
+                        value: _promise,
+                        onChanged: loaded
+                            ? (v) => setState(() => _promise = v)
+                            : null,
+                      ),
                     if (hasEaten)
                       _switch(
                         key: 'storyEatenSwitch',
@@ -569,6 +620,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                                         eaten: hasEaten,
                                         health: hasHealth,
                                         weight: weight != null,
+                                        promise: promise != null,
                                         dance: dance,
                                       ),
                                     )
@@ -635,13 +687,14 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     ),
   );
 
-  /// Renders and shares the card. [eaten], [health] and [weight] say
+  /// Renders and shares the card. [eaten], [health], [weight] and [promise] say
   /// whether there's anything of each to show, so `story_shared` records
   /// what was on the picture, not only which switches were on.
   Future<void> _share({
     required bool eaten,
     required bool health,
     required bool weight,
+    required bool promise,
     TortoiseDance? dance,
   }) async {
     final origin = _globalRect(_shareButtonKey);
@@ -651,6 +704,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
       eaten: _eaten && eaten,
       health: _health && health,
       weight: _weight && weight,
+      promise: _promise && promise,
     );
     setState(() {
       _sharing = true;
@@ -693,6 +747,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
             eaten: shown.eaten,
             health: shown.health,
             weight: shown.weight,
+            promise: shown.promise,
             dance: storyDanceLabel(dance),
           ),
         );

@@ -223,6 +223,7 @@ void main() {
       'eaten': false,
       'health': true,
       'weight': false,
+      'promise': false,
       'dance': 'shimmy',
     });
   });
