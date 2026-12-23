@@ -36,6 +36,20 @@ class FileReminderSettingsRepository implements ReminderSettingsRepository {
   ResultFuture<ReminderSettings> read() => _run(_read);
 
   @override
+  ResultFuture<bool> answered() => _run((file) async {
+    try {
+      return Ok(file.existsSync());
+    } on FileSystemException catch (e) {
+      return Err(
+        ReminderStorageFailure(
+          'Could not look for the reminder file ${file.path}',
+          cause: e,
+        ),
+      );
+    }
+  });
+
+  @override
   ResultFuture<ReminderSettings> save(ReminderSettings settings) =>
       _run((file) async {
         final tmp = File('${file.path}.tmp');

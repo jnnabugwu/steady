@@ -40,25 +40,16 @@ CheckInRepository reminderCheckInRepository(Ref ref) =>
       'reminderCheckInRepositoryProvider is bound on iOS only',
     );
 
-/// The clock the reminder schedules from. Tests pin it.
-///
-/// `keepAlive`: cheap and stateless (D6).
 /// This device's weekly promises (#398), or `null` where there are none:
 /// the notification then asks about logging.
 @Riverpod(keepAlive: true)
 PromiseRepository? reminderPromiseRepository(Ref ref) => null;
 
-@Riverpod(keepAlive: true)
-DateTime Function() reminderClock(Ref ref) => DateTime.now;
-
-/// Called after the setting is changed in Settings (on, off, the time),
-/// once it's saved and the schedule follows, so the app can re-read
-/// whatever depends on it (Today's announcement). A no-op unless the app
-/// binds it.
+/// The clock the reminder schedules from. Tests pin it.
 ///
 /// `keepAlive`: cheap and stateless (D6).
 @Riverpod(keepAlive: true)
-void Function() reminderSettingsChanged(Ref ref) => () {};
+DateTime Function() reminderClock(Ref ref) => DateTime.now;
 
 /// Called after answers given on the notification are saved, with the days
 /// they were for, so the app can re-read whatever shows check-ins. A no-op

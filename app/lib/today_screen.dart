@@ -16,6 +16,8 @@
 ///    an import's there, #138, and the food logged in Steady is added, #199,
 ///    as on the metric tiles). Its Share opens the
 ///    Story share card ([TodayScreen.onShareWeekRequested]).
+/// 4. The evening reminder's one offer, reminder's [ReminderOfferCard]
+///    (#396), iPhone only, until it's answered here or anywhere else.
 /// 5. Metrics: metrics' [TodayMetricTiles] for today (the Mac shows only
 ///    what it has: no Apple Health there), then the app's own
 ///    [CalAiHealthCard], which on an iPhone explains how to get calories
@@ -47,6 +49,7 @@ library;
 import 'dart:async';
 
 import 'package:account_presentation/account_presentation.dart';
+import 'package:analytics/analytics.dart' show ReminderAnsweredFrom;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_presentation/coach_presentation.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
@@ -184,11 +187,10 @@ class TodayScreen extends ConsumerWidget {
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
     final emptyHint = ref.watch(todayMetricsEmptyHintProvider);
-    // A new promise offers the reminder while it's off (#396).
-    final offerReminder =
-        ref.watch(reminderSupportAvailableProvider) &&
-        ref.watch(reminderSettingsControllerProvider).value?.settings.enabled ==
-            false;
+    // The promise editor and the card below offer the reminder only to
+    // someone who was never asked: off stays off (#396).
+    final offerReminder = reminderNeverAnswered(ref);
+    final showReminderOffer = reminderOfferShows(ref);
     final canLogWeight = ref.watch(metricsHealthKitRepositoryProvider) != null;
     // The workouts card and the invite to plan the week never show
     // together: with no plan the invite comes first (until "Not now"), and
@@ -282,7 +284,9 @@ class TodayScreen extends ConsumerWidget {
                                       reminderSettingsControllerProvider
                                           .notifier,
                                     )
-                                    .turnOnCheckInReminder(),
+                                    .turnOnCheckInReminder(
+                                      from: ReminderAnsweredFrom.promise,
+                                    ),
                               ),
                               // Last week's card ends on its Thursday.
                               onShareLastWeek: switch (onShareWeekRequested) {
@@ -303,6 +307,8 @@ class TodayScreen extends ConsumerWidget {
                                 null => null,
                               },
                             ),
+                            // Once, for people onboarding never asked.
+                            if (showReminderOffer) const ReminderOfferCard(),
                             TodayMetricTiles(
                               date: today,
                               onConnectHealth: offerHealth

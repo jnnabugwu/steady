@@ -1,3 +1,4 @@
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:reminder_domain/reminder_domain.dart';
 import 'package:reminder_presentation/src/providers.dart';
@@ -6,19 +7,24 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'reminder_settings_controller.g.dart';
 
-/// What Settings → Check-in reminder shows: the setting and whether iOS
-/// lets Steady show notifications.
+/// What Settings → Check-in reminder and Today's offer show: the setting,
+/// whether iOS lets Steady show notifications, and whether the person has
+/// ever answered about the reminder (on or off, anywhere).
 typedef ReminderSettingsView = ({
   ReminderSettings settings,
   ReminderPermission permission,
+  bool answered,
 });
 
 Duration? _retryUnlessFailure(int retryCount, Object error) =>
     error is Failure ? null : ProviderContainer.defaultRetry(retryCount, error);
 
-/// Settings → Check-in reminder (#211). Turning it on is the only thing in
-/// Steady that shows iOS's notification permission sheet, and only from
-/// this card, which says what the reminder is first.
+/// The check-in reminder's setting (#211), for Settings, Today's offer
+/// (#396), the promise editor and onboarding. Turning it on shows iOS's
+/// notification permission sheet, always from a screen that says what the
+/// reminder is first.
+///
+/// Each saved answer is a `checkin_reminder_answered` usage event.
 ///
 /// Every change re-runs [ReminderSync.syncCheckInReminders], so the phone's
 /// schedule follows at once.
@@ -38,15 +44,23 @@ class ReminderSettingsController extends _$ReminderSettingsController {
       Ok(:final value) => value,
       Err(:final failure) => throw failure,
     };
-    return (settings: settings, permission: permission);
+    final answered = switch (await ref
+        .watch(reminderSettingsRepositoryProvider)
+        .answered()) {
+      Ok(:final value) => value,
+      Err(:final failure) => throw failure,
+    };
+    return (settings: settings, permission: permission, answered: answered);
   }
 
   /// Domain event: CheckInReminderTurnedOn.
   ///
   /// Asks iOS first (the sheet shows only if it never has). Only a yes
-  /// turns the reminder on; a no leaves it off and the card points to iOS
-  /// Settings.
-  Future<void> turnOnCheckInReminder() async {
+  /// turns the reminder on; a no stores it as off, so Today doesn't offer it
+  /// again, and Settings points to iOS Settings.
+  Future<void> turnOnCheckInReminder({
+    required ReminderAnsweredFrom from,
+  }) async {
     final current = state.value;
     if (!ref.mounted || state.isLoading || current == null) return;
     state = const AsyncLoading();
@@ -55,25 +69,28 @@ class ReminderSettingsController extends _$ReminderSettingsController {
     switch (asked) {
       case Err(:final failure):
         state = AsyncError(failure, StackTrace.current);
-      case Ok(value: final permission)
-          when permission != ReminderPermission.allowed:
-        state = AsyncData((settings: current.settings, permission: permission));
       case Ok(value: final permission):
         await _save(
-          current.settings.copyWith(enabled: true),
+          current.settings.copyWith(
+            enabled: permission == ReminderPermission.allowed,
+          ),
           permission: permission,
+          answeredFrom: from,
         );
     }
   }
 
   /// Domain event: CheckInReminderTurnedOff.
-  Future<void> turnOffCheckInReminder() async {
+  Future<void> turnOffCheckInReminder({
+    required ReminderAnsweredFrom from,
+  }) async {
     final current = state.value;
     if (!ref.mounted || state.isLoading || current == null) return;
     state = const AsyncLoading();
     await _save(
       current.settings.copyWith(enabled: false),
       permission: current.permission,
+      answeredFrom: from,
     );
   }
 
@@ -100,6 +117,7 @@ class ReminderSettingsController extends _$ReminderSettingsController {
   Future<void> _save(
     ReminderSettings next, {
     required ReminderPermission permission,
+    ReminderAnsweredFrom? answeredFrom,
   }) async {
     final saved = await ref.read(reminderSettingsRepositoryProvider).save(next);
     if (!ref.mounted) return;
@@ -107,8 +125,21 @@ class ReminderSettingsController extends _$ReminderSettingsController {
       case Ok(:final value):
         await ref.read(reminderSyncProvider.notifier).syncCheckInReminders();
         if (!ref.mounted) return;
-        state = AsyncData((settings: value, permission: permission));
-        ref.read(reminderSettingsChangedProvider)();
+        state = AsyncData((
+          settings: value,
+          permission: permission,
+          answered: true,
+        ));
+        if (answeredFrom != null) {
+          ref
+              .read(analyticsProvider)
+              .record(
+                AnalyticsEvent.checkInReminderAnswered(
+                  on: value.enabled,
+                  from: answeredFrom,
+                ),
+              );
+        }
       case Err(:final failure):
         state = AsyncError(failure, StackTrace.current);
     }
