@@ -77,8 +77,7 @@ class _CheckInReminderSettingsCardState
           const SizedBox(height: 8),
           const Text(
             "An evening notification on days you haven't checked in yet. "
-            'Press and hold it to answer Logged fully, Partial or Skipped '
-            'without opening Steady.',
+            'Press and hold it to answer without opening Steady.',
             key: Key('checkInReminderDescription'),
             style: SteadyType.body,
           ),

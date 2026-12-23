@@ -273,7 +273,25 @@ abstract final class OnboardingCopy {
   /// Screen 8's button: the app shows the coach's consent screen next.
   static const turnOnCoach = 'Turn on the coach';
 
-  // 9. Your first week
+  // 9. One promise for this week (#403), where there are weekly promises.
+
+  /// Screen 9's title.
+  static const promiseTitle = 'One promise for this week';
+
+  /// Screen 9's reason line.
+  static const promiseReason =
+      'Small enough to keep on a bad day. You can change it any time.';
+
+  /// The heading over the field.
+  static const promiseOwn = 'Or write your own';
+
+  /// The field's placeholder.
+  static const promisePlaceholder = 'I will…';
+
+  /// Screen 9's button.
+  static const promiseContinue = 'Make this my promise';
+
+  // 9. Your first week, everywhere else
 
   /// Screen 9's title.
   static const firstWeekTitle = 'Your first week';
@@ -316,6 +334,16 @@ abstract final class OnboardingCopy {
 
   /// Screen 10's second line: skipped steps left stones too.
   static const cairnSkipped = 'A skipped step still placed a stone.';
+
+  /// Screen 10's evening reminder, on until switched off (#396, #403).
+  static const eveningReminder = 'Remind me each evening';
+
+  /// The evening reminder's line: why, before iOS asks.
+  static const eveningReminderDetail =
+      'One notification you can answer without opening Steady.';
+
+  /// The evening reminder's time.
+  static const eveningReminderTime = 'Reminder time';
 
   /// Screen 10's button.
   static const goToToday = 'Go to Today';

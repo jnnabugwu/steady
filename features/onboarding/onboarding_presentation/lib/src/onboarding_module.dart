@@ -6,9 +6,11 @@ import 'package:onboarding_presentation/src/first_week_suggestions.dart';
 import 'package:onboarding_presentation/src/onboarding_controller.dart';
 import 'package:onboarding_presentation/src/onboarding_copy.dart';
 import 'package:onboarding_presentation/src/onboarding_flow_state.dart';
+import 'package:onboarding_presentation/src/onboarding_promise.dart';
 import 'package:onboarding_presentation/src/onboarding_screens.dart';
 import 'package:onboarding_presentation/src/onboarding_source.dart';
 import 'package:onboarding_presentation/src/onboarding_widgets.dart';
+import 'package:onboarding_presentation/src/promise_screens.dart';
 import 'package:onboarding_presentation/src/workout_setup.dart';
 import 'package:onboarding_presentation/src/workout_week_screen.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -40,6 +42,7 @@ class OnboardingModule extends ConsumerWidget {
     this.workouts,
     this.onWorkoutRemindersChosen,
     this.onWorkoutRemindersRead,
+    this.promise,
     super.key,
   });
 
@@ -96,6 +99,10 @@ class OnboardingModule extends ConsumerWidget {
   final Future<({bool morning, bool evening})?> Function()?
   onWorkoutRemindersRead;
 
+  /// Screen 9's weekly promise and screen 10's evening reminder (#403), or
+  /// `null` where there are no promises: screen 9 is then "Your first week".
+  final OnboardingPromise? promise;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flow = ref.watch(onboardingControllerProvider);
@@ -138,6 +145,7 @@ class OnboardingModule extends ConsumerWidget {
                   workouts: workouts,
                   onWorkoutRemindersChosen: onWorkoutRemindersChosen,
                   onWorkoutRemindersRead: onWorkoutRemindersRead,
+                  promise: promise,
                 ),
                 _ => null,
               },
@@ -163,7 +171,10 @@ class _Flow extends ConsumerStatefulWidget {
     required this.workouts,
     required this.onWorkoutRemindersChosen,
     required this.onWorkoutRemindersRead,
+    required this.promise,
   });
+
+  final OnboardingPromise? promise;
 
   final OnboardingWorkouts? workouts;
   final Future<bool> Function({required bool morning, required bool evening})?
@@ -207,6 +218,9 @@ class _FlowState extends ConsumerState<_Flow> {
   /// Whether the plan's last save failed: screen 5 says so and stays.
   bool _planSaveFailed = false;
 
+  /// Whether the last save of screen 9's promise failed.
+  bool _promiseSaveFailed = false;
+
   @override
   void initState() {
     super.initState();
@@ -219,6 +233,7 @@ class _FlowState extends ConsumerState<_Flow> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.flow.step != _flow.step) {
       _planSaveFailed = false;
+      _promiseSaveFailed = false;
       widget.onStepShown?.call(_flow.step);
       _loadSetupFor(_flow.step);
     }
@@ -237,13 +252,43 @@ class _FlowState extends ConsumerState<_Flow> {
     if (widget.workouts == null) return;
     if (step == OnboardingStep.week) {
       _setup = _readSetup();
-    } else if (step == OnboardingStep.firstWeek && _hasPlan == null) {
+    } else if ((step == OnboardingStep.firstWeek ||
+            step == OnboardingStep.cairn) &&
+        _hasPlan == null) {
       unawaited(
         _readSetup().then((setup) {
           if (mounted) setState(() => _hasPlan = !setup.plan.isEmpty);
         }),
       );
     }
+  }
+
+  /// Screen 9's promise: saved first, so a promise that couldn't be stored
+  /// keeps the screen and says so.
+  void _makePromise(OnboardingPromise promise, String text) => unawaited(
+    _whileBusy(() async {
+      var saved = false;
+      try {
+        saved = await promise.save(text);
+      } on Object catch (error, stack) {
+        _report(error, stack, 'while saving the promise');
+      }
+      if (!mounted) return;
+      setState(() => _promiseSaveFailed = !saved);
+      if (saved) _complete(OnboardingStep.firstWeek);
+    }),
+  );
+
+  /// The workout reminders' switches, only when screen 5 made a plan.
+  Widget? _workoutReminders() {
+    final choose = widget.onWorkoutRemindersChosen;
+    if (widget.workouts == null || !(_hasPlan ?? false) || choose == null) {
+      return null;
+    }
+    return WorkoutReminderSwitches(
+      onRemindersChosen: choose,
+      onRemindersRead: widget.onWorkoutRemindersRead,
+    );
   }
 
   void _answerWeek(
@@ -396,6 +441,7 @@ class _FlowState extends ConsumerState<_Flow> {
     final saveFailed = _flow.saveFailure != null;
     final weekSaveFailed = saveFailed || _planSaveFailed;
     final aboutMe = _flow.aboutMe;
+    final promise = widget.promise;
     return switch (step) {
       OnboardingStep.firstStone => FirstStoneScreen(
         placed: _flow.stones[step] == OnboardingStone.placed,
@@ -470,16 +516,28 @@ class _FlowState extends ConsumerState<_Flow> {
         onTurnOn: _turnOnCoach,
         onSkip: () => _skip(step),
       ),
+      OnboardingStep.firstWeek when promise != null => PromiseScreen(
+        promise: promise,
+        busy: _busy,
+        saveFailed: saveFailed || _promiseSaveFailed,
+        onAnswer: (text) => _makePromise(promise, text),
+        onSkip: () => _skip(step),
+      ),
       OnboardingStep.firstWeek => FirstWeekScreen(
         suggestions: firstWeekSuggestions(aboutMe),
         saveFailed: saveFailed,
         onContinue: () => _complete(step),
-        // Only when screen 5 made a plan.
-        onRemindersChosen: widget.workouts != null && (_hasPlan ?? false)
-            ? widget.onWorkoutRemindersChosen
-            : null,
-        onRemindersRead: widget.onWorkoutRemindersRead,
+        workoutReminders: _workoutReminders(),
       ),
+      OnboardingStep.cairn when promise?.reminder != null =>
+        CairnReminderScreen(
+          stones: _flow.cairn,
+          reminder: promise!.reminder!,
+          busy: _busy,
+          saveFailed: saveFailed,
+          onFinish: _finish,
+          workoutReminders: _workoutReminders(),
+        ),
       OnboardingStep.cairn => CairnScreen(
         stones: _flow.cairn,
         busy: _busy,

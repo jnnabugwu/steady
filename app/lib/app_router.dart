@@ -126,6 +126,7 @@ import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
+import 'package:steady/onboarding_promise.dart';
 import 'package:steady/onboarding_workouts.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
@@ -944,6 +945,8 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
             evening: evening,
           ),
       onWorkoutRemindersRead: () => readWorkoutReminderSwitches(container),
+      // Screen 9's promise and screen 10's evening reminder (#403).
+      promise: onboardingPromiseFor(container),
       // Screen 8: the paywall first while not subscribed, then consent.
       onConsentRequested: () =>
           _unlockCoach(context, from: CoachEntry.onboarding),

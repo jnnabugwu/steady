@@ -557,15 +557,15 @@ class _MeetCoachScreenState extends State<MeetCoachScreen> {
 
 /// Screen 9: your first week, two or three small suggestions built from
 /// the answers, and, when screen 5 made a workout plan, the two reminder
-/// switches (#293), both off.
-class FirstWeekScreen extends StatefulWidget {
+/// switches (#293), both off. Where there are weekly promises the promise
+/// takes this screen's place, and the switches move to screen 10 (#403).
+class FirstWeekScreen extends StatelessWidget {
   /// Creates screen 9.
   const FirstWeekScreen({
     required this.suggestions,
     required this.saveFailed,
     required this.onContinue,
-    this.onRemindersChosen,
-    this.onRemindersRead,
+    this.workoutReminders,
     super.key,
   });
 
@@ -578,22 +578,62 @@ class FirstWeekScreen extends StatefulWidget {
   /// "Sounds good".
   final VoidCallback onContinue;
 
-  /// Set only when screen 5 made a plan: the switches show, and each change
-  /// calls this with both switches' new state. It completes with whether
-  /// the change is allowed (notification permission, asked after the
+  /// The workout reminders' switches, only when screen 5 made a plan.
+  final Widget? workoutReminders;
+
+  @override
+  Widget build(BuildContext context) => OnboardingPage(
+    title: OnboardingCopy.firstWeekTitle,
+    reason: OnboardingCopy.firstWeekReason,
+    saveFailed: saveFailed,
+    primaryLabel: OnboardingCopy.firstWeekContinue,
+    onPrimary: onContinue,
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        for (final (i, suggestion) in suggestions.indexed)
+          GlassCard(
+            key: Key('onboardingSuggestion_$i'),
+            child: Text(
+              suggestion,
+              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            ),
+          ),
+        if (workoutReminders case final switches?) ...[
+          const SizedBox(height: 14),
+          switches,
+        ],
+      ],
+    ),
+  );
+}
+
+/// The two workout reminder switches (#293), as stored.
+class WorkoutReminderSwitches extends StatefulWidget {
+  /// Creates the switches.
+  const WorkoutReminderSwitches({
+    required this.onRemindersChosen,
+    this.onRemindersRead,
+    super.key,
+  });
+
+  /// Each change calls this with both switches' new state. It completes with
+  /// whether the change is allowed (notification permission, asked after the
   /// switch's line); `false` puts the switch back off.
-  final Future<bool> Function({required bool morning, required bool evening})?
+  final Future<bool> Function({required bool morning, required bool evening})
   onRemindersChosen;
 
-  /// The switches as stored, read once when the screen shows (with the
-  /// switches). `null`, or an answer of `null`, leaves both off.
+  /// The switches as stored, read once. `null`, or an answer of `null`,
+  /// leaves both off.
   final Future<({bool morning, bool evening})?> Function()? onRemindersRead;
 
   @override
-  State<FirstWeekScreen> createState() => _FirstWeekScreenState();
+  State<WorkoutReminderSwitches> createState() =>
+      _WorkoutReminderSwitchesState();
 }
 
-class _FirstWeekScreenState extends State<FirstWeekScreen> {
+class _WorkoutReminderSwitchesState extends State<WorkoutReminderSwitches> {
   bool _morning = false;
   bool _evening = false;
   bool _asking = false;
@@ -602,29 +642,10 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
   /// A switch was flipped before the read answered: the read mustn't undo it.
   bool _touched = false;
 
-  /// Whether the stored switches were asked for: once, as soon as the
-  /// switches show (they can appear after the first build, once screen 5's
-  /// plan is known).
-  bool _readStarted = false;
-
   @override
   void initState() {
     super.initState();
-    _readWhenShown();
-  }
-
-  @override
-  void didUpdateWidget(FirstWeekScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _readWhenShown();
-  }
-
-  void _readWhenShown() {
-    if (_readStarted || widget.onRemindersChosen == null) return;
-    final read = widget.onRemindersRead;
-    if (read == null) return;
-    _readStarted = true;
-    unawaited(_read(read));
+    if (widget.onRemindersRead case final read?) unawaited(_read(read));
   }
 
   Future<void> _read(
@@ -645,7 +666,7 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
 
   Future<void> _change({bool? morning, bool? evening}) async {
     final choose = widget.onRemindersChosen;
-    if (choose == null || _asking) return;
+    if (_asking) return;
     _touched = true;
     final nextMorning = morning ?? _morning;
     final nextEvening = evening ?? _evening;
@@ -682,50 +703,32 @@ class _FirstWeekScreenState extends State<FirstWeekScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => OnboardingPage(
-    title: OnboardingCopy.firstWeekTitle,
-    reason: OnboardingCopy.firstWeekReason,
-    saveFailed: widget.saveFailed,
-    primaryLabel: OnboardingCopy.firstWeekContinue,
-    onPrimary: widget.onContinue,
-    body: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        for (final (i, suggestion) in widget.suggestions.indexed)
-          GlassCard(
-            key: Key('onboardingSuggestion_$i'),
-            child: Text(
-              suggestion,
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
-            ),
-          ),
-        if (widget.onRemindersChosen != null) ...[
-          const SizedBox(height: 14),
-          const OnboardingGroupHeading(OnboardingCopy.remindersHeading),
-          _ReminderRow(
-            switchKey: const Key('onboardingReminderMorning'),
-            title: OnboardingCopy.reminderMorning,
-            detail: OnboardingCopy.reminderMorningDetail,
-            value: _morning,
-            onChanged: _asking ? null : (v) => _change(morning: v),
-          ),
-          _ReminderRow(
-            switchKey: const Key('onboardingReminderEvening'),
-            title: OnboardingCopy.reminderEvening,
-            detail: OnboardingCopy.reminderEveningDetail,
-            value: _evening,
-            onChanged: _asking ? null : (v) => _change(evening: v),
-          ),
-          if (_notAllowed)
-            Text(
-              OnboardingCopy.remindersNotAllowed,
-              key: const Key('onboardingRemindersNotAllowed'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
-            ),
-        ],
-      ],
-    ),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 10,
+    children: [
+      const OnboardingGroupHeading(OnboardingCopy.remindersHeading),
+      _ReminderRow(
+        switchKey: const Key('onboardingReminderMorning'),
+        title: OnboardingCopy.reminderMorning,
+        detail: OnboardingCopy.reminderMorningDetail,
+        value: _morning,
+        onChanged: _asking ? null : (v) => _change(morning: v),
+      ),
+      _ReminderRow(
+        switchKey: const Key('onboardingReminderEvening'),
+        title: OnboardingCopy.reminderEvening,
+        detail: OnboardingCopy.reminderEveningDetail,
+        value: _evening,
+        onChanged: _asking ? null : (v) => _change(evening: v),
+      ),
+      if (_notAllowed)
+        Text(
+          OnboardingCopy.remindersNotAllowed,
+          key: const Key('onboardingRemindersNotAllowed'),
+          style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+        ),
+    ],
   );
 }
 
@@ -811,40 +814,52 @@ class CairnScreen extends StatelessWidget {
     saveFailed: saveFailed,
     primaryLabel: OnboardingCopy.goToToday,
     onPrimary: busy ? null : onFinish,
-    body: Column(
-      children: [
-        const SizedBox(height: 12),
-        // The tortoise at the cairn's foot, facing it, carrying the icon's
-        // three stones: the habit, carried one stone at a time. The cairn
-        // stays the person's own record (a skipped step's dimmer stone
-        // included), so the tortoise sits beside it rather than under it,
-        // and is decoration: the cairn's label says what's there.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 12,
-          children: [
-            const ExcludeSemantics(
-              child: SteadyTortoise(
-                key: Key('onboardingFinalTortoise'),
-                size: CairnScreen.tortoiseSize,
-              ),
+    body: CairnWithTortoise(stones: stones),
+  );
+}
+
+/// Screen 10's picture: the tortoise beside the finished cairn.
+class CairnWithTortoise extends StatelessWidget {
+  /// Creates the picture.
+  const CairnWithTortoise({required this.stones, super.key});
+
+  /// The cairn: every step's stone, then tonight's, pending.
+  final List<OnboardingStone> stones;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      const SizedBox(height: 12),
+      // The tortoise at the cairn's foot, facing it, carrying the icon's
+      // three stones: the habit, carried one stone at a time. The cairn
+      // stays the person's own record (a skipped step's dimmer stone
+      // included), so the tortoise sits beside it rather than under it,
+      // and is decoration: the cairn's label says what's there.
+      Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: 12,
+        children: [
+          const ExcludeSemantics(
+            child: SteadyTortoise(
+              key: Key('onboardingFinalTortoise'),
+              size: CairnScreen.tortoiseSize,
             ),
-            OnboardingCairn(
-              key: const Key('onboardingFinalCairn'),
-              stones: stones,
-            ),
-          ],
-        ),
-        if (stones.contains(OnboardingStone.dimmed)) ...[
-          const SizedBox(height: 24),
-          const Text(
-            OnboardingCopy.cairnSkipped,
-            textAlign: TextAlign.center,
-            style: SteadyType.body,
+          ),
+          OnboardingCairn(
+            key: const Key('onboardingFinalCairn'),
+            stones: stones,
           ),
         ],
+      ),
+      if (stones.contains(OnboardingStone.dimmed)) ...[
+        const SizedBox(height: 24),
+        const Text(
+          OnboardingCopy.cairnSkipped,
+          textAlign: TextAlign.center,
+          style: SteadyType.body,
+        ),
       ],
-    ),
+    ],
   );
 }

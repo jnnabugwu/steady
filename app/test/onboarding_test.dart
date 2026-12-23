@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:analytics/analytics.dart';
+import 'package:announcements_domain/testing.dart';
+import 'package:announcements_presentation/announcements_presentation.dart';
+import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:coach_presentation/coach_presentation.dart';
@@ -14,6 +17,10 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_domain/testing/in_memory_onboarding_repository.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
+import 'package:reminder_domain/reminder_domain.dart';
+import 'package:reminder_domain/testing.dart';
+import 'package:reminder_presentation/reminder_presentation.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/health_nudge.dart';
@@ -164,6 +171,10 @@ void main() {
       OnboardingRepository onboarding, {
       PostHogAnalytics? analytics,
       CalAiCardSnoozeStore? nudgeSnooze,
+      InMemoryPromiseRepository? promises,
+      InMemoryReminderSettingsRepository? reminder,
+      ReminderPermission permission = ReminderPermission.allowed,
+      InMemoryAnnouncementRepository? announcements,
     }) async {
       tester.view
         ..physicalSize = const Size(390, 844) * 3
@@ -179,6 +190,24 @@ void main() {
             postHogAnalyticsProvider.overrideWithValue(analytics),
           if (nudgeSnooze != null)
             healthNudgeSnoozeStoreProvider.overrideWithValue(nudgeSnooze),
+          if (promises != null) ...[
+            promiseSupportAvailableProvider.overrideWithValue(true),
+            promiseRepositoryProvider.overrideWithValue(promises),
+          ],
+          if (reminder != null) ...[
+            announcementCandidatesProvider.overrideWith(steadyAnnouncements),
+            announcementRepositoryProvider.overrideWithValue(
+              announcements ?? InMemoryAnnouncementRepository(),
+            ),
+            reminderSupportAvailableProvider.overrideWithValue(true),
+            reminderSettingsRepositoryProvider.overrideWithValue(reminder),
+            reminderSchedulerProvider.overrideWithValue(
+              FakeReminderScheduler(permissionNow: permission),
+            ),
+            reminderCheckInRepositoryProvider.overrideWith(
+              (ref) => ref.watch(checkInRepositoryProvider),
+            ),
+          ],
           coachSupportAvailableProvider.overrideWithValue(true),
           coachConsentRepositoryProvider.overrideWithValue(consent),
           coachModelProvider.overrideWithValue(_FakeModel()),
@@ -288,6 +317,77 @@ void main() {
           {'from': 'onboarding', 'given': true},
         ],
       );
+    });
+
+    group('with weekly promises (#403)', () {
+      final week = weekCardStart(DateTime.now());
+
+      testWidgets('the promise and the reminder are really saved, and Today '
+          'shows them', (tester) async {
+        final promises = InMemoryPromiseRepository();
+        final reminder = InMemoryReminderSettingsRepository();
+        await pumpApp(
+          tester,
+          InMemoryOnboardingRepository(
+            const OnboardingRecord(step: OnboardingStep.firstWeek),
+          ),
+          promises: promises,
+          reminder: reminder,
+        );
+        await tester.enterText(byKey('onboardingPromiseField'), 'Read a page');
+        await tester.pump();
+        await tapKey(tester, 'onboardingContinue');
+        await tapKey(tester, 'onboardingContinue');
+
+        expect(find.byType(TodayScreen), findsOneWidget);
+        expect(promises.saved[week]?.text, 'Read a page');
+        expect(byKey('weekPromise'), findsOneWidget);
+        final stored = await reminder.read() as Ok<ReminderSettings>;
+        expect(
+          stored.value,
+          const ReminderSettings(enabled: true, hour: 20, minute: 30),
+        );
+      });
+
+      testWidgets('both turned down: the reminder is stored off, and Today '
+          'announces neither again', (tester) async {
+        final reminder = InMemoryReminderSettingsRepository();
+        final announcements = InMemoryAnnouncementRepository();
+        await pumpApp(
+          tester,
+          InMemoryOnboardingRepository(
+            const OnboardingRecord(step: OnboardingStep.firstWeek),
+          ),
+          promises: InMemoryPromiseRepository(),
+          reminder: reminder,
+          announcements: announcements,
+        );
+        await tapKey(tester, 'onboardingSkip');
+        await tapKey(tester, 'onboardingEveningReminder');
+        await tapKey(tester, 'onboardingContinue');
+
+        expect(find.byType(TodayScreen), findsOneWidget);
+        final stored = await reminder.read() as Ok<ReminderSettings>;
+        expect(stored.value.enabled, isFalse);
+        expect(find.text(promiseAnnouncement.title), findsNothing);
+        expect(find.text(checkInReminderAnnouncement.title), findsNothing);
+      });
+
+      testWidgets('skipped: Today offers to make one', (tester) async {
+        final promises = InMemoryPromiseRepository();
+        await pumpApp(
+          tester,
+          InMemoryOnboardingRepository(
+            const OnboardingRecord(step: OnboardingStep.firstWeek),
+          ),
+          promises: promises,
+        );
+        await tapKey(tester, 'onboardingSkip');
+        await tapKey(tester, 'onboardingContinue');
+
+        expect(promises.saved, isEmpty);
+        expect(byKey('promiseMake'), findsOneWidget);
+      });
     });
 
     testWidgets('"Not now" sends onboarding_exited with the screen, and '
