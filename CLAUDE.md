@@ -143,6 +143,7 @@ steady/
 │   │   ├── providers.dart          # appProviderOverrides: binds feature providers to impls (§9)
 │   │   ├── onboarding.dart         # once-per-launch onboarding decision; screen 2's
 │   │   │                            # answer (or About me's) for Today's cards (§5)
+│   │   ├── onboarding_promise.dart # screens 9 and 10: the promise, the evening reminder (§5)
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
 │   │   ├── screen_tracking.dart    # screen views + time on screen for usage events (§1)
@@ -865,7 +866,7 @@ activities rewritten from the plan (`activitiesFromPlan`), so the coach's About 
   its links and "yes" answers.
 - **Workout type names** have one source, `workoutTypeName` (`workouts_domain`), for the plan
   screens, Today's card, the Week view and onboarding.
-- **The reminder switches** (the plan screen, the setup and onboarding's screen 9) read what's
+- **The reminder switches** (the plan screen, the setup and onboarding's screen 10) read what's
   stored (`readWorkoutReminderSwitches`) and save each flip at once through the reminders'
   controller (`changeWorkoutReminderSwitches`, `app/lib/workout_reminders.dart`). A switch moves
   only once it's saved; a no from iOS (or a failed save) leaves it off with a quiet line saying
@@ -931,9 +932,15 @@ for days. `OnboardingModule` stays callbacks-only: `workouts` (`OnboardingWorkou
 `save`) and `onWorkoutRemindersChosen` are wired in `app/lib/onboarding_workouts.dart`;
 `onboarding_presentation` depends on `workouts_domain` for the plan's shape only. About me's
 `activities` come from the plan (`activitiesFromPlan`), and Settings → About me shows them
-instead of chips while a plan exists. Screen 9's morning and evening switches (off unless already
+instead of chips while a plan exists. Screen 10's morning and evening switches (off unless already
 on) show only when screen 5 made a plan, wired to the reminders like the plan screen's
 (`onWorkoutRemindersChosen`, `onWorkoutRemindersRead`; "Planning the week", above).
+
+**The promise and the evening reminder (#403).** Screen 9 is `PromiseScreen` and screen 10
+`CairnReminderScreen` where `OnboardingModule.promise` (`OnboardingPromise`, callbacks only) is given,
+wired in `app/lib/onboarding_promise.dart`; without it, "Your first week" and the plain cairn show, with
+the workout switches on screen 9. The reminder is on by default there and iOS is asked on "Go to Today"
+only; finishing marks the promise and reminder announcements seen.
 
 Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
 Settings' "Cal AI import" card has the import for everyone (#370).

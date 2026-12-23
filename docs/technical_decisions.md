@@ -30,6 +30,11 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
   numbers (Jordan, 2026-12-23). It's the person's own words and can be about their health, so the
   preview shows it and the switch sits right under the picture. The check-in screen's share card
   never shows it. `story_shared` gains `promise` (yes/no, never the words).
+- **Onboarding ends with it** (#403): screen 9 asks for the promise (Skip leaves Today's card to offer it),
+  and screen 10 has the evening reminder **on**, at 8:30 PM, asking iOS only on "Go to Today". Switching
+  it off asks nothing. The stone screen 9 places is onboarding's own: no check-in is stored, since no
+  day has been answered. Finishing screen 10 marks the promise and reminder announcements as seen, so
+  nobody is offered on Today what they just turned down.
 - Known gap: a promise made mid-week rewords the days already checked in that week, which were
   answered about logging. The day a promise was made isn't stored.
 
@@ -653,6 +658,10 @@ spinners move over screen by screen; new screens use the new pair from the start
 
 **Status: decided, step 2 being built.** Tracking issue: #211. Supersedes "No end-of-day
 reminder" (2026-10-23, below).
+
+**Changed (2026-12-23, #396, #403):** decision 1's "off until the person turns it on" and "nothing asks
+in onboarding" no longer hold for new installs: onboarding's last screen has the reminder on, and asks
+iOS when the person finishes with it on. People who already use Steady are never switched on.
 
 **Why it came up.** The 10pm reminder was dropped because it was a second nudge about food
 logging, which Cal AI already reminds people about. Jordan proposed a different notification:
