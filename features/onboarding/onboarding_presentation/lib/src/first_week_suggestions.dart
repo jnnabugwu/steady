@@ -44,19 +44,19 @@ List<String> firstWeekSuggestions(AboutMe aboutMe) {
 
 /// The suggestions for anyone, whatever they answered.
 const generalSuggestions = [
-  'Check in each night. Logged, partial or skipped, every day counts.',
+  'Check in each night. Whatever the answer, every day counts.',
   'Log one meal a day this week. Anything more is a bonus.',
 ];
 
 String _forHardPart(HardPart part) => switch (part) {
   HardPart.eatingOut =>
     'When you eat out, log a rough guess. Close enough counts.',
-  HardPart.lateNights => 'On a late night, a quick partial check-in is plenty.',
+  HardPart.lateNights => 'On a late night, a quick check-in is plenty.',
   HardPart.weekends => 'On Saturday, log just one meal. That’s enough.',
   HardPart.forgetting => 'Pick one meal a day and log it right after you eat.',
-  HardPart.travel => 'Travelling? Log what you can, and check in as partial.',
+  HardPart.travel => 'Travelling? Log what you can, and “Partly” still counts.',
   HardPart.feelingJudged =>
-    'Nothing here grades your day. Even a skipped day places a stone.',
+    'Nothing here grades your day. Even “Not today” places a stone.',
 };
 
 String _forActivity(OnboardingActivity activity) => switch (activity) {

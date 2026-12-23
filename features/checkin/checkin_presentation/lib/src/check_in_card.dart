@@ -82,7 +82,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
     // change keeps the saved tile selected, matching the cairn.
     final current = checkIn.value;
     // A week with a promise asks about it; any other week, past ones
-    // included, asks about logging as it did (#402).
+    // included, asks how the day went (#402).
     final weekStart = weekCardStart(day);
     final promise = ref.watch(weekPromiseProvider(weekStart));
     final promiseLoading =
@@ -91,9 +91,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
           AsyncValue(isLoading: true, hasValue: false, hasError: false) => true,
           _ => false,
         };
-    final asks = promise != null
-        ? 'Did you keep your promise'
-        : 'How did tracking go';
     final eyebrow = isToday
         ? "Tonight's check-in"
         : 'Check-in · ${dayAndDate(day)}';
@@ -101,9 +98,10 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
     // day has a status.
     final title = current != null
         ? 'Added to this week’s stack'
-        : isToday
-        ? '$asks today?'
-        : '$asks on ${fullWeekday(day)}?';
+        : promise != null
+        ? 'Did you keep your promise '
+              '${isToday ? 'today' : 'on ${fullWeekday(day)}'}?'
+        : 'How did ${isToday ? 'today' : fullWeekday(day)} go?';
 
     // The first read: nothing known yet, not even a failure. Anything
     // loading after that (with a saved status, or after a failed read) is

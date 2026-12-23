@@ -47,7 +47,7 @@ const foodLogAnnouncement = Announcement(
 );
 
 /// The weekly promise (#400), said by Charles: what a stone means once
-/// there's a promise (until then Today still asks about logging), and that
+/// there's a promise (until then Today asks how the day went), and that
 /// groups are on the way. It has no button of its own, since the week
 /// card right above it has "Make a promise".
 const promiseAnnouncement = Announcement(

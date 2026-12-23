@@ -112,13 +112,13 @@ void main() {
       expect(find.textContaining('ogged'), findsNothing);
     });
 
-    testWidgets('a past week without one keeps the logging wording', (
+    testWidgets('a past week without one asks how the day went', (
       tester,
     ) async {
       await show(tester, DateTime(2026, 8, 19));
 
-      expect(title(tester), 'How did tracking go on Wednesday?');
-      expect(tile(tester, CheckInStatus.logged).label, 'Logged fully');
+      expect(title(tester), 'How did Wednesday go?');
+      expect(tile(tester, CheckInStatus.logged).label, 'Went well');
       expect(find.byKey(const Key('checkInPromise')), findsNothing);
     });
 
@@ -167,7 +167,7 @@ void main() {
       await pumpInScope(tester, midnight);
       await tester.pumpAndSettle();
       expect(selected(tester), isNull);
-      expect(title(tester), 'How did tracking go today?');
+      expect(title(tester), 'How did today go?');
 
       await tester.tap(find.byKey(const Key('checkInButton_partial')));
       await tester.pumpAndSettle();
@@ -343,8 +343,8 @@ void main() {
       );
       expect(find.text('THIS WEEK · FRI–THU'), findsOneWidget);
       expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
-      // Logged fully and partial count as logged; skipped doesn't.
-      expect(find.text('2 of 3 days logged'), findsOneWidget);
+      // Only days that went well count; partly has its own count.
+      expect(find.text('1 of 3 days went well'), findsOneWidget);
       expect(find.byType(CairnLegend), findsOneWidget);
       expect(
         cairn(tester).semanticsLabel,
@@ -362,7 +362,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cairn(tester).days[3].status, LoggingStatus.logged);
-      expect(find.text('3 of 4 days logged'), findsOneWidget);
+      expect(find.text('2 of 4 days went well'), findsOneWidget);
       expect(metrics.getRangeCalls, hasLength(2));
     });
 
@@ -372,7 +372,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('CHECK-IN · MON, AUG 24'), findsOneWidget);
-      expect(title(tester), 'How did tracking go on Monday?');
+      expect(title(tester), 'How did Monday go?');
       expect(find.text('WEEK OF FRI, AUG 21 · FRI–THU'), findsOneWidget);
       // No day is today, so none is still to come.
       expect(cairn(tester).days.where((d) => d.isToday), isEmpty);

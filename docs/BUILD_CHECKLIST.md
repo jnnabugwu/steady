@@ -338,7 +338,7 @@ you answer from the lock screen").
 - [x] `reminder_presentation`: `ReminderSync` (saves answers given on the notification, then
       schedules the week) and Settings → Check-in reminder (switch, time, iOS Settings link).
 - [x] iOS: `CheckInReminderChannel.swift`, its delegate installed at launch; the three answers
-      (Logged fully, Partial, Skipped) don't open the app.
+      (Went well, Partly, Not today) don't open the app.
 - [x] Wired on iOS only; every in-app check-in reschedules (`RemindingCheckInRepository`).
 - [ ] Checked on a physical iPhone: the permission sheet, a reminder at the set time, an
       answer from the lock screen with Steady not running, saved on the next open.

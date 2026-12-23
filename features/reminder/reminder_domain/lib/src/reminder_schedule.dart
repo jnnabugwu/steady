@@ -15,7 +15,7 @@ abstract final class ReminderCopy {
   static const title = "Tonight's check-in";
 
   /// The banner's text. The check-in card's question, plus how to answer.
-  static const body = 'How did tracking go today? Press and hold to answer.';
+  static const body = 'How did today go? Press and hold to answer.';
 }
 
 /// When to remind: one local time per day, at [settings]' time, for today

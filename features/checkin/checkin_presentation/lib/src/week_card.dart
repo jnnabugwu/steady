@@ -155,9 +155,9 @@ class WeekCard extends StatelessWidget {
     );
   }
 
-  /// The one-line summary under the dates, e.g. "5 of 6 days logged":
-  /// days with food logged (fully or partly) out of days checked in. A
-  /// skipped day counts as checked in, not as a failure. In a week with a
+  /// The one-line summary under the dates, e.g. "5 of 6 days went
+  /// well", out of days checked in. A "Not today" counts as checked in, not
+  /// as a failure. In a week with a
   /// promise, the days it was kept ([weekHeadline]).
   static String headline(WeekCardData data, {bool promised = false}) =>
       weekHeadline(data.days.map((d) => d.status), promised: promised) ??

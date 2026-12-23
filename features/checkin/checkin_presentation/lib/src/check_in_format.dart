@@ -10,27 +10,28 @@ LoggingStatus loggingStatusFor(CheckInStatus status) => switch (status) {
 };
 
 /// A status's name on its button. In a week with a promise ([promised]) the
-/// check-in answers it; otherwise it's about logging.
+/// check-in answers it; otherwise it's about how the day went. Only the
+/// first answer differs.
 String checkInLabel(CheckInStatus status, {required bool promised}) =>
     switch (status) {
-      CheckInStatus.logged => promised ? 'Kept it' : 'Logged fully',
-      CheckInStatus.partial => promised ? 'Partly' : 'Partial',
-      CheckInStatus.skipped => promised ? 'Not today' : 'Skipped',
+      CheckInStatus.logged => promised ? 'Kept it' : 'Went well',
+      CheckInStatus.partial => 'Partly',
+      CheckInStatus.skipped => 'Not today',
     };
 
-/// A week in one line, or `null` with no check-ins: "5 of 6 days logged"
-/// (fully or partly), or, in a week with a promise, "3 of 6 days kept".
-/// Partly isn't kept: the counts beside it say "partly" on their own.
+/// A week in one line, or `null` with no check-ins: "5 of 6 days went
+/// well", or, in a week with a promise, "3 of 6 days kept". Partly is
+/// neither: the counts beside it say "partly" on their own. With no day that
+/// went well it only says "2 days checked in", never "0 of 2".
 String? weekHeadline(
   Iterable<LoggingStatus?> statuses, {
   required bool promised,
 }) {
   final checkedIn = statuses.nonNulls.toList();
   if (checkedIn.isEmpty) return null;
-  final counted = checkedIn.where(
-    (s) => promised ? s == LoggingStatus.logged : s != LoggingStatus.skipped,
-  );
-  return '${counted.length} of ${checkedIn.length} '
-      '${checkedIn.length == 1 ? 'day' : 'days'} '
-      '${promised ? 'kept' : 'logged'}';
+  final counted = checkedIn.where((s) => s == LoggingStatus.logged).length;
+  final days = checkedIn.length == 1 ? 'day' : 'days';
+  if (!promised && counted == 0) return '${checkedIn.length} $days checked in';
+  return '$counted of ${checkedIn.length} $days '
+      '${promised ? 'kept' : 'went well'}';
 }

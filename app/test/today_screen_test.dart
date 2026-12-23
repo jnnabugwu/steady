@@ -167,7 +167,7 @@ void main() {
       expect(find.byKey(const Key('charlesAsk')), findsOneWidget);
       expect(find.byKey(const Key('cairnTodayButton')), findsOneWidget);
       expect(find.byType(StatusOptionTile), findsNothing);
-      expect(find.text('1 of 1 day logged'), findsOneWidget);
+      expect(find.text('1 of 1 day went well'), findsOneWidget);
       expect(find.byType(TodayMetricTiles), findsOneWidget);
       expect(
         tester
@@ -207,8 +207,9 @@ void main() {
         LoggingStatus.partial,
       );
       expect(find.text('Thanks, that’s tonight’s stone.'), findsOneWidget);
-      expect(find.text('1 of 1 day logged'), findsOneWidget);
-      expect(find.text('1 partial', findRichText: true), findsOneWidget);
+      // Never "0 of 1 day went well".
+      expect(find.text('1 day checked in'), findsOneWidget);
+      expect(find.text('1 partly', findRichText: true), findsOneWidget);
     });
 
     testWidgets('left open across midnight, it moves to the new day', (

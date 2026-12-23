@@ -275,8 +275,8 @@ void main() {
 
       const label =
           'This week as a stack of days, Friday at the bottom: '
-          'Friday logged fully, Saturday partial, Sunday skipped, '
-          'Monday logged fully, Tuesday partial, Wednesday logged fully, '
+          'Friday went well, Saturday partly, Sunday not today, '
+          'Monday went well, Tuesday partly, Wednesday went well, '
           'Thursday not checked in yet';
       expect(CairnWeek(days: _artboardWeek()).semanticsLabel, label);
       expect(find.bySemanticsLabel(label), findsOneWidget);
@@ -299,7 +299,7 @@ void main() {
       expect(
         CairnWeek(days: days).semanticsLabel,
         'This week as a stack of days, Friday at the bottom: '
-        'Friday logged fully, Saturday not checked in yet, '
+        'Friday went well, Saturday not checked in yet, '
         'Sunday still to come, Monday still to come, Tuesday still to come, '
         'Wednesday still to come, Thursday still to come',
       );
@@ -320,9 +320,9 @@ void main() {
       expect(
         CairnWeek(days: _caloriesWeek()).semanticsLabel,
         'This week as a stack of days, Friday at the bottom: '
-        'Friday logged fully, ate 1,840 kcal, Saturday partial, ate 2,310 '
-        'kcal, Sunday skipped, Monday logged fully, ate 1,760 kcal, '
-        'Tuesday logged fully, ate 1,920 kcal, Wednesday not checked in yet, '
+        'Friday went well, ate 1,840 kcal, Saturday partly, ate 2,310 '
+        'kcal, Sunday not today, Monday went well, ate 1,760 kcal, '
+        'Tuesday went well, ate 1,920 kcal, Wednesday not checked in yet, '
         'ate 1,240 kcal, Thursday still to come',
       );
     });
@@ -411,11 +411,11 @@ void main() {
       await tester.pumpWidget(
         _host(SizedBox(width: 160, child: CairnLegend(days: _artboardWeek()))),
       );
-      expect(find.text('Logged fully'), findsOneWidget);
+      expect(find.text('Went well'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
-      expect(find.text('Partial'), findsOneWidget);
+      expect(find.text('Partly'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
-      expect(find.text('Skipped'), findsOneWidget);
+      expect(find.text('Not today'), findsOneWidget);
       expect(find.text('1'), findsOneWidget);
 
       await tester.pumpWidget(
@@ -576,7 +576,7 @@ void _todayButtonTests() {
   });
 
   group('CairnLegend compact', () {
-    testWidgets('lists only Skipped (and Eaten when there are calories)', (
+    testWidgets('lists only Not today (and Eaten when there are calories)', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -585,9 +585,9 @@ void _todayButtonTests() {
           home: CairnLegend(days: _artboardWeek(), compact: true),
         ),
       );
-      expect(find.text('Skipped'), findsOneWidget);
-      expect(find.text('Logged fully'), findsNothing);
-      expect(find.text('Partial'), findsNothing);
+      expect(find.text('Not today'), findsOneWidget);
+      expect(find.text('Went well'), findsNothing);
+      expect(find.text('Partly'), findsNothing);
     });
   });
 }

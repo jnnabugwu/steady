@@ -209,7 +209,7 @@ void main() {
       await toggle(tester, key);
     }
 
-    expect(inStory(find.text('5 of 5 days logged')), findsOneWidget);
+    expect(inStory(find.text('4 of 5 days went well')), findsOneWidget);
     expect(inStory(find.byType(MetricTile)), findsNothing);
     expect(inStory(find.byType(WeeklyWeightCard)), findsNothing);
     final cairn = tester.widget<CairnWeek>(
