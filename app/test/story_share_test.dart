@@ -208,6 +208,7 @@ void main() {
       'eaten': false,
       'health': false,
       'weight': false,
+      'promise': false,
       'dance': 'none',
     });
   });
@@ -225,7 +226,45 @@ void main() {
       expect(inStory(find.text('4 of 5 days kept')), findsOneWidget);
       expect(inStory(find.text('Not today')), findsOneWidget);
       expect(inStory(find.textContaining('ogged')), findsNothing);
+    });
+
+    testWidgets('the promise itself is on the picture from the start', (
+      tester,
+    ) async {
+      await pumpApp(tester, promises: [thisWeek]);
+      await openStory(tester);
+
+      expect(switchOf(tester, 'storyPromiseSwitch').value, isTrue);
+      expect(inStory(find.text('Walk after dinner')), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('storyShareButton')));
+      await share(tester);
+      expect(_pngSize(shared.single.png).$2, greaterThan(0));
+      final event = postHog.sent('story_shared').single;
+      expect(event['promise'], isTrue);
+      expect('$event', isNot(contains('Walk')));
+    });
+
+    testWidgets('switched off, the promise is left off the picture', (
+      tester,
+    ) async {
+      await pumpApp(tester, promises: [thisWeek]);
+      await openStory(tester);
+
+      await tester.ensureVisible(find.byKey(const Key('storyPromiseSwitch')));
+      await toggle(tester, 'storyPromiseSwitch');
       expect(inStory(find.text('Walk after dinner')), findsNothing);
+
+      await tester.ensureVisible(find.byKey(const Key('storyShareButton')));
+      await share(tester);
+      expect(postHog.sent('story_shared').single['promise'], isFalse);
+    });
+
+    testWidgets('no promise, no switch', (tester) async {
+      await pumpApp(tester, promises: const []);
+      await openStory(tester);
+
+      expect(find.byKey(const Key('storyPromiseSwitch')), findsNothing);
     });
 
     testWidgets("Today shares last week's, named as that week", (tester) async {
@@ -276,6 +315,7 @@ void main() {
       'eaten': true,
       'health': true,
       'weight': true,
+      'promise': false,
       'dance': 'none',
     });
   });
@@ -297,6 +337,7 @@ void main() {
       'eaten': true,
       'health': true,
       'weight': true,
+      'promise': false,
       'dance': 'none',
     });
     expect(postHog.captured.toString(), isNot(contains('burbn')));
@@ -314,6 +355,7 @@ void main() {
       'eaten': true,
       'health': true,
       'weight': true,
+      'promise': false,
       'dance': 'none',
     });
     expect(find.byType(StoryShareDialog), findsOneWidget);
@@ -343,6 +385,7 @@ void main() {
       'eaten': true,
       'health': true,
       'weight': false,
+      'promise': false,
       'dance': 'none',
     });
   });

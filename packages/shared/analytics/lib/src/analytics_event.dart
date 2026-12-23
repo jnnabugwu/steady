@@ -543,7 +543,8 @@ final class AnalyticsEvent {
   /// `unknown` where the platform doesn't say), and when shared, [app] is
   /// the kind of app it went to, one of [storyShareApps]. Plus which of the
   /// card's numbers were on it: calories [eaten], [health] (burned and
-  /// steps) and [weight] (the % change), and which [dance] the video had,
+  /// steps) and [weight] (the % change), whether the week's [promise] was
+  /// (never its words), and which [dance] the video had,
   /// one of [storyDances] (`none` for the still card). Labels and yes/nos
   /// only.
   factory AnalyticsEvent.storyShared({
@@ -552,6 +553,7 @@ final class AnalyticsEvent {
     required bool health,
     required bool weight,
     String? app,
+    bool promise = false,
     String dance = 'none',
   }) {
     assert(storyShareOutcomes.contains(outcome), 'Unknown outcome: $outcome');
@@ -563,6 +565,7 @@ final class AnalyticsEvent {
       'eaten': eaten,
       'health': health,
       'weight': weight,
+      'promise': promise,
       'dance': dance,
     });
   }
