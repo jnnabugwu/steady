@@ -176,6 +176,21 @@ enum DanceVideoPermissionKind {
   photos,
 }
 
+/// How a week's promise was saved, for [AnalyticsEvent.promiseSaved].
+enum PromiseSave {
+  /// The first one, or the first after a week without one.
+  made,
+
+  /// Last week's, kept for another week.
+  kept,
+
+  /// A different one from last week's.
+  fresh,
+
+  /// This week's, changed.
+  edited,
+}
+
 /// The buttons [AnalyticsEvent.buttonTapped] names. A fixed id per button,
 /// never its text. Each is recorded where the app wires the button
 /// (`app/lib/app_router.dart`, `app/lib/app_shell.dart`), so features stay
@@ -254,6 +269,9 @@ enum AnalyticsButton {
 
   /// The Share button on Today's week card (the Story share card).
   shareStory,
+
+  /// "Share last week" beside last week's promise, on a new week (#406).
+  shareLastWeek,
 
   /// Share your week's Stickers tab (#315).
   shareStickersTab,
@@ -788,10 +806,9 @@ final class AnalyticsEvent {
     'evening': evening,
   });
 
-  /// A week's promise was saved (#398): whether it's [sameAsLast] week's.
-  /// Never the words.
-  factory AnalyticsEvent.promiseSaved({required bool sameAsLast}) =>
-      AnalyticsEvent._('promise_saved', {'same_as_last': sameAsLast});
+  /// A week's promise was saved (#398, #407), and [how]. Never the words.
+  factory AnalyticsEvent.promiseSaved({required PromiseSave how}) =>
+      AnalyticsEvent._('promise_saved', {'how': how.name});
 
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
   /// was the bundled [sample] export.

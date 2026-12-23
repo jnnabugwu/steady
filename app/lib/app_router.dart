@@ -433,7 +433,19 @@ class HomeRoute extends GoRouteData with $HomeRoute {
         unawaited(_craving(context, container));
       },
       onShareWeekRequested: (day) {
-        _tapped(context, AnalyticsButton.shareStory);
+        // Today's card also shares the week before, on a new week (#406).
+        final thisWeek = weekCardStart(
+          ProviderScope.containerOf(
+            context,
+            listen: false,
+          ).read(checkInTodayProvider),
+        );
+        _tapped(
+          context,
+          day.isBefore(thisWeek)
+              ? AnalyticsButton.shareLastWeek
+              : AnalyticsButton.shareStory,
+        );
         unawaited(
           showStoryShareDialog(
             context,

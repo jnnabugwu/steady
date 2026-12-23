@@ -260,7 +260,7 @@ abstract final class OnboardingCopy {
 
   /// Screen 8's intro.
   static const meetCoachIntro =
-      'It talks about logging, steps and what gets in the way. It never sets '
+      'It talks about your check-ins, steps and what gets in the way. It never sets '
       'calorie targets or weight goals, and it asks before it sends '
       'anything.';
 

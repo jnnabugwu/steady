@@ -150,7 +150,7 @@ final class WeekPromiseControllerProvider
 }
 
 String _$weekPromiseControllerHash() =>
-    r'329baa193f8212f1ed74caaee39b9c9f248f1835';
+    r'b590f3a8324d43415dcd6a6f0a1ce473e1178fbc';
 
 /// The promise for the week starting [weekStart] (a Friday, local midnight).
 

@@ -233,6 +233,11 @@ TestFlight isn't recorded here: check App Store Connect before quoting a version
   A meal stays on the phone, in the phone's own backup, and is in the JSON export (`schemaVersion` 4);
   logging one saves its foods to Apple Health. Two anonymous usage events, `meal_saved` and
   `meal_logged` (counts and fixed labels, never a name or a number); no new App Privacy answer.
+- **One promise a week** (#398; on `main` since 2026-12-23, in no build yet). Make one small promise for
+  the Friday to Thursday week, and the evening check-in answers it: Kept it, Partly or Not today. On a
+  new week Today says how many days it was kept, and offers the same one, a new one or sharing last week.
+  Onboarding ends with it, the reminder shows it, and it can go on the Story picture. The words stay on
+  the phone; the coach isn't told them, so it now says "check-ins" instead of "logging".
 - **The Cal AI import moved** to Settings → Cal AI import (#370; on `main` since 2026-12-21, in no build yet).
 
 Decision records: `docs/technical_decisions.md`, "A workout week" and "Addendum: logging a

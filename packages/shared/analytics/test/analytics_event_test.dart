@@ -24,6 +24,8 @@ void main() {
           from: MealLogFrom.chip,
         ),
         AnalyticsEvent.workoutRemindersChanged(morning: true, evening: false),
+        for (final how in PromiseSave.values)
+          AnalyticsEvent.promiseSaved(how: how),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
         for (final method in FoodLogMethod.values)
@@ -164,6 +166,12 @@ void main() {
               'portion': 'half',
               'from': 'list',
             }),
+      );
+      expect(
+        AnalyticsEvent.promiseSaved(how: PromiseSave.kept),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'promise_saved')
+            .having((e) => e.properties, 'properties', {'how': 'kept'}),
       );
       expect(
         AnalyticsEvent.workoutAnswered(yes: false),

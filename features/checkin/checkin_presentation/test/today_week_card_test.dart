@@ -1,5 +1,7 @@
 // TodayWeekCard: Charles's question, tonight's stone as the check-in
 // button, the picker, the counts and Share.
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
@@ -256,6 +258,8 @@ void main() {
       bool offerReminder = false,
       VoidCallback? onRemind,
       VoidCallback? onShareLastWeek,
+      DateTime? now,
+      Analytics? analytics,
     }) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
@@ -267,8 +271,10 @@ void main() {
             checkInRepositoryProvider.overrideWithValue(repository),
             weekMetricsRepositoryProvider.overrideWithValue(metrics),
             checkInClockProvider.overrideWithValue(
-              () => DateTime(2026, 10, 22, 21),
+              () => now ?? DateTime(2026, 10, 22, 21),
             ),
+            if (analytics != null)
+              analyticsProvider.overrideWithValue(analytics),
             promiseSupportAvailableProvider.overrideWithValue(true),
             promiseRepositoryProvider.overrideWithValue(promises),
           ],
@@ -280,7 +286,7 @@ void main() {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TodayWeekCard(
-                    date: today,
+                    date: now ?? today,
                     greeting: 'Good evening',
                     offerPromiseReminder: offerReminder,
                     onPromiseReminderRequested: onRemind,
@@ -402,6 +408,108 @@ void main() {
         expect(find.byKey(const Key('promiseKeep')), findsNothing);
         expect(find.byKey(const Key('promiseShareLastWeek')), findsNothing);
         expect(find.text('Make a promise'), findsOneWidget);
+      });
+
+      testWidgets('starts at Friday midnight, not before', (tester) async {
+        await show(tester, [last], now: DateTime(2026, 10, 15, 23, 59));
+        expect(find.byKey(const Key('weekPromise')), findsOneWidget);
+        expect(find.byKey(const Key('promiseKeep')), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        await show(tester, [last], now: DateTime(2026, 10, 16));
+        expect(find.byKey(const Key('weekPromise')), findsNothing);
+        expect(find.text('Last week: Water first'), findsOneWidget);
+      });
+
+      testWidgets('a skipped Friday still offers it, for the same week', (
+        tester,
+      ) async {
+        final promises = await show(tester, [
+          last,
+        ], now: DateTime(2026, 10, 19, 9));
+
+        await tester.tap(find.byKey(const Key('promiseKeep')));
+        await tester.pumpAndSettle();
+
+        expect(promises.saved[thisWeek]?.text, 'Water first');
+        expect(promises.saved[lastWeek]?.text, 'Water first');
+      });
+
+      testWidgets('several weeks away starts afresh, with nothing in '
+          'between', (tester) async {
+        final promises = await show(tester, [
+          last,
+        ], now: DateTime(2026, 11, 14));
+
+        expect(find.text('Make a promise'), findsOneWidget);
+        expect(find.textContaining('Water first'), findsNothing);
+        expect(find.byKey(const Key('promiseLastWeek')), findsNothing);
+        // Nothing is written for the weeks between.
+        expect(promises.saved.keys, [lastWeek]);
+      });
+    });
+
+    group('records how it was saved, never the words', () {
+      Future<List<Object?>> saveOver(
+        WidgetTester tester,
+        List<WeekPromise> saved, {
+        required String button,
+        String? text,
+      }) async {
+        final analytics = RecordingAnalytics();
+        await show(tester, saved, analytics: analytics);
+        await tester.tap(find.byKey(Key(button)));
+        await tester.pumpAndSettle();
+        if (text != null) {
+          await tester.enterText(find.byKey(const Key('promiseField')), text);
+          await tester.pump();
+          await tester.tap(find.byKey(const Key('promiseSave')));
+          await tester.pumpAndSettle();
+        }
+        return [
+          for (final e in analytics.events)
+            if (e.name == 'promise_saved') e.properties,
+        ];
+      }
+
+      final last = WeekPromise(weekStart: lastWeek, text: 'Water first');
+
+      testWidgets('made', (tester) async {
+        expect(
+          await saveOver(tester, const [], button: 'promiseMake', text: 'Walk'),
+          [
+            {'how': 'made'},
+          ],
+        );
+      });
+
+      testWidgets('kept', (tester) async {
+        expect(await saveOver(tester, [last], button: 'promiseKeep'), [
+          {'how': 'kept'},
+        ]);
+      });
+
+      testWidgets('fresh', (tester) async {
+        expect(
+          await saveOver(tester, [last], button: 'promiseMake', text: 'Walk'),
+          [
+            {'how': 'fresh'},
+          ],
+        );
+      });
+
+      testWidgets("edited, even back to last week's words", (tester) async {
+        expect(
+          await saveOver(
+            tester,
+            [last, WeekPromise(weekStart: thisWeek, text: 'Walk')],
+            button: 'promiseEdit',
+            text: 'Water first',
+          ),
+          [
+            {'how': 'edited'},
+          ],
+        );
       });
     });
   });

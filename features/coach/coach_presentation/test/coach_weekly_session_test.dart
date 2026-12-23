@@ -353,7 +353,7 @@ void main() {
       expect(find.text('Oct 16 – 22 · about 5 minutes'), findsOneWidget);
       expect(find.text('Look back on Oct 16 – 22'), findsOneWidget);
       expect(
-        find.textContaining('logging, steps and next week'),
+        find.textContaining('check-ins, steps and next week'),
         findsOneWidget,
       );
       expect(find.text(CoachCopy.notMedicalAdvice), findsOneWidget);
@@ -379,7 +379,7 @@ void main() {
       await tester.tap(find.byKey(const Key('coachWeeklyBegin')));
       await tester.pump();
       await tester.pump();
-      expect(find.bySemanticsLabel('Topic 1 of 3: Logging'), findsOneWidget);
+      expect(find.bySemanticsLabel('Topic 1 of 3: Check-ins'), findsOneWidget);
       semantics.dispose();
     });
 

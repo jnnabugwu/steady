@@ -62,7 +62,14 @@ class WeekPromiseController extends _$WeekPromiseController {
     if (saved is Ok) {
       analytics.record(
         AnalyticsEvent.promiseSaved(
-          sameAsLast: current.previous?.text == promise.text,
+          how: switch (current) {
+            (current: _?, previous: _) => PromiseSave.edited,
+            (current: _, previous: null) => PromiseSave.made,
+            (current: _, :final previous?) =>
+              previous.text == promise.text
+                  ? PromiseSave.kept
+                  : PromiseSave.fresh,
+          },
         ),
       );
       changed();

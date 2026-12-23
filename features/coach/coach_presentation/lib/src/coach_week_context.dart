@@ -285,6 +285,8 @@ bool _hasHealth(CoachDayData day) =>
 String _dayLine(CoachDayData day) {
   final parts = [
     switch (day.status) {
+      // The proxy's instructions name these words (#407): in a week with a
+      // promise they answer that, and the coach is told to ask, not assume.
       CheckInStatus.logged => 'logged fully',
       CheckInStatus.partial => 'logged partly',
       CheckInStatus.skipped => 'skipped logging',
