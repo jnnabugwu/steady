@@ -255,6 +255,7 @@ void main() {
       List<WeekPromise> saved, {
       bool offerReminder = false,
       VoidCallback? onRemind,
+      VoidCallback? onShareLastWeek,
     }) async {
       tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1;
@@ -283,6 +284,7 @@ void main() {
                     greeting: 'Good evening',
                     offerPromiseReminder: offerReminder,
                     onPromiseReminderRequested: onRemind,
+                    onShareLastWeek: onShareLastWeek,
                   ),
                 ],
               ),
@@ -342,6 +344,65 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(promises.saved[thisWeek]?.text, 'Water first');
+    });
+
+    testWidgets('only a day answered Kept it counts as kept', (tester) async {
+      await show(tester, [WeekPromise(weekStart: thisWeek, text: 'Walk')]);
+
+      // Three logged, two partial, one skipped.
+      expect(find.text('3 of 6 days kept'), findsOneWidget);
+    });
+
+    group('a new week', () {
+      final last = WeekPromise(weekStart: lastWeek, text: 'Water first');
+
+      void lastWeekWas(List<LoggingStatus> statuses) =>
+          metrics = FakeMetricsRepository(
+            onGetRange: (from, _) => Ok([
+              if (from == lastWeek)
+                for (final (i, s) in statuses.indexed)
+                  DailyMetric(
+                    date: DateTime(2026, 10, 9 + i),
+                    loggingStatus: s,
+                  ),
+            ]),
+          );
+
+      testWidgets("says how many days last week's was kept, and shares it", (
+        tester,
+      ) async {
+        lastWeekWas([
+          LoggingStatus.logged,
+          LoggingStatus.partial,
+          LoggingStatus.logged,
+        ]);
+        var shares = 0;
+        await show(tester, [last], onShareLastWeek: () => shares++);
+
+        expect(find.text('You kept it on 2 days.'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('promiseShareLastWeek')));
+        expect(shares, 1);
+      });
+
+      testWidgets('says nothing about a week with no kept days', (
+        tester,
+      ) async {
+        lastWeekWas([LoggingStatus.partial, LoggingStatus.skipped]);
+        await show(tester, [last]);
+
+        expect(find.byKey(const Key('promiseLastWeek')), findsNothing);
+        expect(find.byKey(const Key('promiseKeep')), findsOneWidget);
+      });
+
+      testWidgets('after more than a week away, starts afresh', (tester) async {
+        await show(tester, [
+          WeekPromise(weekStart: DateTime(2026, 10, 2), text: 'Water first'),
+        ], onShareLastWeek: () {});
+
+        expect(find.byKey(const Key('promiseKeep')), findsNothing);
+        expect(find.byKey(const Key('promiseShareLastWeek')), findsNothing);
+        expect(find.text('Make a promise'), findsOneWidget);
+      });
     });
   });
 }

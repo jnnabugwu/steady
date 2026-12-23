@@ -10,6 +10,15 @@ part 'week_promise_controller.g.dart';
 /// This week's promise, and the week before's for "keep the same".
 typedef WeekPromises = ({WeekPromise? current, WeekPromise? previous});
 
+/// The promise of the week starting [weekStart], for screens that only need
+/// to word a check-in: `null` for none, while it's read, when it can't be
+/// read, and where there are no promises ([promiseSupportAvailableProvider]).
+@riverpod
+WeekPromise? weekPromise(Ref ref, DateTime weekStart) =>
+    ref.watch(promiseSupportAvailableProvider)
+    ? ref.watch(weekPromiseControllerProvider(weekStart)).value?.current
+    : null;
+
 /// The promise for the week starting [weekStart] (a Friday, local midnight).
 @Riverpod(retry: retryUnlessFailure)
 class WeekPromiseController extends _$WeekPromiseController {

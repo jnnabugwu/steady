@@ -36,11 +36,24 @@ void main() {
     expect((await read(last))?.text, 'Water first');
   });
 
+  test('lists every promise, oldest first', () async {
+    final store = FilePromiseRepository(file);
+    final last = DateTime(2026, 12, 11);
+    await store.save(WeekPromise(weekStart: week, text: 'Walk'));
+    await store.save(WeekPromise(weekStart: last, text: 'Water first'));
+    final all = await store.promises();
+    expect((all as Ok<List<WeekPromise>>).value, [
+      WeekPromise(weekStart: last, text: 'Water first'),
+      WeekPromise(weekStart: week, text: 'Walk'),
+    ]);
+  });
+
   test('an unreadable file reads as none and is replaced', () async {
     file.writeAsStringSync('not json');
     expect(await read(week), isNull);
-    await FilePromiseRepository(file)
-        .save(WeekPromise(weekStart: week, text: 'Walk'));
+    await FilePromiseRepository(
+      file,
+    ).save(WeekPromise(weekStart: week, text: 'Walk'));
     expect((await read(week))?.text, 'Walk');
   });
 }

@@ -1,3 +1,4 @@
+import 'package:checkin_presentation/src/check_in_format.dart';
 import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/week_card_data.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -25,7 +26,12 @@ import 'package:ui_kit/ui_kit.dart';
 /// on a first build.
 class WeekCard extends StatelessWidget {
   /// Creates the card for [data].
-  const WeekCard({required this.data, this.showNumbers = false, super.key});
+  const WeekCard({
+    required this.data,
+    this.showNumbers = false,
+    this.promised = false,
+    super.key,
+  });
 
   /// The card's fixed layout size, 4:5 portrait.
   static const logicalSize = Size(360, 450);
@@ -37,6 +43,10 @@ class WeekCard extends StatelessWidget {
 
   /// The week to show.
   final WeekCardData data;
+
+  /// Whether the week had a promise: the summary says how many days it was
+  /// kept. The promise itself is never on this card.
+  final bool promised;
 
   /// Whether to show each day's calories eaten and steps.
   final bool showNumbers;
@@ -95,7 +105,7 @@ class WeekCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    headline(data),
+                    headline(data, promised: promised),
                     style: _headline,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -120,6 +130,7 @@ class WeekCard extends StatelessWidget {
                                     CairnWeek(
                                       key: const Key('weekCardCairn'),
                                       days: cairnDays,
+                                      promised: promised,
                                     ),
                                     if (hasNumbers) ...[
                                       const SizedBox(width: 12),
@@ -130,7 +141,7 @@ class WeekCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                          CairnLegend(days: cairnDays),
+                          CairnLegend(days: cairnDays, promised: promised),
                         ],
                       ),
                     ),
@@ -146,16 +157,11 @@ class WeekCard extends StatelessWidget {
 
   /// The one-line summary under the dates, e.g. "5 of 6 days logged":
   /// days with food logged (fully or partly) out of days checked in. A
-  /// skipped day counts as checked in, not as a failure.
-  static String headline(WeekCardData data) {
-    final checkedIn = data.days.where((d) => d.status != null).toList();
-    if (checkedIn.isEmpty) return 'A fresh week';
-    final withFood = checkedIn
-        .where((d) => d.status != LoggingStatus.skipped)
-        .length;
-    final noun = checkedIn.length == 1 ? 'day' : 'days';
-    return '$withFood of ${checkedIn.length} $noun logged';
-  }
+  /// skipped day counts as checked in, not as a failure. In a week with a
+  /// promise, the days it was kept ([weekHeadline]).
+  static String headline(WeekCardData data, {bool promised = false}) =>
+      weekHeadline(data.days.map((d) => d.status), promised: promised) ??
+      'A fresh week';
 
   static List<_Number> _numbersFor(WeekCardDay day) {
     final calories = day.caloriesEaten;

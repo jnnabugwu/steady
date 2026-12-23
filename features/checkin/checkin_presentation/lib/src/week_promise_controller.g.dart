@@ -8,6 +8,102 @@ part of 'week_promise_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The promise of the week starting [weekStart], for screens that only need
+/// to word a check-in: `null` for none, while it's read, when it can't be
+/// read, and where there are no promises ([promiseSupportAvailableProvider]).
+
+@ProviderFor(weekPromise)
+final weekPromiseProvider = WeekPromiseFamily._();
+
+/// The promise of the week starting [weekStart], for screens that only need
+/// to word a check-in: `null` for none, while it's read, when it can't be
+/// read, and where there are no promises ([promiseSupportAvailableProvider]).
+
+final class WeekPromiseProvider
+    extends $FunctionalProvider<WeekPromise?, WeekPromise?, WeekPromise?>
+    with $Provider<WeekPromise?> {
+  /// The promise of the week starting [weekStart], for screens that only need
+  /// to word a check-in: `null` for none, while it's read, when it can't be
+  /// read, and where there are no promises ([promiseSupportAvailableProvider]).
+  WeekPromiseProvider._({
+    required WeekPromiseFamily super.from,
+    required DateTime super.argument,
+  }) : super(
+         retry: null,
+         name: r'weekPromiseProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$weekPromiseHash();
+
+  @override
+  String toString() {
+    return r'weekPromiseProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $ProviderElement<WeekPromise?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  WeekPromise? create(Ref ref) {
+    final argument = this.argument as DateTime;
+    return weekPromise(ref, argument);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(WeekPromise? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<WeekPromise?>(value),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is WeekPromiseProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$weekPromiseHash() => r'0f6d80f95d7b22af1da7a49950243490d7337c14';
+
+/// The promise of the week starting [weekStart], for screens that only need
+/// to word a check-in: `null` for none, while it's read, when it can't be
+/// read, and where there are no promises ([promiseSupportAvailableProvider]).
+
+final class WeekPromiseFamily extends $Family
+    with $FunctionalFamilyOverride<WeekPromise?, DateTime> {
+  WeekPromiseFamily._()
+    : super(
+        retry: null,
+        name: r'weekPromiseProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// The promise of the week starting [weekStart], for screens that only need
+  /// to word a check-in: `null` for none, while it's read, when it can't be
+  /// read, and where there are no promises ([promiseSupportAvailableProvider]).
+
+  WeekPromiseProvider call(DateTime weekStart) =>
+      WeekPromiseProvider._(argument: weekStart, from: this);
+
+  @override
+  String toString() => r'weekPromiseProvider';
+}
+
 /// The promise for the week starting [weekStart] (a Friday, local midnight).
 
 @ProviderFor(WeekPromiseController)

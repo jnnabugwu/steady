@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:checkin_domain/checkin_domain.dart';
+import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
@@ -65,6 +66,76 @@ void main() {
     of: find.byType(CheckInCard),
     matching: find.byType(SteadyProgressBar),
   );
+
+  group('CheckInModule in a week with a promise', () {
+    final week = DateTime(2026, 8, 21);
+
+    Future<void> show(WidgetTester tester, DateTime date) async {
+      metrics = FakeMetricsRepository(
+        onGetRange: (_, _) => Ok([
+          DailyMetric(date: week, loggingStatus: LoggingStatus.logged),
+          DailyMetric(
+            date: DateTime(2026, 8, 22),
+            loggingStatus: LoggingStatus.partial,
+          ),
+        ]),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...overrides(),
+            promiseSupportAvailableProvider.overrideWithValue(true),
+            promiseRepositoryProvider.overrideWithValue(
+              InMemoryPromiseRepository([
+                WeekPromise(weekStart: week, text: 'Walk after dinner'),
+              ]),
+            ),
+          ],
+          child: module(date),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('asks about the promise, and says kept, not logged', (
+      tester,
+    ) async {
+      await show(tester, midnight);
+
+      expect(title(tester), 'Did you keep your promise today?');
+      expect(find.text('Walk after dinner'), findsOneWidget);
+      expect(tile(tester, CheckInStatus.logged).label, 'Kept it');
+      expect(tile(tester, CheckInStatus.partial).label, 'Partly');
+      expect(tile(tester, CheckInStatus.skipped).label, 'Not today');
+      expect(find.text('1 of 2 days kept'), findsOneWidget);
+      expect(cairn(tester).semanticsLabel, contains('Friday kept'));
+      expect(find.textContaining('ogged'), findsNothing);
+    });
+
+    testWidgets('a past week without one keeps the logging wording', (
+      tester,
+    ) async {
+      await show(tester, DateTime(2026, 8, 19));
+
+      expect(title(tester), 'How did tracking go on Wednesday?');
+      expect(tile(tester, CheckInStatus.logged).label, 'Logged fully');
+      expect(find.byKey(const Key('checkInPromise')), findsNothing);
+    });
+
+    testWidgets('the share card says kept, and never the promise', (
+      tester,
+    ) async {
+      await show(tester, midnight);
+      await tester.ensureVisible(find.byKey(const Key('cairnWeekShareButton')));
+      await tester.tap(find.byKey(const Key('cairnWeekShareButton')));
+      await tester.pumpAndSettle();
+
+      Finder onCard(Finder f) =>
+          find.descendant(of: find.byType(WeekCard), matching: f);
+      expect(onCard(find.text('1 of 2 days kept')), findsOneWidget);
+      expect(onCard(find.text('Walk after dinner')), findsNothing);
+    });
+  });
 
   group('CheckInModule', () {
     testWidgets('shows the skeleton and bar while loading, then the stored '

@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:checkin_domain/checkin_domain.dart';
+import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,6 +72,7 @@ void main() {
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     HealthKitRepository? healthKit,
+    List<WeekPromise>? promises,
   }) async {
     // An iPhone's screen (390×844) at whatever ratio the test set, so the
     // whole dialog is on screen to tap, as on a phone.
@@ -84,6 +87,12 @@ void main() {
         if (healthKit != null)
           healthKitRepositoryProvider.overrideWithValue(healthKit),
         postHogAnalyticsProvider.overrideWithValue(sink),
+        if (promises != null) ...[
+          promiseSupportAvailableProvider.overrideWithValue(true),
+          promiseRepositoryProvider.overrideWithValue(
+            InMemoryPromiseRepository(promises),
+          ),
+        ],
         weekCardSharerProvider.overrideWithValue(({
           required png,
           required fileName,
@@ -200,6 +209,42 @@ void main() {
       'health': false,
       'weight': false,
       'dance': 'none',
+    });
+  });
+
+  group('with a weekly promise', () {
+    final thisWeek = WeekPromise(
+      weekStart: DateTime(2026, 12, 4),
+      text: 'Walk after dinner',
+    );
+
+    testWidgets('the card says kept, and Partly is not kept', (tester) async {
+      await pumpApp(tester, promises: [thisWeek]);
+      await openStory(tester);
+
+      expect(inStory(find.text('4 of 5 days kept')), findsOneWidget);
+      expect(inStory(find.text('Not today')), findsOneWidget);
+      expect(inStory(find.textContaining('ogged')), findsNothing);
+      expect(inStory(find.text('Walk after dinner')), findsNothing);
+    });
+
+    testWidgets("Today shares last week's, named as that week", (tester) async {
+      await pumpApp(
+        tester,
+        promises: [
+          WeekPromise(weekStart: DateTime(2026, 11, 27), text: 'Water first'),
+        ],
+      );
+      final button = find.byKey(const Key('promiseShareLastWeek'));
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      expect(
+        inStory(find.textContaining('WEEK OF FRI, NOV 27')),
+        findsOneWidget,
+      );
+      expect(inStory(find.textContaining('THIS WEEK')), findsNothing);
     });
   });
 

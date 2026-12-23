@@ -73,7 +73,7 @@ Backup of the phone like any other app data. It isn't sent to the coach, to Anth
 server. If the evening reminder is on, the notification shows your promise, so it can appear on your
 lock screen. Your daily answer is saved as that day's check-in, like before. If usage sharing is on,
 saving a promise is one anonymous event that says only whether it's the same as last week's, never
-the words. The data export doesn't include promises yet. Deleting the app removes them.
+the words. In later versions the JSON data export includes them. Deleting the app removes them.
 
 ## Getting started
 

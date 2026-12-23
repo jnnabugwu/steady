@@ -26,6 +26,9 @@ abstract class PromiseRepository {
   /// The promise for the week starting [weekStart], or `null` for none.
   ResultFuture<WeekPromise?> promiseFor(DateTime weekStart);
 
+  /// Every promise made, oldest week first (the data export).
+  ResultFuture<List<WeekPromise>> promises();
+
   /// Saves [promise], replacing any for the same week.
   ResultFuture<Unit> save(WeekPromise promise);
 }

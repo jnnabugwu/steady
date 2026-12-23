@@ -284,6 +284,20 @@ class TodayScreen extends ConsumerWidget {
                                     )
                                     .turnOnCheckInReminder(),
                               ),
+                              // Last week's card ends on its Thursday.
+                              onShareLastWeek: switch (onShareWeekRequested) {
+                                final share? => () {
+                                  final week = weekCardStart(today);
+                                  share(
+                                    DateTime(
+                                      week.year,
+                                      week.month,
+                                      week.day - 1,
+                                    ),
+                                  );
+                                },
+                                null => null,
+                              },
                               onShare: switch (onShareWeekRequested) {
                                 final share? => () => share(today),
                                 null => null,

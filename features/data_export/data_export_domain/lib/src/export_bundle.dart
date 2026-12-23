@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/src/export_file.dart';
@@ -56,6 +57,10 @@ enum CoachHistoryLeftOut {
 /// macros, `estimated`), never its id. Absent where there are no meals to
 /// read (the Mac).
 ///
+/// **Weekly promises** (iPhone, #401) are in the JSON only, as `promises`:
+/// each one's first day (a Friday) and its words. Absent where there are
+/// none to read (the Mac).
+///
 /// **Null is not zero.** A missing field is written as an empty CSV cell
 /// and a JSON `null`, never `0`: "logged zero" and "nothing recorded" mean
 /// different things (see `DailyMetric`).
@@ -100,6 +105,11 @@ abstract class ExportBundle with _$ExportBundle {
     /// lists them by name. `null` where this device has none to read (the
     /// Mac): the JSON leaves the `meals` key out.
     List<Meal>? meals,
+
+    /// The weekly promises to export (iPhone, #401), in any order: the JSON
+    /// lists them oldest first. `null` where this device has none to read
+    /// (the Mac): the JSON leaves the `promises` key out.
+    List<WeekPromise>? promises,
   }) = _ExportBundle;
 
   const ExportBundle._();
@@ -130,7 +140,10 @@ abstract class ExportBundle with _$ExportBundle {
   /// - 4: adds `meals` ([mealColumns], [mealItemColumns], #371), present
   ///   only in an export made on a device with food logging (the iPhone):
   ///   an array, `[]` for none. Each meal has its `items`.
-  static const int schemaVersion = 4;
+  /// - 5: adds `promises` ([promiseColumns], #401), present only in an
+  ///   export made on a device with weekly promises (the iPhone): an array,
+  ///   `[]` for none.
+  static const int schemaVersion = 5;
 
   /// CSV header and JSON object keys for one day, in their stable order.
   /// Named after the `DailyMetric` fields.
@@ -155,6 +168,11 @@ abstract class ExportBundle with _$ExportBundle {
   /// JSON object keys for one item of a meal, in their stable order.
   static List<String> get mealItemColumns => [
     for (final (name, _) in _mealItemFields) name,
+  ];
+
+  /// JSON object keys for one weekly promise, in their stable order.
+  static List<String> get promiseColumns => [
+    for (final (name, _) in _promiseFields) name,
   ];
 
   /// The file to hand to the share sheet for [format]:
@@ -183,10 +201,10 @@ abstract class ExportBundle with _$ExportBundle {
     return buffer.toString();
   }
 
-  /// `{"schemaVersion": 4, "exportedAt": ..., "dailyMetrics": [...],
-  /// "coachSessions": [...], "savedFoods": [...], "meals": [...]}`, indented,
-  /// with one object per day sorted by date and every key present. A null field
-  /// stays `null`.
+  /// `{"schemaVersion": 5, "exportedAt": ..., "dailyMetrics": [...],
+  /// "coachSessions": [...], "savedFoods": [...], "meals": [...],
+  /// "promises": [...]}`, indented, with one object per day sorted by date
+  /// and every key present. A null field stays `null`.
   ///
   /// `coachSessions` is an array when [coachSessions] isn't `null`: one
   /// object per session (`date`, `kind`, `summary`), oldest first. It's
@@ -215,6 +233,13 @@ abstract class ExportBundle with _$ExportBundle {
       'meals': [
         for (final meal in sortMeals(saved))
           {for (final (name, read) in _mealFields) name: read(meal)},
+      ],
+    if (promises case final made?)
+      'promises': [
+        for (final promise in [
+          ...made,
+        ]..sort((a, b) => a.weekStart.compareTo(b.weekStart)))
+          {for (final (name, read) in _promiseFields) name: read(promise)},
       ],
   });
 
@@ -271,6 +296,12 @@ final List<(String, Object? Function(Meal))> _mealFields = [
         {for (final (name, read) in _mealItemFields) name: read(item)},
     ],
   ),
+];
+
+/// One weekly promise's exported fields, in key order.
+final List<(String, Object? Function(WeekPromise))> _promiseFields = [
+  ('weekStart', (p) => formatIsoDate(p.weekStart)),
+  ('text', (p) => p.text),
 ];
 
 /// One item of a meal, in key order.

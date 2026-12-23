@@ -86,6 +86,8 @@ class StoryCard extends StatelessWidget {
     required this.showEaten,
     required this.showHealth,
     required this.showWeight,
+    this.promised = false,
+    this.today,
     this.dance,
     this.danceTime,
     super.key,
@@ -101,8 +103,15 @@ class StoryCard extends StatelessWidget {
   /// The cards' width: Today's, inside its 18-point margins.
   static const double _contentWidth = 354;
 
-  /// Today, at local midnight.
+  /// The last day on the card, at local midnight: today, or an earlier
+  /// week's last day.
   final DateTime day;
+
+  /// Today, when [day] isn't: an earlier week isn't called "This week".
+  final DateTime? today;
+
+  /// Whether the week had a promise, so its days read as kept, not logged.
+  final bool promised;
 
   /// The week's check-ins and stored calories eaten.
   final WeekCardData week;
@@ -198,7 +207,9 @@ class StoryCard extends StatelessWidget {
                             ),
                             child: CairnWeekSummary(
                               data: week,
-                              today: day,
+                              today: today ?? day,
+                              day: day,
+                              promised: promised,
                               liveCaloriesEaten: liveCaloriesEaten,
                               addedCaloriesEaten: addedCaloriesEaten,
                               showCalories: showEaten,
@@ -249,7 +260,8 @@ class StoryShareDialog extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// Today, at local midnight.
+  /// The last day to show, at local midnight: today, or an earlier week's
+  /// last day.
   final DateTime day;
 
   /// "Dance with Charles": the dialog closes first. `null` where there's no
@@ -359,6 +371,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   Widget build(BuildContext context) {
     final day = widget.day;
     final week = ref.watch(weekCardControllerProvider(weekCardStart(day)));
+    final promise = ref.watch(weekPromiseProvider(weekCardStart(day)));
     final stored = ref.watch(todayMetricsProvider(day));
     final window = healthHistoryWindow(day);
     // `.value` is null while loading and on error: the card shows without
@@ -478,6 +491,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                                   child: StoryCard(
                                     key: const Key('storyCard'),
                                     day: day,
+                                    today: ref.watch(checkInTodayProvider),
+                                    promised: promise != null,
                                     week: value,
                                     metrics: metrics,
                                     liveCaloriesEaten: liveEaten,

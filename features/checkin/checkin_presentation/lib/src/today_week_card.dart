@@ -49,8 +49,13 @@ class TodayWeekCard extends ConsumerStatefulWidget {
     this.onCheckInCompleted,
     this.offerPromiseReminder = false,
     this.onPromiseReminderRequested,
+    this.onShareLastWeek,
     super.key,
   });
+
+  /// "Share last week" tapped, beside last week's promise on a new week, or
+  /// `null` for no such button.
+  final VoidCallback? onShareLastWeek;
 
   /// Whether the promise editor offers to turn the reminder on.
   final bool offerPromiseReminder;
@@ -109,6 +114,23 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
     }
   }
 
+  static DateTime _previousWeek(DateTime weekStart) => DateTime(
+    weekStart.year,
+    weekStart.month,
+    weekStart.day - DateTime.daysPerWeek,
+  );
+
+  /// How many days the promise of the week starting [weekStart] was kept; 0
+  /// until it's read.
+  int _keptDays(DateTime weekStart) =>
+      ref
+          .watch(weekCardControllerProvider(weekStart))
+          .value
+          ?.days
+          .where((d) => d.status == LoggingStatus.logged)
+          .length ??
+      0;
+
   Future<void> _savePromise(DateTime weekStart, String text) => ref
       .read(weekPromiseControllerProvider(weekStart).notifier)
       .makeWeekPromise(text);
@@ -161,7 +183,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
         liveCaloriesEaten: widget.liveCaloriesEaten,
         addedCaloriesEaten: widget.addedCaloriesEaten,
         compactLegend: true,
-        headlineWord: promise != null ? 'kept' : 'logged',
+        promised: promise != null,
         onTodayPressed: checkIn.isLoading
             ? null
             : () => setState(() => _pickerOpen = !_pickerOpen),
@@ -196,6 +218,10 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                   else
                     _MakePromise(
                       previous: promises.previous?.text,
+                      kept: promises.previous == null
+                          ? 0
+                          : _keptDays(_previousWeek(weekStart)),
+                      onShare: widget.onShareLastWeek,
                       onMake: () => unawaited(_editPromise(weekStart, null)),
                       onKeep: (text) =>
                           unawaited(_savePromise(weekStart, text)),
@@ -332,12 +358,9 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                   child: StatusOptionTile(
                     key: Key('checkInButton_${status.name}'),
                     status: loggingStatusFor(status),
-                    label: switch (status) {
-                      CheckInStatus.logged => promised ? 'Kept it' : 'Fully',
-                      CheckInStatus.partial => promised ? 'Partly' : 'Partial',
-                      CheckInStatus.skipped =>
-                        promised ? 'Not today' : 'Skipped',
-                    },
+                    label: status == CheckInStatus.logged && !promised
+                        ? 'Fully'
+                        : checkInLabel(status, promised: promised),
                     selected: current == status,
                     onPressed: checkIn.isLoading
                         ? null
@@ -475,11 +498,17 @@ class _ThisWeek extends StatelessWidget {
 class _MakePromise extends StatelessWidget {
   const _MakePromise({
     required this.previous,
+    required this.kept,
+    required this.onShare,
     required this.onMake,
     required this.onKeep,
   });
 
   final String? previous;
+
+  /// The days last week's was kept. None says nothing: no judging copy.
+  final int kept;
+  final VoidCallback? onShare;
   final VoidCallback onMake;
   final ValueChanged<String> onKeep;
 
@@ -498,6 +527,12 @@ class _MakePromise extends StatelessWidget {
           last == null ? PromiseCopy.makeHint : 'Last week: $last',
           style: SteadyType.body,
         ),
+        if (last != null && kept > 0)
+          Text(
+            'You kept it on $kept ${kept == 1 ? 'day' : 'days'}.',
+            key: const Key('promiseLastWeek'),
+            style: SteadyType.body,
+          ),
         if (last != null)
           OutlineButton(
             key: const Key('promiseKeep'),
@@ -511,6 +546,13 @@ class _MakePromise extends StatelessWidget {
           alignment: Alignment.center,
           child: Text(last == null ? 'Make a promise' : 'Make a new one'),
         ),
+        if (last != null && onShare != null)
+          GhostButton(
+            key: const Key('promiseShareLastWeek'),
+            onPressed: onShare,
+            alignment: Alignment.center,
+            child: const Text('Share last week'),
+          ),
       ],
     );
   }

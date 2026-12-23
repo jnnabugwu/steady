@@ -52,7 +52,7 @@ final class DataExportControllerProvider
 }
 
 String _$dataExportControllerHash() =>
-    r'c70f558ccc82b171d9b726dd77c01be60a990845';
+    r'14411fa3118a321e343e72c91c95eec5ebd96703';
 
 /// The data export screen's state: `null` until the first export finishes,
 /// then the latest [ExportReceipt].

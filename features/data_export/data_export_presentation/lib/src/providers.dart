@@ -1,3 +1,4 @@
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_presentation/src/share_export_file.dart';
@@ -54,6 +55,14 @@ SavedFoodRepository? exportSavedFoodRepository(Ref ref) => null;
 /// `keepAlive`: cheap and stateless (D6).
 @Riverpod(keepAlive: true)
 MealRepository? exportMealRepository(Ref ref) => null;
+
+/// The `PromiseRepository` the export reads weekly promises from (#401), or
+/// `null` where this device has none (the Mac). Bound on iOS only; typed
+/// against `checkin_domain` only.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+PromiseRepository? exportPromiseRepository(Ref ref) => null;
 
 /// Hands the finished export file to the system share sheet.
 ///

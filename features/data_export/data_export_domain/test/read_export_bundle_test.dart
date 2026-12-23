@@ -1,3 +1,5 @@
+import 'package:checkin_domain/checkin_domain.dart';
+import 'package:checkin_domain/testing.dart';
 import 'package:coach_domain/coach_domain.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:data_export_domain/data_export_domain.dart';
@@ -236,6 +238,33 @@ void main() {
       );
       expect(result, isA<Err<ExportBundle>>());
       expect(coach.listCalls, 0);
+    });
+  });
+
+  group('weekly promises (#401)', () {
+    Future<Result<ExportBundle>> read([PromiseRepository? promises]) =>
+        readExportBundle(
+          _FakeDailyMetricRepository(const Ok([])),
+          exportedAt: exportedAt,
+          promiseRepository: promises,
+        );
+    final promise = WeekPromise(
+      weekStart: DateTime(2026, 12, 18),
+      text: 'Walk',
+    );
+
+    test('are bundled where there are any to read', () async {
+      final with_ = await read(InMemoryPromiseRepository([promise]));
+      expect((with_ as Ok<ExportBundle>).value.promises, [promise]);
+      expect((await read() as Ok<ExportBundle>).value.promises, isNull);
+    });
+
+    test('an Err fails the export: never partial', () async {
+      const failure = PromiseStorageFailure('locked');
+      final result = await read(
+        InMemoryPromiseRepository()..failWith = failure,
+      );
+      expect((result as Err<ExportBundle>).failure, failure);
     });
   });
 
