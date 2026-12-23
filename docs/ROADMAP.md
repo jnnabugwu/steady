@@ -247,10 +247,10 @@ workout by hand".
   lasts at most 8 hours, Apple's guidelines ask for a start and an end, and the Flutter
   package stores a copy of the day's totals. A Lock Screen widget is worth weighing too.
 - **Notes (RAG) feeding the coach** (#85): designed, not built (product doc §8).
-- **Groups:** tracking with friends instead of alone, an idea from
-  `docs/research/feedback_2026-11-25_designer_call.md`. Anything that shows one person's
-  data in another's app needs CloudKit's shared database, which SwiftData doesn't support
-  (`docs/live_sharing_research.md`).
+- **Groups:** a few friends seeing each other's stones for the week, invite-only, with no
+  sign-up (#416). Decided 2026-12-23, not built: a small server in `steady-backend` rather than
+  CloudKit sharing (`docs/technical_decisions.md`, "Groups: a few friends, a small server, no
+  sign-up"). The idea came from `docs/research/feedback_2026-11-25_designer_call.md`.
 - **Android:** if it ships, it's local-only, with no accounts and no sync server (decision
   2026-11-17).
 - **The Mac:** parked since 2026-10-27. The target stays in the repo and isn't released.

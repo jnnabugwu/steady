@@ -1,5 +1,9 @@
 # Live Sharing (Option B) — Deferred Research
 
+> **2026-12-23:** groups are planned on a small server instead of CloudKit
+> (`technical_decisions.md`, "Groups: a few friends, a small server, no sign-up"). This stays as
+> the research behind not choosing CloudKit sharing.
+
 *Researched 2026-10-22. Not being built. Read this before designing any feature where one
 person's Steady data appears inside another person's app (accountability buddy, shared week).
 Image share cards (Option A) don't need any of it — see `technical_decisions.md`, "Sharing is

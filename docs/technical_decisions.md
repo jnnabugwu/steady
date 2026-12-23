@@ -7,6 +7,112 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Groups: a few friends, a small server, no sign-up (2026-12-23)
+
+**Status: decided, not built or scheduled.** Tracking: #416. Mockups:
+[FigJam, "Steady: Groups mockups"](https://www.figma.com/board/NnLHMJjgmhHNQluptnCqmg).
+
+**Why it came up.** Keeping each other accountable was the main idea on the 2026-11-25 call
+(`docs/research/feedback_2026-11-25_designer_call.md`). Jordan wants it for a few friends keeping
+each other going, not communities of strangers, and is willing to run a backend for it.
+
+**Decision:**
+
+1. **Small, private groups.** Up to 8 people, joined with an invite code or link, and up to 3 groups
+   per person. Nothing is public or searchable. Someone has one name and one set of stones, the same
+   in every group they're in.
+2. **Friends see stones and nothing else about your days.** For each day: fully, partial, or no
+   stone. **A skipped day is never sent**, so it looks the same as a day with no answer. Calories,
+   food, steps, weight, workouts, cravings, coach chats and the promise's text never go to a group.
+3. **No scores.** No ranking, streaks, totals per person or "missed". The one way to respond is a
+   wave: one per person per day, however many groups two people share. No chat, photos or comments.
+4. **An identity, but no sign-up.** The first time someone creates or joins a group they choose a
+   name, and the server makes a random member ID and a 256-bit secret. The secret is kept in the
+   Keychain, synced through iCloud Keychain when the person has it on, and sent with each group
+   request; the server keeps only its hash. There's no email, password or recovery: someone who
+   loses the secret joins again as a new member.
+5. **App Attest guards the way in, and isn't the identity.** It's checked when a member is
+   created. Its key can't be the identity because it doesn't survive a reinstall. **The key ID is
+   never stored or logged with a member**: the coach uses the same key, and linking them would
+   tie coach use to a named person.
+6. **The server lives in `steady-backend`, with Postgres.** It reuses the App Attest code. Groups
+   get their own database and credentials; Redis keeps challenges and rate limits. The coach and
+   food endpoints never read the groups database and stay stateless.
+7. **SwiftData stays the source of truth.** The app sends the current Friday to Thursday week as a
+   whole after a check-in, at launch and on resume, and the server replaces that week. Sending it
+   twice is harmless, so there's no offline queue. Friends' weeks load when the screen opens.
+   Nothing from a group is written back to the shared store.
+8. **Its own consent, before anything is sent**, versioned like the coach's and separate from it.
+9. **Data has an end.** Friends see someone's stones only from the day they joined. Stones and
+   waves are deleted after 8 weeks, and a member with no requests for 6 months is deleted.
+   Leaving hides your stones from that group at once; leaving your last group deletes them.
+   "Delete my group data" in Settings removes the member and everything they sent.
+10. **Someone runs each group.** Its creator can remove people, and removing someone also turns
+    off the invite code. If they leave, the longest-standing member takes over; when the last
+    person leaves, the group is deleted. Anyone can report a name or a member.
+11. **Free.** Friends bring friends, and it calls no model.
+12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
+    waved at you"), and a tap opens that group.
+13. **The promise is never shared.** The group's screen has one general line instead: "A stone means
+    they showed up for what they're working on."
+14. **Wave notifications are in v1, and on by default.** iOS still has to allow them: if it hasn't been
+    asked, Steady says why on its own screen after the first group, then iOS asks. If notifications
+    are already allowed, there's no question. The groups consent screen says they're on, and a switch
+    in Settings turns them off. At most one a day. They're quiet outside 9 AM to 9 PM local time. The notification names who
+    waved and says nothing about anyone's week.
+15. **Invite links are in v1.** A link opens Join with the code filled in; joining still takes a tap,
+    and consent. The code sits after the `#` in the link, so the website's server never receives it.
+    Without Steady installed, the link opens a page with the code to keep and an App Store link. A
+    fresh install can't receive the code by itself, so the person types it.
+
+**Consequences:**
+
+- **This changes "no user accounts on any server"** (CLAUDE.md §1, §12). Steady still has no
+  sign-up, but for people who join a group its server holds a name, who they're grouped with and
+  their recent check-ins. Everyone else's data stays where it is today.
+- **We hold people's data for the first time.** That brings backups, deletion, outages and breach
+  response. Deleted rows can remain in database backups for the backup window, which
+  `PRIVACY.md` has to state.
+- **`PRIVACY.md` and the App Privacy answers change before release.** Expect data linked to the
+  person through the member ID, for App Functionality. The exact categories are settled in the
+  checkpoint issue, not here.
+- **Names are user-generated content** (App Store 1.2), so v1 needs a filter on names, reporting,
+  removal and a way to contact us.
+- **The weekly promise (#398) means a stone isn't always about logging food.** With a promise, it
+  means "kept my promise". Group copy says only "stones", so it's right either way, and the
+  promise's text stays private because it can be health information.
+- **Two devices can disagree.** If one hasn't synced a check-in yet, the week it sends can briefly
+  replace a newer one. The next send corrects it. Accepted.
+- **First push notifications from a server.** Every notification so far is local. This needs an Apple
+  push key on the server, and a push token and time zone stored with the member. The waver's name
+  passes through Apple. `PRIVACY.md` and the App Privacy answers cover all of it.
+- **Links need setup outside the app's code.** The App ID has Associated Domains, and jnnabugwu.dev
+  serves an `apple-app-site-association` file for `/steady/join` (live since 2026-12-23). Still to
+  come: the app's entitlement and join route, and the page itself (#413). Until then a link in
+  Messages doesn't open Steady.
+- **iPhone only.** Nothing for the Mac. Unlike CloudKit sharing, it wouldn't rule out Android.
+
+**Alternatives considered:**
+
+- **CloudKit sharing (`CKShare`).** No server to run and no new identity, and it would suit a
+  handful of friends. But SwiftData can't sync the shared database, so it needs a second,
+  hand-written sync layer. A group would live in its creator's iCloud, people with write access
+  could change each other's records, and we couldn't act on a report.
+  Research: `docs/live_sharing_research.md`.
+- **Sign in with Apple.** Gives recovery on a new phone, but it's a sign-in screen for a feature
+  that doesn't need to know who anyone is. It can be added later if losing groups turns out to be
+  a real problem.
+- **App Attest on every group request.** Its requests run one at a time per key, so opening a group
+  would wait behind a coach reply, and each needs a fresh challenge first.
+- **Showing skipped days.** More honest to friends, but it puts a "didn't do it" mark in front of
+  other people, which the product avoids.
+- **Making it part of the subscription.** Every friend would have to pay before a group works.
+
+**Still open:** what the checkpoint issue settles: the privacy text, App Privacy answers, database
+provider and who handles reports.
+
+---
+
 ## One promise a week is what the check-in answers (2026-12-23)
 
 **Status: decided, built.** Tracking issue: #398.
