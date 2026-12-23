@@ -54,6 +54,22 @@ void main() {
     });
   }
 
+  test('answered: no with no file, yes once anything is stored', () async {
+    final repo = FileReminderSettingsRepository(file);
+    expect(await repo.answered(), isOkWith(false));
+    await repo.save(ReminderSettings.initial);
+    expect(await repo.answered(), isOkWith(true));
+  });
+
+  test('a damaged file still counts as answered', () async {
+    await file.parent.create(recursive: true);
+    await file.writeAsString('nope');
+    expect(
+      await FileReminderSettingsRepository(file).answered(),
+      isOkWith(true),
+    );
+  });
+
   test('a save replaces an unreadable file', () async {
     await file.parent.create(recursive: true);
     await file.writeAsString('nope');

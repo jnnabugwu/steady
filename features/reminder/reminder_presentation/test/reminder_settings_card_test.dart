@@ -1,3 +1,5 @@
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,12 +22,12 @@ class _NoCheckIns implements CheckInRepository {
 void main() {
   late FakeReminderScheduler scheduler;
   late InMemoryReminderSettingsRepository settings;
-  late int changes;
+  late RecordingAnalytics analytics;
 
   setUp(() {
     scheduler = FakeReminderScheduler();
     settings = InMemoryReminderSettingsRepository();
-    changes = 0;
+    analytics = RecordingAnalytics();
   });
 
   Future<void> pump(WidgetTester tester, {bool supported = true}) async {
@@ -39,7 +41,7 @@ void main() {
           reminderClockProvider.overrideWithValue(
             () => DateTime(2026, 12, 2, 9),
           ),
-          reminderSettingsChangedProvider.overrideWithValue(() => changes++),
+          analyticsProvider.overrideWithValue(analytics),
         ],
         child: const ShadcnApp(
           theme: steadyTheme,
@@ -83,7 +85,12 @@ void main() {
     expect(settings.settings.enabled, isTrue);
     expect(scheduler.scheduled, hasLength(7));
     expect(find.byKey(const Key('checkInReminderTime')), findsOneWidget);
-    expect(changes, 1);
+    expect(analytics.events, [
+      AnalyticsEvent.checkInReminderAnswered(
+        on: true,
+        from: ReminderAnsweredFrom.settings,
+      ),
+    ]);
   });
 
   testWidgets('a no from iOS leaves it off and points to Settings', (
@@ -94,7 +101,12 @@ void main() {
     await toggle(tester);
     expect(settings.settings.enabled, isFalse);
     expect(scheduler.scheduled, isEmpty);
-    expect(changes, 0);
+    expect(analytics.events, [
+      AnalyticsEvent.checkInReminderAnswered(
+        on: false,
+        from: ReminderAnsweredFrom.settings,
+      ),
+    ]);
     expect(find.byKey(const Key('checkInReminderDenied')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('checkInReminderOpenSettings')));

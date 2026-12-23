@@ -810,6 +810,16 @@ final class AnalyticsEvent {
   factory AnalyticsEvent.promiseSaved({required PromiseSave how}) =>
       AnalyticsEvent._('promise_saved', {'how': how.name});
 
+  /// The check-in reminder was answered (#396): whether it's [on] now, and
+  /// [from] where. A "no" from iOS is off. Never the time.
+  factory AnalyticsEvent.checkInReminderAnswered({
+    required bool on,
+    required ReminderAnsweredFrom from,
+  }) => AnalyticsEvent._('checkin_reminder_answered', {
+    'on': on,
+    'from': from.name,
+  });
+
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
   /// was the bundled [sample] export.
   factory AnalyticsEvent.pdfImported({
@@ -887,4 +897,19 @@ final class AnalyticsEvent {
 
   @override
   String toString() => 'AnalyticsEvent($name, $properties)';
+}
+
+/// Where the check-in reminder was answered (#396).
+enum ReminderAnsweredFrom {
+  /// Onboarding's last screen.
+  onboarding,
+
+  /// Today's card.
+  today,
+
+  /// The switch in the promise editor.
+  promise,
+
+  /// Settings → Check-in reminder.
+  settings,
 }

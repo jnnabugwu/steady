@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:reminder_domain/reminder_domain.dart';
@@ -89,8 +90,12 @@ class _CheckInReminderSettingsCardState
                 ? null
                 : (on) => unawaited(
                     on
-                        ? controller.turnOnCheckInReminder()
-                        : controller.turnOffCheckInReminder(),
+                        ? controller.turnOnCheckInReminder(
+                            from: ReminderAnsweredFrom.settings,
+                          )
+                        : controller.turnOffCheckInReminder(
+                            from: ReminderAnsweredFrom.settings,
+                          ),
                   ),
             trailing: const Text('Remind me', style: SteadyType.body),
           ),

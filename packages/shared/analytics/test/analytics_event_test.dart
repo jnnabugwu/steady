@@ -26,6 +26,8 @@ void main() {
         AnalyticsEvent.workoutRemindersChanged(morning: true, evening: false),
         for (final how in PromiseSave.values)
           AnalyticsEvent.promiseSaved(how: how),
+        for (final from in ReminderAnsweredFrom.values)
+          AnalyticsEvent.checkInReminderAnswered(on: true, from: from),
         AnalyticsEvent.pdfImported(days: 7, sample: false),
         AnalyticsEvent.pdfImportFailed(stage: PdfImportStage.save),
         for (final method in FoodLogMethod.values)
@@ -200,6 +202,18 @@ void main() {
             .having((e) => e.properties, 'properties', {
               'morning': false,
               'evening': true,
+            }),
+      );
+      expect(
+        AnalyticsEvent.checkInReminderAnswered(
+          on: false,
+          from: ReminderAnsweredFrom.today,
+        ),
+        isA<AnalyticsEvent>()
+            .having((e) => e.name, 'name', 'checkin_reminder_answered')
+            .having((e) => e.properties, 'properties', {
+              'on': false,
+              'from': 'today',
             }),
       );
       expect(

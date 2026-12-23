@@ -567,8 +567,6 @@ class HomeRoute extends GoRouteData with $HomeRoute {
               unawaited(_makePromise(context, container));
             case AnnouncementDestination.addSheet:
               unawaited(_openAddSheet(context));
-            case AnnouncementDestination.settings:
-              const SettingsRoute().go(context);
             case null:
               break;
           }
@@ -578,7 +576,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   }
 
   /// The promise announcement's button: the editor over Today, offering
-  /// the reminder while it's off.
+  /// the reminder to someone who was never asked (#396).
   static Future<void> _makePromise(
     BuildContext context,
     ProviderContainer container,
@@ -588,11 +586,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
     final reminders = container.read(reminderSupportAvailableProvider);
     final offer =
         reminders &&
-        container
-                .read(reminderSettingsControllerProvider)
-                .value
-                ?.settings
-                .enabled ==
+        container.read(reminderSettingsControllerProvider).value?.answered ==
             false;
     await container.read(promises.future);
     if (!context.mounted) return;
@@ -602,7 +596,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
     if (draft.remind) {
       await container
           .read(reminderSettingsControllerProvider.notifier)
-          .turnOnCheckInReminder();
+          .turnOnCheckInReminder(from: ReminderAnsweredFrom.promise);
     }
   }
 

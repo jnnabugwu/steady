@@ -776,7 +776,11 @@ reminder" (2026-10-23, below).
 
 **Changed (2026-12-23, #396, #403):** decision 1's "off until the person turns it on" and "nothing asks
 in onboarding" no longer hold for new installs: onboarding's last screen has the reminder on, and asks
-iOS when the person finishes with it on. People who already use Steady are never switched on.
+iOS when the person finishes with it on. People who already use Steady are never switched on:
+Today shows one card (`ReminderOfferCard`, "Turn on" / "No thanks"), only while they've never answered.
+`reminder.json` existing is the answer, whatever it says: a "no" there, in onboarding, in Settings or
+from iOS is stored as off, and neither the card nor the promise editor offers it again. The card
+replaces the reminder's announcement. Each answer is a `checkin_reminder_answered` event (`on`, `from`).
 
 **Why it came up.** The 10pm reminder was dropped because it was a second nudge about food
 logging, which Cal AI already reminds people about. Jordan proposed a different notification:

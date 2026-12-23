@@ -9,6 +9,8 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  analytics:
+    path: ../../../packages/shared/analytics
   # Answers given on the notification are saved as check-ins, and days
   # already checked in get no reminder: checkin's domain only (CLAUDE.md §2).
   checkin_domain:

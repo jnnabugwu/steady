@@ -888,9 +888,8 @@ consent isn't given.
 **Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
 scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
 this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
-for; the check-in reminder's is "iPhone, onboarding done, reminder off", food logging's
-(#235) "iPhone, onboarding done, no food Steady saved in Apple Health"), once. Who they're
-for is re-read on resume, after onboarding, after a reminder change and after a food save
+for; food logging's (#235) is "iPhone, onboarding done, no food Steady saved in Apple Health"), once. Who they're
+for is re-read on resume, after onboarding, after a promise is saved and after a food save
 or edit. They ship with the release that brings the feature: no server, nothing fetched.
 Adding one is documented at the top of that file.
 
@@ -1435,7 +1434,10 @@ waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) 
 `ReminderSync` saves it as that day's check-in through the shared store, so it syncs like any
 other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody
 answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
-answer from the lock screen".
+answer from the lock screen". **The file existing means the person has answered** (`answered()`, #396):
+with none, Today shows `ReminderOfferCard` under the week card (`TodayScreen`, `reminderOfferShows`) and
+the promise editor offers the switch; any answer, a "no" from iOS included, is stored and ends both.
+Each answer is a `checkin_reminder_answered` usage event (`on`, `from`), recorded by the controller.
 
 **The workout reminders' settings are device-only too** (#295).
 `FileWorkoutReminderSettingsRepository` (`workout_reminder_data`) keeps `workout_reminders.json`

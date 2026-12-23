@@ -242,6 +242,8 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
   fresh or edited) and `story_shared`'s `promise` (yes/no) are fixed labels, Product Interaction data
   already declared for Analytics. The promise's words never leave the phone (not the proxy, Anthropic
   or CloudKit). Nothing to enter in App Store Connect.
+- **Checked 2026-12-23 (reminder answer, #396): no new answer.** `checkin_reminder_answered` (`on`,
+  `from`) is a yes/no and a fixed label, Product Interaction already declared for Analytics.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
