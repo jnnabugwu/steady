@@ -8,9 +8,12 @@ part of 'reminder_settings_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Settings → Check-in reminder (#211). Turning it on is the only thing in
-/// Steady that shows iOS's notification permission sheet, and only from
-/// this card, which says what the reminder is first.
+/// The check-in reminder's setting (#211), for Settings, Today's offer
+/// (#396), the promise editor and onboarding. Turning it on shows iOS's
+/// notification permission sheet, always from a screen that says what the
+/// reminder is first.
+///
+/// Each saved answer is a `checkin_reminder_answered` usage event.
 ///
 /// Every change re-runs [ReminderSync.syncCheckInReminders], so the phone's
 /// schedule follows at once.
@@ -19,9 +22,12 @@ part of 'reminder_settings_controller.dart';
 final reminderSettingsControllerProvider =
     ReminderSettingsControllerProvider._();
 
-/// Settings → Check-in reminder (#211). Turning it on is the only thing in
-/// Steady that shows iOS's notification permission sheet, and only from
-/// this card, which says what the reminder is first.
+/// The check-in reminder's setting (#211), for Settings, Today's offer
+/// (#396), the promise editor and onboarding. Turning it on shows iOS's
+/// notification permission sheet, always from a screen that says what the
+/// reminder is first.
+///
+/// Each saved answer is a `checkin_reminder_answered` usage event.
 ///
 /// Every change re-runs [ReminderSync.syncCheckInReminders], so the phone's
 /// schedule follows at once.
@@ -31,9 +37,12 @@ final class ReminderSettingsControllerProvider
           ReminderSettingsController,
           ReminderSettingsView
         > {
-  /// Settings → Check-in reminder (#211). Turning it on is the only thing in
-  /// Steady that shows iOS's notification permission sheet, and only from
-  /// this card, which says what the reminder is first.
+  /// The check-in reminder's setting (#211), for Settings, Today's offer
+  /// (#396), the promise editor and onboarding. Turning it on shows iOS's
+  /// notification permission sheet, always from a screen that says what the
+  /// reminder is first.
+  ///
+  /// Each saved answer is a `checkin_reminder_answered` usage event.
   ///
   /// Every change re-runs [ReminderSync.syncCheckInReminders], so the phone's
   /// schedule follows at once.
@@ -57,11 +66,14 @@ final class ReminderSettingsControllerProvider
 }
 
 String _$reminderSettingsControllerHash() =>
-    r'196fd8b36b36aa683304950b7c7ed4dc1e8a1658';
+    r'374ec624d17e8a0e9241a4a42a5ec4a704943418';
 
-/// Settings → Check-in reminder (#211). Turning it on is the only thing in
-/// Steady that shows iOS's notification permission sheet, and only from
-/// this card, which says what the reminder is first.
+/// The check-in reminder's setting (#211), for Settings, Today's offer
+/// (#396), the promise editor and onboarding. Turning it on shows iOS's
+/// notification permission sheet, always from a screen that says what the
+/// reminder is first.
+///
+/// Each saved answer is a `checkin_reminder_answered` usage event.
 ///
 /// Every change re-runs [ReminderSync.syncCheckInReminders], so the phone's
 /// schedule follows at once.

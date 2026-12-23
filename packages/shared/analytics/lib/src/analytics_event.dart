@@ -788,6 +788,16 @@ final class AnalyticsEvent {
     'evening': evening,
   });
 
+  /// The check-in reminder was answered (#396): whether it's [on] now, and
+  /// [from] where. A "no" from iOS is off. Never the time.
+  factory AnalyticsEvent.checkInReminderAnswered({
+    required bool on,
+    required ReminderAnsweredFrom from,
+  }) => AnalyticsEvent._('checkin_reminder_answered', {
+    'on': on,
+    'from': from.name,
+  });
+
   /// A week's promise was saved (#398): whether it's [sameAsLast] week's.
   /// Never the words.
   factory AnalyticsEvent.promiseSaved({required bool sameAsLast}) =>
@@ -870,4 +880,19 @@ final class AnalyticsEvent {
 
   @override
   String toString() => 'AnalyticsEvent($name, $properties)';
+}
+
+/// Where the check-in reminder was answered (#396).
+enum ReminderAnsweredFrom {
+  /// Onboarding's last screen.
+  onboarding,
+
+  /// Today's card.
+  today,
+
+  /// The switch in the promise editor.
+  promise,
+
+  /// Settings → Check-in reminder.
+  settings,
 }

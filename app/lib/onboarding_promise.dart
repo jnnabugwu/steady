@@ -2,6 +2,7 @@
 /// and reminder features. Onboarding sees neither (CLAUDE.md §5).
 library;
 
+import 'package:analytics/analytics.dart' show ReminderAnsweredFrom;
 import 'package:announcements_presentation/announcements_presentation.dart'
     show announcementRepositoryProvider;
 import 'package:checkin_domain/checkin_domain.dart' show weekPromiseMaxLength;
@@ -61,24 +62,29 @@ OnboardingReminder _reminder(ProviderContainer container) {
         hour: time.hour,
         minute: time.minute,
       );
-      await controller.turnOnCheckInReminder();
+      await controller.turnOnCheckInReminder(
+        from: ReminderAnsweredFrom.onboarding,
+      );
       return container.read(settings).value?.settings.enabled ?? false;
     }),
     turnOff: () => _holding(container, settings, () async {
       await _announced(container);
       await container.read(settings.future);
-      await container.read(settings.notifier).turnOffCheckInReminder();
+      await container
+          .read(settings.notifier)
+          .turnOffCheckInReminder(from: ReminderAnsweredFrom.onboarding);
     }),
   );
 }
 
-/// Onboarding has just offered the promise and the reminder, so Today
-/// doesn't announce either again, whatever the answers were (#396). If it
-/// can't be recorded, they show once, as they would have.
+/// Onboarding has just offered the promise, so Today doesn't announce it
+/// again, whatever the answer was. If it can't be recorded, it shows once,
+/// as it would have. (The reminder's answer is stored, which is what keeps
+/// Today's card away.)
 Future<void> _announced(ProviderContainer container) async {
-  final announcements = container.read(announcementRepositoryProvider);
-  await announcements.markSeen(promiseAnnouncement.id);
-  await announcements.markSeen(checkInReminderAnnouncement.id);
+  await container
+      .read(announcementRepositoryProvider)
+      .markSeen(promiseAnnouncement.id);
 }
 
 /// Runs [action] with [provider] kept alive: nothing on onboarding's screens

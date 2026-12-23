@@ -424,7 +424,8 @@ any time.
   with the workout week and not in any released version: when you save a workout plan, how many
   items it has and where you saved it from (first-run introduction, the short setup from Today,
   or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
-  whether each of the two workout reminders is on (yes or no, never a time); when you log a workout by hand,
+  whether each of the two workout reminders is on (yes or no, never a time); from the version with weekly promises, when you
+  turn the evening check-in reminder on or off, or say no to it, which it was and where (the introduction, Today, making a promise or Settings), never its time; when you log a workout by hand,
   that you did, where from (the + sheet), what you picked it from (your plan, an activity you chose in the
   introduction, a type Health recorded, or something else) and whether you gave minutes (yes or no), never its name, the minutes
   or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, when you copy

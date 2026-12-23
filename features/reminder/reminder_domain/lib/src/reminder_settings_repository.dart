@@ -8,6 +8,11 @@ abstract class ReminderSettingsRepository {
   /// `Err(ReminderStorageFailure)` if the storage itself can't be read.
   ResultFuture<ReminderSettings> read();
 
+  /// Whether the person has ever answered about the reminder, on or off:
+  /// anything was stored, even if it can't be read now. `false` means they
+  /// were never asked, so Today may offer it (#396).
+  ResultFuture<bool> answered();
+
   /// Stores [settings] and returns them.
   ResultFuture<ReminderSettings> save(ReminderSettings settings);
 }

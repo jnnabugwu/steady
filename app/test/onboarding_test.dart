@@ -370,7 +370,7 @@ void main() {
         final stored = await reminder.read() as Ok<ReminderSettings>;
         expect(stored.value.enabled, isFalse);
         expect(find.text(promiseAnnouncement.title), findsNothing);
-        expect(find.text(checkInReminderAnnouncement.title), findsNothing);
+        expect(byKey('reminderOfferCard'), findsNothing);
       });
 
       testWidgets('skipped: Today offers to make one', (tester) async {

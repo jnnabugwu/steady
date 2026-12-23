@@ -28,8 +28,6 @@ import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
-import 'package:reminder_presentation/reminder_presentation.dart'
-    show reminderSettingsRepositoryProvider, reminderSupportAvailableProvider;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/providers.dart';
 
@@ -45,16 +43,6 @@ const foodLogAnnouncement = Announcement(
       'Tap + to describe a meal, snap a photo, scan a barcode or search for '
       'a food. It goes into Apple Health, so Today counts it.',
   actionLabel: 'Try it',
-);
-
-/// The check-in reminder (#211): answered from the lock screen.
-const checkInReminderAnnouncement = Announcement(
-  id: '2026-12-checkin-reminder',
-  title: 'Check in from your lock screen',
-  body:
-      'Turn on an evening reminder. Press and hold it to answer Logged '
-      'fully, Partial or Skipped, without opening Steady.',
-  actionLabel: 'Set it up',
 );
 
 /// The weekly promise (#400).
@@ -77,9 +65,6 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   // disposed while the files are read.
   final onboarding = ref.read(onboardingSupportAvailableProvider)
       ? ref.read(onboardingRepositoryProvider)
-      : null;
-  final reminders = ref.read(reminderSupportAvailableProvider)
-      ? ref.read(reminderSettingsRepositoryProvider)
       : null;
   final promises = ref.read(promiseSupportAvailableProvider)
       ? ref.read(promiseRepositoryProvider)
@@ -107,11 +92,6 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
     if (foodLog != null)
       if (await foodLog.hasLoggedFood() case Ok(value: false))
         foodLogAnnouncement,
-    // For people who haven't turned the reminder on.
-    if (reminders != null)
-      if (await reminders.read() case Ok(value: final settings)
-          when !settings.enabled)
-        checkInReminderAnnouncement,
   ];
 }
 
@@ -122,9 +102,6 @@ enum AnnouncementDestination {
 
   /// The + sheet, where food logging starts.
   addSheet,
-
-  /// Settings, where the check-in reminder's card is.
-  settings,
 }
 
 /// Where [announcement]'s button goes, or `null` for one this build
@@ -135,7 +112,5 @@ AnnouncementDestination? openAnnouncement(Announcement announcement) =>
         AnnouncementDestination.promise,
       _ when announcement.id == foodLogAnnouncement.id =>
         AnnouncementDestination.addSheet,
-      _ when announcement.id == checkInReminderAnnouncement.id =>
-        AnnouncementDestination.settings,
       _ => null,
     };

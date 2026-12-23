@@ -253,18 +253,12 @@ final class ReminderCheckInRepositoryProvider
 String _$reminderCheckInRepositoryHash() =>
     r'0de5a9a6aaace7716622994355343c35d227941a';
 
-/// The clock the reminder schedules from. Tests pin it.
-///
-/// `keepAlive`: cheap and stateless (D6).
 /// This device's weekly promises (#398), or `null` where there are none:
 /// the notification then asks about logging.
 
 @ProviderFor(reminderPromiseRepository)
 final reminderPromiseRepositoryProvider = ReminderPromiseRepositoryProvider._();
 
-/// The clock the reminder schedules from. Tests pin it.
-///
-/// `keepAlive`: cheap and stateless (D6).
 /// This device's weekly promises (#398), or `null` where there are none:
 /// the notification then asks about logging.
 
@@ -276,9 +270,6 @@ final class ReminderPromiseRepositoryProvider
           PromiseRepository?
         >
     with $Provider<PromiseRepository?> {
-  /// The clock the reminder schedules from. Tests pin it.
-  ///
-  /// `keepAlive`: cheap and stateless (D6).
   /// This device's weekly promises (#398), or `null` where there are none:
   /// the notification then asks about logging.
   ReminderPromiseRepositoryProvider._()
@@ -318,8 +309,16 @@ final class ReminderPromiseRepositoryProvider
 String _$reminderPromiseRepositoryHash() =>
     r'f623efb1d8ed0cf8760657f5fd66a273c4b9ade8';
 
+/// The clock the reminder schedules from. Tests pin it.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
 @ProviderFor(reminderClock)
 final reminderClockProvider = ReminderClockProvider._();
+
+/// The clock the reminder schedules from. Tests pin it.
+///
+/// `keepAlive`: cheap and stateless (D6).
 
 final class ReminderClockProvider
     extends
@@ -329,6 +328,9 @@ final class ReminderClockProvider
           DateTime Function()
         >
     with $Provider<DateTime Function()> {
+  /// The clock the reminder schedules from. Tests pin it.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
   ReminderClockProvider._()
     : super(
         from: null,
@@ -364,69 +366,6 @@ final class ReminderClockProvider
 }
 
 String _$reminderClockHash() => r'487cf70baca1d734c2674f9fafa77f1f394b1bcf';
-
-/// Called after the setting is changed in Settings (on, off, the time),
-/// once it's saved and the schedule follows, so the app can re-read
-/// whatever depends on it (Today's announcement). A no-op unless the app
-/// binds it.
-///
-/// `keepAlive`: cheap and stateless (D6).
-
-@ProviderFor(reminderSettingsChanged)
-final reminderSettingsChangedProvider = ReminderSettingsChangedProvider._();
-
-/// Called after the setting is changed in Settings (on, off, the time),
-/// once it's saved and the schedule follows, so the app can re-read
-/// whatever depends on it (Today's announcement). A no-op unless the app
-/// binds it.
-///
-/// `keepAlive`: cheap and stateless (D6).
-
-final class ReminderSettingsChangedProvider
-    extends
-        $FunctionalProvider<void Function(), void Function(), void Function()>
-    with $Provider<void Function()> {
-  /// Called after the setting is changed in Settings (on, off, the time),
-  /// once it's saved and the schedule follows, so the app can re-read
-  /// whatever depends on it (Today's announcement). A no-op unless the app
-  /// binds it.
-  ///
-  /// `keepAlive`: cheap and stateless (D6).
-  ReminderSettingsChangedProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'reminderSettingsChangedProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$reminderSettingsChangedHash();
-
-  @$internal
-  @override
-  $ProviderElement<void Function()> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  void Function() create(Ref ref) {
-    return reminderSettingsChanged(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void Function() value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<void Function()>(value),
-    );
-  }
-}
-
-String _$reminderSettingsChangedHash() =>
-    r'9067def90367ec85a5e6113c9567aadc356ffa74';
 
 /// Called after answers given on the notification are saved, with the days
 /// they were for, so the app can re-read whatever shows check-ins. A no-op
