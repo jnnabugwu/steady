@@ -1308,8 +1308,7 @@ can't read still sends nothing.
    Usage Data) and, to match the SDK's privacy manifest, Diagnostics (Crash Data): not
    linked to the person, not used for tracking, analytics only. This comes first. Since
    #156 merged, every build from `main` carries the manifest, even one built without a key.
-2. A release build made with `POSTHOG_KEY` (`scripts/build-ios-ipa.sh`, the Ship iOS
-   workflow's secrets).
+2. A release build made with `POSTHOG_KEY` (`scripts/build-ios-ipa.sh`).
 3. `docs/PRIVACY.md` and `docs/testflight.md`'s review answers say the same (this change).
 
 **Not tracking.** Events carry a random per-install id, no person profile, no IDFA, nothing
@@ -1567,7 +1566,7 @@ caveat or Mac copy.
 - What's left on the Mac is check-ins, the PDF import and a Week view with calories eaten
   from PDFs only. No steps, burned energy, cravings or coach ("Health data stays on the
   iPhone", "Craving support" below).
-- No tester has it. The fastlane lanes build and upload iOS only (`docs/fastlane.md`), and CI
+- No tester has it. Releases are iOS only (`docs/ios_release.md`), and CI
   doesn't build the macOS target.
 - It still cost something on every iPhone-only feature: a "nothing on the Mac" branch in
   cravings, Health and the coach, and caveats like the one #138 nearly shipped, where an

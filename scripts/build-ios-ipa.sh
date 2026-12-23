@@ -17,13 +17,13 @@
 #   -h, --help    show this help
 #
 # Signing: the archive uses Xcode's automatic (development) signing. The
-# App Store export signs manually with fastlane match's distribution
-# profile, by name ("match AppStore com.jmagic.steady", app/ios/
-# ExportOptions.plist), so it needs no Apple ID in Xcode. Automatic export
-# signing failed with "No Accounts" and fell back to a cached store profile
-# made before App Attest. The script checks the match profile is installed
-# first. TestFlight rejects a build number that isn't higher than the last
-# one uploaded for the same version: use --bump or --build.
+# App Store export signs manually with the "Steady App Store" profile, by
+# name (app/ios/ExportOptions.plist), so it needs no Apple ID in Xcode.
+# Automatic export signing failed with "No Accounts" and fell back to a
+# cached store profile made before App Attest. The script checks the profile
+# is installed first; docs/ios_release.md says how to make it. TestFlight
+# rejects a build number that isn't higher than the last one uploaded for the
+# same version: use --bump or --build.
 #
 # Output: app/build/ios/ipa/*.ipa and app/build/ios/archive/Runner.xcarchive.
 # The script then checks the signed app with scripts/verify-ios-ipa.sh:
@@ -167,24 +167,31 @@ else
   echo "Early coach offer: off (no EARLY_COACH_OFFER_CODE in the environment)"
 fi
 
-# The export signs with match's profile (ExportOptions.plist). Fail now,
-# not after a 2-minute archive, if it isn't installed or lacks App Attest.
-MATCH_PROFILE="match AppStore com.jmagic.steady"
-has_match_profile() {
-  local f p
+# The export signs with this profile (ExportOptions.plist). Fail now, not
+# after a 2-minute archive, if it isn't installed, isn't an App Store one (a
+# development profile lists devices) or lacks App Attest.
+PROFILE_NAME="Steady App Store"
+profile_problem() { # prints nothing when a usable profile is installed
+  local f p problem="isn't installed on this Mac"
   for f in "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision \
            "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision; do
     [ -f "$f" ] || continue
     p=$(security cms -D -i "$f" 2>/dev/null) || continue
-    [ "$(printf '%s' "$p" | plutil -extract Name raw - 2>/dev/null)" = "$MATCH_PROFILE" ] || continue
-    printf '%s' "$p" | grep -q appattest || continue
-    return 0
+    [ "$(printf '%s' "$p" | plutil -extract Name raw - 2>/dev/null)" = "$PROFILE_NAME" ] || continue
+    case "$p" in
+      *ProvisionedDevices*) problem="is a development or ad hoc profile, not an App Store one"; continue ;;
+    esac
+    case "$p" in
+      *appattest*) return 0 ;;
+      *) problem="was made without App Attest" ;;
+    esac
   done
-  return 1
+  printf '%s' "$problem"
 }
-has_match_profile || die "the \"$MATCH_PROFILE\" profile (with App Attest) isn't installed on this Mac. Install it once: cd app/ios && MATCH_GIT_URL=https://github.com/jnnabugwu/steady-certificates.git bundle exec fastlane match appstore --readonly (asks for the match passphrase). After adding a capability to the App ID, use --force instead of --readonly."
+PROBLEM=$(profile_problem)
+[ -z "$PROBLEM" ] || die "the \"$PROFILE_NAME\" profile $PROBLEM. Make it at developer.apple.com and double-click it: docs/ios_release.md, \"Making or renewing the profile\"."
 
-step "flutter build ipa (release, App Store Connect, match profile)"
+step "flutter build ipa (release, App Store Connect)"
 flutter build ipa --release \
   --build-name="$VNAME" \
   --build-number="$VNUM" \
@@ -196,12 +203,12 @@ flutter build ipa --release \
 IPA=$(ls -t build/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
 if [ -z "$IPA" ]; then
   if [ -d build/ios/archive/Runner.xcarchive ]; then
-    # The archive is this build; only the export failed. With match's
-    # profile that's almost always the Apple Distribution certificate's
-    # private key missing from the keychain (match installs it), or the
-    # profile renewed without a capability the app now has.
+    # The archive is this build; only the export failed. With the profile
+    # installed that's almost always the Apple Distribution certificate's
+    # private key missing from the keychain, or the
+    # profile made without a capability the app now has.
     [ "$OPEN" = 1 ] && open build/ios/archive/Runner.xcarchive
-    die "the archive built ($VNAME ($VNUM)) but no .ipa was exported (see the export error above). Check: security find-identity -v -p codesigning lists \"Apple Distribution: Jordan Nnabugwu (UXZV3C926U)\"; if not, or a capability was added, run: cd app/ios && bundle exec fastlane match appstore (--force after a capability change)"
+    die "the archive built ($VNAME ($VNUM)) but no .ipa was exported (see the export error above). Check: security find-identity -v -p codesigning lists \"Apple Distribution: Jordan Nnabugwu (UXZV3C926U)\"; and that the profile was made with that certificate, after the last capability was added (docs/ios_release.md)"
   fi
   die "no .ipa was exported; check signing in Xcode (see above)"
 fi

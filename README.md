@@ -84,5 +84,5 @@ flutter pub get
 flutter run
 ```
 
-The coach needs a network connection and the proxy's address at build time (`--dart-define=COACH_PROXY_URL=...`); without it the coach says it's off and the rest of the app runs normally. Release builds take it from `scripts/coach-proxy-url` (`docs/fastlane.md`); debug builds and the Simulator's App Attest bypass are in [`CLAUDE.md`](CLAUDE.md) §11. iOS's minimum OS version is not yet finalized (see
+The coach needs a network connection and the proxy's address at build time (`--dart-define=COACH_PROXY_URL=...`); without it the coach says it's off and the rest of the app runs normally. Release builds take it from `scripts/coach-proxy-url` (`docs/ios_release.md`); debug builds and the Simulator's App Attest bypass are in [`CLAUDE.md`](CLAUDE.md) §11. iOS's minimum OS version is not yet finalized (see
 [`docs/steady_product_overview.md`](docs/steady_product_overview.md) §2).

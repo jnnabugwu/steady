@@ -10,8 +10,7 @@
 # Attest, the encryption flag, iPhone-only, and that the coach proxy's
 # address (scripts/coach-proxy-url) is compiled in. Exits non-zero if anything
 # doesn't match, so a bad build never reaches App Store Connect. Used by
-# scripts/build-ios-ipa.sh (local builds) and the fastlane `beta` lane
-# (GitHub Actions).
+# scripts/build-ios-ipa.sh.
 #
 # macOS only (codesign, PlistBuddy, security). Written against bash 3.2.
 set -euo pipefail

@@ -347,7 +347,7 @@ steady/
     ├── technical_decisions.md        # Decision records (D1–D6 and others)
     ├── BUILD_CHECKLIST.md            # What's built vs. outstanding
     ├── ROADMAP.md                    # What each version changed, and what's planned
-    ├── fastlane.md                   # Manual TestFlight / App Store lanes (Ship iOS workflow)
+    ├── ios_release.md                # Building, signing and uploading an iOS release
     └── freezed_riverpod_migration.md # Migration plan + factory run record
 ```
 
@@ -1813,7 +1813,7 @@ Steady's own thin proxy on Vercel (decided 2026-10-30, "The coach uses a hosted 
   device-only consent store (below, "Consent").
 - **Deployed (#148):** the proxy's Production deployment on Vercel, with the Anthropic key,
   Upstash Redis and the daily limits. Release builds bake its address in from
-  `scripts/coach-proxy-url` (`docs/fastlane.md`). The App ID has the App Attest capability.
+  `scripts/coach-proxy-url` (`docs/ios_release.md`). The App ID has the App Attest capability.
   Spend is capped by the API credit balance, with auto-reload off.
 - **Passed (#154):** the guardrail eval in steady-backend's `evals/` (35 risky cases, 3 reps
   each, through the real handler, graded by string checks and a Claude judge). Run it again
@@ -1886,7 +1886,7 @@ server-sent events.
   the screen shows why instead of a conversation.
 - **Build config** (`SteadyProxyConfig.fromEnvironment`, `steady_proxy`):
   `--dart-define=COACH_PROXY_URL`, one per build type, with no default (the define kept its
-  name when the config moved; release scripts and fastlane pass it). **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
+  name when the config moved; the release script passes it). **Debug builds only:** `COACH_DEV_BYPASS_TOKEN`, sent as
   `x-steady-dev-bypass` where App Attest is unsupported (the Simulator), and
   `VERCEL_PROTECTION_BYPASS`, for a Preview deployment behind Vercel Authentication. Both are
   read behind the `kDebugMode` constant, so profile and release builds contain neither the
