@@ -238,6 +238,10 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
   Interaction data already declared for Analytics (not linked, not tracking), like `food_logged`. A
   meal's name, items and numbers never leave the phone (not the proxy, Anthropic, Open Food Facts or
   CloudKit) and nothing is sent that isn't already covered. Nothing to enter in App Store Connect.
+- **Checked 2026-12-23 (weekly promises, #407): no new answer.** `promise_saved` (`how`: made, kept,
+  fresh or edited) and `story_shared`'s `promise` (yes/no) are fixed labels, Product Interaction data
+  already declared for Analytics. The promise's words never leave the phone (not the proxy, Anthropic
+  or CloudKit). Nothing to enter in App Store Connect.
 - **Checked 2026-12-23 (reminder answer, #396): no new answer.** `checkin_reminder_answered` (`on`,
   `from`) is a yes/no and a fixed label, Product Interaction already declared for Analytics.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change

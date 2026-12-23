@@ -417,9 +417,10 @@ class _WeeklyIntro extends StatelessWidget {
   }
 }
 
-/// A weekly topic's name on screen.
+/// A weekly topic's name on screen. The first is the check-ins, not logging:
+/// in a week with a promise they answer that instead (#407).
 String weeklyTopicLabel(WeeklyTopic topic) => switch (topic) {
-  WeeklyTopic.logging => 'Logging',
+  WeeklyTopic.logging => 'Check-ins',
   WeeklyTopic.steps => 'Steps',
   WeeklyTopic.cravings => 'Cravings',
   WeeklyTopic.nextWeek => 'Next week',
@@ -559,8 +560,8 @@ class _Conversation extends StatelessWidget {
                   const Padding(
                     padding: EdgeInsets.only(bottom: 14),
                     child: Text(
-                      'Ask about your last seven days: logging, steps, '
-                      'check-ins, or anything on your mind about tracking.',
+                      'Ask about your last seven days: check-ins, steps, '
+                      'food, or anything on your mind about tracking.',
                       key: Key('coachSessionHint'),
                       textAlign: TextAlign.center,
                       style: SteadyType.body,

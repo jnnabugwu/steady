@@ -141,6 +141,15 @@ provider and who handles reports.
   it off asks nothing. The stone screen 9 places is onboarding's own: no check-in is stored, since no
   day has been answered. Finishing screen 10 marks the promise and reminder announcements as seen, so
   nobody is offered on Today what they just turned down.
+- **The coach talks about check-ins, not logging** (#407). It isn't told there's a promise, so the
+  proxy's instructions call a day's answer a check-in and never take one as proof that food was logged
+  (steady-backend#29; guardrail eval passed, 3 reps). The app's words match: the weekly session's first
+  topic, the nudge, the chat hint and onboarding say "check-ins". What's sent is unchanged ("logged
+  fully", "logged partly", "skipped logging"), since the instructions name those words.
+- **The 4-of-7 rule is unchanged:** it counts days with any answer, whatever the answer was about.
+- **Usage events** (#407): `promise_saved` with `how` (`made`, `kept`, `fresh`, `edited`; it replaces
+  `same_as_last`, which counted an edit as a new promise), a `shareLastWeek` button, and
+  `story_shared`'s `promise`. Never the words.
 - Known gap: a promise made mid-week rewords the days already checked in that week, which were
   answered about logging. The day a promise was made isn't stored.
 

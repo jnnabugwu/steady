@@ -19,7 +19,9 @@ bool weeklySessionAllowed(int daysWithCheckIn) =>
 /// expands into that topic's prompt (`src/coach/weekly.ts` in
 /// `jnnabugwu/steady-backend`). Each value's [name] is the wire value.
 enum WeeklyTopic {
-  /// How the week felt, then logging consistency.
+  /// How the week felt, then how the check-ins went. Shown as "Check-ins":
+  /// a check-in answers the week's promise when there is one, and the coach
+  /// isn't told which (#407). The name is the proxy's, so it stays.
   logging,
 
   /// Step consistency.

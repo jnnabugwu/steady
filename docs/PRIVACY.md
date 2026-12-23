@@ -72,8 +72,8 @@ that iPhone** only: not in iCloud storage, not synced to your other devices, and
 Backup of the phone like any other app data. It isn't sent to the coach, to Anthropic or to Steady's
 server. If the evening reminder is on, the notification shows your promise, so it can appear on your
 lock screen. Your daily answer is saved as that day's check-in, like before. If usage sharing is on,
-saving a promise is one anonymous event that says only whether it's the same as last week's, never
-the words. In later versions the JSON data export includes them. Deleting the app removes them.
+saving a promise is one anonymous event that says only whether it's your first, last week's again, a new one
+or a change to this week's, never the words. In later versions the JSON data export includes them. Deleting the app removes them.
 
 ## Getting started
 
@@ -428,7 +428,7 @@ any time.
   turn the evening check-in reminder on or off, or say no to it, which it was and where (the introduction, Today, making a promise or Settings), never its time; when you log a workout by hand,
   that you did, where from (the + sheet), what you picked it from (your plan, an activity you chose in the
   introduction, a type Health recorded, or something else) and whether you gave minutes (yes or no), never its name, the minutes
-  or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, when you copy
+  or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, from the version with weekly promises, when you save one, whether it's a first one, last week's again, a new one or a change to this week's, never its words; and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
   whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS

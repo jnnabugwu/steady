@@ -1399,7 +1399,10 @@ answers it with the same three statuses (Kept it = `logged`, Partly = `partial`,
 (`weekPromiseProvider(weekStart)`, `weekHeadline`, `checkInLabel`): a new place that names a status or
 counts days takes `promised` too. Never sent to the coach; in the JSON export (`promises`,
 `schemaVersion` 5). Bound on iOS only (`promiseSupportAvailableProvider`). Decision record:
-`docs/technical_decisions.md`, "One promise a week is what the check-in answers".
+`docs/technical_decisions.md`, "One promise a week is what the check-in answers". Saving one records
+`promise_saved` (`how`: made, kept, fresh or edited; never the words). The coach's screens say
+"check-ins", not "logging" (#407), but `formatCoachWeek`'s words ("logged fully") are the ones the
+proxy's instructions name: change both together.
 
 **The coach consent answer is device-only too.** `FileCoachConsentRepository`
 (`coach_data`) keeps `coach_consent.json` (`{"version": n}`, the consent text's version the
