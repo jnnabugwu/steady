@@ -201,11 +201,11 @@ was moved to a later release (2026-12-12, #233). Before review: the privacy chec
 
 ---
 
-## 1.3.3 to now — Released and in TestFlight
+## 1.3.3 to 1.3.7 — Released
 
 The workout week shipped before this (its plan, Health links and reminders, #291 to #297);
-these are the changes after 1.3.3. Which of them are on the App Store and which are still in
-TestFlight isn't recorded here: check App Store Connect before quoting a version.
+these are the changes from 1.3.3 on. 1.3.7 is the version on the App Store (Jordan, 2026-12-23).
+Which of the versions before it reached the App Store, and on what dates, isn't recorded here.
 
 - **Charles dances.** The Story card's tortoise dances (Shimmy is picked first; Two-step and
   Hop too), and Charles shimmies after each saved check-in. With Reduce Motion on he stays still.
@@ -226,23 +226,44 @@ TestFlight isn't recorded here: check App Store Connect before quoting a version
   anonymous usage event, `workout_logged` (where from, what it was picked from, minutes given
   yes/no); Fitness for Analytics was entered in App Store Connect on 2026-12-19.
 
-- **My meals** (#367 to #371; on `main` since 2026-12-21, in no build yet, and not tried on a phone).
-  Create a meal from saved foods, recent foods, a food search or by
-  hand, then log it in one tap from the + sheet's chips or from **See all** (now "Saved foods and
-  meals": search, All / My meals / Foods, a + on each row). Today shows a logged meal under its name.
-  A meal stays on the phone, in the phone's own backup, and is in the JSON export (`schemaVersion` 4);
-  logging one saves its foods to Apple Health. Two anonymous usage events, `meal_saved` and
-  `meal_logged` (counts and fixed labels, never a name or a number); no new App Privacy answer.
-- **One promise a week** (#398; on `main` since 2026-12-23, in no build yet). Make one small promise for
-  the Friday to Thursday week, and the evening check-in answers it: Kept it, Partly or Not today. On a
-  new week Today says how many days it was kept, and offers the same one, a new one or sharing last week.
-  Onboarding ends with it, the reminder shows it, and it can go on the Story picture. The words stay on
-  the phone; the coach isn't told them, so it now says "check-ins" instead of "logging".
-  With no promise, the check-in and the reminder ask "How did today go?" instead of how logging went.
-- **The Cal AI import moved** to Settings → Cal AI import (#370; on `main` since 2026-12-21, in no build yet).
-
 Decision records: `docs/technical_decisions.md`, "A workout week" and "Addendum: logging a
 workout by hand".
+
+---
+
+## 1.3.8 — Not released yet
+
+On `main`. The version was cut (build 26) with the first part of the weekly promise (#417);
+the rest of the promise and the reminder card (#419 to #426) merged after it, so they need a
+later build.
+
+- **My meals** (#367 to #371; not tried on a phone). Create a meal from saved foods, recent
+  foods, a food search or by hand, then log it in one tap from the + sheet's chips or from
+  **See all** (now "Saved foods and meals": search, All / My meals / Foods, a + on each row).
+  Today shows a logged meal under its name. A meal stays on the phone, in the phone's own
+  backup, and is in the JSON export (`schemaVersion` 4); logging one saves its foods to Apple
+  Health. Two anonymous usage events, `meal_saved` and `meal_logged` (counts and fixed labels,
+  never a name or a number); no new App Privacy answer.
+- **One promise a week** (#398). Make one small promise for the Friday to Thursday week, and
+  the evening check-in answers it: Kept it, Partly or Not today. On a new week Today says how
+  many days it was kept, and offers the same one, a new one or sharing last week. Onboarding
+  ends with it, the reminder shows it, and Charles announces it on Today (#425).
+  - It can go on the Story picture (#405): the "My promise" switch starts on, and the preview
+    shows it before anything is shared.
+  - The words stay on the phone, and are in the JSON export (`schemaVersion` 5). The coach
+    isn't told them, so it now says "check-ins" instead of "logging" (#407).
+  - One anonymous usage event, `promise_saved` (made, kept, fresh or edited; never the words).
+  - Decision record: "One promise a week is what the check-in answers".
+- **"How did today go?"** (#426). With no promise, the check-in and the reminder ask this
+  instead of how logging went: Went well, Partly or Not today. Past weeks without a promise
+  show the new words too.
+- **The evening reminder is offered once** (#396, #423). A card on Today for people who have
+  never answered: Turn on or No thanks. On first launch it's on by default, and iOS still
+  asks. One anonymous usage event, `checkin_reminder_answered` (yes/no and where, never the
+  time); no new App Privacy answer.
+- **Tapping outside a text field closes the keyboard**, on every screen (#382; not tried on a
+  phone).
+- **The Cal AI import moved** to Settings → Cal AI import (#370).
 
 ---
 
