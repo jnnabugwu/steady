@@ -37,7 +37,7 @@ class CurrentAnnouncement extends _$CurrentAnnouncement {
     };
   }
 
-  /// Domain event: AnnouncementDismissed ("Not now").
+  /// Domain event: AnnouncementDismissed ("Not now" or "Got it").
   ///
   /// Hides it at once and records it as seen, so it doesn't come back.
   Future<void> dismissAnnouncement() => _markSeen();

@@ -150,6 +150,10 @@ provider and who handles reports.
 - **Usage events** (#407): `promise_saved` with `how` (`made`, `kept`, `fresh`, `edited`; it replaces
   `same_as_last`, which counted an edit as a new promise), a `shareLastWeek` button, and
   `story_shared`'s `promise`. Never the words.
+- **Charles announces it** (Jordan, 2026-12-23): the box on Today says what the stones stand for now, that
+  every answer stacks (accountability without the guilt), and that groups are coming soon. It has one
+  "Got it" button and points at the week card above, which has "Make a promise", so there's one button
+  for it on screen, not two.
 - Known gap: a promise made mid-week rewords the days already checked in that week, which were
   answered about logging. The day a promise was made isn't stored.
 

@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 /// for, and says what [actionLabel] does.
 ///
 /// A value class (fields compared, not identity), hand-written: no
-/// codegen needed for four strings.
+/// codegen needed for a few strings.
 @immutable
 class Announcement {
   /// Creates an announcement.
@@ -16,7 +16,8 @@ class Announcement {
     required this.id,
     required this.title,
     required this.body,
-    required this.actionLabel,
+    this.actionLabel,
+    this.signedBy,
   });
 
   /// Stable and unique, never reused: the seen record keeps it forever.
@@ -29,8 +30,12 @@ class Announcement {
   /// A sentence or two: what it is and why it helps. Calm, no hype.
   final String body;
 
-  /// The button that goes to it ("Set it up").
-  final String actionLabel;
+  /// The button that goes to it ("Set it up"), next to "Not now". `null` for
+  /// one that only says something: its one button is "Got it".
+  final String? actionLabel;
+
+  /// Who says it, under the body ("Charles"), or `null` for nobody named.
+  final String? signedBy;
 
   @override
   bool operator ==(Object other) =>
@@ -38,10 +43,11 @@ class Announcement {
       other.id == id &&
       other.title == title &&
       other.body == body &&
-      other.actionLabel == actionLabel;
+      other.actionLabel == actionLabel &&
+      other.signedBy == signedBy;
 
   @override
-  int get hashCode => Object.hash(id, title, body, actionLabel);
+  int get hashCode => Object.hash(id, title, body, actionLabel, signedBy);
 }
 
 /// The announcement to show: the first of [candidates] not in [seen], or

@@ -194,4 +194,10 @@ void main() {
       AnnouncementDestination.addSheet,
     );
   });
+
+  test("the promise's comes from Charles, with no button of its own", () {
+    expect(promiseAnnouncement.signedBy, 'Charles');
+    expect(promiseAnnouncement.actionLabel, isNull);
+    expect(openAnnouncement(promiseAnnouncement), isNull);
+  });
 }

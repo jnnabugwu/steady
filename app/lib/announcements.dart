@@ -7,7 +7,8 @@
 ///    or rename an id: the seen record keeps ids forever.
 /// 2. Put it in [steadyAnnouncements] with its rule. Newest first, so
 ///    the newest relevant one shows; the rest wait their turn.
-/// 3. Say where its button goes in [openAnnouncement].
+/// 3. Say where its button goes in [openAnnouncement], or leave out its
+///    `actionLabel` when it only says something (one "Got it" button).
 ///
 /// Keep the copy calm (CLAUDE.md §1, no hype, no streaks), and keep the
 /// rule tight: someone who already uses the feature shouldn't be told
@@ -45,14 +46,17 @@ const foodLogAnnouncement = Announcement(
   actionLabel: 'Try it',
 );
 
-/// The weekly promise (#400).
+/// The weekly promise (#400), said by Charles: what a stone means now, and
+/// that groups are on the way. It has no button of its own, since the week
+/// card right above it has "Make a promise".
 const promiseAnnouncement = Announcement(
   id: '2026-12-promise',
-  title: 'New: one promise a week',
+  title: 'One promise a week',
   body:
-      'Pick one small thing for the week. Each evening, say whether you '
-      'kept it.',
-  actionLabel: 'Make one',
+      'Each stone now stands for one small promise, not food logging. Every '
+      'answer stacks: accountability without the guilt. Make yours above.\n'
+      'Groups are coming soon, so be on the lookout.',
+  signedBy: 'Charles',
 );
 
 /// The announcements for this person, newest first. Bound to
@@ -97,19 +101,15 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
 
 /// Where an announcement's button goes.
 enum AnnouncementDestination {
-  /// The promise editor, over Today.
-  promise,
-
   /// The + sheet, where food logging starts.
   addSheet,
 }
 
-/// Where [announcement]'s button goes, or `null` for one this build
-/// doesn't know (nothing happens; it's already recorded as seen).
+/// Where [announcement]'s button goes, or `null` for one with no button or
+/// one this build doesn't know (nothing happens; it's already recorded as
+/// seen).
 AnnouncementDestination? openAnnouncement(Announcement announcement) =>
     switch (announcement.id) {
-      _ when announcement.id == promiseAnnouncement.id =>
-        AnnouncementDestination.promise,
       _ when announcement.id == foodLogAnnouncement.id =>
         AnnouncementDestination.addSheet,
       _ => null,
