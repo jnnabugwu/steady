@@ -26,8 +26,9 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
   week just before counts: after longer away, the card starts afresh.
 - **In the JSON export** (`schemaVersion` 5, `promises`: `weekStart` and `text`). A failed read fails
   the export, like saved foods. The CSV doesn't change.
-- **The promise can go on the Story picture** (#405), behind its own switch, **off** each time, unlike the
-  numbers: it's the person's own words, and can be about their health. The check-in screen's share card
+- **The promise can go on the Story picture** (#405), behind its own switch, **on** each time, like the
+  numbers (Jordan, 2026-12-23). It's the person's own words and can be about their health, so the
+  preview shows it and the switch sits right under the picture. The check-in screen's share card
   never shows it. `story_shared` gains `promise` (yes/no, never the words).
 - Known gap: a promise made mid-week rewords the days already checked in that week, which were
   answered about logging. The day a promise was made isn't stored.

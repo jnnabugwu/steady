@@ -473,9 +473,8 @@ where you send it through the system share sheet. Steady doesn't send it anywher
 The Story picture (Today → this week's card → Share) always shows your check-ins. Each time,
 you choose whether it also shows calories eaten, calories burned and steps, and how much your
 weight changed as a percentage, over the past week or since the date it names (never your
-weight itself). They start on,
-and you can turn any of them off before you share. Your weekly promise can go on it too: that starts
-off, so your words are on a picture only when you put them there.
+weight itself). If you made a promise this week, its words go on the picture too. They all start on,
+the preview shows you the picture first, and you can turn any of them off before you share.
 
 ## Your data, your control
 

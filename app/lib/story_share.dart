@@ -14,10 +14,10 @@
 /// ("A Story share card, with the week's weight change",
 /// `docs/technical_decisions.md`). Weight is only ever a percentage, from
 /// the real weigh-ins ([weeklyWeightChange]), never pounds or kilograms.
-/// The week's promise is a switch too, but **off** (#405): it's the person's
-/// own words. Nothing is stored or sent by Steady: the picture is rendered,
-/// handed to the share sheet and dropped (App Store 5.1.3: a share the
-/// person makes themselves).
+/// The week's promise has a switch too, on like the rest (#405): the preview
+/// shows it before anything is shared. Nothing is stored or sent by Steady:
+/// the picture is rendered, handed to the share sheet and dropped (App Store
+/// 5.1.3: a share the person makes themselves).
 library;
 
 import 'dart:async';
@@ -253,7 +253,7 @@ class StoryCard extends StatelessWidget {
   }
 }
 
-/// The week, under the person's own promise when they chose to show it.
+/// The week, under the person's own promise unless they switched it off.
 class _WithPromise extends StatelessWidget {
   const _WithPromise({required this.promise, required this.child});
 
@@ -326,9 +326,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   bool _health = true;
   bool _weight = true;
 
-  /// Off, unlike the numbers: a promise is the person's own words, and can
-  /// be about their health (#405).
-  bool _promise = false;
+  bool _promise = true;
   bool _sharing = false;
   // The shimmy is the default, so the dance shows on a first open; Still is
   // one tap away.
