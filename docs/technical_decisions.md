@@ -120,8 +120,10 @@ Privacy answers. Where it says more than this one, it wins.
 **Decision:**
 
 1. **Neon hosts the Postgres**, on its pay-as-you-go Launch plan, in `us-east-1`, next to the
-   Vercel functions (`iad1`). **Production and Preview are separate Neon projects**, not branches of
-   one: a branch copies its parent's data, which would put real names in previews.
+   Vercel functions (`iad1`). **There's one database, for Production.** Preview never gets its
+   connection string, so Groups stays off there and in debug builds, and the first check on a real
+   phone is a TestFlight build. If Preview needs one later, it's a separate Neon project, not a
+   branch: a branch copies its parent's data, which would put real names in previews.
 2. **Backups go back 7 days.** Launch keeps 1 day unless it's changed, so set the history window to 7.
    The privacy policy says deleted data can remain for up to 7 days.
 3. **People report a member's name or a group's name**, the only things anyone writes. They pick a
