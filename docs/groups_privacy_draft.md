@@ -62,8 +62,9 @@ first. Decision: `docs/technical_decisions.md`, "Groups: privacy, reports and ba
 > pick, the name as it was, who it's about, who sent it and when. We look within 2 days. The person
 > isn't told who reported them. Reports are deleted 30 days after they're handled. We can change a
 > name, or ban someone from Groups. A ban deletes everything of theirs listed above and keeps only the
-> scrambled form of their secret and the day, for one year, to make it harder to rejoin. It doesn't
-> affect the rest of Steady.
+> scrambled form of their secret, the day and the reason, for one year, to make it harder to rejoin.
+> Steady shows them a short code: if they think it's a mistake, they can email us with it. A ban
+> doesn't affect the rest of Steady.
 
 ## Sentences to change
 

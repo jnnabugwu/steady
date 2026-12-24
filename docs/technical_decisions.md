@@ -139,16 +139,19 @@ Privacy answers. Where it says more than this one, it wins.
    **reset the name** ("Friend" or "Group"), or **ban**. A group can change hands after it's named, so
    the ban command shows who it would ban and asks to confirm.
 7. **A ban** deletes the member and everything they sent, passes on or deletes the groups they ran,
-   turns off the invites of every group they were in, and keeps **only the SHA-256 of their secret**
-   and the day, for one year. The server answers that secret with its own error, separate from a wrong
+   turns off the invites of every group they were in, and keeps **only the SHA-256 of their secret,
+   the day and the reason** (one of the fixed ones), for one year. The server answers that secret with its own error, separate from a wrong
    secret. **The app keeps a banned secret in the Keychain** and doesn't offer to create or join a
    group, so a new invite or a reinstall doesn't get around it.
 8. **People are reached only inside the app**, because Groups has no contact details. After a reset:
    "Your name was changed after a report. Choose another one." After a ban: "You can't use Groups
-   anymore. If you think this is a mistake, email us." with the address in `PRIVACY.md`. Neither says
+   anymore. If you think this is a mistake, email us." with the address in `PRIVACY.md` and a short
+   code to quote, taken from the hash, so Jordan can find the ban, see why and lift it. Neither says
    who reported them. The rest of Steady, the coach included, keeps working.
 9. **App Privacy:** `docs/testflight.md` §6, "Groups". Several types become "Linked to you".
 10. **Privacy text:** `docs/groups_privacy_draft.md`, until the release that ships Groups.
+11. **"Delete my group data" works even when Groups is switched off** (`GROUPS_ENABLED`). People can
+    always delete their data.
 
 **Consequences:**
 
