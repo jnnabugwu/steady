@@ -49,11 +49,13 @@ first. Decision: `docs/technical_decisions.md`, "Groups: privacy, reports and ba
 > - Stones and waves are deleted after 8 weeks.
 > - Leaving a group hides your stones from it at once. Leaving your last group deletes your stones and
 >   waves.
+> - If you don't open Steady for a while (1, 2 or 3 months, chosen by whoever runs the group), you're
+>   taken out of the group, the same as leaving it.
 > - If you don't use Groups for 6 months, your member and everything in it is deleted.
 > - Deleted information can stay in the database's backups for up to 7 days more.
 >
 > **Deleting it:** Settings → Groups → "Delete my group data" removes your name, memberships, stones,
-> waves, push token and any reports about you. A group you ran passes to its longest-standing member,
+> waves, push token and any reports about you. A group you ran passes to another member,
 > or is deleted if nobody is left. Deleting the app doesn't do this, so use the button first, or
 > contact us. Two things can stay: a report you sent, without saying who sent it; and, if you were
 > banned, the ban (below).

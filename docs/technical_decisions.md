@@ -49,8 +49,8 @@ each other going, not communities of strangers, and is willing to run a backend 
    "Delete my group data" in Settings removes the member and everything they sent.
 10. **Someone runs each group**, at first its creator. Only they can remove people, rename the group,
     and make or turn off an invite code; anyone can pass on a code they were sent. Removing someone
-    also turns off the invite code. If they leave, the longest-standing member takes over, and the
-    app tells them: "You run this group now." When the last person leaves, the group is deleted.
+    also turns off the invite code. If they leave, whoever they picked takes over, or else the
+    longest-standing member, and the app tells them: "You run this group now." When the last person leaves, the group is deleted.
     The app never says "admin", only who runs the group. Anyone can report a name or a member (next section).
 11. **Free.** Friends bring friends, and it calls no model.
 12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
@@ -112,6 +112,66 @@ each other going, not communities of strangers, and is willing to run a backend 
 
 **The privacy checkpoint is settled:** the next section has the database, reports, bans and App
 Privacy answers. Where it says more than this one, it wins.
+
+---
+
+## Groups: inactivity, handover and the rules screen (2026-12-24)
+
+**Status: decided, not built** (jnnabugwu/steady-backend#26, #27; #412). Adds to "Groups: a few
+friends, a small server, no sign-up".
+
+**Decision:**
+
+1. **Not opening Steady for a while takes you out of the group.** Whoever runs the group picks 1, 2
+   or 3 months; it starts at 2. Activity is any groups request, and the app makes one whenever it's
+   opened, so opening Steady is enough. Checking in isn't required, and nobody is told how long
+   anyone has been away. It's the same for whoever runs the group.
+2. **Being taken out this way isn't being removed by someone.** The invite code stays on and they can
+   come back with one. The app says: "You haven't opened Steady in 2 months, so you're no longer in
+   this group. You can rejoin with an invite."
+3. **Choosing a shorter time can take people out at once**, so the app says how many first, without
+   naming them, and asks to confirm.
+4. **Whoever runs the group can pick who takes over.** Only they see the choice. It's used when they
+   leave, delete their data, are banned or are inactive. With no choice, or if that person has gone,
+   the longest-standing member takes over. The new person is told once, and starts with no choice made.
+5. **A handover by leaving, deleting, a ban or inactivity turns off the invite code**, so the new
+   person decides who joins.
+6. **However someone goes, their stones leave that group at once**, and if it was their last group,
+   their stones and waves are deleted.
+7. **A full group says so:** "This group is full." The code works again if someone goes before it
+   expires. Only a working code gets this answer, so it doesn't help anyone guess.
+8. **A code for a group you're already in** opens the group.
+9. **Every group has a Group rules screen.** Everyone sees the general rules. Whoever runs the group
+   also sees a "Running this group" part. Others aren't shown that part, so they aren't told that a
+   next person can be picked.
+
+**The rules, as people read them** (the months follow the group's setting):
+
+> **Group rules**
+> - Up to 8 people, by invite only.
+> - Friends see your stones from the day you joined, and nothing else about your day.
+> - A skipped day is never sent.
+> - You can wave at each person once a day.
+> - If you don't open Steady for 2 months, you leave the group. You can rejoin with an invite.
+> - Maya runs this group. If they leave, someone else in the group takes over.
+> - You can leave at any time. Your stones leave with you.
+> - You can report a name. We look within 2 days.
+>
+> **Running this group** (only for whoever runs it)
+> - Only you can invite people, rename the group or remove someone.
+> - An invite lasts 7 days. Making a new one turns off the old one.
+> - Removing someone turns off the invite.
+> - Choose how long someone can be away: 1, 2 or 3 months. This includes you.
+> - Choose who takes over if you go. If you don't, it's whoever has been here longest.
+
+**Consequences:**
+
+- **It fixes the lost phone.** Someone who loses their secret rejoins as a new member, and their old
+  one used to hold a place, or run the group, for up to 6 months. Now it goes after 1 to 3.
+- **Until then, nobody can invite or remove people** in a group whose runner is gone. Members can still
+  report, leave or start another group.
+- **The 6-month deletion stays.** It removes the member and their name from the server, in or out of a
+  group.
 
 ---
 
