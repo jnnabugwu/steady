@@ -49,7 +49,7 @@ each other going, not communities of strangers, and is willing to run a backend 
    "Delete my group data" in Settings removes the member and everything they sent.
 10. **Someone runs each group.** Its creator can remove people, and removing someone also turns
     off the invite code. If they leave, the longest-standing member takes over; when the last
-    person leaves, the group is deleted. Anyone can report a name or a member.
+    person leaves, the group is deleted. Anyone can report a name or a member (next section).
 11. **Free.** Friends bring friends, and it calls no model.
 12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
     waved at you"), and a tap opens that group.
@@ -108,8 +108,65 @@ each other going, not communities of strangers, and is willing to run a backend 
   other people, which the product avoids.
 - **Making it part of the subscription.** Every friend would have to pay before a group works.
 
-**Still open:** what the checkpoint issue settles: the privacy text, App Privacy answers, database
-provider and who handles reports.
+**The privacy checkpoint is settled:** the next section has the database, reports, bans and App
+Privacy answers. Where it says more than this one, it wins.
+
+---
+
+## Groups: privacy, reports and bans (2026-12-23)
+
+**Status: decided, partly being built** (jnnabugwu/steady-backend#25). Settles #408.
+
+**Decision:**
+
+1. **Neon hosts the Postgres**, on its pay-as-you-go Launch plan, in `us-east-1`, next to the
+   Vercel functions (`iad1`). **Production and Preview are separate Neon projects**, not branches of
+   one: a branch copies its parent's data, which would put real names in previews.
+2. **Backups go back 7 days.** Launch keeps 1 day unless it's changed, so set the history window to 7.
+   The privacy policy says deleted data can remain for up to 7 days.
+3. **People report a member's name or a group's name**, the only things anyone writes. They pick a
+   reason: offensive name, pretending to be someone, bothering me, something else. No free text, so a
+   report can't collect private details. The confirmation says "Sent. We'll look within 2 days." The
+   reported person isn't told.
+4. **A report stores** the reason, the time, who sent it, who or what it's about, and the name as it
+   was, since a name can change before anyone looks. It's deleted 30 days after it's handled.
+   If the reported member or group is deleted, so are the reports about it. If the sender deletes
+   their data, the report stays without saying who sent it.
+5. **Jordan gets an email** with the report's ID and reason, and no name or member ID, so names don't
+   sit in an inbox or with an email service. The details are read in Neon. A failed email never fails
+   the report.
+6. **Three actions, one command each**, run by Jordan and not exposed as an endpoint: **dismiss**,
+   **reset the name** ("Friend" or "Group"), or **ban**.
+7. **A ban** deletes the member and everything they sent, passes on or deletes the groups they ran,
+   turns off the invites of every group they were in, and keeps **only the SHA-256 of their secret**
+   and the day, for one year. The server answers that secret with its own error, separate from a wrong
+   secret. **The app keeps a banned secret in the Keychain** and doesn't offer to create or join a
+   group, so a new invite or a reinstall doesn't get around it.
+8. **People are reached only inside the app**, because Groups has no contact details. After a reset:
+   "Your name was changed after a report. Choose another one." After a ban: "You can't use Groups
+   anymore. If you think this is a mistake, email us." with the address in `PRIVACY.md`. Neither says
+   who reported them. The rest of Steady, the coach included, keeps working.
+9. **App Privacy:** `docs/testflight.md` §6, "Groups". Several types become "Linked to you".
+10. **Privacy text:** `docs/groups_privacy_draft.md`, until the release that ships Groups.
+
+**Consequences:**
+
+- **A ban isn't perfect.** Another phone, an erased phone without iCloud Keychain, or deleting their
+  group data before the ban lands gives someone a fresh start. Accepted: groups are private, need an
+  invite and hold 8 people, and whoever runs one can remove someone at once.
+- **The ban never uses the App Attest key**, for the same reason it's never stored with a member.
+- **Jordan is the only person handling reports**, so the 2 days include weekends and trips.
+- **The App Store label will make the coach look linked to people**, though it isn't: the label is
+  per data type, not per feature.
+
+**Alternatives considered:**
+
+- **Supabase.** Also Postgres, from $25 a month for 7-day backups, with logins and a web API that
+  Steady wouldn't use and would have to lock down.
+- **Neon's free plan.** Its history goes back only 6 hours.
+- **Apple's DeviceCheck for bans.** Marks the phone itself without saying whose it is, so it survives
+  an erase. More to build; the next step if bans get evaded.
+- **Asking for an email address.** It would let us reach people, and it's the sign-up Groups avoids.
 
 ---
 
