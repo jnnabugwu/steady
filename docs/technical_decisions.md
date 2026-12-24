@@ -47,9 +47,11 @@ each other going, not communities of strangers, and is willing to run a backend 
    waves are deleted after 8 weeks, and a member with no requests for 6 months is deleted.
    Leaving hides your stones from that group at once; leaving your last group deletes them.
    "Delete my group data" in Settings removes the member and everything they sent.
-10. **Someone runs each group.** Its creator can remove people, and removing someone also turns
-    off the invite code. If they leave, the longest-standing member takes over; when the last
-    person leaves, the group is deleted. Anyone can report a name or a member (next section).
+10. **Someone runs each group**, at first its creator. Only they can remove people, rename the group,
+    and make or turn off an invite code; anyone can pass on a code they were sent. Removing someone
+    also turns off the invite code. If they leave, the longest-standing member takes over, and the
+    app tells them: "You run this group now." When the last person leaves, the group is deleted.
+    The app never says "admin", only who runs the group. Anyone can report a name or a member (next section).
 11. **Free.** Friends bring friends, and it calls no model.
 12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
     waved at you"), and a tap opens that group.
