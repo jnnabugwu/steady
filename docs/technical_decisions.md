@@ -136,7 +136,8 @@ Privacy answers. Where it says more than this one, it wins.
    sit in an inbox or with an email service. The details are read in Neon. A failed email never fails
    the report.
 6. **Three actions, one command each**, run by Jordan and not exposed as an endpoint: **dismiss**,
-   **reset the name** ("Friend" or "Group"), or **ban**.
+   **reset the name** ("Friend" or "Group"), or **ban**. A group can change hands after it's named, so
+   the ban command shows who it would ban and asks to confirm.
 7. **A ban** deletes the member and everything they sent, passes on or deletes the groups they ran,
    turns off the invites of every group they were in, and keeps **only the SHA-256 of their secret**
    and the day, for one year. The server answers that secret with its own error, separate from a wrong
