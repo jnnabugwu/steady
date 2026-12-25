@@ -221,6 +221,7 @@ void main() {
           child: ShadcnApp(
             theme: steadyTheme,
             home: MetricsHistoryModule(
+              today: today,
               onOpenSettings: () {},
               onOpenMetric: (m, d) => opened.add((m, d)),
             ),

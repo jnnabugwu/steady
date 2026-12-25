@@ -45,7 +45,10 @@ Widget _scene(MetricsRepository repository) => ProviderScope(
   overrides: [metricsRepositoryProvider.overrideWithValue(repository)],
   child: ShadcnApp(
     theme: steadyTheme,
-    home: MetricsHistoryModule(onOpenSettings: () {}),
+    home: MetricsHistoryModule(
+      today: DateTime(2026, 10, 22),
+      onOpenSettings: () {},
+    ),
   ),
 );
 

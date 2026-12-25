@@ -177,28 +177,46 @@ void main() {
   });
 
   group('weightRowFigures', () {
+    // Last Friday, as the recap counts it, is Dec 18.
+    final sunday = DateTime(2026, 12, 27);
+
     test('is null with no weigh-in', () {
-      expect(weightRowFigures(const []), isNull);
+      expect(weightRowFigures(const [], sunday), isNull);
     });
 
-    test('measures from before the Friday–Thursday week of the latest', () {
-      // Latest is Mon Dec 14, in the week from Fri Dec 11: the Sat Dec 12
-      // weigh-in is in that week, so the change is from Wed Dec 9.
-      final f = weightRowFigures(<WeightReading>[
-        (day: DateTime(2026, 12, 9), kg: 83),
-        (day: DateTime(2026, 12, 12), kg: 82.8),
-        (day: DateTime(2026, 12, 14), kg: 82.5),
-      ])!;
-      expect(f.latest.day, DateTime(2026, 12, 14));
-      expect(f.change!.since, DateTime(2026, 12, 9));
+    test("measures the latest from last Friday's", () {
+      final readings = <WeightReading>[
+        (day: DateTime(2026, 12, 17), kg: 84),
+        (day: DateTime(2026, 12, 18), kg: 83),
+        (day: DateTime(2026, 12, 23), kg: 82.8),
+        (day: DateTime(2026, 12, 25), kg: 82.5),
+      ];
+      final f = weightRowFigures(readings, sunday)!;
+      expect(f.latest.day, DateTime(2026, 12, 25));
+      expect(f.change!.since, DateTime(2026, 12, 18));
       expect(f.change!.deltaKg, closeTo(-0.5, 1e-9));
+      // The recap gives the same change.
+      expect(
+        recapWeightDeltaKg(recapWeight(readings, sunday)!),
+        f.change!.deltaKg,
+      );
     });
 
-    test('has no change when the week holds every weigh-in', () {
+    test('with none that Friday, from the closest to it', () {
       final f = weightRowFigures(<WeightReading>[
-        (day: DateTime(2026, 12, 12), kg: 82.8),
-        (day: DateTime(2026, 12, 14), kg: 82.5),
-      ])!;
+        (day: DateTime(2026, 12, 10), kg: 84),
+        (day: DateTime(2026, 12, 19), kg: 83),
+        (day: DateTime(2026, 12, 26), kg: 82.5),
+      ], sunday)!;
+      expect(f.change!.since, DateTime(2026, 12, 19));
+    });
+
+    test('has no change when the closest is the latest', () {
+      final f = weightRowFigures(<WeightReading>[
+        (day: DateTime(2026, 11, 30), kg: 84),
+        (day: DateTime(2026, 12, 19), kg: 83),
+      ], sunday)!;
+      expect(f.latest.day, DateTime(2026, 12, 19));
       expect(f.change, isNull);
     });
   });

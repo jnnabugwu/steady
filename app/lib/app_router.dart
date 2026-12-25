@@ -693,39 +693,44 @@ class WeekRoute extends GoRouteData with $WeekRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
-    return MetricsHistoryModule(
-      // The workout week (#294), under the week's tiles: renders nothing
-      // where it isn't bound (the Mac). "Edit plan" opens the plan screen.
-      workouts: Consumer(
-        builder: (context, ref, _) => WeekWorkoutsCard(
-          day: ref.watch(checkInTodayProvider),
-          onEditPlan: () =>
-              unawaited(const WorkoutPlanRoute().push<void>(context)),
+    return Consumer(
+      builder: (context, ref, _) => MetricsHistoryModule(
+        today: ref.watch(checkInTodayProvider),
+        // The workout week (#294), under the week's tiles: renders nothing
+        // where it isn't bound (the Mac). "Edit plan" opens the plan screen.
+        workouts: Consumer(
+          builder: (context, ref, _) => WeekWorkoutsCard(
+            day: ref.watch(checkInTodayProvider),
+            onEditPlan: () =>
+                unawaited(const WorkoutPlanRoute().push<void>(context)),
+          ),
         ),
+        // Last week's recap (#456), on Friday and Saturday: the same pill as
+        // Today's, with the space under it.
+        recap: Consumer(
+          builder: (context, ref, _) => weeklyRecapPillShows(ref)
+              ? Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: WeeklyRecapPill(
+                    onPressed: () => _openWeeklyRecap(
+                      context,
+                      AnalyticsButton.recapFromWeek,
+                    ),
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+        onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
+        // Weight (#351) is Apple Health's, so only where there's a Health to
+        // read: the Mac has no weight row, no weight chips and no screen.
+        onOpenWeight: container.read(metricsHealthKitRepositoryProvider) == null
+            ? null
+            : (day) => _openMetric(context, null, day: day),
+        onOpenSettings: () {
+          _tapped(context, AnalyticsButton.weekSettings);
+          const SettingsRoute().go(context);
+        },
       ),
-      // Last week's recap (#456), on Friday and Saturday: the same pill as
-      // Today's, with the space under it.
-      recap: Consumer(
-        builder: (context, ref, _) => weeklyRecapPillShows(ref)
-            ? Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: WeeklyRecapPill(
-                  onPressed: () =>
-                      _openWeeklyRecap(context, AnalyticsButton.recapFromWeek),
-                ),
-              )
-            : const SizedBox.shrink(),
-      ),
-      onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
-      // Weight (#351) is Apple Health's, so only where there's a Health to
-      // read: the Mac has no weight row, no weight chips and no screen.
-      onOpenWeight: container.read(metricsHealthKitRepositoryProvider) == null
-          ? null
-          : (day) => _openMetric(context, null, day: day),
-      onOpenSettings: () {
-        _tapped(context, AnalyticsButton.weekSettings);
-        const SettingsRoute().go(context);
-      },
     );
   }
 

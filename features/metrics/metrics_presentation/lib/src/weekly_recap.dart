@@ -19,6 +19,14 @@ import 'package:metrics_presentation/src/weight_detail.dart';
 MetricPeriod recapWeek(DateTime today) =>
     metricPeriod(MetricRange.week, today, back: 1);
 
+/// The days of [today]'s Friday–Thursday week that have finished, oldest
+/// first: Friday up to yesterday, none on a Friday. [today] is left out of
+/// the Week tab's averages, since half a day pulls them down.
+List<DateTime> finishedDaysThisWeek(DateTime today) => [
+  for (final day in metricPeriod(MetricRange.week, today).days)
+    if (day.isBefore(_midnight(today))) day,
+];
+
 /// Whether [today] is a day the recap shows: Friday or Saturday, the first
 /// two days of the new week. After that the new week matters more.
 bool isRecapDay(DateTime today) =>
@@ -77,9 +85,9 @@ typedef RecapWeight = ({
 /// or `null` with no weigh-in. Weigh-ins after [today] are ignored.
 ///
 /// - **To:** this Friday's weigh-in, else the latest.
-/// - **From:** last Friday's weigh-in, else the closest to it on either
-///   side, the earlier one on a tie. When that's the same weigh-in as `to`,
-///   there's nothing to compare and it's `null`.
+/// - **From:** last Friday's weigh-in, else the closest to it
+///   ([recapStartWeighIn]). `null` when there's none, or when that's the same
+///   weigh-in as `to`: there's nothing to compare.
 RecapWeight? recapWeight(List<WeightReading> readings, DateTime today) {
   final now = _midnight(today);
   final known = [
@@ -90,22 +98,36 @@ RecapWeight? recapWeight(List<WeightReading> readings, DateTime today) {
 
   final thisFriday = weekStartFor(now);
   final lastFriday = recapWeek(now).start;
-
+  final from = recapStartWeighIn(known, now);
   var to = known.last;
-  var from = known.first;
   for (final r in known) {
     if (_midnight(r.day) == thisFriday) to = r;
-    // Oldest first and strictly closer, so the earlier one wins a tie.
-    if (_daysApart(r.day, lastFriday) < _daysApart(from.day, lastFriday)) {
-      from = r;
-    }
   }
   return (
-    from: from.day == to.day ? null : from,
+    from: from?.day == to.day ? null : from,
     to: to,
-    fromIsFriday: _midnight(from.day) == lastFriday,
+    fromIsFriday: from != null && _midnight(from.day) == lastFriday,
     toIsFriday: _midnight(to.day) == thisFriday,
   );
+}
+
+/// Where the recap on [today] measures weight from: last Friday's weigh-in in
+/// [readings] (oldest first), else the closest to it on either side, the
+/// earlier one on a tie. Never one from this week, which is where the change
+/// ends: with only older weigh-ins and today's, it's the newest older one.
+WeightReading? recapStartWeighIn(List<WeightReading> readings, DateTime today) {
+  final thisFriday = weekStartFor(today);
+  final lastFriday = recapWeek(today).start;
+  WeightReading? closest;
+  for (final r in readings) {
+    if (!_midnight(r.day).isBefore(thisFriday)) continue;
+    // Oldest first and strictly closer, so the earlier one wins a tie.
+    if (closest == null ||
+        _daysApart(r.day, lastFriday) < _daysApart(closest.day, lastFriday)) {
+      closest = r;
+    }
+  }
+  return closest;
 }
 
 /// How much [weight] changed, in kilograms, or `null` with one weigh-in.

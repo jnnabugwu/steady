@@ -11,9 +11,9 @@
 library;
 
 import 'package:health_sync_domain/health_sync_domain.dart';
-import 'package:metrics_domain/metrics_domain.dart';
 import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
+import 'package:metrics_presentation/src/weekly_recap.dart';
 
 /// How many days before a period the Weight screen looks for the weigh-in
 /// its change is measured from.
@@ -129,21 +129,26 @@ List<WeightWeek> weightWeekByWeek(List<DateTime> days, List<double?> values) {
   ];
 }
 
-/// The Week tab's weight row: the latest weigh-in, and its change since the
-/// last one before the Friday–Thursday week that holds it.
+/// The Week tab's weight row: the latest weigh-in, and its change since last
+/// Friday's, or the closest to it.
 typedef WeightRowFigures = ({WeightReading latest, WeightChange? change});
 
-/// The figures for the Week tab's weight row, or `null` with no weigh-in.
-WeightRowFigures? weightRowFigures(List<WeightReading> readings) {
+/// The figures for the Week tab's weight row on [today], from [readings]
+/// (oldest first), or `null` with no weigh-in. The change is measured from
+/// where the weekly recap measures it ([recapStartWeighIn]), so the two
+/// agree; `null` when there's none, or it's the latest weigh-in itself.
+WeightRowFigures? weightRowFigures(
+  List<WeightReading> readings,
+  DateTime today,
+) {
   if (readings.isEmpty) return null;
   final latest = readings.last;
+  final from = recapStartWeighIn(readings, today);
   return (
     latest: latest,
-    change: weightChangeBefore(
-      readings,
-      weekStartFor(latest.day),
-      latestKg: latest.kg,
-    ),
+    change: from == null || from.day == latest.day
+        ? null
+        : (deltaKg: latest.kg - from.kg, since: from.day),
   );
 }
 
