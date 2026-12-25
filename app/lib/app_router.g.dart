@@ -136,40 +136,6 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
                 ),
               ],
             ),
-            GoRouteData.$route(
-              path: 'groups',
-              hasOverriddenOnExit: false,
-              parentNavigatorKey: GroupsRoute.$parentNavigatorKey,
-              factory: $GroupsRoute._fromState,
-              routes: [
-                GoRouteData.$route(
-                  path: 'start',
-                  hasOverriddenOnExit: false,
-                  parentNavigatorKey: StartGroupRoute.$parentNavigatorKey,
-                  factory: $StartGroupRoute._fromState,
-                ),
-                GoRouteData.$route(
-                  path: 'join',
-                  hasOverriddenOnExit: false,
-                  parentNavigatorKey: JoinGroupRoute.$parentNavigatorKey,
-                  factory: $JoinGroupRoute._fromState,
-                ),
-                GoRouteData.$route(
-                  path: ':groupId',
-                  hasOverriddenOnExit: false,
-                  parentNavigatorKey: GroupRoute.$parentNavigatorKey,
-                  factory: $GroupRoute._fromState,
-                  routes: [
-                    GoRouteData.$route(
-                      path: 'invite',
-                      hasOverriddenOnExit: false,
-                      parentNavigatorKey: GroupInviteRoute.$parentNavigatorKey,
-                      factory: $GroupInviteRoute._fromState,
-                    ),
-                  ],
-                ),
-              ],
-            ),
           ],
         ),
       ],
@@ -180,6 +146,42 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/week',
           hasOverriddenOnExit: false,
           factory: $WeekRoute._fromState,
+        ),
+      ],
+    ),
+    StatefulShellBranchData.$branch(
+      routes: [
+        GoRouteData.$route(
+          path: '/groups',
+          hasOverriddenOnExit: false,
+          factory: $GroupsRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'start',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: StartGroupRoute.$parentNavigatorKey,
+              factory: $StartGroupRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'join',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: JoinGroupRoute.$parentNavigatorKey,
+              factory: $JoinGroupRoute._fromState,
+            ),
+          ],
+        ),
+        GoRouteData.$route(
+          path: '/groups/:groupId',
+          hasOverriddenOnExit: false,
+          factory: $GroupRoute._fromState,
+          routes: [
+            GoRouteData.$route(
+              path: 'invite',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: GroupInviteRoute.$parentNavigatorKey,
+              factory: $GroupInviteRoute._fromState,
+            ),
+          ],
         ),
       ],
     ),
@@ -647,6 +649,26 @@ mixin $CoachTranscriptRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
+mixin $WeekRoute on GoRouteData {
+  static WeekRoute _fromState(GoRouterState state) => const WeekRoute();
+
+  @override
+  String get location => GoRouteData.$location('/week');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
 mixin $GroupsRoute on GoRouteData {
   static GroupsRoute _fromState(GoRouterState state) => const GroupsRoute();
 
@@ -747,26 +769,6 @@ mixin $GroupInviteRoute on GoRouteData {
   String get location => GoRouteData.$location(
     '/groups/${Uri.encodeComponent(_self.groupId)}/invite',
   );
-
-  @override
-  void go(BuildContext context) => context.go(location);
-
-  @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  @override
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  @override
-  void replace(BuildContext context) => context.replace(location);
-}
-
-mixin $WeekRoute on GoRouteData {
-  static WeekRoute _fromState(GoRouterState state) => const WeekRoute();
-
-  @override
-  String get location => GoRouteData.$location('/week');
 
   @override
   void go(BuildContext context) => context.go(location);

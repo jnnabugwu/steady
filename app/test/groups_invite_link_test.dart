@@ -187,14 +187,14 @@ void main() {
   });
 
   testWidgets('consent comes first, with nothing sent before it, and "Not '
-      'now" goes back to where they were', (tester) async {
+      'now" leaves them on the Groups tab', (tester) async {
     consent.agreed = null;
     final container = await pumpApp(tester, launchedWith: '/week');
     await open(tester);
     expect(location(container), '/groups-consent');
     expect(members.requests, 0);
     await tapKey(tester, 'groupsConsentNotNow');
-    expect(location(container), '/week');
+    expect(location(container), '/groups');
     expect(members.requests, 0);
 
     await open(tester);
@@ -226,21 +226,29 @@ void main() {
     expect(codeField(tester), 'WWWW-3333');
     expect(find.text('Maya'), findsOneWidget);
     await tapKey(tester, 'groupsBack');
-    expect(location(container), '/');
+    expect(location(container), '/groups');
   });
 
-  testWidgets('"I have a code" after a link starts empty', (tester) async {
-    final container = await pumpApp(tester);
+  testWidgets('"Join with a code" after a link starts empty', (tester) async {
+    await pumpApp(tester);
     await open(tester);
     await tapKey(tester, 'groupsBack');
-    container.read(routerProvider).go('/groups');
-    await tester.pumpAndSettle();
     await tapKey(tester, 'groupsHaveCode');
     expect(codeField(tester), isEmpty);
   });
 
-  testWidgets('a dialog on top is closed as if dismissed, and the screen '
-      'under it stays', (tester) async {
+  testWidgets('a screen over the tabs stays under Join, and Back returns to '
+      'it', (tester) async {
+    final container = await pumpApp(tester);
+    unawaited(container.read(routerProvider).push<void>('/import'));
+    await tester.pumpAndSettle();
+    await open(tester);
+    expect(location(container), '/groups/join');
+    await tapKey(tester, 'groupsBack');
+    expect(location(container), '/import');
+  });
+
+  testWidgets('a dialog on top is closed as if dismissed', (tester) async {
     final container = await pumpApp(tester, launchedWith: '/week');
     var answered = false;
     unawaited(
@@ -256,7 +264,7 @@ void main() {
     expect(answered, isTrue);
     expect(location(container), '/groups/join');
     await tapKey(tester, 'groupsBack');
-    expect(location(container), '/week');
+    expect(location(container), '/groups');
   });
 
   testWidgets("while onboarding isn't finished: Join opens over it, and Back "
@@ -285,9 +293,8 @@ void main() {
     expect(find.byType(OnboardingModule), findsOneWidget);
   });
 
-  testWidgets('a launch straight into the link opens Join over Today', (
-    tester,
-  ) async {
+  testWidgets('a launch straight into the link opens Join, with the Groups '
+      'tab beneath', (tester) async {
     final container = await pumpApp(
       tester,
       launchedWith: '/steady/join#K7QM4XRD',
@@ -295,7 +302,7 @@ void main() {
     expect(location(container), '/groups/join');
     expect(codeField(tester), 'K7QM-4XRD');
     await tapKey(tester, 'groupsBack');
-    expect(find.byType(TodayScreen), findsOneWidget);
+    expect(location(container), '/groups');
   });
 
   testWidgets('without Groups (the Mac), a link goes home', (tester) async {
@@ -360,7 +367,7 @@ void main() {
       for (final e in analytics.events) '${e.name} ${e.properties}',
     ]);
     final everything = said.join('\n').toUpperCase();
-    expect(everything, contains('PUSHING /GROUPS/JOIN'));
+    expect(everything, contains('GOING TO /GROUPS/JOIN'));
     expect(everything, contains('ROUTEINFORMATIONUPDATED'));
     expect(everything, contains('GROUPJOIN'));
     for (final secret in ['K7QM', '4XRD', 'WWWW', '3333']) {
