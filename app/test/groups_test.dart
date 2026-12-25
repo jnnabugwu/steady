@@ -372,13 +372,6 @@ void main() {
     }
   });
 
-  test('an invite is shared with the App Store page', () {
-    expect(
-      steadyAppStoreUrl.toString(),
-      'https://apps.apple.com/app/id6826394186',
-    );
-  });
-
   test('the contact address is the one in PRIVACY.md', () {
     expect(
       File('../docs/PRIVACY.md').readAsStringSync(),

@@ -143,7 +143,8 @@ class GroupsScreens {
     onEmailRequested: email,
   );
 
-  Widget join() => JoinGroupModule(
+  Widget join({String? code}) => JoinGroupModule(
+    initialCode: code,
     onJoined: (id) => calls.add('joined $id'),
     onConsentRequested: askConsent,
     onBack: () => calls.add('back'),
@@ -152,13 +153,13 @@ class GroupsScreens {
     onEmailRequested: email,
   );
 
-  Widget invite(String id, {Uri? appStoreUrl}) => GroupInviteModule(
+  Widget invite(String id) => GroupInviteModule(
     groupId: id,
     onDone: () => calls.add('done'),
     onConsentRequested: askConsent,
     contactEmail: 'hello@example.com',
     onEmailRequested: email,
-    appStoreUrl: appStoreUrl,
+    linkFor: (code) => Uri.parse('https://example.com/join#$code'),
   );
 
   Widget manageGroup(String id) => ManageGroupModule(
@@ -211,6 +212,11 @@ class GroupsScreens {
       ],
     );
     addTearDown(container.dispose);
+    await show(tester, screen);
+  }
+
+  /// Shows [screen] with everything as it is: the same widget is updated.
+  Future<void> show(WidgetTester tester, Widget screen) async {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
