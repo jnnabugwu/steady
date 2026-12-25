@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/group_view.dart';
 import 'package:groups_presentation/src/groups_copy.dart';
+import 'package:groups_presentation/src/groups_notices_view.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -26,6 +27,7 @@ class GroupsHomeModule extends ConsumerStatefulWidget {
     required this.onJoinRequested,
     required this.onGroupRequested,
     required this.onInviteRequested,
+    required this.onManageRequested,
     required this.onSettingsRequested,
     required this.onConsentRequested,
     required this.contactEmail,
@@ -48,6 +50,9 @@ class GroupsHomeModule extends ConsumerStatefulWidget {
 
   /// "Invite friends", to the group with that ID.
   final void Function(String groupId) onInviteRequested;
+
+  /// "Manage group", for the group with that ID.
+  final void Function(String groupId) onManageRequested;
 
   /// The header's gear.
   final VoidCallback onSettingsRequested;
@@ -196,12 +201,30 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
     };
     final gone = widget.groupId != null && picked == null;
     if (gone && loading) return null;
-    final notice = gone ? const GroupsNotInGroupFailure().message : null;
-    if (mine.groups.isEmpty) return _intro(notice: notice);
+    // Taken out for being away: the notice above says that, and more.
+    final explained = mine.leftGroups.any((left) => left.id == widget.groupId);
+    final notice = gone && !explained
+        ? const GroupsNotInGroupFailure().message
+        : null;
+    final notices = GroupsNoticesView(
+      mine: mine,
+      saidAlready: gone ? widget.groupId : null,
+      onManageRequested: widget.onManageRequested,
+    );
+    if (mine.groups.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          notices,
+          _intro(notice: notice),
+        ],
+      );
+    }
     return Column(
       key: const Key('groupsList'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        notices,
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -241,6 +264,7 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
             group: picked,
             memberId: mine.memberId,
             onInviteRequested: () => widget.onInviteRequested(picked.id),
+            onManageRequested: () => widget.onManageRequested(picked.id),
           ),
       ],
     );

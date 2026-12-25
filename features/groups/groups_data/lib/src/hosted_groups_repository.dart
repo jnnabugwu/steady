@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
+import 'package:groups_data/src/forget_group_invites.dart';
 import 'package:groups_data/src/group_invite_store.dart';
 import 'package:groups_data/src/groups_client.dart';
 import 'package:groups_data/src/groups_credentials.dart';
@@ -36,9 +37,41 @@ class HostedGroupsRepository implements GroupsRepository {
   @override
   ResultFuture<MyGroups> myGroups() async => switch (await _store.read()) {
     Ok(value: null) => const Ok(MyGroups()),
-    Ok(:final value?) => await _list(value),
+    Ok(:final value?) => await _listAndForget(value),
     Err(:final failure) => Err(failure),
   };
+
+  /// Their groups. Then this iPhone's copies of codes that can't work any
+  /// more are forgotten: the group is gone, someone else runs it, or the
+  /// code was turned off, replaced or ran out.
+  ///
+  /// Only copies from before the server was asked, so one made meanwhile
+  /// stays.
+  ResultFuture<MyGroups> _listAndForget(GroupsCredentials me) async {
+    final before = switch (await _invites.read()) {
+      Ok(:final value) => value.toSet(),
+      Err() => const <GroupInvite>{},
+    };
+    final mine = await _list(me);
+    final ended = switch (mine) {
+      Ok(:final value) => before.where((kept) {
+        final worksUntil = value.byId(kept.groupId)?.running?.inviteExpiresAt;
+        return worksUntil == null || !_same(kept, worksUntil);
+      }).toSet(),
+      // Neither has any groups: deleting or a ban takes them out of all.
+      Err(failure: GroupsNotAMemberFailure() || GroupsBannedFailure()) =>
+        before,
+      Err() => const <GroupInvite>{},
+    };
+    if (ended.isNotEmpty) {
+      final forgotten = _queue.then(
+        (_) => forgetGroupInvites(_invites, ended.contains),
+      );
+      _queue = forgotten.then<void>((_) {}, onError: (Object _) {});
+      await forgotten;
+    }
+    return mine;
+  }
 
   @override
   ResultFuture<FriendGroup> startGroup(String name) => _asMember((me) async {

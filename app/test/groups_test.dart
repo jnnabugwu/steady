@@ -50,6 +50,9 @@ void main() {
           groupsConsentRepositoryProvider.overrideWithValue(consent),
           groupsMemberRepositoryProvider.overrideWithValue(members),
           groupsRepositoryProvider.overrideWithValue(groups),
+          groupsManageRepositoryProvider.overrideWithValue(
+            InMemoryGroupsManageRepository(groups),
+          ),
         ],
         appLinkOpenerProvider.overrideWithValue((uri) async {
           links.add(uri);
@@ -95,6 +98,8 @@ void main() {
     '/groups/join',
     '/groups/some-id',
     '/groups/some-id/invite',
+    '/groups/some-id/manage',
+    '/groups/some-id/rules',
   ]) {
     testWidgets('without Groups (the Mac), $path goes home', (tester) async {
       final container = await pumpApp(tester, coldStart: path, bound: false);
@@ -289,15 +294,79 @@ void main() {
     expect(links.single.query, 'subject=Steady%20Groups%3A%20K7QM-2XRD');
   });
 
+  testWidgets('managing: from the group, to the rules and the invite and '
+      'back, then leaving goes to the tab', (tester) async {
+    final crew = await inCrew();
+    final container = await pumpApp(tester);
+    final manage = '/groups/${crew.id}/manage';
+    await tapKey(tester, 'groupManage');
+    expect(location(container), manage);
+    await tapKey(tester, 'manageRules');
+    expect(find.byKey(const Key('groupRules')), findsOneWidget);
+    await tapKey(tester, 'groupsBack');
+    expect(find.byKey(const Key('manageGroup')), findsOneWidget);
+    await tapKey(tester, 'manageInviteFriends');
+    expect(find.byKey(const Key('groupInviteCode')), findsOneWidget);
+    await tapKey(tester, 'groupInviteDone');
+    // The code just made can be turned off.
+    await tapKey(tester, 'manageInviteOff');
+    expect(groups.onServer(crew.id)!.invite, isNull);
+    await tapKey(tester, 'manageLeave');
+    await tapKey(tester, 'groupsConfirm');
+    expect(location(container), '/groups');
+    expect(find.text('Stack with friends'), findsOneWidget);
+    expect(groups.groupNames, isEmpty);
+  });
+
+  testWidgets('a cold start to managing and to the rules: Back opens the '
+      'group', (tester) async {
+    final crew = await inCrew();
+    for (final screen in ['manage', 'rules']) {
+      final container = await pumpApp(
+        tester,
+        coldStart: '/groups/${crew.id}/$screen',
+      );
+      await tapKey(tester, 'groupsBack');
+      expect(location(container), '/groups/${crew.id}', reason: screen);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('Settings: deleting group data, then the tab starts over and '
+      'asks for consent again', (tester) async {
+    await inCrew();
+    final container = await pumpApp(tester, coldStart: '/settings');
+    await tapKey(tester, 'groupsDeleteData');
+    await tapKey(tester, 'groupsConfirm');
+    expect(find.text(GroupsManageCopy.deleted), findsOneWidget);
+    expect(members.names, isEmpty);
+    container.read(routerProvider).go('/groups');
+    await tester.pumpAndSettle();
+    expect(find.text('Stack with friends'), findsOneWidget);
+    await tapKey(tester, 'groupsStart');
+    expect(location(container), '/groups-consent');
+  });
+
+  testWidgets('without Groups (the Mac), Settings has no Groups card', (
+    tester,
+  ) async {
+    await pumpApp(tester, coldStart: '/settings', bound: false);
+    expect(find.byKey(const Key('groupsSettingsCard')), findsNothing);
+  });
+
   testWidgets('usage events name the screens, never a group, a code or a '
       'person', (tester) async {
     final crew = await inCrew();
     final code = (await groups.invite(crew.id) as Ok<GroupInvite>).value.code;
     await pumpApp(tester, coldStart: '/groups/${crew.id}/invite');
     await tapKey(tester, 'groupInviteDone');
+    await tapKey(tester, 'groupManage');
+    await tapKey(tester, 'manageRules');
     final sent = [for (final e in analytics.events) '${e.name} ${e.properties}']
         .join('\n');
-    expect(sent, contains('groupInvite'));
+    for (final screen in ['groupInvite', 'groupManage', 'groupRules']) {
+      expect(sent, contains(screen));
+    }
     for (final private in [crew.id, code, 'Crew', 'Maya']) {
       expect(sent, isNot(contains(private)), reason: private);
     }

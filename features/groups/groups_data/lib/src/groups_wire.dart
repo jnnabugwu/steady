@@ -47,11 +47,30 @@ MyGroups? myGroupsFromJson(
   }) {
     final groups = _all(list, friendGroupFromJson);
     if (groups != null) {
-      return MyGroups(groups: groups, groupLimit: limit, memberId: memberId);
+      return MyGroups(
+        groups: groups,
+        groupLimit: limit,
+        memberId: memberId,
+        nameReset: json['nameReset'] == true,
+        leftGroups: _leftGroups(json['leftGroups']),
+      );
     }
   }
   return null;
 }
+
+/// `[{"groupId", "name", "inactiveMonths"}]`, there only when there are any.
+/// One that can't be read is left out: it's a notice, not worth the groups.
+List<LeftGroup> _leftGroups(Object? json) => [
+  if (json is List<Object?>)
+    for (final left in json)
+      if (left case {
+        'groupId': final String id,
+        'name': final String name,
+        'inactiveMonths': final int months,
+      })
+        LeftGroup(id: id, name: name, inactiveMonths: months),
+];
 
 /// A group as the server sends it, or `null` when it isn't one.
 FriendGroup? friendGroupFromJson(Object? json) {
@@ -103,6 +122,7 @@ GroupRunning? _runningFromJson(Object? json) {
       _ => null,
     },
     tookOver: json['tookOver'] == true,
+    nameReset: json['nameReset'] == true,
   );
 }
 
@@ -130,7 +150,8 @@ List<T>? _all<T extends Object>(
 }
 
 /// The failure an error answer means:
-/// `{"error": {"code", "retryAfter"?, "appealCode"?, "groupLimit"?}}`.
+/// `{"error": {"code", "retryAfter"?, "appealCode"?, "groupLimit"?,
+/// "wouldLeave"?}}`.
 ///
 /// `invite_invalid`, `group_full`, `group_limit` and `group_not_found` are
 /// answered by the groups and invites endpoints
@@ -169,6 +190,8 @@ GroupsFailure groupsFailureForAnswer(
     ),
     'group_not_found' => const GroupsNotInGroupFailure(),
     'member_not_in_group' => const GroupsMemberGoneFailure(),
+    'confirm_inactivity' when error['wouldLeave'] is int =>
+      GroupsConfirmInactivityFailure(wouldLeave: error['wouldLeave']! as int),
     'not_group_owner' => const GroupsNotRunnerFailure(),
     'groups_disabled' => const GroupsTurnedOffFailure(cause: 'groups_disabled'),
     'rate_limited' => GroupsRateLimitedFailure(retryAfter: answer.retryAfter),

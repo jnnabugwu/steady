@@ -39,6 +39,15 @@ GroupsConsentRepository? groupsConsentRepository(Ref ref) => null;
 GroupsRepository groupsRepository(Ref ref) =>
     throw UnimplementedError('Override groupsRepositoryProvider in app/');
 
+/// Looking after a group, leaving it and reporting a name (#412). Bound on
+/// iOS only (`HostedGroupsManageRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+@Riverpod(keepAlive: true)
+GroupsManageRepository groupsManageRepository(Ref ref) =>
+    throw UnimplementedError('Override groupsManageRepositoryProvider in app/');
+
 /// Opens the system share sheet with an invite. Tests override it, so they
 /// never reach the plugin.
 ///

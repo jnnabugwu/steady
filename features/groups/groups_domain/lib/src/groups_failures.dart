@@ -123,6 +123,21 @@ final class GroupsNotAMemberFailure extends GroupsFailure {
     : super("You're no longer in any groups. Join again to start over.");
 }
 
+/// The shorter time away the person picked would take [wouldLeave] people
+/// out of the group, so nothing changed yet: say how many, and ask
+/// (`GroupsManageRepository.setInactiveMonths`). Never who.
+final class GroupsConfirmInactivityFailure extends GroupsFailure {
+  /// The failure, with the server's count.
+  const GroupsConfirmInactivityFailure({required this.wouldLeave})
+    : super('A shorter time takes people out of the group.');
+
+  /// How many people it would take out now.
+  final int wouldLeave;
+
+  @override
+  List<Object?> get props => [message, wouldLeave];
+}
+
 /// The person was banned from Groups. Don't offer to start or join a group;
 /// say so, with [appealCode] to quote in an email. The rest of Steady works.
 final class GroupsBannedFailure extends GroupsFailure {

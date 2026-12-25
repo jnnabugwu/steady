@@ -44,4 +44,33 @@ void main() {
       'Something went wrong. Try again.',
     );
   });
+
+  test('managing: never "admin", a score, or whose fault it is', () {
+    const alone = FriendGroup(
+      id: 'g',
+      name: 'Crew',
+      youRunIt: true,
+      inactiveMonths: 2,
+      members: [GroupMember(id: 'me', name: 'Maya', runsGroup: true)],
+    );
+    final copy = [
+      ...GroupsManageCopy.generalRules(alone),
+      ...GroupsManageCopy.runningRules,
+      GroupsManageCopy.leaveBody(alone, me: 'me', isLast: true),
+      GroupsManageCopy.leftForBeingAway(1),
+      GroupsManageCopy.awayConfirm(1),
+      GroupsManageCopy.awayConfirm(3),
+      GroupsManageCopy.nameReset,
+      GroupsManageCopy.groupNameReset,
+      GroupsManageCopy.tookOver,
+      GroupsManageCopy.removeBody,
+      GroupsManageCopy.deleteBody,
+      GroupsManageCopy.awayHint,
+      for (final reason in GroupReportReason.values)
+        GroupsManageCopy.reason(reason),
+    ].join('\n').toLowerCase();
+    for (final word in ['admin', 'missed', 'streak', 'logged', 'inactive']) {
+      expect(copy, isNot(contains(word)), reason: word);
+    }
+  });
 }

@@ -129,6 +129,12 @@ enum AnalyticsScreen {
   /// `/groups/:groupId/invite`, a group's invite (never the code).
   groupInvite,
 
+  /// `/groups/:groupId/manage`, Manage group (never a name or a choice).
+  groupManage,
+
+  /// `/groups/:groupId/rules`, a group's rules.
+  groupRules,
+
   /// `/food/log`, Log food: describe, estimate, review, add by hand.
   foodLog,
 

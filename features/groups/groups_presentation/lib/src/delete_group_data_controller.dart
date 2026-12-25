@@ -1,0 +1,53 @@
+import 'package:failures/failures.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/groups_consent_controller.dart';
+import 'package:groups_presentation/src/groups_notices_controller.dart';
+import 'package:groups_presentation/src/my_groups_controller.dart';
+import 'package:groups_presentation/src/providers.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'delete_group_data_controller.g.dart';
+
+/// "Delete my group data" in Settings (#412): `true` once the server
+/// confirmed and this iPhone forgot the member and the codes. An error is
+/// always a [GroupsFailure], and it can be tried again.
+@riverpod
+class DeleteGroupDataController extends _$DeleteGroupDataController {
+  @override
+  FutureOr<bool> build() => false;
+
+  /// Domain event: GroupDataDeleted.
+  ///
+  /// Works without consent, and while Groups are switched off. Afterwards
+  /// the consent is taken back too, so joining a group again starts with
+  /// what's shared. Finishes even if the person leaves Settings. Ignored
+  /// while one is running.
+  Future<void> deleteGroupData() async {
+    if (!ref.mounted || state.isLoading) return;
+    final link = ref.keepAlive();
+    state = const AsyncLoading();
+    try {
+      final result = await ref
+          .read(groupsMemberRepositoryProvider)
+          .deleteMember();
+      if (!ref.mounted) return;
+      switch (result) {
+        case Err(:final failure):
+          state = AsyncError(failure, StackTrace.current);
+        case Ok():
+          ref.read(groupsNoticesProvider.notifier).groupDataDeleted();
+          // Taking it back is ignored while the answer is still being read.
+          await readGroupsConsent(ref.read(groupsConsentGivenProvider.future));
+          if (!ref.mounted) return;
+          await ref
+              .read(groupsConsentGivenProvider.notifier)
+              .withdrawGroupsConsent();
+          if (!ref.mounted) return;
+          ref.invalidate(myGroupsProvider);
+          state = const AsyncData(true);
+      }
+    } finally {
+      link.close();
+    }
+  }
+}

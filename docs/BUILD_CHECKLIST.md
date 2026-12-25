@@ -693,11 +693,13 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       after reopening the invite.
 - [x] The Groups tab (#431): the person's groups along the top, Start and Join behind a +, and the picked
       group. Starting and joining send the person's own date.
+- [x] Manage group, the rules, reports, leaving, the notices and Settings → Groups with "Delete my group
+      data" (#412).
 - [x] Invite links (#413): the entitlement, Join with the code filled in, and sharing the link. The page
       is in the website's repo.
 - [ ] A link from Messages opens Join on a physical iPhone with Steady open, closed and not installed,
       once the website's page is deployed.
-- [ ] The group's week, manage, notifications and usage events: #411, #412, #414 and #415.
+- [ ] The group's week, notifications and usage events: #411, #414 and #415.
 
 ## Feature: share cards
 

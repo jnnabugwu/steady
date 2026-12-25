@@ -176,7 +176,7 @@ Privacy answers. Where it says more than this one, it wins.
 
 ## Groups: inactivity, handover and the rules screen (2026-12-24)
 
-**Status: decided, not built** (jnnabugwu/steady-backend#26, #27; #412). Adds to "Groups: a few
+**Status: decided; the app side is built (#412)** (server: jnnabugwu/steady-backend#26, #27). Adds to "Groups: a few
 friends, a small server, no sign-up".
 
 **Decision:**

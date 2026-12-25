@@ -774,6 +774,14 @@ void main() {
       );
       expect(calls, [('read', 'member')]);
       calls.clear();
+      final manage = ios.read(groupsManageRepositoryProvider);
+      expect(manage, isA<HostedGroupsManageRepository>());
+      expect(
+        await manage.renameGroup('group', 'Crew'),
+        failsWith<GroupsNotAMemberFailure>(),
+      );
+      expect(calls, [('read', 'member')]);
+      calls.clear();
       await ios.read(groupsMemberRepositoryProvider).deleteMember();
       expect(calls, [('read', 'member'), ('delete', 'invites')]);
     });
@@ -790,6 +798,10 @@ void main() {
       );
       expect(
         () => mac.read(groupsRepositoryProvider),
+        throwsA(isA<ProviderException>()),
+      );
+      expect(
+        () => mac.read(groupsManageRepositoryProvider),
         throwsA(isA<ProviderException>()),
       );
     });
