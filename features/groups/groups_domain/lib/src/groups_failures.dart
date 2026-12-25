@@ -106,6 +106,13 @@ final class GroupsNotInGroupFailure extends GroupsFailure {
   const GroupsNotInGroupFailure() : super("You're no longer in this group.");
 }
 
+/// Someone else is no longer in the group: they left, or were taken out,
+/// since it was last read.
+final class GroupsMemberGoneFailure extends GroupsFailure {
+  /// The failure.
+  const GroupsMemberGoneFailure() : super("They're no longer in this group.");
+}
+
 /// The server has no such member: deleted (from another iPhone, or after 6
 /// months without use), or the secret isn't theirs. Joining again makes a
 /// new member (`GroupsMemberRepository.createMember`).
@@ -113,6 +120,21 @@ final class GroupsNotAMemberFailure extends GroupsFailure {
   /// The failure.
   const GroupsNotAMemberFailure()
     : super("You're no longer in any groups. Join again to start over.");
+}
+
+/// The shorter time away the person picked would take [wouldLeave] people
+/// out of the group, so nothing changed yet: say how many, and ask
+/// (`GroupsManageRepository.setInactiveMonths`). Never who.
+final class GroupsConfirmInactivityFailure extends GroupsFailure {
+  /// The failure, with the server's count.
+  const GroupsConfirmInactivityFailure({required this.wouldLeave})
+    : super('A shorter time takes people out of the group.');
+
+  /// How many people it would take out now.
+  final int wouldLeave;
+
+  @override
+  List<Object?> get props => [message, wouldLeave];
 }
 
 /// The person was banned from Groups. Don't offer to start or join a group;

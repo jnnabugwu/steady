@@ -86,28 +86,30 @@ class FakeGroupsServer extends http.BaseClient {
     }
     return switch ((request.method, request.url.path)) {
       ('POST', GroupsWire.membersPath) => _create(request, body),
-      ('PATCH', GroupsWire.mePath) => _asMember(
+      ('PATCH', GroupsWire.mePath) => asMember(
         request,
         (id) => _named(body, (name) {
           names[id] = name;
+          renamed(id);
           return answer(204);
         }),
       ),
-      ('DELETE', GroupsWire.mePath) => _asMember(request, (id) {
+      ('DELETE', GroupsWire.mePath) => asMember(request, (id) {
         forget(id);
         return answer(204);
       }, evenWhenOff: true),
-      ('GET', GroupsWire.groupsPath) => _asMember(
+      ('GET', GroupsWire.groupsPath) => asMember(
         request,
         (id) => answer(200, {
           'groupLimit': groupLimit,
           'groups': [
             for (final g in allGroups)
-              if (g.members.contains(id)) _view(g, id),
+              if (g.members.contains(id)) view(g, id),
           ],
+          ...listMore(id),
         }),
       ),
-      ('POST', GroupsWire.groupsPath) => _asMember(
+      ('POST', GroupsWire.groupsPath) => asMember(
         request,
         (id) => _named(body, max: groupNameMaxLength, (name) {
           if (_atLimit(id)) return _limit();
@@ -116,20 +118,33 @@ class FakeGroupsServer extends http.BaseClient {
             loseNextStart = false;
             throw const SocketException('the answer got lost');
           }
-          return answer(201, {'group': _view(group, id)});
+          return answer(201, {'group': view(group, id)});
         }),
       ),
-      ('POST', GroupsWire.invitePath) => _asMember(
+      ('POST', GroupsWire.invitePath) => asMember(
         request,
         (id) => _invite(jsonDecode(body), id),
       ),
-      ('POST', GroupsWire.joinPath) => _asMember(
+      ('POST', GroupsWire.joinPath) => asMember(
         request,
         (id) => _join(jsonDecode(body), id),
       ),
-      _ => answer(404),
+      _ => more(request, body) ?? answer(404),
     };
   }
+
+  /// Another ticket's endpoints, in a subclass of its own. `null` for a path
+  /// that isn't one.
+  http.StreamedResponse? more(http.BaseRequest request, String body) => null;
+
+  /// What else the list of [id]'s groups says.
+  Map<String, Object?> listMore(String id) => const {};
+
+  /// [id] chose a new name.
+  void renamed(String id) {}
+
+  /// [id] joined [group].
+  void joined(String id, FakeGroup group) {}
 
   http.StreamedResponse _invite(Object? json, String id) {
     if (json case {'groupId': final String groupId, 'on': final bool on}
@@ -138,7 +153,7 @@ class FakeGroupsServer extends http.BaseClient {
           .where((g) => g.id == groupId && g.members.contains(id))
           .firstOrNull;
       if (group == null) return error(404, 'group_not_found');
-      if (group.members.first != id) return error(403, 'not_group_owner');
+      if (group.runner != id) return error(403, 'not_group_owner');
       if (!on) {
         group.code = null;
         return answer(204);
@@ -160,8 +175,9 @@ class FakeGroupsServer extends http.BaseClient {
         if (_atLimit(id)) return _limit();
         if (group.members.length >= 8) return error(409, 'group_full');
         group.members.add(id);
+        joined(id, group);
       }
-      return answer(200, {'group': _view(group, id)});
+      return answer(200, {'group': view(group, id)});
     }
     return error(400, 'bad_request');
   }
@@ -194,26 +210,28 @@ class FakeGroupsServer extends http.BaseClient {
     return code;
   }
 
-  Map<String, Object?> _view(FakeGroup group, String id) {
-    final youRunIt = group.members.first == id;
+  /// [group] as the member [id] sees it.
+  Map<String, Object?> view(FakeGroup group, String id) {
+    final youRunIt = group.runner == id;
     return {
       'groupId': group.id,
       'name': group.name,
       'youRunIt': youRunIt,
-      'inactiveMonths': 2,
+      'inactiveMonths': group.inactiveMonths,
       'members': [
         for (final member in group.members)
           {
             'memberId': member,
             'name': names[member] ?? '',
-            'runsGroup': member == group.members.first,
+            'runsGroup': member == group.runner,
           },
       ],
       if (youRunIt)
         'running': {
           'inviteExpiresAt': group.code == null ? null : group.expiresAt,
-          'nextMemberId': null,
-          'tookOver': false,
+          'nextMemberId': group.nextMemberId,
+          'tookOver': group.tookOver,
+          'nameReset': group.nameReset,
         },
     };
   }
@@ -236,7 +254,8 @@ class FakeGroupsServer extends http.BaseClient {
     });
   }
 
-  http.StreamedResponse _asMember(
+  /// Runs [handle] for the member the request proves it's from.
+  http.StreamedResponse asMember(
     http.BaseRequest request,
     http.StreamedResponse Function(String id) handle, {
     bool evenWhenOff = false,
@@ -287,13 +306,22 @@ class FakeGroupsServer extends http.BaseClient {
   });
 }
 
-/// A group on [FakeGroupsServer]. The first of [members] runs it.
+/// A group on [FakeGroupsServer]. The first of [members] runs it until it's
+/// handed on.
 class FakeGroup {
   FakeGroup(this.id, this.name);
 
   final String id;
-  final String name;
+  String name;
   final List<String> members = [];
+
+  String get runner => _runner ?? members.first;
+  set runner(String id) => _runner = id;
+  String? _runner;
+  int inactiveMonths = 2;
+  String? nextMemberId;
+  bool tookOver = false;
+  bool nameReset = false;
 
   /// The working code, or `null` with none.
   String? code;

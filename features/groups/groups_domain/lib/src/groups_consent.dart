@@ -42,17 +42,19 @@ abstract final class GroupsConsent {
   static const String keptTitle = "Kept on Steady's server";
 
   /// What the server keeps, who can see it, and for how long.
-  static const List<String> kept = [_where, _what, _howLong, _delete];
+  static const List<String> kept = [_where, keeps, howLong, _delete];
 
   static const String _where =
       "Unlike the rest of your data in Steady, this is kept on Steady's "
       'server, where the developer can see it.';
 
-  static const String _what =
+  /// What the server keeps. Also in Settings → Groups.
+  static const String keeps =
       'It keeps your name, a random ID, your groups, stones and waves, the '
       'days you first and last used Groups, and any reports about a name.';
 
-  static const String _howLong =
+  /// For how long. Also in Settings → Groups.
+  static const String howLong =
       'Stones and waves are deleted after 8 weeks. After 6 months without '
       'Groups, everything is.';
 

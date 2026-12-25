@@ -35,7 +35,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
   /// `join`, `makeInvite`.
   final List<String> calls = [];
 
-  final List<_Group> _groups = [];
+  final List<InMemoryGroup> _groups = [];
   final Map<String, GroupInvite> _kept = {};
   Completer<void>? _looking;
   var _groupsMade = 0;
@@ -43,6 +43,66 @@ class InMemoryGroupsRepository implements GroupsRepository {
 
   /// The names of every group on the server.
   List<String> get groupNames => [for (final g in _groups) g.name];
+
+  /// The groups this iPhone has a code for.
+  Set<String> get keptCodes => _kept.keys.toSet();
+
+  /// The groups the person was taken out of for being away, until they've
+  /// been told.
+  final List<LeftGroup> leftGroups = [];
+
+  /// Changes the name of [memberId] after a report, until they choose
+  /// another.
+  void resetName(String memberId) {
+    members.names[memberId] = _resetName;
+    _nameReset = memberId;
+  }
+
+  static const _resetName = 'Friend';
+  String? _nameReset;
+
+  /// The group on the server called [groupId], or `null`.
+  InMemoryGroup? onServer(String groupId) =>
+      _groups.where((g) => g.id == groupId).firstOrNull;
+
+  /// The groups on the server that [memberId] is in.
+  Iterable<InMemoryGroup> inGroups(String memberId) =>
+      _groups.where((g) => g.members.contains(memberId));
+
+  /// [memberId] goes from [groupId], as the server does it: whoever runs it
+  /// hands it on, which turns off the code, and the last one out deletes it.
+  void goes(String groupId, String memberId) {
+    final group = onServer(groupId);
+    if (group == null) return;
+    final ranIt = group.runner == memberId;
+    group.members.remove(memberId);
+    if (group.members.isEmpty) {
+      _groups.remove(group);
+    } else if (ranIt) {
+      group
+        ..runner = group.nextMemberId ?? group.members.first
+        ..tookOver = true
+        ..nextMemberId = null
+        ..invite = null;
+    }
+    if (group.nextMemberId == memberId) group.nextMemberId = null;
+  }
+
+  /// The clean-up takes the person out of [groupId] for being away.
+  void takeOutForBeingAway(String groupId, String memberId) {
+    final group = onServer(groupId)!;
+    leftGroups.add(
+      LeftGroup(
+        id: groupId,
+        name: group.name,
+        inactiveMonths: group.inactiveMonths,
+      ),
+    );
+    goes(groupId, memberId);
+  }
+
+  /// This iPhone forgets its copy of the group's code.
+  void forgetKeptCode(String groupId) => _kept.remove(groupId);
 
   /// Someone else's group called [name] with [people] in it, the first of
   /// whom runs it. Returns a code that opens it.
@@ -66,9 +126,8 @@ class InMemoryGroupsRepository implements GroupsRepository {
   /// Takes [memberId] out of [groupId]; it passes to the next person, and
   /// its code stops working.
   void takeOut(String groupId, String memberId) {
-    _groups.singleWhere((g) => g.id == groupId)
-      ..members.remove(memberId)
-      ..invite = null;
+    goes(groupId, memberId);
+    onServer(groupId)?.invite = null;
   }
 
   /// The group's code stops working: expired or turned off.
@@ -82,11 +141,24 @@ class InMemoryGroupsRepository implements GroupsRepository {
   ResultFuture<MyGroups> myGroups() async {
     final id = await _me();
     if (id == null) return const Ok(MyGroups());
-    return await _request('list', (me) => Ok(_list(me)));
+    final mine = await request('list', (me) => Ok(_list(me)));
+    // A code that can't work any more isn't kept, as in the real one.
+    switch (mine) {
+      case Ok(:final value):
+        _kept.removeWhere(
+          (id, kept) =>
+              value.byId(id)?.running?.inviteExpiresAt != kept.expiresAt,
+        );
+      case Err(failure: GroupsNotAMemberFailure() || GroupsBannedFailure()):
+        _kept.clear();
+      case Err():
+        break;
+    }
+    return mine;
   }
 
   @override
-  ResultFuture<FriendGroup> startGroup(String name) => _request('start', (me) {
+  ResultFuture<FriendGroup> startGroup(String name) => request('start', (me) {
     final trimmed = name.trim();
     if (trimmed.isEmpty ||
         trimmed.runes.length > groupNameMaxLength ||
@@ -99,7 +171,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
       loseNextStart = false;
       return const Err(GroupsOfflineFailure());
     }
-    return Ok(_view(group, me));
+    return Ok(view(group, me));
   });
 
   @override
@@ -107,7 +179,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
     if (!members.consentGiven) return const Err(GroupsConsentNotGivenFailure());
     final read = readGroupInviteCode(code);
     if (read == null) return const Err(GroupsInviteInvalidFailure());
-    return await _request('join', (me) {
+    return await request('join', (me) {
       final group = _groups.where((g) => g.invite?.code == read).firstOrNull;
       if (group == null) return const Err(GroupsInviteInvalidFailure());
       if (!group.members.contains(me)) {
@@ -118,8 +190,9 @@ class InMemoryGroupsRepository implements GroupsRepository {
           return const Err(GroupsGroupFullFailure());
         }
         group.members.add(me);
+        leftGroups.removeWhere((left) => left.id == group.id);
       }
-      return Ok(_view(group, me));
+      return Ok(view(group, me));
     });
   }
 
@@ -139,7 +212,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
   }
 
   ResultFuture<GroupInvite> _invite(String groupId) async {
-    final works = await _request<DateTime?>('list', (me) {
+    final works = await request<DateTime?>('list', (me) {
       final group = _list(me).byId(groupId);
       if (group == null) return const Err(GroupsNotInGroupFailure());
       if (!group.youRunIt) return const Err(GroupsNotRunnerFailure());
@@ -160,12 +233,12 @@ class InMemoryGroupsRepository implements GroupsRepository {
 
   @override
   ResultFuture<GroupInvite> makeInvite(String groupId) =>
-      _request('makeInvite', (me) {
+      request('makeInvite', (me) {
         final group = _groups
             .where((g) => g.id == groupId && g.members.contains(me))
             .firstOrNull;
         if (group == null) return const Err(GroupsNotInGroupFailure());
-        if (group.members.first != me) {
+        if (group.runner != me) {
           return const Err(GroupsNotRunnerFailure());
         }
         _newCode(group);
@@ -177,7 +250,9 @@ class InMemoryGroupsRepository implements GroupsRepository {
     Err() => null,
   };
 
-  Future<Result<T>> _request<T>(
+  /// Answers one request called [call] as the person's member, once they've
+  /// agreed and the server knows them.
+  Future<Result<T>> request<T>(
     String call,
     Result<T> Function(String me) answer,
   ) async {
@@ -200,16 +275,15 @@ class InMemoryGroupsRepository implements GroupsRepository {
     return answer(me);
   }
 
-  bool _atLimit(String me) =>
-      _groups.where((g) => g.members.contains(me)).length >= groupLimit;
+  bool _atLimit(String me) => inGroups(me).length >= groupLimit;
 
-  _Group _make(String name) {
-    final group = _Group('group-${++_groupsMade}', name);
+  InMemoryGroup _make(String name) {
+    final group = InMemoryGroup('group-${++_groupsMade}', name);
     _groups.add(group);
     return group;
   }
 
-  String _newCode(_Group group) {
+  String _newCode(InMemoryGroup group) {
     // Eight characters a code can have, different every time.
     final code = '${++_codesMade}'
         .padLeft(groupInviteCodeLength, '0')
@@ -229,40 +303,74 @@ class InMemoryGroupsRepository implements GroupsRepository {
   MyGroups _list(String me) => MyGroups(
     memberId: me,
     groupLimit: groupLimit,
-    groups: [
-      for (final g in _groups)
-        if (g.members.contains(me)) _view(g, me),
-    ],
+    nameReset: _nameReset == me && members.names[me] == _resetName,
+    leftGroups: [...leftGroups],
+    groups: [for (final g in inGroups(me)) view(g, me)],
   );
 
-  FriendGroup _view(_Group group, String me) {
-    final youRunIt = group.members.first == me;
+  /// [group] as [me] sees it.
+  FriendGroup view(InMemoryGroup group, String me) {
+    final youRunIt = group.runner == me;
     return FriendGroup(
       id: group.id,
       name: group.name,
       youRunIt: youRunIt,
-      inactiveMonths: 2,
+      inactiveMonths: group.inactiveMonths,
       members: [
         for (final id in group.members)
           GroupMember(
             id: id,
             name: members.names[id] ?? '',
-            runsGroup: id == group.members.first,
+            runsGroup: id == group.runner,
           ),
       ],
       running: youRunIt
-          ? GroupRunning(inviteExpiresAt: group.invite?.expiresAt)
+          ? GroupRunning(
+              inviteExpiresAt: group.invite?.expiresAt,
+              nextMemberId: group.nextMemberId,
+              tookOver: group.tookOver,
+              nameReset: group.nameReset,
+            )
           : null,
     );
   }
 }
 
-/// A group on the server. The first of [members] runs it.
-class _Group {
-  _Group(this.id, this.name);
+/// A group on the server. The first of [members] runs it until it's handed
+/// on.
+class InMemoryGroup {
+  /// Creates one with nobody in it.
+  InMemoryGroup(this.id, this.name);
 
+  /// Its random ID.
   final String id;
-  final String name;
+
+  /// Its name.
+  String name;
+
+  /// Who's in it, longest-standing first.
   final List<String> members = [];
+
+  /// Who runs it.
+  String get runner => _runner ?? members.first;
+  set runner(String memberId) => _runner = memberId;
+  String? _runner;
+
+  /// The working code.
   GroupInvite? invite;
+
+  /// How many months away takes someone out.
+  int inactiveMonths = 2;
+
+  /// Who was picked to take over.
+  String? nextMemberId;
+
+  /// Whether whoever runs it hasn't been told they took over.
+  bool tookOver = false;
+
+  /// Whether its name was changed after a report.
+  bool nameReset = false;
+
+  /// How many people each number of months would take out now.
+  Map<int, int> away = {};
 }

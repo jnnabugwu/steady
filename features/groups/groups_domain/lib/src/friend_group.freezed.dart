@@ -295,7 +295,9 @@ mixin _$GroupRunning {
 /// works. The server never says the code itself again.
  DateTime? get inviteExpiresAt;/// Who takes over if they go, or `null` for no choice.
  String? get nextMemberId;/// Whether they took the group over and haven't been told yet.
- bool get tookOver;
+ bool get tookOver;/// Whether the group's name was changed to "Group" after a report. A new
+/// name ends it.
+ bool get nameReset;
 /// Create a copy of GroupRunning
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -307,20 +309,20 @@ $GroupRunningCopyWith<GroupRunning> get copyWith => _$GroupRunningCopyWithImpl<G
 @override
 bool operator ==(Object other) {
   final _this = this as GroupRunning;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupRunning&&(identical(other.inviteExpiresAt, _this.inviteExpiresAt) || other.inviteExpiresAt == _this.inviteExpiresAt)&&(identical(other.nextMemberId, _this.nextMemberId) || other.nextMemberId == _this.nextMemberId)&&(identical(other.tookOver, _this.tookOver) || other.tookOver == _this.tookOver));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupRunning&&(identical(other.inviteExpiresAt, _this.inviteExpiresAt) || other.inviteExpiresAt == _this.inviteExpiresAt)&&(identical(other.nextMemberId, _this.nextMemberId) || other.nextMemberId == _this.nextMemberId)&&(identical(other.tookOver, _this.tookOver) || other.tookOver == _this.tookOver)&&(identical(other.nameReset, _this.nameReset) || other.nameReset == _this.nameReset));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GroupRunning;
-  return Object.hash(runtimeType,_this.inviteExpiresAt,_this.nextMemberId,_this.tookOver);
+  return Object.hash(runtimeType,_this.inviteExpiresAt,_this.nextMemberId,_this.tookOver,_this.nameReset);
 }
 
 @override
 String toString() {
   final _this = this as GroupRunning;
-  return 'GroupRunning(inviteExpiresAt: ${_this.inviteExpiresAt}, nextMemberId: ${_this.nextMemberId}, tookOver: ${_this.tookOver})';
+  return 'GroupRunning(inviteExpiresAt: ${_this.inviteExpiresAt}, nextMemberId: ${_this.nextMemberId}, tookOver: ${_this.tookOver}, nameReset: ${_this.nameReset})';
 }
 
 
@@ -331,7 +333,7 @@ abstract mixin class $GroupRunningCopyWith<$Res>  {
   factory $GroupRunningCopyWith(GroupRunning value, $Res Function(GroupRunning) _then) = _$GroupRunningCopyWithImpl;
 @useResult
 $Res call({
- DateTime? inviteExpiresAt, String? nextMemberId, bool tookOver
+ DateTime? inviteExpiresAt, String? nextMemberId, bool tookOver, bool nameReset
 });
 
 
@@ -348,11 +350,12 @@ class _$GroupRunningCopyWithImpl<$Res>
 
 /// Create a copy of GroupRunning
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? inviteExpiresAt = freezed,Object? nextMemberId = freezed,Object? tookOver = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? inviteExpiresAt = freezed,Object? nextMemberId = freezed,Object? tookOver = null,Object? nameReset = null,}) {
   return _then(GroupRunning(
 inviteExpiresAt: freezed == inviteExpiresAt ? _self.inviteExpiresAt : inviteExpiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,nextMemberId: freezed == nextMemberId ? _self.nextMemberId : nextMemberId // ignore: cast_nullable_to_non_nullable
 as String?,tookOver: null == tookOver ? _self.tookOver : tookOver // ignore: cast_nullable_to_non_nullable
+as bool,nameReset: null == nameReset ? _self.nameReset : nameReset // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -438,10 +441,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver,  bool nameReset)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupRunning() when $default != null:
-return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
+return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver,_that.nameReset);case _:
   return orElse();
 
 }
@@ -459,10 +462,10 @@ return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver,  bool nameReset)  $default,) {final _that = this;
 switch (_that) {
 case _GroupRunning():
-return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
+return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver,_that.nameReset);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -479,10 +482,10 @@ return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime? inviteExpiresAt,  String? nextMemberId,  bool tookOver,  bool nameReset)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupRunning() when $default != null:
-return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
+return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver,_that.nameReset);case _:
   return null;
 
 }
@@ -494,7 +497,7 @@ return $default(_that.inviteExpiresAt,_that.nextMemberId,_that.tookOver);case _:
 
 
 class _GroupRunning implements GroupRunning {
-  const _GroupRunning({this.inviteExpiresAt, this.nextMemberId, this.tookOver = false});
+  const _GroupRunning({this.inviteExpiresAt, this.nextMemberId, this.tookOver = false, this.nameReset = false});
   
 
 /// When the group's invite code stops working, or `null` with none that
@@ -504,6 +507,9 @@ class _GroupRunning implements GroupRunning {
 @override final  String? nextMemberId;
 /// Whether they took the group over and haven't been told yet.
 @override@JsonKey() final  bool tookOver;
+/// Whether the group's name was changed to "Group" after a report. A new
+/// name ends it.
+@override@JsonKey() final  bool nameReset;
 
 /// Create a copy of GroupRunning
 /// with the given fields replaced by the non-null parameter values.
@@ -515,18 +521,18 @@ _$GroupRunningCopyWith<_GroupRunning> get copyWith => __$GroupRunningCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupRunning&&(identical(other.inviteExpiresAt, inviteExpiresAt) || other.inviteExpiresAt == inviteExpiresAt)&&(identical(other.nextMemberId, nextMemberId) || other.nextMemberId == nextMemberId)&&(identical(other.tookOver, tookOver) || other.tookOver == tookOver));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupRunning&&(identical(other.inviteExpiresAt, inviteExpiresAt) || other.inviteExpiresAt == inviteExpiresAt)&&(identical(other.nextMemberId, nextMemberId) || other.nextMemberId == nextMemberId)&&(identical(other.tookOver, tookOver) || other.tookOver == tookOver)&&(identical(other.nameReset, nameReset) || other.nameReset == nameReset));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,inviteExpiresAt,nextMemberId,tookOver);
+    return Object.hash(runtimeType,inviteExpiresAt,nextMemberId,tookOver,nameReset);
 }
 
 @override
 String toString() {
-    return 'GroupRunning(inviteExpiresAt: $inviteExpiresAt, nextMemberId: $nextMemberId, tookOver: $tookOver)';
+    return 'GroupRunning(inviteExpiresAt: $inviteExpiresAt, nextMemberId: $nextMemberId, tookOver: $tookOver, nameReset: $nameReset)';
 }
 
 
@@ -537,7 +543,7 @@ abstract mixin class _$GroupRunningCopyWith<$Res> implements $GroupRunningCopyWi
   factory _$GroupRunningCopyWith(_GroupRunning value, $Res Function(_GroupRunning) _then) = __$GroupRunningCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime? inviteExpiresAt, String? nextMemberId, bool tookOver
+ DateTime? inviteExpiresAt, String? nextMemberId, bool tookOver, bool nameReset
 });
 
 
@@ -554,11 +560,12 @@ class __$GroupRunningCopyWithImpl<$Res>
 
 /// Create a copy of GroupRunning
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? inviteExpiresAt = freezed,Object? nextMemberId = freezed,Object? tookOver = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? inviteExpiresAt = freezed,Object? nextMemberId = freezed,Object? tookOver = null,Object? nameReset = null,}) {
   return _then(_GroupRunning(
 inviteExpiresAt: freezed == inviteExpiresAt ? _self.inviteExpiresAt : inviteExpiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,nextMemberId: freezed == nextMemberId ? _self.nextMemberId : nextMemberId // ignore: cast_nullable_to_non_nullable
 as String?,tookOver: null == tookOver ? _self.tookOver : tookOver // ignore: cast_nullable_to_non_nullable
+as bool,nameReset: null == nameReset ? _self.nameReset : nameReset // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -889,13 +896,293 @@ $GroupRunningCopyWith<$Res>? get running {
 }
 
 /// @nodoc
+mixin _$LeftGroup {
+
+/// The group's random ID.
+ String get id;/// Its name.
+ String get name;/// How many months away took them out.
+ int get inactiveMonths;
+/// Create a copy of LeftGroup
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$LeftGroupCopyWith<LeftGroup> get copyWith => _$LeftGroupCopyWithImpl<LeftGroup>(this as LeftGroup, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as LeftGroup;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LeftGroup&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.inactiveMonths, _this.inactiveMonths) || other.inactiveMonths == _this.inactiveMonths));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as LeftGroup;
+  return Object.hash(runtimeType,_this.id,_this.name,_this.inactiveMonths);
+}
+
+@override
+String toString() {
+  final _this = this as LeftGroup;
+  return 'LeftGroup(id: ${_this.id}, name: ${_this.name}, inactiveMonths: ${_this.inactiveMonths})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $LeftGroupCopyWith<$Res>  {
+  factory $LeftGroupCopyWith(LeftGroup value, $Res Function(LeftGroup) _then) = _$LeftGroupCopyWithImpl;
+@useResult
+$Res call({
+ String id, String name, int inactiveMonths
+});
+
+
+
+
+}
+/// @nodoc
+class _$LeftGroupCopyWithImpl<$Res>
+    implements $LeftGroupCopyWith<$Res> {
+  _$LeftGroupCopyWithImpl(this._self, this._then);
+
+  final LeftGroup _self;
+  final $Res Function(LeftGroup) _then;
+
+/// Create a copy of LeftGroup
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? inactiveMonths = null,}) {
+  return _then(LeftGroup(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,inactiveMonths: null == inactiveMonths ? _self.inactiveMonths : inactiveMonths // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [LeftGroup].
+extension LeftGroupPatterns on LeftGroup {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _LeftGroup value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _LeftGroup() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _LeftGroup value)  $default,){
+final _that = this;
+switch (_that) {
+case _LeftGroup():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _LeftGroup value)?  $default,){
+final _that = this;
+switch (_that) {
+case _LeftGroup() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int inactiveMonths)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _LeftGroup() when $default != null:
+return $default(_that.id,_that.name,_that.inactiveMonths);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int inactiveMonths)  $default,) {final _that = this;
+switch (_that) {
+case _LeftGroup():
+return $default(_that.id,_that.name,_that.inactiveMonths);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int inactiveMonths)?  $default,) {final _that = this;
+switch (_that) {
+case _LeftGroup() when $default != null:
+return $default(_that.id,_that.name,_that.inactiveMonths);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _LeftGroup implements LeftGroup {
+  const _LeftGroup({required this.id, required this.name, required this.inactiveMonths});
+  
+
+/// The group's random ID.
+@override final  String id;
+/// Its name.
+@override final  String name;
+/// How many months away took them out.
+@override final  int inactiveMonths;
+
+/// Create a copy of LeftGroup
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$LeftGroupCopyWith<_LeftGroup> get copyWith => __$LeftGroupCopyWithImpl<_LeftGroup>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LeftGroup&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.inactiveMonths, inactiveMonths) || other.inactiveMonths == inactiveMonths));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,name,inactiveMonths);
+}
+
+@override
+String toString() {
+    return 'LeftGroup(id: $id, name: $name, inactiveMonths: $inactiveMonths)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$LeftGroupCopyWith<$Res> implements $LeftGroupCopyWith<$Res> {
+  factory _$LeftGroupCopyWith(_LeftGroup value, $Res Function(_LeftGroup) _then) = __$LeftGroupCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String name, int inactiveMonths
+});
+
+
+
+
+}
+/// @nodoc
+class __$LeftGroupCopyWithImpl<$Res>
+    implements _$LeftGroupCopyWith<$Res> {
+  __$LeftGroupCopyWithImpl(this._self, this._then);
+
+  final _LeftGroup _self;
+  final $Res Function(_LeftGroup) _then;
+
+/// Create a copy of LeftGroup
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? inactiveMonths = null,}) {
+  return _then(_LeftGroup(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,inactiveMonths: null == inactiveMonths ? _self.inactiveMonths : inactiveMonths // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+/// @nodoc
 mixin _$MyGroups {
 
 /// Their groups, the first they joined first.
  List<FriendGroup> get groups;/// How many groups a person can be in, as the server said it; `null`
 /// when it wasn't asked (no member yet). Never a number of the app's own.
  int? get groupLimit;/// Their own member ID, or `null` when they have none.
- String? get memberId;
+ String? get memberId;/// Whether their own name was changed to "Friend" after a report. A new
+/// name ends it.
+ bool get nameReset;/// Groups they were taken out of for being away, until they've been told.
+/// Never one they left, or were removed from by someone.
+ List<LeftGroup> get leftGroups;
 /// Create a copy of MyGroups
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -907,20 +1194,20 @@ $MyGroupsCopyWith<MyGroups> get copyWith => _$MyGroupsCopyWithImpl<MyGroups>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as MyGroups;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyGroups&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&(identical(other.groupLimit, _this.groupLimit) || other.groupLimit == _this.groupLimit)&&(identical(other.memberId, _this.memberId) || other.memberId == _this.memberId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MyGroups&&const DeepCollectionEquality().equals(other.groups, _this.groups)&&(identical(other.groupLimit, _this.groupLimit) || other.groupLimit == _this.groupLimit)&&(identical(other.memberId, _this.memberId) || other.memberId == _this.memberId)&&(identical(other.nameReset, _this.nameReset) || other.nameReset == _this.nameReset)&&const DeepCollectionEquality().equals(other.leftGroups, _this.leftGroups));
 }
 
 
 @override
 int get hashCode {
   final _this = this as MyGroups;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.groups),_this.groupLimit,_this.memberId);
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.groups),_this.groupLimit,_this.memberId,_this.nameReset,const DeepCollectionEquality().hash(_this.leftGroups));
 }
 
 @override
 String toString() {
   final _this = this as MyGroups;
-  return 'MyGroups(groups: ${_this.groups}, groupLimit: ${_this.groupLimit}, memberId: ${_this.memberId})';
+  return 'MyGroups(groups: ${_this.groups}, groupLimit: ${_this.groupLimit}, memberId: ${_this.memberId}, nameReset: ${_this.nameReset}, leftGroups: ${_this.leftGroups})';
 }
 
 
@@ -931,7 +1218,7 @@ abstract mixin class $MyGroupsCopyWith<$Res>  {
   factory $MyGroupsCopyWith(MyGroups value, $Res Function(MyGroups) _then) = _$MyGroupsCopyWithImpl;
 @useResult
 $Res call({
- List<FriendGroup> groups, int? groupLimit, String? memberId
+ List<FriendGroup> groups, int? groupLimit, String? memberId, bool nameReset, List<LeftGroup> leftGroups
 });
 
 
@@ -948,12 +1235,14 @@ class _$MyGroupsCopyWithImpl<$Res>
 
 /// Create a copy of MyGroups
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? groups = null,Object? groupLimit = freezed,Object? memberId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? groups = null,Object? groupLimit = freezed,Object? memberId = freezed,Object? nameReset = null,Object? leftGroups = null,}) {
   return _then(MyGroups(
 groups: null == groups ? _self.groups : groups // ignore: cast_nullable_to_non_nullable
 as List<FriendGroup>,groupLimit: freezed == groupLimit ? _self.groupLimit : groupLimit // ignore: cast_nullable_to_non_nullable
 as int?,memberId: freezed == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,nameReset: null == nameReset ? _self.nameReset : nameReset // ignore: cast_nullable_to_non_nullable
+as bool,leftGroups: null == leftGroups ? _self.leftGroups : leftGroups // ignore: cast_nullable_to_non_nullable
+as List<LeftGroup>,
   ));
 }
 
@@ -1038,10 +1327,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId,  bool nameReset,  List<LeftGroup> leftGroups)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MyGroups() when $default != null:
-return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
+return $default(_that.groups,_that.groupLimit,_that.memberId,_that.nameReset,_that.leftGroups);case _:
   return orElse();
 
 }
@@ -1059,10 +1348,10 @@ return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId,  bool nameReset,  List<LeftGroup> leftGroups)  $default,) {final _that = this;
 switch (_that) {
 case _MyGroups():
-return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
+return $default(_that.groups,_that.groupLimit,_that.memberId,_that.nameReset,_that.leftGroups);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1079,10 +1368,10 @@ return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<FriendGroup> groups,  int? groupLimit,  String? memberId,  bool nameReset,  List<LeftGroup> leftGroups)?  $default,) {final _that = this;
 switch (_that) {
 case _MyGroups() when $default != null:
-return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
+return $default(_that.groups,_that.groupLimit,_that.memberId,_that.nameReset,_that.leftGroups);case _:
   return null;
 
 }
@@ -1094,7 +1383,7 @@ return $default(_that.groups,_that.groupLimit,_that.memberId);case _:
 
 
 class _MyGroups extends MyGroups {
-  const _MyGroups({ List<FriendGroup> groups = const <FriendGroup>[], this.groupLimit, this.memberId}): _groups = groups,super._();
+  const _MyGroups({ List<FriendGroup> groups = const <FriendGroup>[], this.groupLimit, this.memberId, this.nameReset = false,  List<LeftGroup> leftGroups = const <LeftGroup>[]}): _groups = groups,_leftGroups = leftGroups,super._();
   
 
 /// Their groups, the first they joined first.
@@ -1111,6 +1400,20 @@ class _MyGroups extends MyGroups {
 @override final  int? groupLimit;
 /// Their own member ID, or `null` when they have none.
 @override final  String? memberId;
+/// Whether their own name was changed to "Friend" after a report. A new
+/// name ends it.
+@override@JsonKey() final  bool nameReset;
+/// Groups they were taken out of for being away, until they've been told.
+/// Never one they left, or were removed from by someone.
+ final  List<LeftGroup> _leftGroups;
+/// Groups they were taken out of for being away, until they've been told.
+/// Never one they left, or were removed from by someone.
+@override@JsonKey() List<LeftGroup> get leftGroups {
+  if (_leftGroups is EqualUnmodifiableListView) return _leftGroups;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_leftGroups);
+}
+
 
 /// Create a copy of MyGroups
 /// with the given fields replaced by the non-null parameter values.
@@ -1122,18 +1425,18 @@ _$MyGroupsCopyWith<_MyGroups> get copyWith => __$MyGroupsCopyWithImpl<_MyGroups>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyGroups&&const DeepCollectionEquality().equals(other.groups, _groups)&&(identical(other.groupLimit, groupLimit) || other.groupLimit == groupLimit)&&(identical(other.memberId, memberId) || other.memberId == memberId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MyGroups&&const DeepCollectionEquality().equals(other.groups, _groups)&&(identical(other.groupLimit, groupLimit) || other.groupLimit == groupLimit)&&(identical(other.memberId, memberId) || other.memberId == memberId)&&(identical(other.nameReset, nameReset) || other.nameReset == nameReset)&&const DeepCollectionEquality().equals(other.leftGroups, _leftGroups));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_groups),groupLimit,memberId);
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_groups),groupLimit,memberId,nameReset,const DeepCollectionEquality().hash(_leftGroups));
 }
 
 @override
 String toString() {
-    return 'MyGroups(groups: $groups, groupLimit: $groupLimit, memberId: $memberId)';
+    return 'MyGroups(groups: $groups, groupLimit: $groupLimit, memberId: $memberId, nameReset: $nameReset, leftGroups: $leftGroups)';
 }
 
 
@@ -1144,7 +1447,7 @@ abstract mixin class _$MyGroupsCopyWith<$Res> implements $MyGroupsCopyWith<$Res>
   factory _$MyGroupsCopyWith(_MyGroups value, $Res Function(_MyGroups) _then) = __$MyGroupsCopyWithImpl;
 @override @useResult
 $Res call({
- List<FriendGroup> groups, int? groupLimit, String? memberId
+ List<FriendGroup> groups, int? groupLimit, String? memberId, bool nameReset, List<LeftGroup> leftGroups
 });
 
 
@@ -1161,12 +1464,14 @@ class __$MyGroupsCopyWithImpl<$Res>
 
 /// Create a copy of MyGroups
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? groups = null,Object? groupLimit = freezed,Object? memberId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? groups = null,Object? groupLimit = freezed,Object? memberId = freezed,Object? nameReset = null,Object? leftGroups = null,}) {
   return _then(_MyGroups(
 groups: null == groups ? _self._groups : groups // ignore: cast_nullable_to_non_nullable
 as List<FriendGroup>,groupLimit: freezed == groupLimit ? _self.groupLimit : groupLimit // ignore: cast_nullable_to_non_nullable
 as int?,memberId: freezed == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,nameReset: null == nameReset ? _self.nameReset : nameReset // ignore: cast_nullable_to_non_nullable
+as bool,leftGroups: null == leftGroups ? _self._leftGroups : leftGroups // ignore: cast_nullable_to_non_nullable
+as List<LeftGroup>,
   ));
 }
 

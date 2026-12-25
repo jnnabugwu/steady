@@ -35,6 +35,10 @@ abstract class GroupRunning with _$GroupRunning {
 
     /// Whether they took the group over and haven't been told yet.
     @Default(false) bool tookOver,
+
+    /// Whether the group's name was changed to "Group" after a report. A new
+    /// name ends it.
+    @Default(false) bool nameReset,
   }) = _GroupRunning;
 }
 
@@ -63,6 +67,23 @@ abstract class FriendGroup with _$FriendGroup {
   }) = _FriendGroup;
 }
 
+/// A group the person was taken out of because they hadn't opened Steady
+/// for its [inactiveMonths], and hasn't been told about yet.
+@freezed
+abstract class LeftGroup with _$LeftGroup {
+  /// Creates it.
+  const factory LeftGroup({
+    /// The group's random ID.
+    required String id,
+
+    /// Its name.
+    required String name,
+
+    /// How many months away took them out.
+    required int inactiveMonths,
+  }) = _LeftGroup;
+}
+
 /// The groups the person is in, and how many they can be in.
 @freezed
 abstract class MyGroups with _$MyGroups {
@@ -77,6 +98,14 @@ abstract class MyGroups with _$MyGroups {
 
     /// Their own member ID, or `null` when they have none.
     String? memberId,
+
+    /// Whether their own name was changed to "Friend" after a report. A new
+    /// name ends it.
+    @Default(false) bool nameReset,
+
+    /// Groups they were taken out of for being away, until they've been told.
+    /// Never one they left, or were removed from by someone.
+    @Default(<LeftGroup>[]) List<LeftGroup> leftGroups,
   }) = _MyGroups;
 
   const MyGroups._();
