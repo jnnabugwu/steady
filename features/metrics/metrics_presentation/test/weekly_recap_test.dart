@@ -193,6 +193,17 @@ void main() {
       expect(weight.toIsFriday, isFalse);
     });
 
+    test('it never starts from this week: a gap runs from before it', () {
+      final weight = recapWeight([on(2, 84), on(5, 83.8), on(25, 82)], friday)!;
+      expect(weight.from, on(5, 83.8));
+      expect(weight.fromIsFriday, isFalse);
+      expect(weight.to, on(25, 82));
+
+      final newcomer = recapWeight([on(25, 82), on(26, 81.9)], _dec(26))!;
+      expect(newcomer.from, isNull);
+      expect(newcomer.fromIsFriday, isFalse);
+    });
+
     test('one weigh-in for both sides: a weight and no change', () {
       for (final only in [on(18, 83.3), on(21, 83), on(25, 82.7)]) {
         final weight = recapWeight([only], friday)!;
