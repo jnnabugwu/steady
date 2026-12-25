@@ -21,6 +21,7 @@
 		A1B2C3D40000000000002381 /* BarcodeScannerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */; };
 		F00DE5710000000000000001 /* FoodEstimateChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000002 /* FoodEstimateChannel.swift */; };
 		F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE6950000000000000002 /* WorkoutReminderChannel.swift */; };
+		F00DE4140000000000000001 /* WaveNotificationChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE4140000000000000002 /* WaveNotificationChannel.swift */; };
 		F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5710000000000000004 /* FoodPhotoChannel.swift */; };
 		F00DE5720000000000000003 /* StickerChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE5720000000000000004 /* StickerChannel.swift */; };
 		F00DE57A0000000000000003 /* DanceVideoChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F00DE57A0000000000000004 /* DanceVideoChannel.swift */; };
@@ -73,6 +74,7 @@
 		A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScannerChannel.swift; sourceTree = "<group>"; };
 		F00DE5710000000000000002 /* FoodEstimateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodEstimateChannel.swift; sourceTree = "<group>"; };
 		F00DE6950000000000000002 /* WorkoutReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutReminderChannel.swift; sourceTree = "<group>"; };
+		F00DE4140000000000000002 /* WaveNotificationChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveNotificationChannel.swift; sourceTree = "<group>"; };
 		F00DE5710000000000000004 /* FoodPhotoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoodPhotoChannel.swift; sourceTree = "<group>"; };
 		F00DE5720000000000000004 /* StickerChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickerChannel.swift; sourceTree = "<group>"; };
 		F00DE57A0000000000000004 /* DanceVideoChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DanceVideoChannel.swift; sourceTree = "<group>"; };
@@ -160,6 +162,7 @@
 				A1B2C3D40000000000002382 /* BarcodeScannerChannel.swift */,
 				F00DE5710000000000000002 /* FoodEstimateChannel.swift */,
 				F00DE6950000000000000002 /* WorkoutReminderChannel.swift */,
+				F00DE4140000000000000002 /* WaveNotificationChannel.swift */,
 				F00DE5710000000000000004 /* FoodPhotoChannel.swift */,
 				F00DE5720000000000000004 /* StickerChannel.swift */,
 				F00DE57A0000000000000004 /* DanceVideoChannel.swift */,
@@ -335,6 +338,7 @@
 				A1B2C3D40000000000002381 /* BarcodeScannerChannel.swift in Sources */,
 				F00DE5710000000000000001 /* FoodEstimateChannel.swift in Sources */,
 				F00DE6950000000000000001 /* WorkoutReminderChannel.swift in Sources */,
+				F00DE4140000000000000001 /* WaveNotificationChannel.swift in Sources */,
 				F00DE5710000000000000003 /* FoodPhotoChannel.swift in Sources */,
 				F00DE5720000000000000003 /* StickerChannel.swift in Sources */,
 				F00DE57A0000000000000003 /* DanceVideoChannel.swift in Sources */,

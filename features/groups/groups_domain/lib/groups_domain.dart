@@ -13,4 +13,6 @@ export 'src/group_invite.dart';
 export 'src/groups_consent.dart';
 export 'src/groups_failures.dart';
 export 'src/groups_member_repository.dart';
+export 'src/groups_push_repository.dart';
 export 'src/groups_repository.dart';
+export 'src/wave_notifications.dart';

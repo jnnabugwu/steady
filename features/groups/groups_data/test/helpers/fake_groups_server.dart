@@ -34,6 +34,14 @@ class FakeGroupsServer extends http.BaseClient {
   /// The next start happens, but its answer never arrives.
   bool loseNextStart = false;
 
+  /// Endpoints with a stand-in of their own, by method and path: answered
+  /// for a known member.
+  final Map<
+    (String, String),
+    http.StreamedResponse Function(String memberId, String body)
+  >
+  more = {};
+
   /// Every group on the server.
   final List<FakeGroup> allGroups = [];
   var _codes = 0;
@@ -127,7 +135,10 @@ class FakeGroupsServer extends http.BaseClient {
         request,
         (id) => _join(jsonDecode(body), id),
       ),
-      _ => answer(404),
+      final endpoint => switch (more[endpoint]) {
+        final handle? => _asMember(request, (id) => handle(id, body)),
+        null => answer(404),
+      },
     };
   }
 
