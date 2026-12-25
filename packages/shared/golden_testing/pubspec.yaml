@@ -1,0 +1,17 @@
+name: golden_testing
+description: "How Steady's golden tests compare pictures. Tests only."
+version: 0.0.1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.32.3"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_test:
+    sdk: flutter
+
+dev_dependencies:
+  very_good_analysis: ^11.0.0
