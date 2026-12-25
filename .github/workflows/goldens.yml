@@ -1,0 +1,51 @@
+name: Goldens
+
+# Picture comparisons of the iPhone app's widgets, which the Linux test jobs
+# skip: the pictures are drawn on a Mac. Nothing to do with a Mac app.
+#
+# Apart from the Test workflow on purpose. GitHub sometimes has no Mac free
+# and cancels the job after 15 minutes ("not acquired by Runner"); that says
+# nothing about the code, and mustn't hold up `test`. Re-run it, or run
+# scripts/test-goldens.sh on a Mac.
+
+on:
+  pull_request:
+    paths: &paths
+      - '**.dart'
+      - '**/pubspec.yaml'
+      - '**/test/goldens/**'
+      - scripts/test-goldens.sh
+      - .github/workflows/goldens.yml
+  push:
+    branches: [main]
+    paths: *paths
+
+# A new push to a PR cancels the run it replaces. Runs on main all finish.
+concurrency:
+  group: goldens-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  goldens:
+    name: goldens (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Compare pictures
+        run: ./scripts/test-goldens.sh
+
+      - name: Upload pictures that differ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: '**/test/failures/*.png'
+          if-no-files-found: ignore

@@ -60,34 +60,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Picture comparisons of the iPhone app's widgets, which the Linux jobs
-  # skip: the pictures are drawn on a Mac. Nothing to do with a Mac app.
-  goldens:
-    name: goldens (macOS)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.9'
-          channel: stable
-          cache: true
-
-      - name: Compare pictures
-        run: ./scripts/test-goldens.sh
-
-      - name: Upload pictures that differ
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: golden-failures
-          path: '**/test/failures/*.png'
-          if-no-files-found: ignore
-
   # The one check to look at: green only when every part is.
   test:
-    needs: [shard, goldens]
+    needs: shard
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -118,8 +93,7 @@ jobs:
       - name: Every part passed
         if: always()
         env:
-          PARTS: ${{ needs.shard.result }}
-          GOLDENS: ${{ needs.goldens.result }}
+          RESULT: ${{ needs.shard.result }}
         run: |
-          echo "Parts: $PARTS, goldens: $GOLDENS"
-          [ "$PARTS" = "success" ] && [ "$GOLDENS" = "success" ]
+          echo "Parts: $RESULT"
+          [ "$RESULT" = "success" ]
