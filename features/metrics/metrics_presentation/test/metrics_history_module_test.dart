@@ -7,12 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:metrics_presentation/src/metrics_history_module.dart'
-    show
-        averageCoverage,
-        formatDay,
-        formatShortDay,
-        formatThousands,
-        summaryLine;
+    show averageCoverage, formatDay, formatShortDay, formatThousands;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -106,7 +101,7 @@ void main() {
       expect(
         tester.getTopLeft(slot).dy,
         greaterThanOrEqualTo(
-          tester.getBottomLeft(find.byKey(const Key('historySummary'))).dy,
+          tester.getBottomLeft(find.byKey(const Key('historyTile_eaten'))).dy,
         ),
       );
       // Before the first day row.
@@ -456,56 +451,6 @@ void main() {
       expect(formatThousands(1330), '1,330');
       expect(formatThousands(1234567), '1,234,567');
       expect(formatThousands(-4200), '-4,200');
-    });
-
-    test('summaryLine averages only days with caloriesEaten', () {
-      expect(summaryLine([DailyMetric(date: DateTime(2026, 8, 15))]), '1 day');
-      expect(
-        summaryLine([
-          DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 1000),
-          DailyMetric(date: DateTime(2026, 8, 14)),
-        ]),
-        '2 days · avg 1,000 kcal eaten',
-      );
-    });
-
-    test('summaryLine adds burned and steps when Health data is there', () {
-      expect(
-        summaryLine([
-          DailyMetric(
-            date: DateTime(2026, 8, 15),
-            caloriesEaten: 2000,
-            caloriesBurnedActive: 500,
-            caloriesBurnedBasal: 1700,
-            steps: 9000,
-          ),
-          DailyMetric(
-            date: DateTime(2026, 8, 14),
-            caloriesEaten: 1800,
-            caloriesBurnedActive: 300,
-            caloriesBurnedBasal: 1700,
-            steps: 5000,
-          ),
-          // Eaten only: doesn't drag the burned or steps averages down.
-          DailyMetric(date: DateTime(2026, 8, 13), caloriesEaten: 1900),
-        ]),
-        '3 days · avg 1,900 kcal eaten · '
-        'last 30 days: avg 2,100 burned · 7,000 steps',
-      );
-      expect(
-        summaryLine([
-          DailyMetric(
-            date: DateTime(2026, 8, 15),
-            caloriesBurnedBasal: 1700,
-            steps: 1234,
-          ),
-        ]),
-        '1 day · last 30 days: avg 1,700 kcal burned · 1,234 steps',
-      );
-      expect(
-        summaryLine([DailyMetric(date: DateTime(2026, 8, 15), steps: 42)]),
-        '1 day · last 30 days: avg 42 steps',
-      );
     });
   });
 }

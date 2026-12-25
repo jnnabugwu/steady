@@ -311,8 +311,8 @@ final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
     )
     .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
 
-/// The history's skeleton: the week's label and its three tiles, the
-/// summary line, then a few day rows (a date and its chips).
+/// The history's skeleton: the week's label and its three tiles, then a few
+/// day rows (a date and its chips).
 class _HistorySkeleton extends StatelessWidget {
   const _HistorySkeleton();
 
@@ -336,11 +336,6 @@ class _HistorySkeleton extends StatelessWidget {
               Expanded(child: SteadySkeleton.box(height: 75)),
               Expanded(child: SteadySkeleton.box(height: 75)),
             ],
-          ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: SteadySkeleton.line(widthFactor: 0.7),
           ),
           for (var i = 0; i < 4; i++) ...[
             const SizedBox(height: 12),
@@ -438,8 +433,8 @@ class _HistoryList extends StatelessWidget {
 
 /// The week at the top of the history (#457): one [MetricTile] per metric,
 /// averaged over the finished days of this Friday–Thursday week, then the
-/// weight row and the all-history summary line. No tiles on a Friday, when
-/// no day has finished.
+/// weight row. No tiles on a Friday, when no day has finished. What follows
+/// owns the space above it.
 class _Overview extends StatelessWidget {
   const _Overview({
     required this.today,
@@ -489,29 +484,17 @@ class _Overview extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 12),
         ],
         if (weights case final w? when onOpenWeight != null)
           if (weightRowFigures(w.readings, today) case final figures?) ...[
+            if (tiles.isNotEmpty) const SizedBox(height: 12),
             _WeightRow(
               today: today,
               figures: figures,
               unit: w.unit,
               onPressed: () => onOpenWeight!(null),
             ),
-            const SizedBox(height: 12),
           ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            summaryLine(days),
-            key: const Key('historySummary'),
-            style: SteadyType.body.copyWith(
-              fontSize: 13,
-              color: SteadyColors.textTertiary,
-            ),
-          ),
-        ),
       ],
     );
   }
@@ -786,43 +769,6 @@ class _DayRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// "N days · avg X kcal eaten · last 30 days: avg Y burned · Z steps".
-///
-/// Each average is over only the days that have that value, and is left
-/// out when no day has it. The two halves have different denominators, so
-/// each says its own: calories eaten come from every stored day ("N
-/// days"), while burned calories and steps are read live from Apple Health
-/// for the last [healthHistoryDays] days only, so that half is labelled
-/// with its window. "kcal" goes on the first calorie average only, so the
-/// line stays short: "180 days · avg 1,950 kcal eaten · last 30 days: avg
-/// 2,400 burned · 8,123 steps", or "7 days · last 30 days: avg 2,400 kcal
-/// burned" with no PDF import.
-@visibleForTesting
-String summaryLine(List<DailyMetric> days) {
-  final parts = ['${days.length} ${days.length == 1 ? 'day' : 'days'}'];
-  int? average(Iterable<int?> values) {
-    final present = values.whereType<int>().toList();
-    if (present.isEmpty) return null;
-    return (present.reduce((a, b) => a + b) / present.length).round();
-  }
-
-  final eaten = average(days.map((d) => d.caloriesEaten));
-  if (eaten != null) parts.add('avg ${formatThousands(eaten)} kcal eaten');
-
-  final burned = average(days.map(caloriesBurned));
-  final steps = average(days.map((d) => d.steps));
-  final health = [
-    if (burned != null)
-      '${formatThousands(burned)} ${eaten == null ? 'kcal ' : ''}burned',
-    if (steps != null) '${formatThousands(steps)} steps',
-  ];
-  if (health.isNotEmpty) {
-    health[0] = 'last $healthHistoryDays days: avg ${health[0]}';
-    parts.addAll(health);
-  }
-  return parts.join(' · ');
 }
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

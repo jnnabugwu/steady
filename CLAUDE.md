@@ -350,6 +350,8 @@ steady/
 │       ├── daily_metrics_domain/    # Shared DailyMetric entity + DailyMetricRepository
 │       ├── daily_metrics_data/      # SwiftDataDailyMetricRepository (the shared store, §7,
 │       │                            # §9), in-memory + file impls, lib/testing/ contract
+│       ├── golden_testing/          # Tests only: how goldens compare (macOS edge smoothing
+│       │                            # allowed). scripts/test-goldens.sh runs them all
 │       └── steady_proxy/            # The proxy's transport, for every caller (coach, food
 │                                     # log): SteadyProxyClient, SteadyProxyConfig, App
 │                                     # Attest (§8), the subscription proof; lib/testing.dart
@@ -372,6 +374,13 @@ steady/
     ├── ios_release.md                # Building, signing and uploading an iOS release
     └── freezed_riverpod_migration.md # Migration plan + factory run record
 ```
+
+**Before pushing code, run `scripts/test.sh --base origin/main` on the Mac** (decided
+2026-12-25). It tests the changed packages and everything that depends on them, goldens
+included; even every package takes about 3 minutes. Say in the PR what ran and what failed.
+Never wave a failure through because `main` has it too: fix it first, or say so to Jordan.
+Docs-only changes don't need it. A cloud session runs on Linux, where goldens skip: say in the
+PR that they weren't compared.
 
 Each `*_presentation` package that needs a repository declares its providers in
 `lib/src/providers.dart` (§9): `checkin_presentation`, `coach_presentation` (the coach
