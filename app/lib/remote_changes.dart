@@ -48,9 +48,7 @@ Stream<void> Function() dailyMetricsRemoteChangeSource(Ref ref) =>
 /// - every `checkInControllerProvider(date)` (Today's and the check-in
 ///   screens' check-in cards),
 /// - every `weekCardControllerProvider(weekStart)` (the cairn week card and
-///   the share card),
-/// - every `metricRowsProvider(start, end)` (a metric's week and month, and
-///   the weekly recap's averages).
+///   the share card).
 ///
 /// Settings' "Sample data" count (`sampleDaysControllerProvider`) also
 /// reads the store, but isn't here: it calls this helper itself after a
@@ -67,8 +65,7 @@ void invalidateDailyMetricReaders(Ref ref) {
     ..invalidate(metricsHistoryControllerProvider)
     ..invalidate(todayMetricsProvider)
     ..invalidate(checkInControllerProvider)
-    ..invalidate(weekCardControllerProvider)
-    ..invalidate(metricRowsProvider);
+    ..invalidate(weekCardControllerProvider);
 }
 
 /// Listens to [dailyMetricsRemoteChangeSource] for as long as the app runs

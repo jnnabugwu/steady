@@ -18,6 +18,22 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+/// The recap's days: [stack]'s stored days with Apple Health's values
+/// ([mergeLiveHealth], which takes burned energy and steps from Health
+/// alone). From the week card's own read, so whatever refreshes the stack (a
+/// check-in, an import, a sync) refreshes the averages too. In memory only.
+List<DailyMetric> recapDays(
+  WeekCardData stack,
+  Map<DateTime, HealthDayTotals> health,
+) => mergeLiveHealth([
+  for (final day in stack.days)
+    DailyMetric(
+      date: day.date,
+      caloriesEaten: day.caloriesEaten,
+      loggingStatus: day.status,
+    ),
+], health);
+
 /// The recap page. Knows nothing about routes: the callbacks say what was
 /// tapped, and `app_router.dart` decides where that goes.
 class WeeklyRecapPage extends ConsumerWidget {
@@ -45,7 +61,6 @@ class WeeklyRecapPage extends ConsumerWidget {
     final window = healthHistoryWindow(today);
 
     final stack = ref.watch(weekCardControllerProvider(week.start));
-    final rows = ref.watch(metricRowsProvider(week.start, week.end));
     final health = ref.watch(healthDayTotalsProvider(window.start, window.end));
     final unit = ref.watch(healthWeightUnitProvider);
     final promises = ref.watch(promiseSupportAvailableProvider)
@@ -55,13 +70,11 @@ class WeeklyRecapPage extends ConsumerWidget {
     // failed read counts as an answer: the rest still shows.
     final waiting = [
       stack,
-      rows,
       health,
       unit,
       ?promises,
     ].any((read) => !read.hasValue && !read.hasError);
-    final loading =
-        waiting || stack.isLoading || rows.isLoading || health.isLoading;
+    final loading = waiting || stack.isLoading || health.isLoading;
 
     return Scaffold(
       child: SafeArea(
@@ -82,26 +95,15 @@ class WeeklyRecapPage extends ConsumerWidget {
                         message: error is Failure
                             ? "Couldn't load last week: ${error.message}"
                             : "Couldn't load last week.",
-                        onRetry: () => ref
-                          ..invalidate(weekCardControllerProvider(week.start))
-                          ..invalidate(
-                            metricRowsProvider(week.start, week.end),
-                          ),
+                        onRetry: () => ref.invalidate(
+                          weekCardControllerProvider(week.start),
+                        ),
                       ),
                       AsyncValue(:final value?) => _content(
                         today: today,
                         week: week,
                         stack: value,
                         promise: promises?.value?.current?.text,
-                        // Without the stored days an average could leave out
-                        // an import, so there are no tiles rather than wrong
-                        // ones.
-                        days: rows.hasError
-                            ? const []
-                            : mergeLiveHealth(
-                                rows.value ?? const [],
-                                health.value ?? const {},
-                              ),
                         health: health.value ?? const {},
                         unit: unit.value,
                       ),
@@ -119,11 +121,11 @@ class WeeklyRecapPage extends ConsumerWidget {
     required MetricPeriod week,
     required WeekCardData stack,
     required String? promise,
-    required List<DailyMetric> days,
     required Map<DateTime, HealthDayTotals> health,
     required WeightUnit? unit,
   }) {
     final weight = recapWeight(weightReadings(health), today);
+    final days = recapDays(stack, health);
     final hasAverages = MetricKind.values.any(
       (kind) => averageOver(kind, week.days, days) != null,
     );
