@@ -161,6 +161,8 @@ import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:food_log_data/food_log_data.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
+import 'package:groups_data/groups_data.dart';
+import 'package:groups_presentation/groups_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_data/metrics_data.dart';
@@ -400,6 +402,15 @@ Future<File> foodEstimateConsentFile() async {
   return File('${support.path}/food_estimate_consent.json');
 }
 
+/// The device-only Groups consent file (#409): `groups_consent.json` in the
+/// application support directory, next to `coach_consent.json`. Holds only
+/// the version of the consent text the person agreed to. Never synced; in
+/// the person's own device backup. Looked up on first use.
+Future<File> groupsConsentFile() async {
+  final support = await getApplicationSupportDirectory();
+  return File('${support.path}/groups_consent.json');
+}
+
 /// The device-only file of meals waiting for their estimate (#200, #231):
 /// `pending_estimates.json` in the application support directory, next to
 /// `onboarding.json`. A meal's time, kind, text, locale and estimate, never
@@ -436,8 +447,8 @@ Future<File> mealsFile() async =>
 
 /// [appProviderOverrides] for a given platform. The platform choices in it
 /// are Apple Health, craving support, the coach, its subscription,
-/// onboarding, the check-in reminder, food logging and speech-to-text,
-/// all bound
+/// onboarding, the check-in reminder, food logging, Groups and
+/// speech-to-text, all bound
 /// only when [isIOS] (see the library comment). A function, not just the
 /// list, so tests can build the iOS wiring on any host.
 List<Override> appProviderOverridesFor({required bool isIOS}) => [
@@ -667,6 +678,28 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       (ref) =>
           FileFoodEstimateConsentRepository.locatedBy(foodEstimateConsentFile),
     ),
+    // Groups (#409): the member's secret in the Keychain, the consent in a
+    // device-only file. Making a member goes through the shared proxy client
+    // (App Attest); everything else over the groups client's own.
+    groupsSupportAvailableProvider.overrideWithValue(true),
+    groupsConsentRepositoryProvider.overrideWith(
+      (ref) => FileGroupsConsentRepository.locatedBy(groupsConsentFile),
+    ),
+    groupsMemberRepositoryProvider.overrideWith((ref) {
+      final client = GroupsClient(
+        proxy: ref.watch(steadyProxyClientProvider),
+        config: SteadyProxyConfig.fromEnvironment(),
+        // Read before every request and right before it's sent: only a
+        // settled yes counts.
+        consentGiven: () =>
+            isGroupsConsentGiven(ref.read(groupsConsentGivenProvider)),
+      );
+      ref.onDispose(client.close);
+      return HostedGroupsMemberRepository(
+        client: client,
+        store: KeychainGroupsCredentialsStore(),
+      );
+    }),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),

@@ -1,0 +1,29 @@
+name: groups_data
+description: "Groups (iPhone): requests to Steady's server, the member's secret in the Keychain, and the device-only consent file."
+version: 0.0.1
+homepage:
+publish_to: 'none'
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=1.17.0"
+
+dependencies:
+  failures:
+    path: ../../../packages/shared/failures
+  flutter:
+    sdk: flutter
+  # A regular dependency only for lib/testing/ (the shared repository
+  # contract). Nothing under lib/src/ imports it.
+  flutter_test:
+    sdk: flutter
+  groups_domain:
+    path: ../groups_domain
+  http: ^1.6.0
+  steady_proxy:
+    path: ../../../packages/shared/steady_proxy
+
+dev_dependencies:
+  very_good_analysis: ^11.0.0
+
+flutter:

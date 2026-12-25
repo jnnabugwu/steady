@@ -30,6 +30,7 @@ import UserNotifications
     }
     SteadyHealthKitChannel.register(with: engineBridge.pluginRegistry)
     SteadyAppAttestChannel.register(with: engineBridge.pluginRegistry)
+    SteadyGroupsKeychainChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     SteadyWorkoutReminder.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)

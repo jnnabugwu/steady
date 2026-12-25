@@ -111,6 +111,9 @@ enum AnalyticsScreen {
   /// `/food-consent`, the food-estimate consent screen.
   foodEstimateConsent,
 
+  /// `/groups-consent`, the Groups consent screen.
+  groupsConsent,
+
   /// `/food/log`, Log food: describe, estimate, review, add by hand.
   foodLog,
 

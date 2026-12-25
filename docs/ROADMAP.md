@@ -290,7 +290,8 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   package stores a copy of the day's totals. A Lock Screen widget is worth weighing too.
 - **Notes (RAG) feeding the coach** (#85): designed, not built (product doc §8).
 - **Groups:** a few friends seeing each other's stones for the week, invite-only, with no
-  sign-up (#416). Decided 2026-12-23, not built: a small server in `steady-backend` rather than
+  sign-up (#416). Decided 2026-12-23, being built for 1.4.0; the app has the foundation (#409) and
+  no way in yet: a small server in `steady-backend` rather than
   CloudKit sharing (`docs/technical_decisions.md`, "Groups: a few friends, a small server, no
   sign-up"). The idea came from `docs/research/feedback_2026-11-25_designer_call.md`.
 - **Android:** if it ships, it's local-only, with no accounts and no sync server (decision
