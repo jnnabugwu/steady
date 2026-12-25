@@ -179,7 +179,7 @@ void main() {
       expect(find.text('Import Cal AI PDF'), findsNothing);
     });
 
-    testWidgets('renders one row per day, newest first, with a summary', (
+    testWidgets('renders one row per day, newest first, under the week', (
       tester,
     ) async {
       repository.onGetRange = (_, _) => Ok([
@@ -191,7 +191,6 @@ void main() {
       await pumpInScope(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('3 days · avg 1,665 kcal eaten'), findsOneWidget);
       expect(find.text('Sat, Aug 15 2026'), findsOneWidget);
       expect(find.text('1,330 kcal eaten'), findsOneWidget);
       expect(find.text('Fri, Aug 14 2026'), findsOneWidget);
@@ -317,13 +316,6 @@ void main() {
         await tester.pumpAndSettle();
 
         // Today has Health data but no stored row, and still shows.
-        expect(
-          find.text(
-            '3 days · avg 1,900 kcal eaten · '
-            'last 30 days: avg 1,850 burned · 6,750 steps',
-          ),
-          findsOneWidget,
-        );
         expect(find.text('2,100 kcal burned'), findsOneWidget);
         expect(find.text('9,500 steps'), findsOneWidget);
         expect(find.text('1,600 kcal burned'), findsOneWidget);
@@ -348,6 +340,8 @@ void main() {
           final caption = find.byKey(Key('historyTileCoverage_$metric'));
           expect(tester.widget<Text>(caption).data, 'avg of $days');
         }
+        // No average over all history, today included (#457).
+        expect(find.textContaining('last 30 days'), findsNothing);
         // The window is the last healthHistoryDays days, ending today.
         final window = healthHistoryWindow(today);
         expect(health.dailyTotalsCalls, [(window.start, window.end)]);
@@ -365,7 +359,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('No days yet'), findsNothing);
-        expect(find.text('1 day · last 30 days: avg 42 steps'), findsOneWidget);
+        expect(find.text('42 steps'), findsOneWidget);
       });
 
       testWidgets('ignores Health fields an older build stored in the row', (
@@ -383,7 +377,7 @@ void main() {
         await pumpInScope(tester);
         await tester.pumpAndSettle();
 
-        expect(find.text('1 day · avg 1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800 kcal eaten'), findsOneWidget);
         expect(find.textContaining('steps'), findsNothing);
         expect(find.textContaining('burned'), findsNothing);
       });
@@ -399,7 +393,7 @@ void main() {
         await pumpInScope(tester, health: health);
         await tester.pumpAndSettle();
 
-        expect(find.text('1 day · avg 1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800 kcal eaten'), findsOneWidget);
         expect(find.textContaining('Something went wrong'), findsNothing);
       });
     });
