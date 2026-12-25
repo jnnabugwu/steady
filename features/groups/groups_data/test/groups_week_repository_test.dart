@@ -29,17 +29,17 @@ class _Hosted implements GroupsWeekHarness {
   void setStones(String memberId, Map<DateTime, GroupStone> stones) =>
       server.stones[memberId] = {
         for (final MapEntry(:key, :value) in stones.entries)
-          groupDayToWire(key): value.name,
+          groupsDay(key): value.name,
       };
   @override
   void setJoined(String groupId, String memberId, DateTime day) =>
-      server.joinedOn[(groupId, memberId)] = groupDayToWire(day);
+      server.joinedOn[(groupId, memberId)] = groupsDay(day);
   @override
   void friendWaves({
     required String from,
     required String to,
     required DateTime day,
-  }) => server.waves.add((from, to, groupDayToWire(day)));
+  }) => server.waves.add((from, to, groupsDay(day)));
   @override
   int wavesFrom(String memberId) =>
       server.waves.where((w) => w.$1 == memberId).length;
@@ -178,7 +178,7 @@ void main() {
 
   test('days survive the wire', () {
     for (final day in [friday, DateTime(2027), DateTime(2028, 2, 29)]) {
-      expect(groupDayFromWire(groupDayToWire(day)), day);
+      expect(groupDayFromWire(groupsDay(day)), day);
     }
     for (final bad in ['2026-2-3', '2026-02-30', '', null, 5]) {
       expect(groupDayFromWire(bad), isNull);

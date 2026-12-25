@@ -19,6 +19,21 @@ void main() {
     () => runGroupsRepositoryContractTests(InMemoryGroupsHarness.new),
   );
 
+  test('starting and joining send the date where the person is', () async {
+    final h = HostedGroupsHarness();
+    await h.members.createMember('Maya');
+    final code = h.addFriendsGroup('Hikers');
+    await h.repository.startGroup('Crew');
+    await h.repository.joinGroup(code);
+    expect(
+      [
+        for (final r in h.server.groups)
+          if (r.body.contains('today')) (jsonDecode(r.body) as Map)['today'],
+      ],
+      ['2026-12-04', '2026-12-04'],
+    );
+  });
+
   Failure? failureOf(Result<Object?> result) => switch (result) {
     Err(:final failure) => failure,
     Ok() => null,
@@ -51,7 +66,11 @@ void main() {
       ].toString(),
       [
         ('GET', 'https://proxy.example.com/api/groups', null),
-        ('POST', 'https://proxy.example.com/api/groups/join', {'code': code}),
+        (
+          'POST',
+          'https://proxy.example.com/api/groups/join',
+          {'code': code, 'today': '2026-12-04'},
+        ),
         (
           'POST',
           'https://proxy.example.com/api/groups/invite',

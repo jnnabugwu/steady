@@ -33,6 +33,7 @@ class HostedGroupsHarness implements GroupsHarness {
       client: client,
       store: store,
       invites: invites,
+      now: () => DateTime(2026, 12, 4, 23, 59),
     );
   }
 

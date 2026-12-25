@@ -83,7 +83,7 @@ final class GroupWeekProvider
   }
 }
 
-String _$groupWeekHash() => r'bec2f392f73b89f2f44bd010f5beb6fa1f6ea025';
+String _$groupWeekHash() => r'a41dad79fc77718cc06312f9cf9e599f06b8401c';
 
 /// [groupId]'s current Friday to Thursday week, as the server has it: the
 /// person's own stones too, so they see what their friends see. Read when
@@ -168,7 +168,7 @@ final class LastGroupWeeksProvider
   }
 }
 
-String _$lastGroupWeeksHash() => r'bd7155cc35935022f5b689ecde7a470a87f87f33';
+String _$lastGroupWeeksHash() => r'a1f6451cafc3e4e02eb77057cadbeee4896b356e';
 
 /// The last week that loaded for each group, for when the server can't be
 /// reached. **In memory only:** it's friends' names and check-ins, so it's

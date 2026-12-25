@@ -63,7 +63,8 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
     List<String> people = const ['Sam'],
   }) async {
     final code = h.base.addFriendsGroup(name, people: people);
-    return ok(await h.base.repository.joinGroup(code));
+    final group = ok(await h.base.repository.joinGroup(code));
+    return group;
   }
 
   Map<String, Future<Result<Object?>> Function()> everything(
@@ -196,7 +197,7 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
       for (final other in [me, 'nobody']) {
         expect(
           await repository.wave(other, sunday),
-          isA<Err<Unit>>(),
+          failsWith<GroupsMemberGoneFailure>(),
           reason: other,
         );
       }

@@ -99,16 +99,12 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
     if (holdWaves case final hold?) await hold.future;
     return await _request('wave', (me) {
       if (memberId == me || _shared(me, memberId).isEmpty) {
-        return const Err(memberGone);
+        return const Err(GroupsMemberGoneFailure());
       }
       _waves.add((from: me, to: memberId, day: day));
       return const Ok(unit);
     });
   }
-
-  /// What the server says about someone who isn't in a group with the
-  /// person.
-  static const GroupsFailure memberGone = GroupsServerFailure();
 
   @override
   ResultFuture<List<GroupWave>> waves(DateTime day) => _request(

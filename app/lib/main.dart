@@ -26,6 +26,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodLogSupportAvailableProvider,
         pendingMealsProvider;
 import 'package:go_router/go_router.dart';
+import 'package:groups_presentation/groups_presentation.dart'
+    show groupsWeekSyncProvider;
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
 import 'package:path_provider/path_provider.dart';
@@ -39,6 +41,7 @@ import 'package:steady/app_router.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
+import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
@@ -342,6 +345,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         _syncReminders();
         _syncWorkoutReminders();
         _resumeFoodEstimates();
+        _syncGroupsWeek();
         // Who an announcement is for can change while away (the reminder
         // turned on, onboarding finished). Only once something has read it.
         if (ref.exists(announcementCandidatesProvider)) {
@@ -369,6 +373,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _startCheckInReminders();
     _startWorkoutReminders();
     _startFoodEstimates();
+    _syncGroupsWeek();
     _showOnboardingIfDue();
     _router.routerDelegate.addListener(_trackScreen);
     // The first route is set by the first frame.
@@ -427,6 +432,12 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
       ref.read(workoutReminderSyncProvider.notifier).syncWorkoutReminders(),
     );
   }
+
+  /// Sends the person's stones to their groups and reads who waved (#411),
+  /// after [_rollOverDay] has set the day. For someone in a group this is
+  /// also what counts as opening Steady, stones or not.
+  void _syncGroupsWeek() =>
+      startGroupsWeekSync(ref.read(groupsWeekSyncProvider.notifier));
 
   /// Resumes waiting food estimates now, and opens the review of any meal
   /// whose notification was tapped, now (a tap that launched Steady) and

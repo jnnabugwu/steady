@@ -14,16 +14,22 @@ import 'package:groups_domain/groups_domain.dart';
 /// Changes run one at a time, in call order, so two looks at an invite can't
 /// make two codes.
 class HostedGroupsRepository implements GroupsRepository {
-  /// Creates the repository. `store` is the member repository's own.
+  /// Creates the repository. `store` is the member repository's own. `now`
+  /// is the person's local time, for tests to pin.
   HostedGroupsRepository({
     required this._client,
     required this._store,
     required this._invites,
+    this._now = DateTime.now,
   });
 
   final GroupsClient _client;
   final GroupsCredentialsStore _store;
   final GroupInviteStore _invites;
+
+  /// Starting and joining send the date where the person is: their friends
+  /// see their stones from that day on.
+  final DateTime Function() _now;
 
   Future<void> _queue = Future<void>.value();
 
@@ -40,6 +46,7 @@ class HostedGroupsRepository implements GroupsRepository {
     if (trimmed.isEmpty) return const Err(GroupsInvalidGroupNameFailure());
     final started = await _send(GroupsWire.groupsPath, me, {
       'name': trimmed,
+      'today': groupsDay(_now()),
     }, _group);
     return switch (started) {
       Err(failure: GroupsInvalidNameFailure()) => const Err(
@@ -53,7 +60,10 @@ class HostedGroupsRepository implements GroupsRepository {
   ResultFuture<FriendGroup> joinGroup(String code) {
     final read = readGroupInviteCode(code);
     return _asMember(
-      (me) => _send(GroupsWire.joinPath, me, {'code': read}, _group),
+      (me) => _send(GroupsWire.joinPath, me, {
+        'code': read,
+        'today': groupsDay(_now()),
+      }, _group),
       refuse: read == null ? const GroupsInviteInvalidFailure() : null,
     );
   }

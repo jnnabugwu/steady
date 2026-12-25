@@ -127,7 +127,7 @@ class FakeGroupsWeek {
     if (friday == null || friday.weekday != DateTime.friday) return null;
     return [
       for (var i = 0; i < 7; i++)
-        groupDayToWire(DateTime(friday.year, friday.month, friday.day + i)),
+        groupsDay(DateTime(friday.year, friday.month, friday.day + i)),
     ];
   }
 }

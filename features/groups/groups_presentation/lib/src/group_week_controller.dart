@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/groups_consent_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
-import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'group_week_controller.g.dart';
@@ -34,11 +33,11 @@ class LoadedGroupWeek {
 /// [lastGroupWeeksProvider].
 @Riverpod(retry: _retryUnlessFailure)
 Future<LoadedGroupWeek> groupWeek(Ref ref, String groupId) async {
-  final today = ref.watch(groupsTodayProvider);
+  final start = ref.watch(groupsWeekStartProvider);
   await readGroupsConsent(ref.watch(groupsConsentGivenProvider.future));
   final result = await ref
       .read(groupsWeekRepositoryProvider)
-      .week(groupId, weekStartFor(today));
+      .week(groupId, start);
   switch (result) {
     case Ok(:final value):
       final loaded = LoadedGroupWeek(
@@ -58,13 +57,13 @@ Future<LoadedGroupWeek> groupWeek(Ref ref, String groupId) async {
 }
 
 /// Whether the last loaded week may stay on screen after [error]: when the
-/// server can't be asked, never when it said no.
+/// server couldn't be asked, never when it said they aren't in the group.
 bool canShowLastGroupWeek(Object? error) => switch (error) {
-  GroupsOfflineFailure() ||
-  GroupsServerFailure() ||
-  GroupsRateLimitedFailure() ||
-  GroupsTurnedOffFailure() => true,
-  _ => false,
+  GroupsConsentNotGivenFailure() ||
+  GroupsNotInGroupFailure() ||
+  GroupsNotAMemberFailure() ||
+  GroupsBannedFailure() => false,
+  _ => true,
 };
 
 /// The last week that loaded for each group, for when the server can't be
@@ -79,7 +78,7 @@ class LastGroupWeeks extends _$LastGroupWeeks {
   Map<String, LoadedGroupWeek> build() {
     ref
       ..watch(groupsConsentGivenProvider)
-      ..watch(groupsTodayProvider.select(weekStartFor));
+      ..watch(groupsWeekStartProvider);
     return const {};
   }
 

@@ -57,23 +57,38 @@ class GroupWaves extends _$GroupWaves {
   /// The groups opened since the last refresh began, so one that ends after
   /// the group was opened doesn't bring its line back.
   final Set<String> _opened = {};
+  Future<void>? _reading;
 
   @override
   List<ReceivedWave> build() {
     ref
       ..watch(groupsTodayProvider)
-      ..watch(groupsConsentGivenProvider);
+      // Listened to, not watched: the answer only finishing loading must not
+      // throw away waves that were just read.
+      ..listen(groupsConsentGivenProvider, (_, consent) {
+        if (!consent.isLoading && !isGroupsConsentGiven(consent)) {
+          forgetWaves();
+        }
+      });
     return const [];
   }
 
   /// Domain event: WavesRefreshed.
   ///
-  /// Reads who waved. A failure leaves what's there.
-  Future<void> refreshWaves() async {
+  /// Reads who waved. A failure leaves what's there. Asked again while it
+  /// reads, it's the same read.
+  Future<void> refreshWaves() =>
+      _reading ??= _refresh().whenComplete(() => _reading = null);
+
+  Future<void> _refresh() async {
+    _opened.clear();
     final today = ref.read(groupsTodayProvider);
+    final agreed = await readGroupsConsent(
+      ref.read(groupsConsentGivenProvider.future),
+    );
+    if (!agreed || !ref.mounted) return;
     final repository = ref.read(groupsWeekRepositoryProvider);
     final yesterday = DateTime(today.year, today.month, today.day - 1);
-    _opened.clear();
     final latest = <String, GroupWave>{};
     // Today's last, so it wins over the same friend's yesterday.
     for (final day in [yesterday, today]) {
@@ -102,7 +117,11 @@ class GroupWaves extends _$GroupWaves {
       }
       return _open(notes.copyWith(noticed: noticed), latest.values, _opened);
     });
-    if (!ref.mounted || ref.read(groupsTodayProvider) != today) return;
+    if (!ref.mounted ||
+        ref.read(groupsTodayProvider) != today ||
+        !isGroupsConsentGiven(ref.read(groupsConsentGivenProvider))) {
+      return;
+    }
     if (updated case Ok(value: GroupsWeekNotes(:final noticed))) {
       state = [
         for (final wave in latest.values)
@@ -111,7 +130,7 @@ class GroupWaves extends _$GroupWaves {
             ReceivedWave(
               wave: wave,
               isToday: wave.day == today,
-              opened: note.opened,
+              opened: note.opened || wave.groupIds.any(_opened.contains),
             ),
       ];
     }
@@ -131,13 +150,14 @@ class GroupWaves extends _$GroupWaves {
     if (waves.isEmpty) return;
     state = [
       for (final received in state)
-        waves.contains(received.wave)
-            ? ReceivedWave(
-                wave: received.wave,
-                isToday: received.isToday,
-                opened: true,
-              )
-            : received,
+        if (waves.contains(received.wave))
+          ReceivedWave(
+            wave: received.wave,
+            isToday: received.isToday,
+            opened: true,
+          )
+        else
+          received,
     ];
     // Best effort: at worst the line is back after a relaunch today.
     await ref
@@ -145,7 +165,8 @@ class GroupWaves extends _$GroupWaves {
         .update((notes) => _open(notes, waves, {groupId}));
   }
 
-  /// Domain event: GroupWavesForgotten. The person is in no group now.
+  /// Domain event: GroupWavesForgotten. The person is in no group now, or
+  /// took their consent back.
   void forgetWaves() {
     if (state.isNotEmpty) state = const [];
   }

@@ -75,16 +75,11 @@ class GroupsWeekSync extends _$GroupsWeekSync {
       case Ok(:final value):
         mine = value;
       case Err():
+        // An open group's week says what's wrong.
+        if (ref.mounted) ref.invalidate(groupWeekProvider);
         return;
     }
     if (!ref.mounted) return;
-    // The screens follow what the server just said.
-    if (ref.exists(myGroupsProvider)) {
-      final shown = ref.read(myGroupsProvider);
-      if (shown.hasValue && !shown.isLoading && shown.value != mine) {
-        ref.invalidate(myGroupsProvider);
-      }
-    }
     if (mine.groups.isEmpty) {
       ref.read(groupWavesProvider.notifier).forgetWaves();
       await ref.read(groupsWeekNotesStoreProvider).clear();
@@ -92,6 +87,9 @@ class GroupsWeekSync extends _$GroupsWeekSync {
     }
     await _sendWeek(mine);
     if (!ref.mounted) return;
+    // An open group's week is read again, after the person's own stones are
+    // in it.
+    ref.invalidate(groupWeekProvider);
     await ref.read(groupWavesProvider.notifier).refreshWaves();
   }
 
@@ -113,14 +111,8 @@ class GroupsWeekSync extends _$GroupsWeekSync {
     final sent = await repository.sendWeek(
       StoneWeek(start: weekStartFor(today), stones: stones),
     );
-    if (!ref.mounted) return;
-    switch (sent) {
-      case Ok():
-        ref.invalidate(groupWeekProvider);
-      case Err(failure: GroupsNotInGroupFailure()):
-        ref.invalidate(myGroupsProvider);
-      case Err():
-        break;
+    if (sent case Err(failure: GroupsNotInGroupFailure()) when ref.mounted) {
+      ref.invalidate(myGroupsProvider);
     }
   }
 

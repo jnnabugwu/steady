@@ -107,7 +107,7 @@ final class GroupsWeekSyncProvider
   }
 }
 
-String _$groupsWeekSyncHash() => r'93e6d52a10cd838828708387cc3fd0704daca547';
+String _$groupsWeekSyncHash() => r'97524b42ab6f5f29511c3c5afb09a7031610a9e6';
 
 /// Keeps the person's groups up to date with their stones (#411). The app
 /// runs it at launch, on every return to Steady, after every check-in

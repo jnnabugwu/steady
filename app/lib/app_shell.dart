@@ -12,12 +12,13 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Every tab, in branch order (`AppShellRoute`'s branches): Today, Week,
-/// Settings. Which show is [visibleBranches]': on the iPhone, with the +
-/// beside the bar, two (Today, Week). The coach has no tab since 1.4.0: it's
-/// Talk to Charles, opened from the + sheet (#433).
+/// Groups, Settings. Which show is [visibleBranches]': on the iPhone, with
+/// the + beside the bar, three (Today, Week, Groups). The coach has no tab
+/// since 1.4.0: it's Talk to Charles, opened from the + sheet (#433).
 const appShellTabs = <GlassTabItem>[
   GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
   GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
+  GlassTabItem(icon: LucideIcons.users, label: 'Groups'),
   GlassTabItem(icon: LucideIcons.settings, label: 'Settings'),
 ];
 
@@ -26,22 +27,29 @@ const appShellTabs = <GlassTabItem>[
 const appShellTabButtons = <AnalyticsButton>[
   AnalyticsButton.tabToday,
   AnalyticsButton.tabWeek,
+  AnalyticsButton.tabGroups,
   AnalyticsButton.tabSettings,
 ];
 
+/// The Groups branch's index in [appShellTabs].
+const groupsBranchIndex = 2;
+
 /// The Settings branch's index in [appShellTabs].
-const settingsBranchIndex = 2;
+const settingsBranchIndex = 3;
 
 /// The branch indexes the bar shows, in order.
 ///
 /// **No Settings tab where the + sheet exists** ([addSheet], the iPhone,
-/// #229): Settings is the gear in Today's and Week's headers. Its branch
+/// #229): Settings is the gear in the other tabs' headers. Its branch
 /// stays, so `/settings` keeps its own stack, its nested routes and cold
 /// starts, with the bar showing and no tab lit. The Mac, with no +, keeps
-/// its Settings tab.
-List<int> visibleBranches({required bool addSheet}) => [
+/// its Settings tab. **No Groups tab where Groups aren't bound** ([groups],
+/// #431): the Mac.
+List<int> visibleBranches({required bool addSheet, required bool groups}) => [
   for (var i = 0; i < appShellTabs.length; i++)
-    if (!addSheet || i != settingsBranchIndex) i,
+    if ((!addSheet || i != settingsBranchIndex) &&
+        (groups || i != groupsBranchIndex))
+      i,
 ];
 
 /// Lays [navigationShell] (the current branch's navigator) out full-screen
@@ -65,12 +73,16 @@ class AppShell extends ConsumerWidget {
   /// Creates the shell around [navigationShell].
   const AppShell({
     required this.navigationShell,
+    this.showGroups = false,
     this.onAddRequested,
     super.key,
   });
 
   /// The branch navigators, from `StatefulShellRoute`.
   final StatefulNavigationShell navigationShell;
+
+  /// Whether there's a Groups tab.
+  final bool showGroups;
 
   /// Opens the + sheet, or `null` for no +.
   final VoidCallback? onAddRequested;
@@ -94,7 +106,10 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final branches = visibleBranches(addSheet: onAddRequested != null);
+    final branches = visibleBranches(
+      addSheet: onAddRequested != null,
+      groups: showGroups,
+    );
     final selected = branches.indexOf(navigationShell.currentIndex);
     final media = MediaQuery.of(context);
     final systemBottom = media.padding.bottom;

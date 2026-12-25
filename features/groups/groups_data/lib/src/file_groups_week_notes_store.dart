@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:failures/failures.dart';
 import 'package:groups_data/src/groups_week_wire.dart';
+import 'package:groups_data/src/groups_wire.dart';
 import 'package:groups_domain/groups_domain.dart';
 
 /// [GroupsWeekNotesStore] in one small JSON file on this iPhone,
@@ -125,12 +126,12 @@ class FileGroupsWeekNotesStore implements GroupsWeekNotesStore {
 
   static Map<String, Object?> _encode(GroupsWeekNotes notes) => {
     'version': 1,
-    'joinedOn': notes.joinedOn.map((k, v) => MapEntry(k, groupDayToWire(v))),
-    'wavedOn': notes.wavedOn.map((k, v) => MapEntry(k, groupDayToWire(v))),
+    'joinedOn': notes.joinedOn.map((k, v) => MapEntry(k, groupsDay(v))),
+    'wavedOn': notes.wavedOn.map((k, v) => MapEntry(k, groupsDay(v))),
     'noticed': notes.noticed.map(
       (k, v) => MapEntry(k, {
-        'day': groupDayToWire(v.day),
-        'noticedOn': groupDayToWire(v.noticedOn),
+        'day': groupsDay(v.day),
+        'noticedOn': groupsDay(v.noticedOn),
         'opened': v.opened,
       }),
     ),

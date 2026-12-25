@@ -625,3 +625,58 @@ final class GroupsTodayProvider
 }
 
 String _$groupsTodayHash() => r'95aac41f6ec69a979b845c404c4ab103fc1d56dc';
+
+/// The Friday the current Friday to Thursday week started on. Changes once
+/// a week, so what watches it isn't read again every midnight.
+///
+/// `keepAlive`: one value for the whole app.
+
+@ProviderFor(groupsWeekStart)
+final groupsWeekStartProvider = GroupsWeekStartProvider._();
+
+/// The Friday the current Friday to Thursday week started on. Changes once
+/// a week, so what watches it isn't read again every midnight.
+///
+/// `keepAlive`: one value for the whole app.
+
+final class GroupsWeekStartProvider
+    extends $FunctionalProvider<DateTime, DateTime, DateTime>
+    with $Provider<DateTime> {
+  /// The Friday the current Friday to Thursday week started on. Changes once
+  /// a week, so what watches it isn't read again every midnight.
+  ///
+  /// `keepAlive`: one value for the whole app.
+  GroupsWeekStartProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsWeekStartProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsWeekStartHash();
+
+  @$internal
+  @override
+  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DateTime create(Ref ref) {
+    return groupsWeekStart(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime>(value),
+    );
+  }
+}
+
+String _$groupsWeekStartHash() => r'91465577182859364e8b3b3796bbb1cc34447fdc';

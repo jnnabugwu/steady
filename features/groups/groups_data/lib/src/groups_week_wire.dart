@@ -1,3 +1,4 @@
+import 'package:groups_data/src/groups_wire.dart';
 import 'package:groups_domain/groups_domain.dart';
 
 /// The stones and waves part of the server's wire format (steady-backend's
@@ -18,11 +19,6 @@ abstract final class GroupsWeekWire {
   static const String dayParameter = 'day';
 }
 
-/// [day] as `yyyy-MM-dd`.
-String groupDayToWire(DateTime day) =>
-    '${'${day.year}'.padLeft(4, '0')}-${'${day.month}'.padLeft(2, '0')}-'
-    '${'${day.day}'.padLeft(2, '0')}';
-
 /// A `yyyy-MM-dd` day at local midnight, or `null` when [json] isn't one.
 DateTime? groupDayFromWire(Object? json) {
   if (json is! String) return null;
@@ -33,16 +29,16 @@ DateTime? groupDayFromWire(Object? json) {
   ];
   final day = DateTime(year, month, date);
   // 2026-02-30 would roll over into March.
-  return groupDayToWire(day) == json ? day : null;
+  return groupsDay(day) == json ? day : null;
 }
 
 /// The body that replaces a week. Only the two kinds of stone there are can
 /// be in it.
 Map<String, Object?> stoneWeekToJson(StoneWeek week) => {
-  'start': groupDayToWire(week.start),
+  'start': groupsDay(week.start),
   'days': {
     for (final MapEntry(key: day, value: stone) in week.stones.entries)
-      groupDayToWire(day): switch (stone) {
+      groupsDay(day): switch (stone) {
         GroupStone.logged => 'logged',
         GroupStone.partial => 'partial',
       },

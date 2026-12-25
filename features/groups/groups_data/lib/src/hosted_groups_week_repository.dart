@@ -2,6 +2,7 @@ import 'package:failures/failures.dart';
 import 'package:groups_data/src/groups_client.dart';
 import 'package:groups_data/src/groups_credentials.dart';
 import 'package:groups_data/src/groups_week_wire.dart';
+import 'package:groups_data/src/groups_wire.dart';
 import 'package:groups_domain/groups_domain.dart';
 
 /// [GroupsWeekRepository] over Steady's server ([GroupsClient]), with the
@@ -26,7 +27,7 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
   ResultFuture<GroupWeek> week(String groupId, DateTime start) => _send(
     'POST',
     GroupsWeekWire.weekPath,
-    json: {'groupId': groupId, 'start': groupDayToWire(start)},
+    json: {'groupId': groupId, 'start': groupsDay(start)},
     parse: groupWeekFromJson,
   );
 
@@ -34,7 +35,7 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
   ResultFuture<Unit> wave(String memberId, DateTime day) => _send(
     'POST',
     GroupsWeekWire.wavesPath,
-    json: {'memberId': memberId, 'day': groupDayToWire(day)},
+    json: {'memberId': memberId, 'day': groupsDay(day)},
     parse: (_) => unit,
   );
 
@@ -42,7 +43,7 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
   ResultFuture<List<GroupWave>> waves(DateTime day) => _send(
     'GET',
     GroupsWeekWire.wavesPath,
-    query: {GroupsWeekWire.dayParameter: groupDayToWire(day)},
+    query: {GroupsWeekWire.dayParameter: groupsDay(day)},
     parse: (json) => groupWavesFromJson(json, day),
   );
 
@@ -64,7 +65,8 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
       case Err(:final failure):
         return Err(failure);
     }
-    final Result<T> result = switch (await _client.send(
+    final Map<String, Object?> answer;
+    switch (await _client.send(
       method,
       path,
       credentials: me,
@@ -72,14 +74,17 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
       json: json,
       query: query,
     )) {
-      Err(:final failure) => Err(failure),
-      Ok(:final value) => switch (parse(value)) {
-        final parsed? => Ok(parsed),
-        null => const Err(
-          GroupsServerFailure(cause: 'malformed stones or waves answer'),
-        ),
-      },
-    };
-    return result;
+      case Ok(:final value):
+        answer = value;
+      case Err(:final failure):
+        return Err(failure);
+    }
+    final parsed = parse(answer);
+    if (parsed == null) {
+      return const Err(
+        GroupsServerFailure(cause: 'malformed stones or waves answer'),
+      );
+    }
+    return Ok(parsed);
   }
 }

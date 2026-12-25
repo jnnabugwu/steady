@@ -80,7 +80,7 @@ final class GroupWavesProvider
   }
 }
 
-String _$groupWavesHash() => r'fb7afeb97f30a8a1b0270ab9f9138d95bd2b828d';
+String _$groupWavesHash() => r'5cebd09cfeac9ed09dfc820511f87496110ed19d';
 
 /// The waves shown today, one per friend.
 ///

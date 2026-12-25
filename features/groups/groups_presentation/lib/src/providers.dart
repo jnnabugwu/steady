@@ -1,6 +1,7 @@
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/group_invite_sharer.dart';
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'providers.g.dart';
@@ -88,3 +89,11 @@ DateTime groupsToday(Ref ref) {
   final now = ref.watch(groupsClockProvider)().toLocal();
   return DateTime(now.year, now.month, now.day);
 }
+
+/// The Friday the current Friday to Thursday week started on. Changes once
+/// a week, so what watches it isn't read again every midnight.
+///
+/// `keepAlive`: one value for the whole app.
+@Riverpod(keepAlive: true)
+DateTime groupsWeekStart(Ref ref) =>
+    weekStartFor(ref.watch(groupsTodayProvider));

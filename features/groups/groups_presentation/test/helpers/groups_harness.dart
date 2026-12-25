@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,7 @@ const List<GroupsFailure> everyGroupsFailure = [
   GroupsNotRunnerFailure(),
   GroupsInviteElsewhereFailure(),
   GroupsNotInGroupFailure(),
+  GroupsMemberGoneFailure(),
   GroupsNotAMemberFailure(),
   GroupsBannedFailure(appealCode: 'K7QM-2XRD'),
   GroupsRateLimitedFailure(retryAfter: Duration(minutes: 5)),
@@ -53,17 +55,38 @@ void expectEveryFailureListed() {
     GroupsRateLimitedFailure() => 14,
     GroupsServerFailure() => 15,
     GroupsStorageFailure() => 16,
+    GroupsMemberGoneFailure() => 17,
   };
-  expect(everyGroupsFailure.map(kind), List.generate(17, (i) => i));
+  expect(
+    everyGroupsFailure.map(kind),
+    unorderedEquals(List.generate(18, (i) => i)),
+  );
 }
 
 /// The Groups screens over the in-memory server, at iPhone size.
 class GroupsScreens {
-  final InMemoryGroupsMemberRepository members =
-      InMemoryGroupsMemberRepository();
-  late final InMemoryGroupsRepository groups = InMemoryGroupsRepository(
-    members,
-  );
+  factory GroupsScreens() {
+    final members = InMemoryGroupsMemberRepository();
+    final groups = InMemoryGroupsRepository(members);
+    return GroupsScreens._(
+      members,
+      groups,
+      InMemoryGroupsWeekRepository(groups),
+      InMemoryGroupsWeekNotesStore(),
+    );
+  }
+
+  /// A relaunch of [before]: the same server and files.
+  GroupsScreens.over(GroupsScreens before)
+    : this._(before.members, before.groups, before.weeks, before.notes);
+
+  GroupsScreens._(this.members, this.groups, this.weeks, this.notes);
+
+  final InMemoryGroupsMemberRepository members;
+  final InMemoryGroupsRepository groups;
+  final InMemoryGroupsWeekRepository weeks;
+  final InMemoryGroupsWeekNotesStore notes;
+  final CheckIns checkIns = CheckIns();
   late final InMemoryGroupsConsentRepository consent =
       InMemoryGroupsConsentRepository(agreed: GroupsConsent.currentVersion);
 
@@ -78,7 +101,6 @@ class GroupsScreens {
   bool agrees = true;
 
   DateTime now = DateTime.now();
-  late ProviderContainer container;
 
   /// Someone who hasn't agreed yet.
   void withoutConsent() {
@@ -112,7 +134,10 @@ class GroupsScreens {
 
   void email(String? code) => calls.add('email $code');
 
-  Widget home() => GroupsHomeModule(
+  Widget home({String? groupId}) => GroupsHomeModule(
+    groupId: groupId,
+    onInviteRequested: (id) => calls.add('invite $id'),
+    onSettingsRequested: () => calls.add('settings'),
     onStartRequested: () => calls.add('start'),
     onJoinRequested: () => calls.add('join'),
     onGroupRequested: (id) => calls.add('group $id'),
@@ -139,16 +164,6 @@ class GroupsScreens {
     onEmailRequested: email,
   );
 
-  Widget group(String id) => GroupModule(
-    groupId: id,
-    onInviteRequested: () => calls.add('invite'),
-    onSeeGroups: () => calls.add('see'),
-    onConsentRequested: askConsent,
-    onBack: () => calls.add('back'),
-    contactEmail: 'hello@example.com',
-    onEmailRequested: email,
-  );
-
   Widget invite(String id, {Uri? appStoreUrl}) => GroupInviteModule(
     groupId: id,
     onDone: () => calls.add('done'),
@@ -156,6 +171,26 @@ class GroupsScreens {
     contactEmail: 'hello@example.com',
     onEmailRequested: email,
     appStoreUrl: appStoreUrl,
+  );
+
+  /// Whether the screen is the one shown, as the app's tabs say it.
+  final ValueNotifier<bool> onScreen = ValueNotifier(true);
+
+  late final ProviderContainer container = ProviderContainer(
+    overrides: [
+      groupsSupportAvailableProvider.overrideWithValue(true),
+      groupsConsentRepositoryProvider.overrideWithValue(consent),
+      groupsMemberRepositoryProvider.overrideWithValue(members),
+      groupsRepositoryProvider.overrideWithValue(groups),
+      groupsWeekRepositoryProvider.overrideWithValue(weeks),
+      groupsWeekNotesStoreProvider.overrideWithValue(notes),
+      groupsCheckInRepositoryProvider.overrideWithValue(checkIns),
+      groupsClockProvider.overrideWithValue(() => now),
+      groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
+        shared.add(text);
+        return shareWorks ? const Ok(unit) : const Err(UnknownFailure('no'));
+      }),
+    ],
   );
 
   Future<void> pump(
@@ -168,27 +203,47 @@ class GroupsScreens {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    container = ProviderContainer(
-      overrides: [
-        groupsSupportAvailableProvider.overrideWithValue(true),
-        groupsConsentRepositoryProvider.overrideWithValue(consent),
-        groupsMemberRepositoryProvider.overrideWithValue(members),
-        groupsRepositoryProvider.overrideWithValue(groups),
-        groupsClockProvider.overrideWithValue(() => now),
-        groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
-          shared.add(text);
-          return shareWorks ? const Ok(unit) : const Err(UnknownFailure('no'));
-        }),
-      ],
-    );
     addTearDown(container.dispose);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: ShadcnApp(theme: steadyTheme, home: screen),
+        child: ShadcnApp(
+          theme: steadyTheme,
+          home: ValueListenableBuilder(
+            valueListenable: onScreen,
+            builder: (_, enabled, child) =>
+                TickerMode(enabled: enabled, child: child!),
+            child: screen,
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
+  }
+}
+
+/// The person's check-ins in memory.
+class CheckIns implements CheckInRepository {
+  final Map<DateTime, CheckInStatus> days = {};
+
+  /// Days that can't be read.
+  final Set<DateTime> unreadable = {};
+
+  /// Held by every read until completed, when set.
+  Completer<void>? hold;
+
+  @override
+  ResultFuture<CheckInStatus?> getStatus(DateTime date) async {
+    if (hold case final hold?) await hold.future;
+    return unreadable.contains(date)
+        ? const Err(UnknownFailure('unreadable'))
+        : Ok(days[date]);
+  }
+
+  @override
+  ResultFuture<Unit> logCheckIn(DateTime date, CheckInStatus status) async {
+    days[date] = status;
+    return const Ok(unit);
   }
 }
 
