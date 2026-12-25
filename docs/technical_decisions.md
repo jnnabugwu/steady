@@ -7,6 +7,34 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## The coach is Charles, opened from the + sheet (2026-12-24)
+
+**Decision:** The coach is presented as Charles (#433): "Talk to Charles", from the + sheet's
+square, with no tab of its own. Same coach, model, price and limits. The consent screen and the
+paywall say "Charles, your AI coach", so it's clear what people agree to and pay for.
+
+**Details worth keeping:**
+
+- **`/coach` is nested under Today, over the tab bar**, like `/craving`. The + sheet pushes it, so
+  back returns to the tab it was opened from; a link or a fallback has Today beneath it.
+- **The + sheet opens the screen, not the paywall.** The screen's own cards ask for the
+  subscription, then consent, so someone whose subscription ended can still read past
+  conversations.
+- **He's an AI, in every state.** One note says so with the "not medical advice" and doctor lines,
+  whether he's ready, locked, off or unavailable. A line under the message box repeats it.
+- **He introduces himself when he can't chat yet**, instead of asking what's on your mind.
+- **The consent version stays 1.** What's sent, to whom and why didn't change. `voice: "charles"`
+  is a fixed word that says which instructions to use; it says nothing about the person.
+- **The proxy goes first.** The released proxy's body schema is strict and rejects `voice`, so
+  steady-backend#34 has to be live before any build that sends it.
+- **Usage events:** `tabCoach` is gone, and the paywall's and consent's way in from this screen is
+  `coachScreen` (it was `coachTab`). `coach` stays the screen's name, so its views carry on.
+
+**Alternative considered:** keep the tab and only rename it. Rejected: Groups (#431) takes the
+third place.
+
+---
+
 ## Cravings: a choice of two breathing exercises (2026-12-24)
 
 **Decision:** The craving flow's 75-second guided imagery minute becomes a choice of two

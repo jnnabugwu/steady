@@ -114,7 +114,7 @@ void main() {
     await pump(tester);
     expect(card, findsOneWidget);
     expect(find.byKey(const Key('coachNudgeTalkNow')), findsNothing);
-    expect(find.text('The coach is off right now'), findsOneWidget);
+    expect(find.text("Charles isn't available right now"), findsOneWidget);
     expect(find.byKey(const Key('coachNudgeNotTonight')), findsOneWidget);
   });
 

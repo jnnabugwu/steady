@@ -18,6 +18,7 @@ import 'helpers/fake_domains.dart';
 void main() {
   late FakeCoachModel model;
   late FakeCoachRepository repository;
+  late int backs;
   late int chats;
   late int weeklies;
   late int consentAsks;
@@ -57,6 +58,7 @@ void main() {
   setUp(() {
     model = FakeCoachModel();
     repository = FakeCoachRepository();
+    backs = 0;
     chats = 0;
     weeklies = 0;
     consentAsks = 0;
@@ -82,6 +84,7 @@ void main() {
         child: ShadcnApp(
           theme: steadyTheme,
           home: CoachHomeModule(
+            onBack: () => backs++,
             onChatRequested: () => chats++,
             onWeeklyRequested: () => weeklies++,
             onConsentRequested: () => consentAsks++,
@@ -120,6 +123,7 @@ void main() {
         child: ShadcnApp(
           theme: steadyTheme,
           home: CoachHomeModule(
+            onBack: () => backs++,
             onChatRequested: () => chats++,
             onWeeklyRequested: () => weeklies++,
             onConsentRequested: () => consentAsks++,
@@ -130,9 +134,46 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byKey(const Key('coachStartWeekly')));
     await tester.tap(find.byKey(const Key('coachStartWeekly')));
     expect(weeklies, 1);
     expect(chats, 0);
+  });
+
+  testWidgets('back leaves', (tester) async {
+    await pumpHome(tester);
+    await tester.tap(find.byKey(const Key('coachHomeBack')));
+    expect(backs, 1);
+  });
+
+  group('Charles greets, and says he is an AI, in every state', () {
+    Future<void> check(WidgetTester tester, String greeting) async {
+      expect(find.text(greeting), findsOneWidget);
+      expect(find.byType(SteadyTortoise), findsOneWidget);
+      expect(CoachCopy.notMedicalAdvice, contains('an AI coach, not a person'));
+      expect(find.text(CoachCopy.notMedicalAdvice), findsOneWidget);
+    }
+
+    testWidgets('ready to chat', (tester) async {
+      await pumpHome(tester);
+      await check(tester, CoachCopy.greeting);
+    });
+
+    testWidgets('not subscribed', (tester) async {
+      await pumpHome(tester, lockedCard: const Text('locked'));
+      await check(tester, CoachCopy.introduction);
+    });
+
+    testWidgets('not turned on', (tester) async {
+      await pumpHome(tester, consent: FakeCoachConsentRepository());
+      await check(tester, CoachCopy.introduction);
+    });
+
+    testWidgets('unavailable', (tester) async {
+      model.availability = const Err(CoachTurnedOffFailure());
+      await pumpHome(tester);
+      await check(tester, CoachCopy.introduction);
+    });
   });
 
   testWidgets('available: offers a chat, with the medical note', (
@@ -155,7 +196,7 @@ void main() {
     model.availability = const Err(CoachTurnedOffFailure());
     await pumpHome(tester);
     expect(find.byKey(const Key('coachChatCard')), findsNothing);
-    expect(find.text('The coach is off right now'), findsOneWidget);
+    expect(find.text("Charles isn't available right now"), findsOneWidget);
     expect(model.availabilityChecks, 1);
 
     model.availability = const Ok(unit);
@@ -166,11 +207,11 @@ void main() {
   });
 
   group('the coach off (no consent)', () {
-    testWidgets('says so, offers "Turn on the coach" (the consent screen), '
+    testWidgets('says so, offers "Turn on your AI coach" (the consent screen), '
         'not a chat, and never asks the model', (tester) async {
       repository.sessions.add(chat);
       await pumpHome(tester, consent: FakeCoachConsentRepository());
-      expect(find.text('The coach is off'), findsOneWidget);
+      expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
       expect(find.byKey(const Key('coachChatCard')), findsNothing);
       expect(find.byKey(const Key('coachStartChat')), findsNothing);
       expect(find.byKey(const Key('coachWeeklyCard')), findsNothing);

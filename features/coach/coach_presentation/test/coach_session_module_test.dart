@@ -160,7 +160,7 @@ void main() {
     await tester.pump(SteadyLoading.delay);
     expect(find.byType(SteadyProgressBar), findsOneWidget);
     expect(find.byType(CoachConversationSkeleton), findsOneWidget);
-    expect(find.bySemanticsLabel('Getting the coach ready'), findsOneWidget);
+    expect(find.bySemanticsLabel('Getting Charles ready'), findsOneWidget);
 
     hold.complete();
     await tester.pump();
@@ -265,20 +265,20 @@ void main() {
 
   final replyFailures = <Failure, String>{
     const CoachServerFailure():
-        "The coach couldn't reply just now. Try sending it again.",
+        "Charles couldn't reply just now. Try sending it again.",
     const CoachOfflineFailure():
-        "Couldn't reach the coach. Check your connection and try sending it "
+        "Couldn't reach Charles. Check your connection and try sending it "
         'again.',
     const CoachRateLimitedFailure(retryAfter: Duration(hours: 5)):
-        'The coach has a daily limit, and it’s been reached. Try again in '
+        'Charles has a daily limit, and it’s been reached. Try again in '
         'about 5 hours.',
     // The subscription's 15 a day (#182), with the reset in local time.
     CoachRateLimitedFailure(
       limit: CoachLimit.chatMessages,
       retryAfter: const Duration(hours: 2),
       resetsAt: DateTime(2026, 11, 30, 18),
-    ): 'You’ve used today’s 15 coach messages. You can send more after '
-        '6:00 PM. Your weekly coach check-in still works.',
+    ): 'You’ve used today’s 15 messages to Charles. You can send more after '
+        '6:00 PM. Your weekly check-in with him still works.',
   };
   for (final MapEntry(key: failure, value: line) in replyFailures.entries) {
     testWidgets('a failed reply (${failure.runtimeType}) says so, without '
@@ -296,12 +296,15 @@ void main() {
 
   final reasons = <CoachUnavailableFailure, (String, String)>{
     const CoachConsentNotGivenFailure(): (
-      'The coach is off',
-      'It asks before it sends anything',
+      "Talking to Charles isn't turned on",
+      'Steady asks before it sends anything',
     ),
-    const CoachTurnedOffFailure(): ('The coach is off right now', 'later'),
+    const CoachTurnedOffFailure(): (
+      "Charles isn't available right now",
+      'later',
+    ),
     const CoachDeviceNotVerifiedFailure(): (
-      "The coach can't run on this iPhone",
+      "Charles can't run on this iPhone",
       'couldn’t verify this iPhone',
     ),
   };
@@ -318,10 +321,10 @@ void main() {
     });
   }
 
-  testWidgets('without consent: "The coach is off", no message box, no '
+  testWidgets('without consent: says it is not turned on, no message box, no '
       'Check again, and nothing sent', (tester) async {
     await pump(tester, consentGiven: false);
-    expect(find.text('The coach is off'), findsOneWidget);
+    expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
     expect(find.byKey(const Key('coachMessageField')), findsNothing);
     expect(find.byKey(const Key('coachCheckAgain')), findsNothing);
     expect(model.requests, isEmpty);
@@ -344,7 +347,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(
-        find.text("The coach is part of Steady's subscription"),
+        find.text("Charles, your AI coach, is part of Steady's subscription"),
         findsOneWidget,
       );
       expect(find.byKey(const Key('coachCheckAgain')), findsNothing);
@@ -399,28 +402,33 @@ void main() {
     });
   });
 
-  testWidgets('without consent, "Turn on the coach" asks for it; once given, '
-      'the session starts by itself', (tester) async {
-    consent = FakeCoachConsentRepository();
-    await pump(tester);
-    await tester.tap(find.byKey(const Key('coachTurnOn')));
-    expect(consentAsks, 1);
-    expect(model.requests, isEmpty);
+  testWidgets(
+    'without consent, "Turn on your AI coach" asks for it; once given, '
+    'the session starts by itself',
+    (tester) async {
+      consent = FakeCoachConsentRepository();
+      await pump(tester);
+      await tester.tap(find.byKey(const Key('coachTurnOn')));
+      expect(consentAsks, 1);
+      expect(model.requests, isEmpty);
 
-    // What the app's consent screen does on "Allow and continue".
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(CoachSessionModule)),
-    );
-    await container.read(coachConsentGivenProvider.notifier).giveCoachConsent();
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(const Key('coachUnavailableCard')), findsNothing);
-    expect(find.byKey(const Key('coachMessageField')), findsOneWidget);
-    expect(model.requests, isEmpty);
-  });
+      // What the app's consent screen does on "Allow and continue".
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CoachSessionModule)),
+      );
+      await container
+          .read(coachConsentGivenProvider.notifier)
+          .giveCoachConsent();
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const Key('coachUnavailableCard')), findsNothing);
+      expect(find.byKey(const Key('coachMessageField')), findsOneWidget);
+      expect(model.requests, isEmpty);
+    },
+  );
 
   testWidgets('turned off mid-reply: the reply stops, its text goes, and the '
-      'conversation stays with "Turn on the coach"', (tester) async {
+      'conversation stays with "Turn on your AI coach"', (tester) async {
     consent = FakeCoachConsentRepository(agreed: CoachConsent.currentVersion);
     await pump(tester);
     await send(tester, 'Hi');
@@ -438,7 +446,7 @@ void main() {
     await tester.pump();
     expect(model.cancelled, isTrue);
     expect(find.textContaining('Tuesday was'), findsNothing);
-    expect(find.text('The coach is off'), findsOneWidget);
+    expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
     expect(find.byKey(const Key('coachTurnOn')), findsOneWidget);
     // What the person said is still there.
     expect(
@@ -543,7 +551,7 @@ void main() {
     await model.finish();
     await tester.pump();
     await tester.pump();
-    expect(announced, ['Coach: Hello there.']);
+    expect(announced, ['Charles: Hello there.']);
   });
 
   testWidgets('without a screen reader nothing is announced', (tester) async {
@@ -579,6 +587,28 @@ void main() {
     expect(find.byType(SteadyProgressBar), findsOneWidget);
   });
 
+  testWidgets('says he is an AI, and puts his face beside his replies only', (
+    tester,
+  ) async {
+    await pump(tester);
+    // At the top (with the doctor line), and always in view under the box.
+    expect(find.text('AI coach'), findsOneWidget);
+    expect(find.text(CoachCopy.notMedicalAdvice), findsOneWidget);
+    expect(find.text(CoachCopy.canBeWrong).hitTestable(), findsOneWidget);
+    expect(find.text('Message Charles'), findsOneWidget);
+    expect(find.byType(CharlesFace), findsNothing);
+
+    await send(tester, 'Hi');
+    // Beside the typing dots, then beside the reply; never the person's.
+    expect(find.byType(CharlesFace), findsOneWidget);
+    model.say('Hello there.');
+    await tester.pump();
+    expect(find.byType(CharlesFace), findsOneWidget);
+    final face = tester.getRect(find.byType(CharlesFace));
+    final reply = tester.getRect(find.text('Hello there.'));
+    expect(face.right, lessThan(reply.left));
+  });
+
   testWidgets('targets are at least 44pt and labelled', (tester) async {
     final semantics = tester.ensureSemantics();
     await pump(tester);
@@ -587,7 +617,7 @@ void main() {
       greaterThanOrEqualTo(44),
     );
     expect(find.bySemanticsLabel('Send'), findsOneWidget);
-    expect(find.bySemanticsLabel('Close'), findsOneWidget);
+    expect(find.bySemanticsLabel('Back'), findsOneWidget);
     await send(tester, 'Hi');
     expect(find.bySemanticsLabel('Stop reply'), findsOneWidget);
     expect(find.bySemanticsLabel('You: Hi'), findsOneWidget);

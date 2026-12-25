@@ -6,20 +6,18 @@ library;
 import 'dart:math' as math;
 
 import 'package:analytics/analytics.dart';
-import 'package:coach_presentation/coach_presentation.dart'
-    show coachSupportAvailableProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Every tab, in branch order (`AppShellRoute`'s branches): Today, Week,
-/// Coach, Settings. Which show is [visibleBranches]': on the iPhone, with
-/// the + beside the bar, three (Today, Week, Coach; #229).
+/// Settings. Which show is [visibleBranches]': on the iPhone, with the +
+/// beside the bar, two (Today, Week). The coach has no tab since 1.4.0: it's
+/// Talk to Charles, opened from the + sheet (#433).
 const appShellTabs = <GlassTabItem>[
   GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
   GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
-  GlassTabItem(icon: LucideIcons.messageCircle, label: 'Coach'),
   GlassTabItem(icon: LucideIcons.settings, label: 'Settings'),
 ];
 
@@ -28,31 +26,22 @@ const appShellTabs = <GlassTabItem>[
 const appShellTabButtons = <AnalyticsButton>[
   AnalyticsButton.tabToday,
   AnalyticsButton.tabWeek,
-  AnalyticsButton.tabCoach,
   AnalyticsButton.tabSettings,
 ];
 
-/// The Coach tab's branch index in [appShellTabs].
-const coachBranchIndex = 2;
-
 /// The Settings branch's index in [appShellTabs].
-const settingsBranchIndex = 3;
+const settingsBranchIndex = 2;
 
 /// The branch indexes the bar shows, in order.
 ///
-/// - The Coach tab only where the coach exists (the iPhone, [coach]); the
-///   Mac's Coach branch is never visited (its route redirects home there,
-///   CLAUDE.md §11).
-/// - **No Settings tab where the + sheet exists** ([addSheet], the iPhone,
-///   #229): Settings is the gear in Today's and Week's headers. Its branch
-///   stays, so `/settings` keeps its own stack, its nested routes and cold
-///   starts, with the bar showing and no tab lit. The Mac, with no +,
-///   keeps its Settings tab.
-List<int> visibleBranches({required bool coach, bool addSheet = false}) => [
+/// **No Settings tab where the + sheet exists** ([addSheet], the iPhone,
+/// #229): Settings is the gear in Today's and Week's headers. Its branch
+/// stays, so `/settings` keeps its own stack, its nested routes and cold
+/// starts, with the bar showing and no tab lit. The Mac, with no +, keeps
+/// its Settings tab.
+List<int> visibleBranches({required bool addSheet}) => [
   for (var i = 0; i < appShellTabs.length; i++)
-    if ((coach || i != coachBranchIndex) &&
-        (!addSheet || i != settingsBranchIndex))
-      i,
+    if (!addSheet || i != settingsBranchIndex) i,
 ];
 
 /// Lays [navigationShell] (the current branch's navigator) out full-screen
@@ -105,10 +94,7 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final branches = visibleBranches(
-      coach: ref.watch(coachSupportAvailableProvider),
-      addSheet: onAddRequested != null,
-    );
+    final branches = visibleBranches(addSheet: onAddRequested != null);
     final selected = branches.indexOf(navigationShell.currentIndex);
     final media = MediaQuery.of(context);
     final systemBottom = media.padding.bottom;

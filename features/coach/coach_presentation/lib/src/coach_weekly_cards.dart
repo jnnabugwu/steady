@@ -203,7 +203,7 @@ class CoachNudgeCard extends ConsumerWidget {
   }
 }
 
-/// The Coach tab's weekly check-in card: start it, or why it can't start
+/// Talk to Charles's weekly check-in card: start it, or why it can't start
 /// for this week (the 4-of-7 rule). Check-in data only.
 class CoachWeeklyCard extends ConsumerWidget {
   /// Creates the card.
@@ -255,8 +255,7 @@ class CoachWeeklyCard extends ConsumerWidget {
   }
 }
 
-/// The coach's mark and name over a card (Pass 01's nudge header): a teal
-/// dot in a tinted square, "Coach", and [trailing] on the right.
+/// Charles's face and name over a card, and [trailing] on the right.
 class _CoachHeader extends StatelessWidget {
   const _CoachHeader({required this.trailing});
 
@@ -266,29 +265,9 @@ class _CoachHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     spacing: 10,
     children: [
-      ExcludeSemantics(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: SteadyColors.accentTealTint(0.16),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: SteadyColors.accentTealTint(0.4)),
-          ),
-          child: SizedBox.square(
-            dimension: 30,
-            child: Center(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: SteadyColors.accentTeal,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: const SizedBox.square(dimension: 8),
-              ),
-            ),
-          ),
-        ),
-      ),
+      const CharlesFace(size: 30),
       Text(
-        'Coach',
+        'Charles',
         style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
       ),
       const Spacer(),

@@ -68,7 +68,7 @@ Send feedback with a screenshot from the TestFlight app.
 ```
 
 Write for a friend trying the app:
-- **Name screens and buttons by their on-screen text** ("the Coach tab", "Keep going"). Leave out code names, PR numbers and file paths.
+- **Name screens and buttons by their on-screen text** ("Talk to Charles", "Keep going"). Leave out code names, PR numbers and file paths.
 - **Order by what's most worth trying.** Anything that has never run on a real device goes first, with a "Try" line.
 - **Say what each feature needs** so a tester who doesn't see it knows why (e.g. "needs an iPhone with Apple Intelligence on").
 - **Match the privacy story in `docs/PRIVACY.md`** whenever a note touches data: Health values stay on the iPhone, cravings and coach conversations stay on the iPhone, nothing goes to a server. State only what the build does.

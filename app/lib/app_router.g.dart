@@ -115,6 +115,26 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               parentNavigatorKey: WorkoutSetupRoute.$parentNavigatorKey,
               factory: $WorkoutSetupRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'coach',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: CoachRoute.$parentNavigatorKey,
+              factory: $CoachRoute._fromState,
+              routes: [
+                GoRouteData.$route(
+                  path: 'chat',
+                  hasOverriddenOnExit: false,
+                  parentNavigatorKey: CoachChatRoute.$parentNavigatorKey,
+                  factory: $CoachChatRoute._fromState,
+                ),
+                GoRouteData.$route(
+                  path: 'sessions/:sessionId',
+                  hasOverriddenOnExit: false,
+                  parentNavigatorKey: CoachTranscriptRoute.$parentNavigatorKey,
+                  factory: $CoachTranscriptRoute._fromState,
+                ),
+              ],
+            ),
           ],
         ),
       ],
@@ -125,28 +145,6 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
           path: '/week',
           hasOverriddenOnExit: false,
           factory: $WeekRoute._fromState,
-        ),
-      ],
-    ),
-    StatefulShellBranchData.$branch(
-      routes: [
-        GoRouteData.$route(
-          path: '/coach',
-          hasOverriddenOnExit: false,
-          factory: $CoachRoute._fromState,
-          routes: [
-            GoRouteData.$route(
-              path: 'chat',
-              hasOverriddenOnExit: false,
-              parentNavigatorKey: CoachChatRoute.$parentNavigatorKey,
-              factory: $CoachChatRoute._fromState,
-            ),
-            GoRouteData.$route(
-              path: 'sessions/:sessionId',
-              hasOverriddenOnExit: false,
-              factory: $CoachTranscriptRoute._fromState,
-            ),
-          ],
         ),
       ],
     ),
@@ -548,26 +546,6 @@ mixin $WorkoutSetupRoute on GoRouteData {
   void replace(BuildContext context) => context.replace(location);
 }
 
-mixin $WeekRoute on GoRouteData {
-  static WeekRoute _fromState(GoRouterState state) => const WeekRoute();
-
-  @override
-  String get location => GoRouteData.$location('/week');
-
-  @override
-  void go(BuildContext context) => context.go(location);
-
-  @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
-
-  @override
-  void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
-
-  @override
-  void replace(BuildContext context) => context.replace(location);
-}
-
 mixin $CoachRoute on GoRouteData {
   static CoachRoute _fromState(GoRouterState state) => const CoachRoute();
 
@@ -619,6 +597,26 @@ mixin $CoachTranscriptRoute on GoRouteData {
   String get location => GoRouteData.$location(
     '/coach/sessions/${Uri.encodeComponent(_self.sessionId)}',
   );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $WeekRoute on GoRouteData {
+  static WeekRoute _fromState(GoRouterState state) => const WeekRoute();
+
+  @override
+  String get location => GoRouteData.$location('/week');
 
   @override
   void go(BuildContext context) => context.go(location);

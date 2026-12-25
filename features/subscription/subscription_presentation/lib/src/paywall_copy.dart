@@ -4,19 +4,21 @@ import 'package:subscription_domain/subscription_domain.dart';
 /// coach is paid", items 4 and 7).
 ///
 /// It's **Steady**: never "Steady+", "Plus" or "upgrade". The daily
-/// check-in (free) and the weekly coach check-in (paid) are always named
+/// check-in (free) and the weekly check-in with Charles (paid) are always named
 /// apart, since both are called "check-in". The tone is the consent
 /// screen's: calm, plain, no pressure.
 abstract final class PaywallCopy {
   /// The screen's title where there's no food logging (the Mac). No price
   /// in it: the billed price is the most prominent price on the screen
   /// (App Store 3.1.2).
-  static const title = 'The coach is part of Steady’s subscription';
+  static const title =
+      'Charles, your AI coach, is part of Steady’s subscription';
 
   /// The screen's title where food logging exists (the iPhone, 1.2.0): the
   /// subscription is the coach and food estimates.
   static const titleWithFood =
-      'The coach and food estimates are part of Steady’s subscription';
+      'Charles, your AI coach, and food estimates are part of Steady’s '
+      'subscription';
 
   /// The title for a build with or without [foodEstimates].
   static String titleFor({required bool foodEstimates}) =>
@@ -27,15 +29,16 @@ abstract final class PaywallCopy {
 
   /// Settings' line on those installs.
   static const testBuildNote =
-      'Test build: the coach and food estimates are free here.';
+      'Test build: Charles and food estimates are free here.';
 
   /// The app bar's title: the subscription, not one feature of it.
   static const appBarTitle = 'Subscription';
 
-  /// What the subscription includes, word for word from the decision.
+  /// What the subscription includes: the decision's limits, in Charles's name
+  /// since 1.4.0 (#433).
   static const includes =
-      'Up to 15 coach messages a day, plus your weekly coach check-in, '
-      'every week.';
+      'Up to 15 messages a day with Charles, your AI coach, plus your weekly '
+      'check-in with him.';
 
   /// Food estimates, the subscription's other part (1.2.0), word for word
   /// from docs/technical_decisions.md, "Voice food logging writes to Apple
@@ -84,7 +87,7 @@ abstract final class PaywallCopy {
   /// After the redemption sheet: Apple finishes on its own time.
   static const afterRedeem =
       'Once Apple confirms the code, your two weeks start. Tap Check again '
-      'if the coach hasn’t opened.';
+      'if this screen is still here.';
 
   /// The paywall's link for a code from the founder (or anyone else with
   /// one): opens Apple's own redemption sheet.
@@ -93,7 +96,7 @@ abstract final class PaywallCopy {
   /// After the sheet from [haveCode]: Apple finishes on its own time.
   static const afterCodeRedeemed =
       'Once Apple confirms the code, your free time starts. Tap Check again '
-      'if the coach hasn’t opened.';
+      'if this screen is still here.';
 
   /// Reading the status again after a redemption.
   static const checkAgain = 'Check again';
@@ -149,7 +152,7 @@ abstract final class PaywallCopy {
   static String? failure(Object failure) => switch (failure) {
     SubscriptionCancelledFailure() => null,
     SubscriptionPendingFailure() =>
-      'Waiting for approval. The coach opens once it’s approved.',
+      'Waiting for approval. Your subscription starts once it’s approved.',
     SubscriptionNotAllowedFailure() =>
       'Purchases aren’t allowed on this iPhone. Check Screen Time’s '
           'content and privacy settings.',
@@ -205,10 +208,10 @@ abstract final class PaywallCopy {
     return switch (status.access) {
       SubscriptionAccess.none =>
         foodEstimates
-            ? 'You’re not subscribed. The coach and food estimates are part '
-                  'of Steady’s subscription; everything else is free, adding '
-                  'food by hand included.'
-            : 'You’re not subscribed. The coach is part of '
+            ? 'You’re not subscribed. Charles, your AI coach, and food '
+                  'estimates are part of Steady’s subscription; everything '
+                  'else is free, adding food by hand included.'
+            : 'You’re not subscribed. Charles, your AI coach, is part of '
                   'Steady’s subscription; everything else is free.',
       SubscriptionAccess.trial =>
         until == null

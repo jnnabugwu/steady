@@ -349,8 +349,8 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      expect(find.text('Weekly check-in'), findsOneWidget);
-      expect(find.text('Oct 16 – 22 · about 5 minutes'), findsOneWidget);
+      expect(find.text('Charles'), findsOneWidget);
+      expect(find.text('AI coach · Oct 16 – 22'), findsOneWidget);
       expect(find.text('Look back on Oct 16 – 22'), findsOneWidget);
       expect(
         find.textContaining('check-ins, steps and next week'),

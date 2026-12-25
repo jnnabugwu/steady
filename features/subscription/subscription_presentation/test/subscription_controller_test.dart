@@ -229,8 +229,8 @@ void main() {
       );
       expect(
         PaywallCopy.status(SubscriptionStatus.none, foodEstimates: true),
-        'You’re not subscribed. The coach and food estimates are part of '
-        'Steady’s subscription; everything else is free, adding food by hand '
+        'You’re not subscribed. Charles, your AI coach, and food estimates '
+        'are part of Steady’s subscription; everything else is free, adding food by hand '
         'included.',
       );
     });

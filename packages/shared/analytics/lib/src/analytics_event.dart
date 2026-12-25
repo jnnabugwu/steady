@@ -202,9 +202,6 @@ enum AnalyticsButton {
   /// The tab bar's Week tab.
   tabWeek,
 
-  /// The tab bar's Coach tab.
-  tabCoach,
-
   /// The tab bar's Settings tab (where there's no +: the Mac).
   tabSettings,
 
@@ -355,9 +352,10 @@ enum CoachEntry {
   /// The Today nudge's "Talk now".
   talkNow,
 
-  /// The Coach tab: "Turn on the coach", or the subscription card's "See
-  /// plans".
-  coachTab,
+  /// Talk to Charles (`/coach`, #433): "Turn on your AI coach", or the
+  /// subscription card's "See plans". Before 1.4.0, when it was a tab, this
+  /// was `coachTab`.
+  coachScreen,
 
   /// Onboarding's screen 8.
   onboarding,

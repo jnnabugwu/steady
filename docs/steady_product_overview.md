@@ -173,18 +173,21 @@ always built from whatever daily readings exist rather than depending on one raw
 
 ## 7. The Coach
 
+**In the app it's Charles, "your AI coach" (#433, 1.4.0)**, opened from the + sheet's Talk to
+Charles. Every coach screen says he's an AI, not a person.
+
 A short conversation about your own tracking, on the iPhone. Its replies come from Claude, an
 AI model made by Anthropic, through Steady's own small proxy. It's a coach, not a therapist:
 it reflects on what you logged and asks questions, and never hands down numbers.
 
 **Off until you turn it on (#153, App Store 5.1.2).** Before the first request, from every
-way in (the Coach tab's "Turn on the coach", the nudge's "Talk now", a session opened from a
-link, the Settings switch), a consent screen, "Talk with the coach", says what's sent to
+way in (Talk to Charles's "Turn on your AI coach", the nudge's "Talk now", a session opened from a
+link, the Settings switch), a consent screen, "Talk with Charles, your AI coach", says what's sent to
 Anthropic (this week's check-ins; steps, energy burned and calories eaten; craving
 check-ins; what you type), that it's used only for the replies, that Anthropic deletes it
 within 30 days and doesn't train on it, that Steady's server doesn't keep it and
 conversations are saved only on the iPhone, and that it isn't medical advice. "Allow and
-continue" or "Not now"; nothing is sent before Allow. Settings → Coach has a switch: off
+continue" or "Not now"; nothing is sent before Allow. Settings → Charles has a switch: off
 stops every request at once, a reply in flight included, and keeps the history. The answer
 is stored on the iPhone only, as the version of the consent text agreed to, so a material
 change to what's sent (journal notes, #85; another provider) asks again.
@@ -209,7 +212,7 @@ change to what's sent (journal notes, #85; another provider) asks again.
   started yet: "Talk now" or "Not tonight" (hides it for the day). With the coach off it looks
   the same, and "Talk now" shows the consent screen first ("Not now" returns to Today). It's a card in the app,
   never a notification, so the coach stays something you go to.
-- **History.** The Coach tab lists past sessions, newest first; tap one to read it.
+- **History.** Talk to Charles lists past sessions, newest first; tap one to read it.
 
 **What it sees:** a compact line per day for the last seven days: check-in status, calories
 eaten, steps and active/resting energy (read live from Apple Health), and how many craving
@@ -230,12 +233,12 @@ stays compact (at most 1,200 characters).
 
 **Where its data lives:** transcripts and summaries stay on the iPhone, never in Steady's
 CloudKit store, because they quote Health values and cravings (App Store 5.1.3). Like other
-app data they're in the phone's own iCloud Backup if that's on. Settings → Coach → "Delete
-coach history" removes them. The JSON export includes each session's date, type and summary,
+app data they're in the phone's own iCloud Backup if that's on. Settings → Charles → "Delete
+conversations" removes them. The JSON export includes each session's date, type and summary,
 not the conversation.
 
 **When it can't run:** turned off (no consent), the proxy switched off, an iPhone that can't
-be verified with App Attest, no connection, or the day's limit reached. The Coach tab says
+be verified with App Attest, no connection, or the day's limit reached. Talk to Charles says
 plainly which, and the rest of the app works as usual. Past conversations stay readable.
 The Mac has no coach.
 

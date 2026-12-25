@@ -72,7 +72,7 @@ void main() {
   testWidgets('renders nothing where the coach is off (macOS)', (tester) async {
     await pump(tester, available: false);
     expect(find.byKey(const Key('coachSettingsCard')), findsNothing);
-    expect(find.text('Delete coach history'), findsNothing);
+    expect(find.text('Delete conversations'), findsNothing);
   });
 
   bool switchOn(WidgetTester tester) =>
@@ -200,10 +200,10 @@ void main() {
 
   testWidgets('says where coach conversations are kept', (tester) async {
     await pump(tester);
-    expect(find.text('Coach'), findsOneWidget);
+    expect(find.text('Charles, your AI coach'), findsOneWidget);
     expect(
       find.text(
-        "Coach conversations stay on this iPhone. Steady doesn't sync "
+        "Conversations with Charles stay on this iPhone. Steady doesn't sync "
         "them. If your iPhone backs up to iCloud, they're included in "
         'that backup, like other app data.',
       ),
@@ -216,18 +216,18 @@ void main() {
     await pump(tester);
     await tapDelete(tester);
 
-    expect(find.text('Delete coach history?'), findsOneWidget);
+    expect(find.text('Delete your conversations?'), findsOneWidget);
     expect(
       find.text(
-        'This removes every coach conversation and summary on this '
-        'iPhone. It can’t be undone.',
+        'This removes every conversation with Charles, and its summary, on '
+        'this iPhone. It can’t be undone.',
       ),
       findsOneWidget,
     );
     await tester.tap(find.byKey(const Key('coachDeleteCancel')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Delete coach history?'), findsNothing);
+    expect(find.text('Delete your conversations?'), findsNothing);
     expect(repository.deleteAllCalls, 0);
     expect(repository.sessions, hasLength(1));
     expect(find.byKey(const Key('coachDeleteStatus')), findsNothing);
@@ -241,7 +241,7 @@ void main() {
 
     expect(repository.deleteAllCalls, 1);
     expect(repository.sessions, isEmpty);
-    expect(find.text('Coach history deleted.'), findsOneWidget);
+    expect(find.text('Conversations deleted.'), findsOneWidget);
   });
 
   testWidgets('while deleting: the bar on the card, the button disabled', (
@@ -257,7 +257,10 @@ void main() {
 
     expect(find.byType(SteadyProgressBar), findsOneWidget);
     expect(find.byType(SteadySkeleton), findsNothing);
-    expect(find.bySemanticsLabel('Deleting coach history'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Deleting your conversations'),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<OutlineButton>(
@@ -270,7 +273,7 @@ void main() {
     gate.complete(const Ok(unit));
     await tester.pumpAndSettle();
     expect(find.byType(SteadyProgressBar), findsNothing);
-    expect(find.text('Coach history deleted.'), findsOneWidget);
+    expect(find.text('Conversations deleted.'), findsOneWidget);
   });
 
   testWidgets('a failed delete says so, and can be retried', (tester) async {
@@ -282,7 +285,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text("Couldn't delete coach history. Try again."),
+      find.text("Couldn't delete your conversations. Try again."),
       findsOneWidget,
     );
     expect(repository.sessions, hasLength(1));
@@ -291,7 +294,7 @@ void main() {
     await tapDelete(tester);
     await tester.tap(find.byKey(const Key('coachDeleteConfirm')));
     await tester.pumpAndSettle();
-    expect(find.text('Coach history deleted.'), findsOneWidget);
+    expect(find.text('Conversations deleted.'), findsOneWidget);
     expect(repository.sessions, isEmpty);
   });
 
@@ -304,7 +307,7 @@ void main() {
       tester.getSize(find.byKey(const Key('coachDeleteHistoryButton'))).height,
       greaterThanOrEqualTo(44),
     );
-    expect(find.bySemanticsLabel('Delete coach history'), findsOneWidget);
+    expect(find.bySemanticsLabel('Delete conversations'), findsOneWidget);
     semantics.dispose();
   });
 
@@ -318,7 +321,7 @@ void main() {
     );
     expect(icon.color, SteadyColors.accentTeal);
     final label = tester.widget<Text>(
-      find.descendant(of: button, matching: find.text('Delete coach history')),
+      find.descendant(of: button, matching: find.text('Delete conversations')),
     );
     expect(label.style?.color, SteadyColors.accentTeal);
 

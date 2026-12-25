@@ -7,16 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// The Coach tab (iPhone only): start a chat or the weekly check-in, or
+/// Talk to Charles (`/coach`, iPhone only, #433): start a chat or the weekly check-in, or
 /// read a past session.
 ///
-/// Top to bottom: the title, the coach card (a chat, or why the coach
-/// can't run here: [coachAvailabilityProvider]'s typed failure, through
-/// [CoachUnavailableCard]; with no consent, "The coach is off" and **Turn
-/// on the coach**, which opens the consent screen), the weekly check-in
-/// ([CoachWeeklyCard], while the coach is available), the "not medical
-/// advice" note, and the past sessions, newest first
-/// ([coachSessionListProvider]), each opening its read-only transcript.
+/// Top to bottom: a way back and the title, Charles with a greeting, the
+/// coach card (a chat, or why the coach can't run here:
+/// [coachAvailabilityProvider]'s typed failure, through
+/// [CoachUnavailableCard]; with no consent, **Turn on your AI coach**, which
+/// opens the consent screen), the note that he's an AI and this isn't
+/// medical advice ([CoachMedicalNote], in every state), the weekly check-in
+/// ([CoachWeeklyCard], while the coach is available), and the past sessions,
+/// newest first ([coachSessionListProvider]), each opening its read-only
+/// transcript.
 ///
 /// [lockedCard], when the app gives one, takes the place of the coach card
 /// and the weekly check-in: the app's way of saying the coach can't be
@@ -28,11 +30,11 @@ import 'package:ui_kit/ui_kit.dart';
 /// wired by the app layer. Past sessions stay readable with the coach off.
 /// Only ever built on the iPhone; the app has no route to it on the Mac.
 ///
-/// **Scrolls under the tab bar**, padding its end by
-/// `MediaQuery.paddingOf(context).bottom` like the Today screen.
+/// Shown over the shell, with no tab bar; [onBack] leaves it.
 class CoachHomeModule extends ConsumerWidget {
-  /// Creates the Coach tab.
+  /// Creates the screen.
   const CoachHomeModule({
+    required this.onBack,
     required this.onChatRequested,
     required this.onWeeklyRequested,
     required this.onConsentRequested,
@@ -45,14 +47,17 @@ class CoachHomeModule extends ConsumerWidget {
   /// past sessions stay. `null` (the default) shows the coach as usual.
   final Widget? lockedCard;
 
+  /// Called by the back button.
+  final void Function() onBack;
+
   /// Called when "Start a chat" is tapped.
   final void Function() onChatRequested;
 
   /// Called when the weekly card's "Start the check-in" is tapped.
   final void Function() onWeeklyRequested;
 
-  /// Called by "Turn on the coach" while the coach is off: open the
-  /// consent screen. The tab follows the answer by itself.
+  /// Called by "Turn on your AI coach" while the coach is off: open the
+  /// consent screen. The screen follows the answer by itself.
   final void Function() onConsentRequested;
 
   /// Called with a past session's id when it's tapped.
@@ -70,7 +75,12 @@ class CoachHomeModule extends ConsumerWidget {
     return Scaffold(
       child: SingleChildScrollView(
         key: const Key('coachHomeScroll'),
-        padding: EdgeInsets.fromLTRB(18, padding.top + 16, 18, padding.bottom),
+        padding: EdgeInsets.fromLTRB(
+          18,
+          padding.top + 16,
+          18,
+          padding.bottom + 24,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: maxWidth),
@@ -79,11 +89,32 @@ class CoachHomeModule extends ConsumerWidget {
               spacing: 12,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 0, 8),
-                  child: Semantics(
-                    header: true,
-                    child: const Text('Coach', style: SteadyType.headline),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      GlassIconButton(
+                        key: const Key('coachHomeBack'),
+                        icon: LucideIcons.chevronLeft,
+                        semanticLabel: 'Back',
+                        onPressed: onBack,
+                      ),
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Talk to Charles',
+                            style: SteadyType.headline.copyWith(fontSize: 28),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
+                ),
+                _CharlesGreeting(
+                  text: lockedCard == null && !availability.hasError
+                      ? CoachCopy.greeting
+                      : CoachCopy.introduction,
                 ),
                 if (lockedCard case final locked?)
                   locked
@@ -92,7 +123,7 @@ class CoachHomeModule extends ConsumerWidget {
                   // (a local check: usually too quick to show anything).
                   SteadyLoading(
                     loading: availability.isLoading,
-                    label: 'Checking the coach',
+                    label: 'Checking Charles',
                     skeleton: const SteadySkeleton.card(),
                     child: switch (availability) {
                       AsyncError(:final error) => CoachUnavailableCard(
@@ -109,12 +140,12 @@ class CoachHomeModule extends ConsumerWidget {
                       _ => null,
                     },
                   ),
-                if (lockedCard == null && availability is AsyncData)
-                  CoachWeeklyCard(onWeeklyRequested: onWeeklyRequested),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   child: CoachMedicalNote(),
                 ),
+                if (lockedCard == null && availability is AsyncData)
+                  CoachWeeklyCard(onWeeklyRequested: onWeeklyRequested),
                 const SizedBox(height: 4),
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
@@ -151,7 +182,7 @@ class CoachHomeModule extends ConsumerWidget {
                       children: [
                         if (value.isEmpty)
                           const Text(
-                            'Your conversations with the coach will show up '
+                            'Your conversations with Charles will show up '
                             'here. They stay on this iPhone.',
                             key: Key('coachHistoryEmpty'),
                             style: SteadyType.body,
@@ -176,6 +207,55 @@ class CoachHomeModule extends ConsumerWidget {
   }
 }
 
+/// Charles standing on the card below him, saying [text].
+class _CharlesGreeting extends StatelessWidget {
+  const _CharlesGreeting({required this.text});
+
+  final String text;
+
+  static const double _size = 92;
+
+  /// The gap the column leaves under him, and the space the drawing leaves
+  /// under its feet (3.6 of its 64 units): moved down by both, he stands on
+  /// the card.
+  static const double _drop = 12 + _size * 3.6 / 64;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      Transform.translate(
+        offset: const Offset(0, _drop),
+        child: const ExcludeSemantics(child: SteadyTortoise(size: _size)),
+      ),
+      Flexible(
+        child: Semantics(
+          container: true,
+          label: 'Charles: $text',
+          excludeSemantics: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: SteadyColors.bgInput,
+              borderRadius: SteadyRadii.chatBubble,
+              border: Border.all(color: SteadyColors.borderSubtle),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Text(
+                text,
+                key: const Key('charlesGreeting'),
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
 class _ChatCard extends StatelessWidget {
   const _ChatCard({required this.onChatRequested});
 
@@ -196,8 +276,7 @@ class _ChatCard extends StatelessWidget {
         const SizedBox(height: 8),
         const Text(
           'A short chat about your own tracking, with your last seven days '
-          'in view. The coach replies through Steady’s server; the '
-          'conversation is saved only on this iPhone.',
+          'in view.',
           style: SteadyType.body,
         ),
         const SizedBox(height: 16),
@@ -207,6 +286,15 @@ class _ChatCard extends StatelessWidget {
             key: const Key('coachStartChat'),
             onPressed: onChatRequested,
             child: const Center(child: Text('Start a chat')),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Replies come through Steady’s server. The conversation is saved '
+          'only on this iPhone.',
+          style: SteadyType.body.copyWith(
+            fontSize: 13,
+            color: SteadyColors.textTertiary,
           ),
         ),
       ],

@@ -8,6 +8,7 @@ void main() {
     'TalkingCharles': TalkingCharles(size: 40),
     'CartoonDumbbell': CartoonDumbbell(size: 40),
     'CartoonSaladBowl': CartoonSaladBowl(size: 40),
+    'CharlesFace': CharlesFace(size: 40),
   };
 
   for (final MapEntry(key: name, value: cartoon) in cartoons.entries) {

@@ -21,7 +21,7 @@ What each released version changed, and what's planned next, is in `docs/ROADMAP
 - [ ] Its goldens (`steady_tortoise_large.png`, `steady_tortoise_small.png`), generated
       on a Mac.
 - [ ] The mascot elsewhere (#176): Today's empty states, the share card, App Store
-      screenshots; whether it fronts the coach.
+      screenshots. (It fronts the coach since #433.)
 - [x] Wired into `app/lib/main.dart` — theme renders, `flutter analyze`/`flutter test`
       clean, macOS debug build launches successfully.
 - [ ] Everything else in §10 not yet built as reusable widgets (chat bubble shape,
@@ -198,7 +198,7 @@ answers were entered on 2026-12-12 (under "Hosted coach" below).
       the CloudKit store (5.1.3), so no `@Model` for coach sessions. `CoachSession` /
       `CoachMessage` / `CoachRepository` in `coach_domain`; `FileCoachRepository`
       (`coach_sessions.json` in app support) in `coach_data`, bound only by
-      `appProviderOverridesFor(isIOS: true)`. Settings → Coach → "Delete coach history"
+      `appProviderOverridesFor(isIOS: true)`. Settings → Charles → "Delete conversations"
       (#78).
 - [x] Data export includes each session's date, kind and summary (not the transcript):
       the JSON's `coachSessions`, `schemaVersion` 2, iPhone only. The CSV stays one row
@@ -211,8 +211,8 @@ answers were entered on 2026-12-12 (under "Hosted coach" below).
       and exact numbers (cravings aren't in the export). A model can't be held to that every time,
       so a summary may still mention a Health number or a craving (CLAUDE.md §7,
       PRIVACY.md).
-- [x] `coach_presentation`: chat on the iPhone (#80). The Coach tab (iPhone only; the Mac
-      has the shell branch but no tab, and `/coach` redirects home), a live session with a
+- [x] `coach_presentation`: chat on the iPhone (#80). Talk to Charles (`/coach`, from the +
+      sheet since #433; iPhone only, and on the Mac it redirects home), a live session with a
       streaming reply, a stop button, the transcript saved as it grows and a model-written
       summary at the end, and past sessions with a read-only transcript. Context from
       metrics, check-ins, live Health totals and cravings, domains only
@@ -228,7 +228,9 @@ answers were entered on 2026-12-12 (under "Hosted coach" below).
       Friday→Thursday week; doesn't start with fewer than 4 of 7 days checked in
       (`CheckWeeklyReadiness`); logging, steps, cravings (when there were any) and next week
       as separate topics; a stored summary. `/weekly-check-in`, from the nudge and the
-      Coach tab.
+      Talk to Charles screen.
+- [x] Talk to Charles (#433): the coach's name, face, greeting and `voice: "charles"`; no tab.
+      Needs steady-backend#34 live first; not tried on a phone.
 - [x] Nudge card (`CoachNudgeCard` in `TodayScreen.coachNudge`): "Talk now" / "Not
       tonight" where the coach is available, an explanation where it isn't (the proxy off,
       this iPhone can't be verified); without consent it looks the same and "Talk now" shows
@@ -244,7 +246,7 @@ answers were entered on 2026-12-12 (under "Hosted coach" below).
       note and the help line).
 - [x] UI review of coach screens against the no-shame rules (#82): teal ladder and
       neutrals only, no streaks, scores, grades or praise/blame words, topics shown as a
-      position, never a checkmark. `coach_no_shame_test.dart` sweeps the Coach tab, the
+      position, never a checkmark. `coach_no_shame_test.dart` sweeps Talk to Charles, the
       nudge, a weekly session, a thin week, a past transcript and Settings' Coach card
       with its delete dialog — text, fills, borders and icons — in both available and
       unavailable states. "Delete coach history" is teal like the rest (#78), not the

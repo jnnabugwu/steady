@@ -22,12 +22,12 @@ import 'package:ui_kit/ui_kit.dart';
 /// - **Stop:** while the coach replies, the send button becomes a stop
 ///   button. What it had said stays in the transcript.
 /// - **Ending:** "End" asks for the summary and shows it, with "Done".
-///   Closing (X) ends the session too, in the background, and leaves at
-///   once; a session where the person said nothing records nothing.
+///   Closing (the back button) ends the session too, in the background, and
+///   leaves at once; a session where the person said nothing records nothing.
 /// - **Unavailable:** the typed failure (the coach turned off or not yet
 ///   agreed to, the proxy off, this iPhone can't be verified), through
 ///   [CoachUnavailableCard], with "Check again" where that could help, and
-///   for no consent **Turn on the coach** ([onConsentRequested]); once the
+///   for no consent **Turn on your AI coach** ([onConsentRequested]); once the
 ///   person allows it, the session starts by itself. When the proxy finds no
 ///   subscription (#182), **See plans** ([onSubscriptionRequested]); once
 ///   subscribed, the session tries again by itself.
@@ -57,7 +57,7 @@ class CoachSessionModule extends ConsumerStatefulWidget {
   /// Called when the person closes the screen or taps "Done".
   final void Function() onClosed;
 
-  /// Called by "Turn on the coach" while the coach is off: open the
+  /// Called by "Turn on your AI coach" while the coach is off: open the
   /// consent screen.
   final void Function() onConsentRequested;
 
@@ -135,7 +135,7 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
-        'Coach: ${last.text}',
+        'Charles: ${last.text}',
         Directionality.of(context),
       ),
     );
@@ -165,20 +165,20 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
         AppBar(
           leading: [
             Semantics(
-              label: 'Close',
+              label: 'Back',
               button: true,
               child: IconButton.ghost(
                 key: const Key('coachSessionClose'),
-                icon: const Icon(LucideIcons.x),
+                icon: const Icon(LucideIcons.chevronLeft),
                 onPressed: _close,
               ),
             ),
           ],
-          title: Text(coachSessionKindLabel(widget.kind)),
+          title: const Text('Charles'),
           subtitle: Text(
             session.weekFirst == null
-                ? 'On this iPhone'
-                : '${_weekLabel(session)} · about 5 minutes',
+                ? 'AI coach'
+                : 'AI coach · ${_weekLabel(session)}',
           ),
           trailing: [
             if (canEnd)
@@ -211,7 +211,7 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
                   alignment: Alignment.topCenter,
                   child: SteadyLoading(
                     loading: true,
-                    label: 'Getting the coach ready',
+                    label: 'Getting Charles ready',
                     skeleton: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       mainAxisSize: MainAxisSize.min,
@@ -219,7 +219,7 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
                         Padding(
                           padding: EdgeInsets.only(top: 12, bottom: 16),
                           child: Text(
-                            'Getting the coach ready…',
+                            'Getting Charles ready…',
                             textAlign: TextAlign.center,
                             style: SteadyType.body,
                           ),
@@ -260,7 +260,7 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
               CoachSessionPhase.failedToStart => _Centered(
                 child: _NoteCard(
                   key: const Key('coachFailedToStart'),
-                  title: "Couldn't start the coach",
+                  title: "Couldn't start the conversation",
                   body: 'Try again in a moment.',
                   action: _TryAgainButton(
                     onPressed: () => unawaited(controller.retryCoachStart()),
@@ -548,7 +548,7 @@ class _Conversation extends StatelessWidget {
           // stays, and the bar runs across the top of the conversation.
           child: SteadyLoading(
             loading: replying && (state.reply?.trim().isEmpty ?? true),
-            label: "Waiting for the coach's reply",
+            label: "Waiting for Charles's reply",
             child: ListView(
               key: const Key('coachTranscript'),
               controller: scroll,
@@ -586,7 +586,7 @@ class _Conversation extends StatelessWidget {
                           role: CoachMessageRole.coach,
                           text: reply,
                           // Partial: never read out snapshot by snapshot.
-                          semanticLabel: 'The coach is replying',
+                          semanticLabel: 'Charles is replying',
                         ),
                       _ => const CoachTypingIndicator(),
                     },
@@ -623,7 +623,7 @@ class _Conversation extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: _NoteCard(
                       key: const Key('coachLostSession'),
-                      title: "The coach couldn't carry on",
+                      title: "Charles couldn't carry on",
                       body:
                           'What you said is still here. Try again to carry '
                           'on, or end the conversation.',
@@ -718,15 +718,15 @@ class _Conversation extends StatelessWidget {
   }
 
   static String _replyFailureLine(Failure failure) => switch (failure) {
-    CoachRefusalFailure() => "The coach can't reply to that one.",
+    CoachRefusalFailure() => "Charles can't reply to that one.",
     CoachOfflineFailure() =>
-      "Couldn't reach the coach. Check your connection and try sending it "
+      "Couldn't reach Charles. Check your connection and try sending it "
           'again.',
     CoachRateLimitedFailure() => coachUnavailableCopy(failure).body,
     CoachServerFailure() =>
-      "The coach couldn't reply just now. Try sending it again.",
+      "Charles couldn't reply just now. Try sending it again.",
     CoachUnavailableFailure() => coachUnavailableCopy(failure).body,
-    _ => "The coach couldn't reply. Try sending it again.",
+    _ => "Charles couldn't reply. Try sending it again.",
   };
 }
 
@@ -756,10 +756,10 @@ class _EndedCard extends StatelessWidget {
               // each other is worse than either alone.
               summary ??
                   (state.saveFailed
-                      ? "The coach couldn't write a summary this time, and "
+                      ? "Charles couldn't write a summary this time, and "
                             "this conversation couldn't be saved on your "
                             'iPhone.'
-                      : "The coach couldn't write a summary this time. The "
+                      : "Charles couldn't write a summary this time. The "
                             'conversation is saved.'),
               key: const Key('coachSummary'),
               style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
@@ -804,60 +804,75 @@ class _Composer extends StatelessWidget {
         border: Border(top: BorderSide(color: SteadyColors.borderSubtle)),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          spacing: 10,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 8,
           children: [
-            Expanded(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 44),
-                child: TextField(
-                  key: const Key('coachMessageField'),
-                  controller: input,
-                  enabled: enabled,
-                  placeholder: const Text('Message'),
-                  minLines: 1,
-                  maxLines: 4,
-                  maxLength: coachMaxMessageChars,
-                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) {
-                    if (!replying) onSend();
-                  },
-                ),
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: replying ? 'Stop reply' : 'Send',
-              excludeSemantics: true,
-              child: SizedBox.square(
-                dimension: 44,
-                child: Clickable(
-                  key: Key(replying ? 'coachStop' : 'coachSend'),
-                  enabled: enabled,
-                  onPressed: replying ? onStop : onSend,
-                  mouseCursor: const WidgetStatePropertyAll(
-                    SystemMouseCursors.click,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              spacing: 10,
+              children: [
+                Expanded(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: TextField(
+                      key: const Key('coachMessageField'),
+                      controller: input,
+                      enabled: enabled,
+                      placeholder: const Text('Message Charles'),
+                      minLines: 1,
+                      maxLines: 4,
+                      maxLength: coachMaxMessageChars,
+                      maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) {
+                        if (!replying) onSend();
+                      },
+                    ),
                   ),
-                  decoration: WidgetStatePropertyAll(
-                    BoxDecoration(
-                      color: SteadyColors.accentTealTint(0.16),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: SteadyColors.accentTealTint(0.5),
+                ),
+                Semantics(
+                  button: true,
+                  label: replying ? 'Stop reply' : 'Send',
+                  excludeSemantics: true,
+                  child: SizedBox.square(
+                    dimension: 44,
+                    child: Clickable(
+                      key: Key(replying ? 'coachStop' : 'coachSend'),
+                      enabled: enabled,
+                      onPressed: replying ? onStop : onSend,
+                      mouseCursor: const WidgetStatePropertyAll(
+                        SystemMouseCursors.click,
+                      ),
+                      decoration: WidgetStatePropertyAll(
+                        BoxDecoration(
+                          color: enabled
+                              ? SteadyColors.accentTeal
+                              : SteadyColors.accentTealTint(0.3),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          replying ? LucideIcons.square : LucideIcons.arrowUp,
+                          size: replying ? 14 : 20,
+                          color: SteadyColors.bgBase,
+                        ),
                       ),
                     ),
                   ),
-                  child: Center(
-                    child: Icon(
-                      replying ? LucideIcons.square : LucideIcons.arrowUp,
-                      size: replying ? 14 : 20,
-                      color: SteadyColors.accentTeal,
-                    ),
-                  ),
                 ),
+              ],
+            ),
+            // Always in view, wherever the conversation is scrolled to.
+            Text(
+              CoachCopy.canBeWrong,
+              key: const Key('coachCanBeWrong'),
+              textAlign: TextAlign.center,
+              style: SteadyType.body.copyWith(
+                fontSize: 12,
+                color: SteadyColors.textMuted,
               ),
             ),
           ],

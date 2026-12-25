@@ -252,7 +252,8 @@ void main() {
       await pump(tester, foodEstimates: true);
       expect(
         find.text(
-          'The coach and food estimates are part of Steady’s subscription',
+          'Charles, your AI coach, and food estimates are part of Steady’s '
+          'subscription',
         ),
         findsOneWidget,
       );
@@ -275,15 +276,15 @@ void main() {
     await pump(tester, foodEstimates: true);
     final raw = allText(tester);
     final text = raw.toLowerCase();
-    // "plus your weekly coach check-in" is the decided copy; "Plus" as a
+    // "plus your weekly check-in with him" is the decided copy; "Plus" as a
     // name is what's ruled out.
     expect(raw, isNot(contains(RegExp(r'\bPlus\b'))));
     expect(text, isNot(contains('steady plus')));
     expect(text, isNot(contains('steady+')));
     expect(text, isNot(contains('upgrade')));
-    // The free daily check-in and the paid weekly coach check-in are
+    // The free daily check-in and the paid weekly check-in with Charles are
     // named apart.
-    expect(text, contains('weekly coach check-in'));
+    expect(text, contains('weekly check-in with him'));
     expect(text, contains('daily check-in'));
   });
 
