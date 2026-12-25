@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:groups_data/groups_data.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_presentation/onboarding_presentation.dart';
@@ -66,6 +67,26 @@ void main() {
     ),
   );
 
+  /// The Keychain's `member` item: someone in Groups already, unless a test
+  /// says otherwise, so the Groups announcement (#415) stays out of the way.
+  const keychain = MethodChannel(KeychainGroupsCredentialsStore.channelName);
+  String? member;
+  var keychainFails = false;
+
+  setUp(() {
+    member = jsonEncode({
+      'memberId': '11111111-2222-3333-4444-555555555555',
+      'secret': 's' * 43,
+    });
+    keychainFails = false;
+    messenger.setMockMethodCallHandler(keychain, (call) async {
+      if (keychainFails) throw PlatformException(code: 'locked');
+      return (call.arguments as Map)['account'] == 'member' ? member : null;
+    });
+  });
+
+  tearDown(() => messenger.setMockMethodCallHandler(keychain, null));
+
   /// A promise for this week, so the promise announcement (#400) stays out
   /// of the way of the others' tests.
   void promiseThisWeek() {
@@ -106,6 +127,40 @@ void main() {
     expect(
       await container.read(currentAnnouncementProvider.future),
       promiseAnnouncement,
+    );
+  });
+
+  test('someone never in a group hears about Groups first', () async {
+    member = null;
+    final container = await ios();
+    expect(await container.read(announcementCandidatesProvider.future), [
+      groupsAnnouncement,
+      foodLogAnnouncement,
+    ]);
+    // What starting or joining one refreshes (`_enteredAGroup`).
+    member = jsonEncode({
+      'memberId': '11111111-2222-3333-4444-555555555555',
+      'secret': 's' * 43,
+    });
+    container.invalidate(announcementCandidatesProvider);
+    expect(
+      await container.read(announcementCandidatesProvider.future),
+      isNot(contains(groupsAnnouncement)),
+    );
+  });
+
+  test('Groups is left out when the Keychain cannot be read', () async {
+    keychainFails = true;
+    final container = await ios();
+    expect(await container.read(announcementCandidatesProvider.future), [
+      foodLogAnnouncement,
+    ]);
+  });
+
+  test("Groups' button opens the Groups tab", () {
+    expect(
+      openAnnouncement(groupsAnnouncement),
+      AnnouncementDestination.groups,
     );
   });
 

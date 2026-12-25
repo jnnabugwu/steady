@@ -132,6 +132,7 @@ class _JoinFormState extends ConsumerState<_JoinForm> {
           code: _code.text,
           yourName: _yourName.text,
           mine: widget.mine,
+          fromLink: _code.text == widget.initialCode,
         );
     if (!mounted) return;
     switch (ref.read(joinGroupControllerProvider)) {

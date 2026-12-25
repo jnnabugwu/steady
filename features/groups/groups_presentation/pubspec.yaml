@@ -9,6 +9,9 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  # group_created, group_joined, group_left and wave_sent (#415).
+  analytics:
+    path: ../../../packages/shared/analytics
   # The person's check-ins, for the stones their groups see (#411).
   checkin_domain:
     path: ../../checkin/checkin_domain

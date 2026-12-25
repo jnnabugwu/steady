@@ -5,7 +5,7 @@ import 'package:failures/failures.dart';
 /// numbers.
 ///
 /// Its own consent, separate from the coach's and food estimates'. The same
-/// facts as `docs/groups_privacy_draft.md`: change them together.
+/// facts as `docs/PRIVACY.md`, "Groups": change them together.
 ///
 /// **Bump [currentVersion] when what's sent, kept or shown to others
 /// changes materially.** Everyone who agreed to an earlier version is then

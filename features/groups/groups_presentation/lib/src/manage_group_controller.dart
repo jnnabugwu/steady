@@ -1,3 +1,4 @@
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:groups_domain/groups_domain.dart';
@@ -110,8 +111,15 @@ class ManageGroupController extends _$ManageGroupController {
   );
 
   /// Domain event: GroupLeft.
-  Future<bool> leaveGroup() =>
-      _run(ManageGroupAction.leave, () => _manage.leaveGroup(groupId));
+  Future<bool> leaveGroup() async {
+    if (!ref.mounted) return false;
+    final analytics = ref.read(analyticsProvider);
+    return await _run(ManageGroupAction.leave, () async {
+      final left = await _manage.leaveGroup(groupId);
+      if (left is Ok) analytics.record(AnalyticsEvent.groupLeft());
+      return left;
+    });
+  }
 
   Future<bool> _run(
     ManageGroupAction action,

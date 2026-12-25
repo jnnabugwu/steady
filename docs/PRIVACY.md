@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 11 December 2026.
+Effective 24 December 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -8,8 +8,9 @@ check-in. This policy describes what the app does with your data.
 ## The short version
 
 - Steady has no accounts of its own. Your Apple ID and iCloud are the only account.
+  Groups, if you join one, uses a name you choose and a random ID, with no email or password.
 - Your data stays on your devices and in your own private iCloud storage. The developer
-  can't see it.
+  can't see it. Groups is different: see "Groups".
 - There are a few exceptions, each described below. The first is the coach, and only if you turn it on. Then what a conversation needs
   goes through one small Steady server, which keeps none of it, to Anthropic, the company
   that makes the Claude model the coach uses, only to write the coach's replies. See
@@ -28,6 +29,8 @@ check-in. This policy describes what the app does with your data.
   RevenueCat, a purchase service, under a random ID with no sign-in, and Steady's coach server
   checks Apple's signed record of it. Neither RevenueCat nor Steady's server gets your name,
   email or Health data. See "Subscription".
+- From version 1.4.0, if you join a group, your friends in it see the name you choose and your
+  stones for the week, and Steady's server keeps them. It's off until you agree. See "Groups".
 - No ads and no tracking. Nothing is ever used for advertising.
 
 ## What Steady stores
@@ -122,6 +125,86 @@ calories, your location or any notes.
 - They're never shared with anyone, with one exception: if you turn on the coach, a coach
   conversation sends that week's craving check-ins to Anthropic, only to write the coach's
   replies (see "Coach"). They're never used for advertising.
+
+## Groups
+
+From version 1.4.0, on iPhone, you can join a small private group of up to 8 friends who see
+each other's stones for the week. Groups are **off until you agree**: the first time you create or
+join one, Steady shows what it sends and asks first. Unlike the rest of Steady, this information is
+kept on Steady's server, where the developer can see it. If you never use Groups, none of this
+applies to you.
+
+**What Steady's server keeps:**
+
+- the name you choose (it doesn't have to be your real one), and a random member ID;
+- a scrambled form (a hash) of a secret your iPhone uses to prove it's you. The secret itself stays
+  in your iPhone's Keychain, and in iCloud Keychain if you use it;
+- the groups you're in, when you joined, and each group's name, who runs it and its settings (how long
+  someone can be away, and who takes over);
+- if Steady took you out of a group because you hadn't opened it for a while, that group's name and
+  the day, until the app has told you or for 6 months;
+- a scrambled form of each group's invite code, until it expires after 7 days, is replaced or is
+  turned off;
+- your stones: for each day, whether your check-in was full or partial. **A skipped day is never
+  sent**, so it looks the same as a day you didn't answer;
+- who waved at whom, and on which day;
+- the days you first and last used Groups;
+- if wave notifications are on, the address Apple gives your iPhone for notifications (a push
+  token), whether that's a test version of Steady, your time zone, so they're quiet at night, and the
+  last day one was sent, so there's at most one a day;
+- reports, described below;
+- counts of requests for up to a day, to stop misuse. To stop people guessing invite codes, that
+  includes a scrambled form of the IP address they come from.
+
+**What stays on your iPhone:** that you agreed, whether wave notifications are on and the address the
+server has for them, the day you first saw each group, and which days you waved or were waved at,
+with random IDs and no names. It's kept like craving check-ins: not in iCloud storage, not synced, and
+included in an iCloud Backup of the phone. Your member ID, its secret and the invite codes of groups
+you run are in the Keychain (and iCloud Keychain, if you use it), which stays when you delete the app.
+
+**What's never sent to a group:** calories, food, weight, steps, workouts, cravings, coach
+conversations and the words of your promise. Steady doesn't read your contacts.
+
+**Who can see it:** people in your groups see your name and your stones from the day you joined,
+and you see theirs. Someone you wave at sees that you did. The developer can see what's on the
+server, and looks only to handle a report, fix a problem or answer you. It isn't sold, used for
+advertising, or sent to the coach or Anthropic.
+
+**Invite links** open a page on the developer's website, jnnabugwu.dev, if Steady isn't installed. The
+code is in the part of the link that browsers don't send, so the website never receives it. The page
+has no analytics. Like any website, it's sent your IP address.
+
+**Who stores it:** [Neon](https://neon.com/privacy-policy) hosts the database in the United States.
+Steady's server runs on [Vercel](https://vercel.com/legal/privacy-policy), and the daily counts are
+kept with [Upstash](https://upstash.com/trust/privacy.pdf). Wave notifications go through Apple,
+with the name of the person who waved and nothing about anyone's week. When someone sends a report, an
+email service ([Resend](https://resend.com/legal/privacy-policy)) tells the developer, with the
+report's ID and reason and no name.
+
+**How long it's kept:**
+
+- Stones and waves are deleted after 8 weeks.
+- Leaving a group hides your stones from it at once. Leaving your last group deletes your stones and
+  waves.
+- If you don't open Steady for a while (1, 2 or 3 months, chosen by whoever runs the group), you're
+  taken out of the group, the same as leaving it.
+- If you don't use Groups for 6 months, your member and everything in it is deleted.
+- Deleted information can stay in the database's backups for up to 7 days more.
+
+**Deleting it:** Settings → Groups → "Delete my group data" removes your name, memberships, stones,
+waves, push token and any reports about you. It also takes back your agreement, so joining a group
+again starts with what's shared. A group you ran passes to another member,
+or is deleted if nobody is left. Deleting the app doesn't do this, so use the button first, or
+contact us. Two things can stay: a report you sent, without saying who sent it; and, if you were
+banned, the ban (below).
+
+**Reports and bans:** you can report a member's or a group's name. A report keeps the reason you
+pick, the name as it was, who it's about, who sent it and when. We look within 2 days. The person
+isn't told who reported them. Reports are deleted 30 days after they're handled. We can change a
+name, or ban someone from Groups. A ban deletes everything of theirs listed above and keeps only the
+scrambled form of their secret, the day and the reason, for one year, to make it harder to rejoin.
+Steady shows them a short code: if they think it's a mistake, they can email us with it. A ban
+doesn't affect the rest of Steady.
 
 ## Coach
 
@@ -434,13 +517,14 @@ any time.
   introduction, a type Health recorded, or something else) and whether you gave minutes (yes or no), never its name, the minutes
   or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, from the version with weekly promises, when you save one, whether it's a first one, last week's again, a new one or a change to this week's, never its words; and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
-  whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. Never a workout's type,
+  whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. From version 1.4.0, also: that you started a group, joined one (and whether an invite link
+  filled the code in), left one or waved at someone, never which group, who, a name, a code or an ID. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value (workouts
   included), what you
   ate, your
-  check-in dates, anything about a craving beyond reaching the end, anything you or the coach
+  check-in dates, who's in your groups or what they're called, anything about a craving beyond reaching the end, anything you or the coach
   wrote, your name, email or Apple ID. There's no screen recording and no tracking across
   other apps or websites.
 - PostHog receives your IP address with each request, as any web service does; Steady's
@@ -450,7 +534,7 @@ any time.
 
 ## What Steady doesn't do
 
-- No Steady servers that keep your data. What leaves your devices: the coach's
+- No Steady servers that keep your data, unless you join a group (see "Groups"). What else leaves your devices: the coach's
   conversations, if you turn it on, which go through Steady's coach server, which keeps none
   of it, to Anthropic, only for the coach's replies (see "Coach"); from version 1.2.0, food
   estimates, if you allow them, by the same route, only to estimate the meal (see "Food
@@ -464,10 +548,12 @@ any time.
   "Anonymous usage events").
 - No advertising or tracking. The third parties that receive anything are Anthropic, for the
   coach's replies and food estimates with your permission, RevenueCat, for purchases, PostHog, for the
-  anonymous usage events described above, and Open Food Facts, for a barcode you scan or a
+  anonymous usage events described above, Open Food Facts, for a barcode you scan or a
   food you search for (its number, or the words you searched, with the app's name and your IP
-  address, as any web request carries).
-- No selling of your data, and no sharing of it beyond those four.
+  address, as any web request carries), and, if you join a group, Neon, Vercel and Upstash,
+  which run Steady's server and store Groups data, Apple, for wave notifications, and Resend, for
+  telling the developer a report came in.
+- No selling of your data, and no sharing of it beyond those and the people in your groups.
 
 Apple may pass crash reports to the developer if you've turned on sharing with app
 developers in your device's analytics settings, and feedback you send through TestFlight goes
@@ -484,14 +570,19 @@ the preview shows you the picture first, and you can turn any of them off before
 ## Your data, your control
 
 - **Export:** in Steady's Settings you can export your data as CSV or JSON. From version
-  1.2.0, on iPhone, the JSON file also has your saved foods and your meals (the CSV doesn't).
-- **Delete:** deleting the app removes its data from that device. Craving check-ins can also
+  1.2.0, on iPhone, the JSON file also has your saved foods and your meals (the CSV doesn't). It leaves
+  out Groups: your stones are in it as your check-ins, and the names are other people's too. To ask
+  for what the server has about you, email us.
+- **Delete:** deleting the app removes its data from that device. It doesn't delete Groups data on
+  Steady's server: use Settings → Groups → "Delete my group data" first. Craving check-ins can also
   be deleted on their own in Settings → Cravings, coach conversations in Settings →
   Charles (Coach before 1.4.0), and (from version 1.2.0) saved foods and meals in Settings → Saved foods and meals. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
 - **Coach:** turn it on or off in Settings → Charles (Coach before 1.4.0). Off, it sends nothing.
 - **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.
   Off, they send nothing; adding food by hand still works.
+- **Groups** (from version 1.4.0): leave one from its Manage group screen, turn wave notifications off
+  in Settings → Groups, or delete everything there.
 - **Subscription:** manage or cancel it in Settings → Subscription → "Manage subscription",
   or in your Apple Account's subscriptions. Cancelling doesn't delete your coach
   conversations.

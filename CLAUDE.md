@@ -25,9 +25,10 @@
   one product here, just two places it runs.
 - **SwiftData (CloudKit-backed)** — local persistence, cross-device sync, **and auth** —
   scoped to a single user's private iCloud container. This is the whole auth story: no
-  separate login system, no password, no session token, no user accounts on any server.
-  Apple ID *is* the account. If Steady never grows a feature that shares data with a
-  second party, there is no auth system left to build. (The coach proxy verifies that a
+  separate login system, no password, no session token. Apple ID *is* the account.
+  **Groups are the one exception (#416, 1.4.0):** someone who agrees and joins one has a member on
+  Steady's server, a name they choose and a random ID, with a secret in the Keychain and still no
+  sign-up, email or password (§5, "Groups"; §7). (The coach proxy verifies that a
   request comes from the genuine app, with App Attest, not who the person is; §11.)
 - **HealthKit — iOS only.** Accessed via platform channels (Dart ↔ Swift) on the iPhone.
   The Mac has no Health data: `HKHealthStore.isHealthDataAvailable()` returns false on
@@ -1188,7 +1189,7 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
 redirects home where `groupsSupportAvailableProvider` is `false`) shows `GroupsConsentModule` and pops
 with `true` for "Agree and continue", `false` for "Not now". Start and Join open it before anything
 else. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
-`docs/groups_privacy_draft.md`: change them together, and **bump `GroupsConsent.currentVersion` when
+`docs/PRIVACY.md`, "Groups": change them together, and **bump `GroupsConsent.currentVersion` when
 what's sent, kept or shown changes materially**.
 
 - **Who the person is** is `GroupsMemberRepository`: `createMember(name)`, `renameMember(name)`,
@@ -1269,6 +1270,13 @@ what's sent, kept or shown changes materially**.
   screen (`/wave-notifications`) comes once, after the first invite's Done or the first join, and not at all
   where iOS already allows notifications. The switch is `WaveNotificationsSettings`; a tap goes through
   `openWavedGroup`. **Never log the token.**
+- **Usage events (#415)** are `group_created`, `group_joined` (`with`: link or code; not for a group
+  they were already in), `group_left` (their own choice only) and `wave_sent`, recorded by the
+  controllers when the server says yes. Never a name, code or ID, of anyone or any group.
+- **Not in the data export**, group names included: names are other people's too, and the person's own
+  stones are already in it as check-ins (`docs/technical_decisions.md`, "Groups: usage events, the
+  export and the release").
+- **Charles announces it** on Today (`groupsAnnouncement`) to people with no member in the Keychain.
 - Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
   build.
 
@@ -2184,7 +2192,7 @@ dependency graph is the context boundary either way.
 The generic starter's backend can grow into payments, scheduling, business-rule
 enforcement — real reasons a client can't be trusted alone. Steady has almost none of those
 needs. Its original reason (PDF parsing) turned out not to need a server, once validated
-on-device (§6), and there's still no auth system: CloudKit's per-account private container
+on-device (§6), and there's still no sign-in: CloudKit's per-account private container
 provides that for free. The one thing a client can't be trusted with is a **secret**: the
 hosted coach (§11, decided 2026-10-30) needs an Anthropic API key, and a key shipped in the
 app is a key anyone can extract and spend. So there's a single stateless proxy for the coach,
@@ -2192,9 +2200,13 @@ in its own repo, **`jnnabugwu/steady-backend`** (not a `backend/` folder here: i
 versions and runs its CI on its own, and this repo stays the app): it holds the key, checks App Attest
 so only the genuine app can call it, owns the coach's system prompt and guardrails (so a
 modified client can't rewrite them, and a fix ships without App Review), and caps spend. It
-deliberately has no database of people's data, no accounts and no sync role; a KV store
+deliberately stores nothing people say and has no sync role; a KV store
 holds only App Attest keys, their counters and per-device daily request counts. Anything beyond that (storing transcripts,
-server-side history, user accounts) would be a new decision, not a natural extension.
+server-side history) would be a new decision, not a natural extension. **Groups were one**
+(decided 2026-12-23): friends can't see each other's stones without a place to keep them, so the same
+repo has a Postgres database (Neon) with names, memberships, stones and waves, only for people who
+join a group. The coach and food endpoints never read it, and an App Attest key is never stored with a
+member, so coach use can't be tied to a name.
 
 **Why does the coach run only on the iPhone, when most of the app is both-platforms?**
 Neither source doc has an equivalent call to make — the multi-app starter has no

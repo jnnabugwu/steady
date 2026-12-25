@@ -98,30 +98,36 @@ TestFlight → Test Information:
   only (App Store Connect shows no Markdown).
 
   ```text
-  1. Screen recording: attached. Recorded on an iPhone running the latest iOS, starting from launching the app. Steady has no account registration, login or account deletion (there are no accounts), no user-generated content shared with other users (coach conversations go only to Anthropic, to write the coach's replies, after the user's consent), and no paid content or in-app purchases.
+  1. Screen recording: attached, on an iPhone with the latest iOS, starting from launching the app. No registration or login. Joining a group (optional) makes a member with a chosen name; Settings > Groups > Delete my group data deletes it. The AI coach and food estimates need a subscription; test builds, including review, show a "Continue free (test build)" button on the paywall.
 
-  2. Purpose and audience: Steady is for adults who already log food in a tracker such as Cal AI and want a calm, judgment-free view of their week. Food trackers show one day at a time; Steady shows calories eaten beside calories burned, steps and weight trend, plus a one-tap end-of-day check-in (logged fully, partial or skipped) so people can see their tracking pattern without streaks or red marks. It also offers a short guided check-in for food cravings and an AI coach (Claude, by Anthropic) for a short look back at the week. The coach is off until the user turns it on: a consent screen says what it sends to Anthropic and why, and nothing is sent until the user taps Allow and continue. It can be turned off any time in Settings > Coach. It is not medical advice and never gives calorie targets, weight goals or diets.
+  2. Purpose and audience: for adults who want a calm view of their week: calories eaten and burned, steps, weight trend, a one-tap evening check-in, a guided pause for cravings, optional small groups of friends, and an optional AI coach (Claude, by Anthropic). No streaks or red marks. Not medical advice; it never gives calorie targets, weight goals or diets.
 
-  3. Setup: no login or credentials needed. Open the app to the Today tab.
-  - Sample data: open Settings (the gear at the top right of Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. This adds seven made-up days from January 2025, visible in the Week tab. Settings > Sample data > Remove sample days removes them. The sample file is also at https://github.com/jnnabugwu/steady/blob/main/docs/sample/cal_ai_sample_export.pdf
-  - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady reads steps, active and resting energy, weight and dietary energy, live, and never stores Health data in iCloud. It writes to Health only what the user saves: a weight they log (Today > weight card > Log weight) and, from 1.2.0, food they log (calories, and protein, carbs and fat when given and the user allows writing each), each asked for on the first save.
+  3. Setup: no credentials. Open the app to Today.
+  - Sample data: Settings (gear on Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. Seven made-up days from January 2025, in the Week tab.
+  - Apple Health: Settings > Apple Health > Connect Apple Health. Read live, never stored in iCloud. Steady writes only a weight or food the user saves.
   - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
-  - Cravings: Today > Having a craving?
-  - Coach (called Charles in the app; he's an AI, and every coach screen says so): + > Talk to Charles > Turn on your AI coach > read the consent screen > Allow and continue (Not now leaves it off and sends nothing) > Start a chat. Needs a network connection. Settings > Charles has the switch to turn it off again. The weekly check-in appears Friday to Sunday once 4 of the previous 7 days have a check-in, so the January sample won't show it.
-  - Settings also has data export, the privacy policy, and Delete conversations (with the coach) / Delete craving history.
+  - Log food: +. Cravings: + > Having a craving?
+  - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. Settings > Charles turns it off.
+  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap Wave on one. To see your own stone, check in on Today first.
 
-  4. External services: HealthKit (reads steps, active and resting energy, weight and dietary energy; writes only a body mass sample the user logs on the Log weight screen and, from 1.2.0, the food the user saves: a dietary energy sample, plus protein, carbohydrate and fat samples where the user allows writing each, never changing other apps' data), iCloud/CloudKit private database (optional sync of the user's own check-ins and imported calories), and, for the coach only and only after the user's consent, the Anthropic API (Claude), reached through Steady's own small proxy on Vercel. The proxy holds the API key, checks Apple App Attest on every request (DeviceCheck App Attest), sets daily limits, keeps no message content (metadata-only logs) and passes each request to Anthropic for the reply. Anthropic deletes API inputs and outputs within 30 days, except when its automated safety systems flag a conversation (up to two years) or the law requires longer, and doesn't train on them. Anonymous usage analytics through PostHog (no Health values, cravings or coach text; turned off in Settings → Usage sharing). No ads, authentication or payment services. Steady does not connect to Cal AI and is not affiliated with it; users import their own Cal AI PDF export, or Cal AI writes to Apple Health.
+  4. User-generated content (1.2): the only things people write for others are a name and a group name. Groups are private, up to 8 people, by invite only; no chat, photos or search. Names are filtered. Report: Groups > Manage group > tap a name > Report this name. Reports are looked at within 2 days, and we can reset a name or ban a person. Whoever runs a group can remove someone; anyone can leave. Contact: the email in the privacy policy.
 
-  5. Regions: the app works the same in every region. The coach needs a network connection; without one it says it can't reach the coach and the rest of the app works. The help lines shown (ANAD and 988) are US services.
+  5. External services: HealthKit; iCloud private database (the user's own check-ins); Steady's server on Vercel (App Attest, limits; keeps no coach or food content), which passes coach and food requests to Anthropic after consent; Neon (Groups data, after consent) and Apple push (waves); RevenueCat (subscription); Open Food Facts (barcode and food search); PostHog (anonymous usage, off in Settings > Usage sharing). No ads. Not affiliated with Cal AI.
 
-  6. Regulation: Steady is not a regulated medical device (declared No in App Store Connect), does not diagnose or treat anything, and contains no protected third-party material. Cal AI is named only as a compatible data source.
+  6. Regions: the same everywhere. The coach, estimates, food search and Groups need a connection. Help lines (ANAD, 988) are US services.
+
+  7. Regulation: not a medical device, diagnoses and treats nothing, no protected third-party material.
   ```
 
-- **Add to the review notes, from the build with #308:** "The subscription is on the paywall
-  (+ > Talk to Charles, or Settings → Subscription → See plans). Sandbox builds, including review, also
-  show a 'Continue free (test build)' button under it; App Store installs don't." Change
-  answer 1 above too: it still says there are no in-app purchases, which hasn't been true
-  since 1.1.0.
+- **These are the notes for 1.4.0** (rewritten 2026-12-24 for Groups and the subscription; the old ones
+  had grown past the limit and still said there were no in-app purchases).
+- **Groups for the reviewer.** Alone, a reviewer sees only their own stones, so keep one demo group:
+  1. On an iPhone with a TestFlight or App Store build, start a group with a made-up name. Have at least
+     one other person or iPhone join it, also under a made-up name, and check in on both.
+  2. On the day you submit: Manage group → a new code. It works for **7 days**, so put it in the notes in
+     place of `CODE-HERE`, and make another and update the notes if review takes longer.
+  3. Open Steady on both iPhones at least once a month, or its members are taken out of the group.
+  4. After review, remove the reviewer from the group.
 - **Screen recording** (Apple requires it for 2.1 and it must start with launching the app):
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:
@@ -133,7 +139,9 @@ TestFlight → Test Information:
   5. **Having a craving?**, through the whole guided check-in.
   6. **+ → Talk to Charles → Turn on your AI coach**: the consent screen, **Allow and continue**, then **Start
      a chat**: one message, the reply, then end the session.
-  7. Settings: the **Talk to Charles** switch (off and on again, through the consent screen),
+  7. **Groups → Join with a code**: the consent, the demo code, the group, **Wave**, **Manage group → a name → Report this name**,
+     then **Settings → Groups → Delete my group data**.
+  8. Settings: the **Talk to Charles** switch (off and on again, through the consent screen),
      **Privacy policy**, **Export**, **Delete conversations**, then **Sample data → Remove
      sample days**.
 
@@ -248,7 +256,7 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
 **Decided 2026-12-23 (Groups, #408): not entered yet.** Enter these when the first version with
-Groups is submitted, not before: until then nothing about Groups is collected. Groups stores data with
+Groups is submitted, not before: until then no App Store version collects anything about Groups. Groups stores data with
 a member ID and a name, so what it collects is **Linked to you**. All of it is App Functionality and
 none is used for tracking.
 
@@ -264,6 +272,9 @@ none is used for tracking.
 
 - Everything else stays as it is: Fitness, Photos or Videos, Purchase History and the usage events
   aren't linked. Usage events about Groups must never carry a name, member ID or group ID.
+- **Checked 2026-12-24 (#415): the usage events need no new answer.** `group_created`, `group_joined`
+  (`with`: link or code), `group_left` and `wave_sent` are fixed names and one fixed label, Product
+  Interaction already declared for Analytics, and carry no name, code or ID.
 - The label is per data type, so Health, User ID, Device ID and Other User Content will read "Linked
   to you" for the coach and food estimates too, though they aren't linked. Declaring them "not linked"
   because only one feature links them would be under-declaring.

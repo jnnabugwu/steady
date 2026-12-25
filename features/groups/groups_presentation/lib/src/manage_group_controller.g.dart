@@ -77,7 +77,7 @@ final class ManageGroupControllerProvider
 }
 
 String _$manageGroupControllerHash() =>
-    r'5200f8596cbaaec1064975b6a084ff1c97bb1988';
+    r'bd44698a3fc015f7c904aa02017034ca45ce1868';
 
 /// Changes to the group called [groupId] (#412). What the screen shows comes
 /// from [myGroupsProvider], which is read again after each change, and after
