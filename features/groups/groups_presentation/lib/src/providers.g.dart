@@ -381,3 +381,247 @@ final class GroupsClockProvider
 }
 
 String _$groupsClockHash() => r'93f080c5d9c0f0326d800d44c489f686683826df';
+
+/// Stones and waves (#411). Bound on iOS only (`HostedGroupsWeekRepository`);
+/// reading it anywhere else throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(groupsWeekRepository)
+final groupsWeekRepositoryProvider = GroupsWeekRepositoryProvider._();
+
+/// Stones and waves (#411). Bound on iOS only (`HostedGroupsWeekRepository`);
+/// reading it anywhere else throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class GroupsWeekRepositoryProvider
+    extends
+        $FunctionalProvider<
+          GroupsWeekRepository,
+          GroupsWeekRepository,
+          GroupsWeekRepository
+        >
+    with $Provider<GroupsWeekRepository> {
+  /// Stones and waves (#411). Bound on iOS only (`HostedGroupsWeekRepository`);
+  /// reading it anywhere else throws, so check [groupsSupportAvailable] first.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  GroupsWeekRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsWeekRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsWeekRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupsWeekRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GroupsWeekRepository create(Ref ref) {
+    return groupsWeekRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupsWeekRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupsWeekRepository>(value),
+    );
+  }
+}
+
+String _$groupsWeekRepositoryHash() =>
+    r'1d1693de7f52dfc56fa8d121608d782a2ea87327';
+
+/// What this iPhone remembers about the group's week (#411): random IDs and
+/// days, never a name or a stone. Bound on iOS only, to the device-only file
+/// `groups_week.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+
+@ProviderFor(groupsWeekNotesStore)
+final groupsWeekNotesStoreProvider = GroupsWeekNotesStoreProvider._();
+
+/// What this iPhone remembers about the group's week (#411): random IDs and
+/// days, never a name or a stone. Bound on iOS only, to the device-only file
+/// `groups_week.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+
+final class GroupsWeekNotesStoreProvider
+    extends
+        $FunctionalProvider<
+          GroupsWeekNotesStore,
+          GroupsWeekNotesStore,
+          GroupsWeekNotesStore
+        >
+    with $Provider<GroupsWeekNotesStore> {
+  /// What this iPhone remembers about the group's week (#411): random IDs and
+  /// days, never a name or a stone. Bound on iOS only, to the device-only file
+  /// `groups_week.json`.
+  ///
+  /// `keepAlive`: the file store owns the queue that serialises its writes.
+  GroupsWeekNotesStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsWeekNotesStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsWeekNotesStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupsWeekNotesStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GroupsWeekNotesStore create(Ref ref) {
+    return groupsWeekNotesStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupsWeekNotesStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupsWeekNotesStore>(value),
+    );
+  }
+}
+
+String _$groupsWeekNotesStoreHash() =>
+    r'32b949fdd7e899f9122ed8a6c6d86fb18d47e715';
+
+/// The person's own check-ins, read to send their week. Bound on iOS only,
+/// to the shared store's (CLAUDE.md §9).
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(groupsCheckInRepository)
+final groupsCheckInRepositoryProvider = GroupsCheckInRepositoryProvider._();
+
+/// The person's own check-ins, read to send their week. Bound on iOS only,
+/// to the shared store's (CLAUDE.md §9).
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class GroupsCheckInRepositoryProvider
+    extends
+        $FunctionalProvider<
+          CheckInRepository,
+          CheckInRepository,
+          CheckInRepository
+        >
+    with $Provider<CheckInRepository> {
+  /// The person's own check-ins, read to send their week. Bound on iOS only,
+  /// to the shared store's (CLAUDE.md §9).
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  GroupsCheckInRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsCheckInRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsCheckInRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<CheckInRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  CheckInRepository create(Ref ref) {
+    return groupsCheckInRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(CheckInRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<CheckInRepository>(value),
+    );
+  }
+}
+
+String _$groupsCheckInRepositoryHash() =>
+    r'f21d155a914c6483d84cb59616c65a9b267fe5dd';
+
+/// The day it is here, at local midnight. The app binds it to the day the
+/// check-in screens use, so it moves on at midnight and on return to Steady.
+///
+/// `keepAlive`: one value for the whole app.
+
+@ProviderFor(groupsToday)
+final groupsTodayProvider = GroupsTodayProvider._();
+
+/// The day it is here, at local midnight. The app binds it to the day the
+/// check-in screens use, so it moves on at midnight and on return to Steady.
+///
+/// `keepAlive`: one value for the whole app.
+
+final class GroupsTodayProvider
+    extends $FunctionalProvider<DateTime, DateTime, DateTime>
+    with $Provider<DateTime> {
+  /// The day it is here, at local midnight. The app binds it to the day the
+  /// check-in screens use, so it moves on at midnight and on return to Steady.
+  ///
+  /// `keepAlive`: one value for the whole app.
+  GroupsTodayProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsTodayProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsTodayHash();
+
+  @$internal
+  @override
+  $ProviderElement<DateTime> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  DateTime create(Ref ref) {
+    return groupsToday(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime>(value),
+    );
+  }
+}
+
+String _$groupsTodayHash() => r'95aac41f6ec69a979b845c404c4ab103fc1d56dc';

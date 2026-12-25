@@ -44,6 +44,18 @@ class InMemoryGroupsRepository implements GroupsRepository {
   /// The names of every group on the server.
   List<String> get groupNames => [for (final g in _groups) g.name];
 
+  /// Who's in [groupId], longest-standing first; empty with no such group.
+  List<String> membersOf(String groupId) => [
+    for (final g in _groups)
+      if (g.id == groupId) ...g.members,
+  ];
+
+  /// The groups [memberId] is in.
+  List<String> groupsOf(String memberId) => [
+    for (final g in _groups)
+      if (g.members.contains(memberId)) g.id,
+  ];
+
   /// Someone else's group called [name] with [people] in it, the first of
   /// whom runs it. Returns a code that opens it.
   String addFriendsGroup(String name, {List<String> people = const ['Sam']}) {
