@@ -693,7 +693,9 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       after reopening the invite.
 - [x] The Groups tab (#431): the person's groups along the top, Start and Join behind a +, and the picked
       group. Starting and joining send the person's own date.
-- [ ] The group's week, manage, links, notifications and usage events: #411 to #415.
+- [x] Wave notifications (#414): the token, the question, the switch and the tap, checked on a simulator.
+- [ ] A real wave between two physical iPhones on TestFlight, once the server has its push key.
+- [ ] The group's week, manage, links and usage events: #411, #412, #413, #415.
 
 ## Feature: share cards
 

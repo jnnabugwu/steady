@@ -144,7 +144,7 @@ each other going, not communities of strangers, and is willing to run a backend 
   promise's text stays private because it can be health information.
 - **Two devices can disagree.** If one hasn't synced a check-in yet, the week it sends can briefly
   replace a newer one. The next send corrects it. Accepted.
-- **First push notifications from a server.** Every notification so far is local. This needs an Apple
+- **First push notifications from a server.** Every notification before it is local. This needs an Apple
   push key on the server, and a push token and time zone stored with the member. The waver's name
   passes through Apple. `PRIVACY.md` and the App Privacy answers cover all of it.
 - **Links need setup outside the app's code.** The App ID has Associated Domains, and jnnabugwu.dev
