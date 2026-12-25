@@ -84,6 +84,9 @@ enum AnalyticsScreen {
   /// `/metrics/:metric`, one metric's week and month (#345).
   metricDetail,
 
+  /// `/recap`, last week's recap (#455; never its numbers or the promise).
+  weeklyRecap,
+
   /// `/week`, the Week tab.
   week,
 

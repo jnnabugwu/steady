@@ -41,6 +41,8 @@ export 'src/weekly_recap.dart'
         recapWeight,
         recapWeightDeltaKg,
         recapWeightPercent;
+export 'src/weekly_recap_cards.dart'
+    show RecapAverageTiles, RecapWeightCard, recapWeekLabel;
 export 'src/weekly_weight_change.dart';
 export 'src/weight_detail.dart'
     show

@@ -16,6 +16,7 @@ List<RouteBase> get $appRoutes => [
   $groupsConsentRoute,
   $waveNotificationsRoute,
   $metricDetailRoute,
+  $weeklyRecapRoute,
   $importRoute,
 ];
 
@@ -1099,6 +1100,7 @@ mixin $MetricDetailRoute on GoRouteData {
   static MetricDetailRoute _fromState(GoRouterState state) => MetricDetailRoute(
     metric: state.pathParameters['metric']!,
     day: state.uri.queryParameters['day'],
+    week: state.uri.queryParameters['week'],
   );
 
   MetricDetailRoute get _self => this as MetricDetailRoute;
@@ -1106,8 +1108,38 @@ mixin $MetricDetailRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/metrics/${Uri.encodeComponent(_self.metric)}',
-    queryParams: {if (_self.day != null) 'day': _self.day},
+    queryParams: {
+      if (_self.day != null) 'day': _self.day,
+      if (_self.week != null) 'week': _self.week,
+    },
   );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $weeklyRecapRoute => GoRouteData.$route(
+  path: '/recap',
+  hasOverriddenOnExit: false,
+  factory: $WeeklyRecapRoute._fromState,
+);
+
+mixin $WeeklyRecapRoute on GoRouteData {
+  static WeeklyRecapRoute _fromState(GoRouterState state) =>
+      const WeeklyRecapRoute();
+
+  @override
+  String get location => GoRouteData.$location('/recap');
 
   @override
   void go(BuildContext context) => context.go(location);
