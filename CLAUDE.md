@@ -373,6 +373,13 @@ steady/
     └── freezed_riverpod_migration.md # Migration plan + factory run record
 ```
 
+**Before pushing code, run `scripts/test.sh --base origin/main` on the Mac** (decided
+2026-12-25). It tests the changed packages and everything that depends on them, goldens
+included; even every package takes under 3 minutes. Say in the PR what ran and what failed.
+Never wave a failure through because `main` has it too: fix it first, or say so to Jordan.
+Docs-only changes don't need it. A cloud session runs on Linux, where goldens skip: say in the
+PR that they weren't compared.
+
 Each `*_presentation` package that needs a repository declares its providers in
 `lib/src/providers.dart` (§9): `checkin_presentation`, `coach_presentation` (the coach
 store, the hosted model, the consent store behind `coachConsentGivenProvider` and the
