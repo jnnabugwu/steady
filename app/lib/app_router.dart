@@ -246,9 +246,10 @@ class AppShellRoute extends StatefulShellRouteData {
 
 /// The + sheet ([AddSheet], #229), over the shell: Snap a photo (#230,
 /// where photos are bound), Describe it, Search foods (#285), Scan a
-/// barcode (#238), Read a label (#239) and Add by hand (Log food), then
-/// "Having a craving?" (iPhone only) and "Import a Cal AI PDF". Each choice
-/// closes the sheet, then opens its screen from the shell.
+/// barcode (#238), Read a label (#239) and Add by hand (Log food), then the
+/// squares (#432): "Log a workout", "Create a meal", "Talk to Charles" and
+/// "Having a craving?", each only where it's bound. Each choice closes the
+/// sheet, then opens its screen from the shell.
 ///
 /// Saved and recent foods (#237, [SavedFoodsSection]) log in one tap from
 /// the sheet itself: it closes, Today's food and Health totals are read
@@ -289,6 +290,9 @@ Future<void> _openAddSheet(BuildContext context) async {
             ? () => choose(AddSheetChoice.workout)
             : null,
         onCreateMealRequested: () => choose(AddSheetChoice.createMeal),
+        onCoachRequested: ref.watch(coachSupportAvailableProvider)
+            ? () => choose(AddSheetChoice.coach)
+            : null,
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
             : null,
@@ -343,6 +347,11 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.createMeal:
       _tapped(context, AnalyticsButton.addMeal);
       await const CreateMealRoute().push<void>(context);
+    case AddSheetChoice.coach:
+      _tapped(context, AnalyticsButton.addCoach);
+      // The Coach screen itself has the paywall and then the consent (its
+      // own cards), and keeps past conversations readable without either.
+      const CoachRoute().go(context);
     case AddSheetChoice.craving:
       _tapped(context, AnalyticsButton.addCraving);
       await HomeRoute._craving(context, container);

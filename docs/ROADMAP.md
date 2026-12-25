@@ -273,6 +273,9 @@ later build.
   is now a choice of In and out (1:00) or Box breathing (1:36). Which one is never stored, and
   the app makes no claim that it works. Decision record: "Cravings: a choice of two breathing
   exercises".
+- **The + sheet: "Add food", with four squares** (#432; not tried on a phone). Log a workout,
+  Create a meal, Talk to Charles and "Having a craving?" are squares with cartoon icons instead
+  of links. One anonymous usage event for the new button, `addCoach`.
 
 ---
 

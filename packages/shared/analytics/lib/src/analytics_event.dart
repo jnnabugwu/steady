@@ -310,6 +310,9 @@ enum AnalyticsButton {
   /// The + sheet's "Log a workout" (#341).
   addWorkout,
 
+  /// The + sheet's "Talk to Charles" (#432).
+  addCoach,
+
   /// The + sheet's "Having a craving?".
   addCraving,
 

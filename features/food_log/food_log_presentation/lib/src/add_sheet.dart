@@ -31,12 +31,16 @@ enum AddSheetChoice {
   /// "Create a meal" (#368): the Create a meal screen.
   createMeal,
 
+  /// "Talk to Charles" (paid; #432): the coach, where it's bound.
+  coach,
+
   /// "Having a craving?" (iPhone only).
   craving,
 }
 
-/// The + sheet (#229, grouped in #310): three tiles under "Log food", then
-/// saved and recent foods, then "Log a workout" and "Having a craving?". The
+/// The + sheet (#229, grouped in #310): three tiles under "Add food", then
+/// saved and recent foods, then four squares with cartoon icons (#432): "Log a
+/// workout", "Create a meal", "Talk to Charles" and "Having a craving?". The
 /// Cal AI import is no longer here: it's in Settings (#370).
 ///
 /// - **Photo** opens a short list in place: Snap a photo, Scan a barcode and
@@ -53,10 +57,12 @@ enum AddSheetChoice {
 /// [onLabelRequested] where reading a label isn't (#239), and
 /// [onBarcodeRequested] where scanning a barcode isn't (#238), and
 /// [onSearchRequested] where searching isn't (#285), and
-/// [onWorkoutRequested] where the workout week isn't (#341). The Photo tile
-/// goes when all three of its options are gone. The paid options (Snap a photo,
-/// Describe it) carry the Subscription badge while [needsSubscription];
-/// opening them is free (the paywall comes at Estimate). Built from
+/// [onWorkoutRequested] where the workout week isn't (#341), and
+/// [onCoachRequested] where the coach isn't (#432). The Photo tile goes when
+/// all three of its options are gone, and the squares left close up. The paid
+/// options (Snap a photo, Describe it, Talk to Charles) carry the Subscription
+/// badge while [needsSubscription]; opening them is free (the paywall comes at
+/// Estimate, or at starting a chat). Built from
 /// `shadcn_flutter` and `ui_kit` only.
 class AddSheet extends StatefulWidget {
   /// Creates the sheet.
@@ -69,6 +75,7 @@ class AddSheet extends StatefulWidget {
     this.onBarcodeRequested,
     this.onLabelRequested,
     this.onCreateMealRequested,
+    this.onCoachRequested,
     this.onCravingRequested,
     this.onWorkoutRequested,
     this.needsSubscription = false,
@@ -97,13 +104,17 @@ class AddSheet extends StatefulWidget {
   /// Add by hand.
   final VoidCallback onAddByHandRequested;
 
-  /// "Create a meal" (#368), or `null` for no link.
+  /// "Create a meal" (#368), or `null` for no square.
   final VoidCallback? onCreateMealRequested;
 
-  /// "Having a craving?", or `null` for no row.
+  /// "Talk to Charles" (#432), or `null` for no square: where the coach
+  /// isn't bound. This package never imports coach; the app wires it.
+  final VoidCallback? onCoachRequested;
+
+  /// "Having a craving?", or `null` for no square.
   final VoidCallback? onCravingRequested;
 
-  /// "Log a workout" (#341), or `null` for no row: where the workout week
+  /// "Log a workout" (#341), or `null` for no square: where the workout week
   /// isn't bound. This package never imports workouts; the app wires it.
   final VoidCallback? onWorkoutRequested;
 
@@ -133,9 +144,37 @@ class _AddSheetState extends State<AddSheet> {
     final search = widget.onSearchRequested;
     final barcode = widget.onBarcodeRequested;
     final label = widget.onLabelRequested;
-    final craving = widget.onCravingRequested;
-    final createMeal = widget.onCreateMealRequested;
-    final workout = widget.onWorkoutRequested;
+    final squares = [
+      if (widget.onWorkoutRequested case final workout?)
+        _Square(
+          key: const Key('addSheetWorkout'),
+          icon: const CartoonDumbbell(),
+          title: 'Log a workout',
+          onPressed: workout,
+        ),
+      if (widget.onCreateMealRequested case final createMeal?)
+        _Square(
+          key: const Key('addSheetCreateMeal'),
+          icon: const CartoonSaladBowl(),
+          title: FoodLogCopy.createMeal,
+          onPressed: createMeal,
+        ),
+      if (widget.onCoachRequested case final coach?)
+        _Square(
+          key: const Key('addSheetCoach'),
+          icon: const TalkingCharles(),
+          title: 'Talk to Charles',
+          paid: widget.needsSubscription,
+          onPressed: coach,
+        ),
+      if (widget.onCravingRequested case final craving?)
+        _Square(
+          key: const Key('addSheetCraving'),
+          icon: const MeditatingCharles(size: 34),
+          title: 'Having a craving?',
+          onPressed: craving,
+        ),
+    ];
     final hasPhotoGroup = photo != null || barcode != null || label != null;
     final open = hasPhotoGroup || _open != _OpenGroup.photo ? _open : null;
     // Opaque, unlike a glass card: it sits over Today, which mustn't show
@@ -152,7 +191,7 @@ class _AddSheetState extends State<AddSheet> {
       // with a group open and the large text sizes).
       child: SingleChildScrollView(
         key: const Key('addSheetScroll'),
-        padding: const EdgeInsets.fromLTRB(18, 14, 10, 10),
+        padding: const EdgeInsets.fromLTRB(18, 14, 10, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -162,7 +201,7 @@ class _AddSheetState extends State<AddSheet> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Text('Log food', style: SteadyType.cardTitle),
+                    child: const Text('Add food', style: SteadyType.cardTitle),
                   ),
                 ),
                 Semantics(
@@ -261,40 +300,16 @@ class _AddSheetState extends State<AddSheet> {
               ),
             ] else
               ?widget.savedFoods,
-            const Padding(
-              padding: EdgeInsets.fromLTRB(0, 2, 8, 2),
-              child: Divider(),
-            ),
-            if (workout != null)
+            if (squares.isNotEmpty) ...[
+              const Padding(
+                padding: EdgeInsets.fromLTRB(0, 6, 8, 12),
+                child: Divider(),
+              ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: _Link(
-                  key: const Key('addSheetWorkout'),
-                  icon: LucideIcons.dumbbell,
-                  title: 'Log a workout',
-                  onPressed: workout,
-                ),
+                child: _Squares(squares),
               ),
-            if (createMeal != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _Link(
-                  key: const Key('addSheetCreateMeal'),
-                  icon: LucideIcons.layers,
-                  title: FoodLogCopy.createMeal,
-                  onPressed: createMeal,
-                ),
-              ),
-            if (craving != null)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _Link(
-                  key: const Key('addSheetCraving'),
-                  icon: LucideIcons.heartHandshake,
-                  title: 'Having a craving?',
-                  onPressed: craving,
-                ),
-              ),
+            ],
           ],
         ),
       ),
@@ -452,34 +467,85 @@ class _SearchField extends StatelessWidget {
   );
 }
 
-/// A quiet link at the bottom: an icon and a short title.
-class _Link extends StatelessWidget {
-  const _Link({
+/// The squares, two to a row. One on its own at the end takes the whole row,
+/// so there's never a gap.
+class _Squares extends StatelessWidget {
+  const _Squares(this.squares);
+
+  final List<Widget> squares;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 8,
+    children: [
+      for (var i = 0; i < squares.length; i += 2)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 8,
+            children: [
+              Expanded(child: squares[i]),
+              if (i + 1 < squares.length) Expanded(child: squares[i + 1]),
+            ],
+          ),
+        ),
+    ],
+  );
+}
+
+/// One of the squares: a cartoon over its title, which wraps rather than
+/// being cut off. Screen readers hear only the title (and the badge).
+class _Square extends StatelessWidget {
+  const _Square({
     required this.icon,
     required this.title,
     required this.onPressed,
+    this.paid = false,
     super.key,
   });
 
-  final IconData icon;
+  final Widget icon;
   final String title;
   final VoidCallback onPressed;
+  final bool paid;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: title,
+    label: paid ? '$title, ${PaidBadge.text}' : title,
     excludeSemantics: true,
     child: Clickable(
       onPressed: onPressed,
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          spacing: 8,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 80),
+        padding: const EdgeInsets.fromLTRB(12, 9, 10, 10),
+        decoration: BoxDecoration(
+          color: SteadyColors.glassControlFill,
+          borderRadius: BorderRadius.circular(SteadyRadii.tile),
+          border: Border.all(color: SteadyColors.glassControlBorder),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
           children: [
-            Icon(icon, size: 20, color: SteadyColors.textSecondary),
-            Flexible(child: Text(title, style: SteadyType.body)),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                icon,
+                const Spacer(),
+                if (paid) const PaidBadge(short: true),
+              ],
+            ),
+            Text(
+              title,
+              style: SteadyType.body.copyWith(
+                height: 1.4,
+                color: SteadyColors.textPrimary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ],
         ),
       ),

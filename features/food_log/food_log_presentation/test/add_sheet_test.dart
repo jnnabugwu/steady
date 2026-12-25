@@ -18,6 +18,7 @@ void main() {
     bool barcode = false,
     bool label = false,
     bool craving = true,
+    bool coach = false,
     bool workout = false,
     bool meal = false,
     Widget? savedFoods,
@@ -38,6 +39,7 @@ void main() {
             onLabelRequested: label ? () => picked.add('label') : null,
             onAddByHandRequested: () => picked.add('byHand'),
             onCravingRequested: craving ? () => picked.add('craving') : null,
+            onCoachRequested: coach ? () => picked.add('coach') : null,
             onCreateMealRequested: meal ? () => picked.add('meal') : null,
             onWorkoutRequested: workout ? () => picked.add('workout') : null,
             onClosed: () => picked.add('closed'),
@@ -73,7 +75,7 @@ void main() {
   });
 
   testWidgets(
-    'closed: three tiles and the craving link; the lists are not built',
+    'closed: three tiles and the craving square; the lists are not built',
     (tester) async {
       await pump(tester, photo: true, search: true, barcode: true, label: true);
       for (final key in [
@@ -184,12 +186,121 @@ void main() {
     );
   });
 
-  testWidgets('no craving link where it is not bound', (tester) async {
+  // Every combination of missing squares: none is ever an empty space.
+  const squares = [
+    ('addSheetWorkout', 'Log a workout', 'workout'),
+    ('addSheetCreateMeal', 'Create a meal', 'meal'),
+    ('addSheetCoach', 'Talk to Charles', 'coach'),
+    ('addSheetCraving', 'Having a craving?', 'craving'),
+  ];
+  for (var mask = 0; mask < 16; mask++) {
+    final bound = [
+      for (final (i, square) in squares.indexed)
+        if (mask & (1 << i) != 0) square,
+    ];
+    final names = bound.isEmpty
+        ? 'none'
+        : bound.map((square) => square.$3).join(', ');
+    testWidgets('squares bound: $names', (tester) async {
+      await pump(
+        tester,
+        workout: mask & 1 != 0,
+        meal: mask & 2 != 0,
+        coach: mask & 4 != 0,
+        craving: mask & 8 != 0,
+      );
+      for (final square in squares) {
+        expect(shown(square.$1), bound.contains(square), reason: square.$1);
+      }
+      // No squares, no divider for them either.
+      expect(
+        find.byType(Divider),
+        bound.isEmpty ? findsNothing : findsOneWidget,
+      );
+      if (bound.isEmpty) return;
+
+      final rects = [
+        for (final square in bound) tester.getRect(find.byKey(Key(square.$1))),
+      ];
+      final left = rects.first.left;
+      final right = rects.length > 1 ? rects[1].right : rects.first.right;
+      for (final (i, rect) in rects.indexed) {
+        final alone = i.isEven && i == rects.length - 1;
+        if (i.isEven) expect(rect.left, left, reason: 'square $i');
+        if (i.isOdd || alone) expect(rect.right, right, reason: 'square $i');
+        if (i.isOdd) {
+          expect(rect.top, rects[i - 1].top);
+          expect(rect.height, rects[i - 1].height);
+          expect(rect.left - rects[i - 1].right, 8);
+        }
+        if (i >= 2) expect(rect.top - rects[i - 2].bottom, 8);
+      }
+
+      for (final square in bound) {
+        await tapKey(tester, square.$1);
+      }
+      expect(picked, [for (final square in bound) square.$3]);
+    });
+  }
+
+  testWidgets('each square reads as its title, and Talk to Charles says when '
+      'it needs a subscription', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, workout: true, meal: true, coach: true);
+    for (final (key, title, _) in squares) {
+      expect(tester.getSemantics(find.byKey(Key(key))).label, title);
+    }
+    await pump(
+      tester,
+      workout: true,
+      meal: true,
+      coach: true,
+      needsSubscription: true,
+    );
+    expect(
+      tester.getSemantics(find.byKey(const Key('addSheetCoach'))).label,
+      'Talk to Charles, Subscription',
+    );
+    for (final key in ['addSheetWorkout', 'addSheetCreateMeal']) {
+      expect(
+        find.descendant(
+          of: find.byKey(Key(key)),
+          matching: find.byType(PaidBadge),
+        ),
+        findsNothing,
+      );
+    }
+    semantics.dispose();
+  });
+
+  testWidgets('on a small iPhone at large text the sheet scrolls to the last '
+      'square', (tester) async {
+    await pump(
+      tester,
+      photo: true,
+      workout: true,
+      meal: true,
+      coach: true,
+      needsSubscription: true,
+    );
+    tester.view.physicalSize = const Size(320, 568) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('addSheetCraving')));
+    await tapKey(tester, 'addSheetCraving');
+    expect(picked, ['craving']);
+  });
+
+  testWidgets('no craving square where it is not bound', (tester) async {
     await pump(tester, craving: false);
     expect(shown('addSheetCraving'), isFalse);
   });
 
-  testWidgets('the links and close call their callbacks', (tester) async {
+  testWidgets('the squares and close call their callbacks', (tester) async {
     await pump(tester);
     for (final key in ['addSheetCraving', 'addSheetClose']) {
       await tapKey(tester, key);
@@ -200,7 +311,7 @@ void main() {
   });
 
   testWidgets('saved and recent foods show closed, hide while a group is '
-      'open, and sit above the links (#237, #310)', (tester) async {
+      'open, and sit above the squares (#237, #310)', (tester) async {
     await pump(
       tester,
       search: true,

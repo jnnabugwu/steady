@@ -254,6 +254,36 @@ void main() {
       expect(location(container), '/settings');
     });
 
+    testWidgets('the + sheet: Talk to Charles opens the coach', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetCoach');
+      expect(find.byType(AddSheet), findsNothing);
+      expect(location(container), '/coach');
+      expect(find.byType(CoachHomeModule), findsOneWidget);
+    });
+
+    testWidgets('the + sheet: Talk to Charles still opens without a '
+        'subscription, onto the plans card', (tester) async {
+      final container = await pumpApp(
+        tester,
+        isIOS: true,
+        food: true,
+        subscription: InMemorySubscriptionRepository(),
+      );
+      await tapKey(tester, 'glassTabBarAdd');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('addSheetCoach')),
+          matching: find.byType(PaidBadge),
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'addSheetCoach');
+      expect(location(container), '/coach');
+      expect(find.byType(CoachSubscriptionCard), findsOneWidget);
+    });
+
     testWidgets('the + sheet: Create a meal opens its screen', (tester) async {
       final container = await pumpApp(tester, isIOS: true, food: true);
       await tapKey(tester, 'glassTabBarAdd');
