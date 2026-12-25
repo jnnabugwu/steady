@@ -43,6 +43,7 @@ class MetricsHistoryModule extends ConsumerWidget {
     this.banner,
     this.footer,
     this.workouts,
+    this.recap,
     this.onOpenMetric,
     this.onOpenWeight,
     super.key,
@@ -85,6 +86,11 @@ class MetricsHistoryModule extends ConsumerWidget {
   /// (the list has no separator around it). Shown with no days too, under
   /// the import card.
   final Widget? workouts;
+
+  /// The way into last week's recap (#456), above the week's tiles, or
+  /// `null` for none. Composed in by the app layer like [banner]. It may
+  /// size to nothing, and **owns the space below it**.
+  final Widget? recap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -150,6 +156,7 @@ class MetricsHistoryModule extends ConsumerWidget {
           final days => _HistoryList(
             days: days,
             workouts: workouts,
+            recap: recap,
             onOpenMetric: onOpenMetric,
             onOpenWeight: onOpenWeight,
             weights: weights,
@@ -357,6 +364,7 @@ class _HistoryList extends StatelessWidget {
   const _HistoryList({
     required this.days,
     this.workouts,
+    this.recap,
     this.onOpenMetric,
     this.onOpenWeight,
     this.weights,
@@ -367,6 +375,9 @@ class _HistoryList extends StatelessWidget {
 
   /// Weigh-ins and their unit, or `null` where there's no weight to show.
   final _Weights? weights;
+
+  /// The way into last week's recap, above the overview, or `null`.
+  final Widget? recap;
 
   /// The workout week view, after the overview, or `null`.
   final Widget? workouts;
@@ -385,11 +396,17 @@ class _HistoryList extends StatelessWidget {
       itemCount: days.length + (workouts == null ? 1 : 2),
       itemBuilder: (context, index) {
         if (index == 0) {
-          return _Overview(
-            days: days,
-            onOpenMetric: onOpenMetric,
-            onOpenWeight: onOpenWeight,
-            weights: weights,
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ?recap,
+              _Overview(
+                days: days,
+                onOpenMetric: onOpenMetric,
+                onOpenWeight: onOpenWeight,
+                weights: weights,
+              ),
+            ],
           );
         }
         if (workouts case final view? when index == 1) return view;

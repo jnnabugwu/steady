@@ -287,6 +287,12 @@ enum AnalyticsButton {
   /// (#345). PostHog adds which screen; never the metric's value.
   openMetricDetail,
 
+  /// "Weekly recap" on Today, under the cairn (#456).
+  recapFromToday,
+
+  /// "Weekly recap" at the top of the Week tab (#456).
+  recapFromWeek,
+
   /// The Coach tab's "Start a chat".
   startChat,
 
