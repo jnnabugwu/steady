@@ -48,6 +48,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/groups/join' => AnalyticsScreen.groupJoin,
   '/groups/:groupId' => AnalyticsScreen.group,
   '/groups/:groupId/invite' => AnalyticsScreen.groupInvite,
+  '/wave-notifications' => AnalyticsScreen.waveNotifications,
   '/settings' => AnalyticsScreen.settings,
   '/settings/about-me' => AnalyticsScreen.aboutMe,
   '/onboarding' => AnalyticsScreen.onboarding,

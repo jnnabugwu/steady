@@ -778,12 +778,54 @@ void main() {
       expect(calls, [('read', 'member'), ('delete', 'invites')]);
     });
 
+    test('iOS binds wave notifications (#414): the switch to the device-only '
+        'wave_notifications.json, and nothing asked of Apple or sent without '
+        'consent', () async {
+      final calls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      for (final name in [
+        KeychainGroupsCredentialsStore.channelName,
+        'steady/wave_notifications',
+      ]) {
+        final channel = MethodChannel(name);
+        messenger.setMockMethodCallHandler(channel, (call) async {
+          calls.add(call.method);
+          return null;
+        });
+        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      }
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(
+        ios.read(waveNotificationsProvider),
+        isA<MethodChannelWaveNotifications>(),
+      );
+      expect(
+        ios.read(groupsPushRepositoryProvider),
+        isA<HostedGroupsPushRepository>(),
+      );
+      await ios
+          .read(waveNotificationsSyncProvider.notifier)
+          .syncWaveNotifications();
+      expect(calls, isEmpty);
+
+      final settings = ios.read(waveNotificationSettingsRepositoryProvider);
+      await settings.setOn(on: false);
+      expect(
+        File('${support.path}/wave_notifications.json').readAsStringSync(),
+        '{"version":1,"on":false}',
+      );
+    });
+
     test('the Mac binds no Groups', () {
       final mac = ProviderContainer.test(
         overrides: appProviderOverridesFor(isIOS: false),
       );
       expect(mac.read(groupsSupportAvailableProvider), isFalse);
       expect(mac.read(groupsConsentRepositoryProvider), isNull);
+      expect(mac.read(waveNotificationsProvider), isNull);
       expect(
         () => mac.read(groupsMemberRepositoryProvider),
         throwsA(isA<ProviderException>()),

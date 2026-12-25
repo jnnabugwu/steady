@@ -26,6 +26,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodLogSupportAvailableProvider,
         pendingMealsProvider;
 import 'package:go_router/go_router.dart';
+import 'package:groups_presentation/groups_presentation.dart'
+    show waveNotificationsProvider, waveNotificationsSyncProvider;
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
 import 'package:path_provider/path_provider.dart';
@@ -300,6 +302,12 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// Steady is on screen gets the in-app banner ([FoodEstimateReadyBanner]),
 /// laid over every screen at the top.
 ///
+/// It also keeps wave notifications (#414, iPhone only) in step: at launch
+/// and on every return to the foreground it tells Steady's server where
+/// waves go, or to stop, if that changed or didn't get through
+/// ([waveNotificationsSyncProvider], silent). A tap on a wave, whether it
+/// launched Steady or arrived while running, opens its group.
+///
 /// It also tracks screens for usage sharing (`screen_tracking.dart`): the
 /// router's top route on every navigation, and the app going to the
 /// background and coming back, so time on each screen and the screen the
@@ -320,6 +328,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   StreamSubscription<void>? _reminderAnswers;
   StreamSubscription<void>? _workoutReminderAnswers;
   StreamSubscription<void>? _estimatesOpened;
+  StreamSubscription<void>? _waveOpened;
   late final ScreenTracker _screens = ScreenTracker(
     ref.read(analyticsProvider),
   );
@@ -342,6 +351,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
         _syncReminders();
         _syncWorkoutReminders();
         _resumeFoodEstimates();
+        _syncWaves();
         // Who an announcement is for can change while away (the reminder
         // turned on, onboarding finished). Only once something has read it.
         if (ref.exists(announcementCandidatesProvider)) {
@@ -369,6 +379,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _startCheckInReminders();
     _startWorkoutReminders();
     _startFoodEstimates();
+    _startWaves();
     _showOnboardingIfDue();
     _router.routerDelegate.addListener(_trackScreen);
     // The first route is set by the first frame.
@@ -462,6 +473,34 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     }
   }
 
+  /// Syncs wave notifications now, and opens the group of a tapped wave, now
+  /// (a tap that launched Steady) and whenever one is tapped while running.
+  /// Nothing where Groups aren't bound (the Mac, tests that don't opt in).
+  void _startWaves() {
+    _waveOpened = ref
+        .read(waveNotificationsProvider)
+        ?.waveOpened
+        .listen((_) => unawaited(_openTappedWave()));
+    _syncWaves();
+  }
+
+  void _syncWaves() {
+    if (ref.read(waveNotificationsProvider) == null) return;
+    unawaited(
+      ref.read(waveNotificationsSyncProvider.notifier).syncWaveNotifications(),
+    );
+    // After the frame, so the router has its location.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(_openTappedWave()),
+    );
+  }
+
+  Future<void> _openTappedWave() async {
+    final opened = await ref.read(waveNotificationsProvider)?.takeOpenedGroup();
+    if (!mounted) return;
+    if (opened case Ok(value: final groupId?)) openWavedGroup(_router, groupId);
+  }
+
   /// The once-per-launch onboarding decision (see the class comment). The
   /// read starts now, alongside the first frame; the answer is acted on
   /// after that frame, so the router has its initial location.
@@ -530,6 +569,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     unawaited(_reminderAnswers?.cancel());
     unawaited(_workoutReminderAnswers?.cancel());
     unawaited(_estimatesOpened?.cancel());
+    unawaited(_waveOpened?.cancel());
     _lifecycle.dispose();
     super.dispose();
   }

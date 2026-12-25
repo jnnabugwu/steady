@@ -48,7 +48,7 @@ final class WaveNotificationsControllerProvider
 }
 
 String _$waveNotificationsControllerHash() =>
-    r'ecc9abe8c54407eb2e977b1a4b823c5f24010583';
+    r'71095b86b66114cb2e728018497cc423677b41e6';
 
 /// Settings' "Wave notifications" switch (#414): `null` where there's
 /// nothing to show (no Groups here, or the person isn't a member). Read again

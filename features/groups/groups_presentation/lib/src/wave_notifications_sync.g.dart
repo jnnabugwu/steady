@@ -279,7 +279,7 @@ final class WaveNotificationsSyncProvider
 }
 
 String _$waveNotificationsSyncHash() =>
-    r'96c2b529b64ba0da3726a2c4a93a1aa1165ed7b4';
+    r'4b159b0c8fedf2a233e924bd9427df98a4a8a0bf';
 
 /// Keeps what Steady's server knows about this iPhone in step with what the
 /// person wants (#414). The app runs it at launch, on every return to the

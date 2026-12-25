@@ -14,6 +14,7 @@ List<RouteBase> get $appRoutes => [
   $coachConsentRoute,
   $foodEstimateConsentRoute,
   $groupsConsentRoute,
+  $waveNotificationsRoute,
   $metricDetailRoute,
   $importRoute,
 ];
@@ -980,6 +981,33 @@ mixin $GroupsConsentRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/groups-consent');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+RouteBase get $waveNotificationsRoute => GoRouteData.$route(
+  path: '/wave-notifications',
+  hasOverriddenOnExit: false,
+  factory: $WaveNotificationsRoute._fromState,
+);
+
+mixin $WaveNotificationsRoute on GoRouteData {
+  static WaveNotificationsRoute _fromState(GoRouterState state) =>
+      const WaveNotificationsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/wave-notifications');
 
   @override
   void go(BuildContext context) => context.go(location);

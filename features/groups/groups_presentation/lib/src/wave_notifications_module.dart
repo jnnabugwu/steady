@@ -176,16 +176,15 @@ class _WaveNotificationsSettingsCardState
     );
   }
 
+  void _toggle(bool on) => unawaited(
+    _change(
+      on
+          ? _controller.turnOnWaveNotifications
+          : _controller.turnOffWaveNotifications,
+    ),
+  );
+
   Widget _switch(bool on) {
-    final onChanged = _busy
-        ? null
-        : (on) => unawaited(
-            _change(
-              on
-                  ? _controller.turnOnWaveNotifications
-                  : _controller.turnOffWaveNotifications,
-            ),
-          );
     return MergeSemantics(
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -201,7 +200,7 @@ class _WaveNotificationsSettingsCardState
             Switch(
               key: const Key('waveNotificationsSwitch'),
               value: on,
-              onChanged: onChanged,
+              onChanged: _busy ? null : _toggle,
             ),
           ],
         ),

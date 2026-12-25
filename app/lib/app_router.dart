@@ -118,7 +118,10 @@ import 'package:groups_presentation/groups_presentation.dart'
         GroupsHomeModule,
         JoinGroupModule,
         StartGroupModule,
-        groupsSupportAvailableProvider;
+        WaveNotificationsModule,
+        WaveNotificationsSettingsCard,
+        groupsSupportAvailableProvider,
+        waveNotificationsSyncProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -747,6 +750,9 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         onWhatCountsRequested: () =>
             unawaited(const WorkoutLinksRoute().push<void>(context)),
       ),
+      // Waves from friends (#414). Renders nothing for someone who isn't in
+      // Groups.
+      const WaveNotificationsSettingsCard(),
       const AppleHealthCard(),
       // Both render nothing on macOS.
       const CravingSettingsCard(),
@@ -1425,6 +1431,52 @@ Page<void> _groupsPage(BuildContext context, {String? groupId}) =>
 void _leaveGroupEntry(BuildContext context) =>
     context.canPop() ? context.pop() : const GroupsRoute().go(context);
 
+/// They started or joined a group: waves can come to this iPhone from now on
+/// (#414), without a question where iOS already allows notifications.
+void _enteredAGroup(BuildContext context) => unawaited(
+  ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(waveNotificationsSyncProvider.notifier).enteredAGroup(),
+);
+
+bool _openingEnteredGroup = false;
+
+/// Opens [groupId] after joining it, or after its invite: starting a group
+/// leads to inviting friends first, and nobody can wave before one joins.
+/// Steady's own screen about wave notifications comes in between, once
+/// ([WaveNotificationsRoute]).
+Future<void> _openEnteredGroup(BuildContext context, String groupId) async {
+  if (_openingEnteredGroup) return;
+  _openingEnteredGroup = true;
+  try {
+    final waves = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(waveNotificationsSyncProvider.notifier);
+    if (await waves.shouldAskAboutWaves() && context.mounted) {
+      await const WaveNotificationsRoute().push<void>(context);
+    }
+    if (context.mounted) GroupRoute(groupId: groupId).go(context);
+  } finally {
+    _openingEnteredGroup = false;
+  }
+}
+
+/// Opens the group a tapped wave named (#414): `/groups/<groupId>`, which
+/// says so when they're no longer in it, or the Groups tab when [groupId]
+/// can't be one.
+void openWavedGroup(GoRouter router, String groupId) => router.go(
+  _groupIdShape.hasMatch(groupId)
+      ? GroupRoute(groupId: groupId).location
+      : const GroupsRoute().location,
+);
+
+final RegExp _groupIdShape = RegExp(
+  r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
 /// `/groups`: the Groups tab (#431), iPhone only. The person's first group,
 /// or "Stack with friends". Where Groups aren't bound (the Mac) there's no
 /// tab, and this and the routes under it go home (a parent's redirect runs
@@ -1454,7 +1506,10 @@ class StartGroupRoute extends GoRouteData with $StartGroupRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => StartGroupModule(
-    onStarted: (groupId) => GroupInviteRoute(groupId: groupId).go(context),
+    onStarted: (groupId) {
+      _enteredAGroup(context);
+      GroupInviteRoute(groupId: groupId).go(context);
+    },
     onConsentRequested: () => _askGroupsConsent(context),
     onBack: () => _leaveGroupEntry(context),
     onSeeGroups: () => const GroupsRoute().go(context),
@@ -1474,7 +1529,10 @@ class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => JoinGroupModule(
-    onJoined: (groupId) => GroupRoute(groupId: groupId).go(context),
+    onJoined: (groupId) {
+      _enteredAGroup(context);
+      unawaited(_openEnteredGroup(context, groupId));
+    },
     onConsentRequested: () => _askGroupsConsent(context),
     onBack: () => _leaveGroupEntry(context),
     onSeeGroups: () => const GroupsRoute().go(context),
@@ -1518,7 +1576,7 @@ class GroupInviteRoute extends GoRouteData with $GroupInviteRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => GroupInviteModule(
     groupId: groupId,
-    onDone: () => GroupRoute(groupId: groupId).go(context),
+    onDone: () => unawaited(_openEnteredGroup(context, groupId)),
     onConsentRequested: () => _askGroupsConsent(context),
     contactEmail: groupsContactEmail,
     onEmailRequested: (code) => _emailAboutGroups(context, code),
@@ -1559,6 +1617,30 @@ class GroupsConsentRoute extends GoRouteData with $GroupsConsentRoute {
       ).read(appLinkOpenerProvider)(privacyPolicyUrl),
     ),
   );
+}
+
+/// `/wave-notifications`: why Steady would notify about waves, before iOS
+/// asks ([WaveNotificationsModule], #414), iPhone only. Shown once, by
+/// [_openEnteredGroup].
+///
+/// Top-level, on the root navigator over the shell. With nothing to pop to
+/// (a cold start straight to the link) it leads to the Groups tab. Redirects
+/// home where Groups aren't bound (the Mac).
+@TypedGoRoute<WaveNotificationsRoute>(path: '/wave-notifications')
+class WaveNotificationsRoute extends GoRouteData with $WaveNotificationsRoute {
+  /// Creates the route.
+  const WaveNotificationsRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoGroups(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      WaveNotificationsModule(
+        onDone: () =>
+            context.canPop() ? context.pop() : const GroupsRoute().go(context),
+      );
 }
 
 /// `/coach/sessions/<id>`: one past session's transcript, read-only

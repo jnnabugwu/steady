@@ -74,7 +74,9 @@ class WaveNotificationsSync extends _$WaveNotificationsSync {
         }
       })
       ..listen(groupsConsentGivenProvider, (previous, next) {
-        if (next is AsyncData && previous?.value != next.value) {
+        // A change of answer, not the first read of it.
+        if (previous?.value case final was?
+            when next is AsyncData && was != next.value) {
           unawaited(syncWaveNotifications());
         }
       });

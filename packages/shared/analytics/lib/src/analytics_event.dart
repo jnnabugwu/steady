@@ -129,6 +129,9 @@ enum AnalyticsScreen {
   /// `/groups/:groupId/invite`, a group's invite (never the code).
   groupInvite,
 
+  /// `/wave-notifications`, why Steady would notify about waves (#414).
+  waveNotifications,
+
   /// `/food/log`, Log food: describe, estimate, review, add by hand.
   foodLog,
 
