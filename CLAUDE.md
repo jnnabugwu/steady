@@ -350,6 +350,8 @@ steady/
 │       ├── daily_metrics_domain/    # Shared DailyMetric entity + DailyMetricRepository
 │       ├── daily_metrics_data/      # SwiftDataDailyMetricRepository (the shared store, §7,
 │       │                            # §9), in-memory + file impls, lib/testing/ contract
+│       ├── golden_testing/          # Tests only: how goldens compare (macOS edge smoothing
+│       │                            # allowed). scripts/test-goldens.sh runs them all
 │       └── steady_proxy/            # The proxy's transport, for every caller (coach, food
 │                                     # log): SteadyProxyClient, SteadyProxyConfig, App
 │                                     # Attest (§8), the subscription proof; lib/testing.dart
