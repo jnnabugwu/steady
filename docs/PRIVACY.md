@@ -493,7 +493,7 @@ any time.
   whether Apple Health returned any steps and any calories eaten logged by another app in
   the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
-  in the background (the screen's name, such as "Today" or "Week", never what's on it); which buttons you tap, by a fixed
+  in the background (the screen's name, such as "Today", "Week" or "Weekly recap", never what's on it); which buttons you tap, by a fixed
   name such as "Talk now", "Talk to Charles" or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
   screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its

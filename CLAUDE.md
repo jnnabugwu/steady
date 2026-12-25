@@ -804,6 +804,14 @@ day)` and `onOpenWeight(day)`, `MetricDetailRoute.day` (`?day=yyyy-MM-dd`; a bad
 week), `MetricDetailModule.initialDay`. Today's tiles still open the current week. A day with only a
 weigh-in has no day card, so no weight chip.
 
+**The weekly recap (#453).** `/recap` (`WeeklyRecapRoute`, top-level on the root navigator, iPhone only) is how
+the last finished Friday–Thursday week went: `WeeklyRecapPage` (`app/lib/weekly_recap_page.dart`) composes
+checkin's `CairnWeekSummary` (`showHeading: false`) and that week's promise with metrics' `RecapAverageTiles` and
+`RecapWeightCard`. It opens on Friday and Saturday only (`isRecapDay`) and goes home from Sunday, since the new week
+matters more. The numbers are pure (`weekly_recap.dart`): averages leave out days with no value, and weight runs
+from last Friday's weigh-in, or the closest to it, to this Friday's, or the latest. Health is read live over Today's
+window, never stored. A tile opens its metric on that week with no day picked (`MetricDetailRoute.week`, `?week=`).
+
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)
 with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers

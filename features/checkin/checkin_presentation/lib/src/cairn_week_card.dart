@@ -208,8 +208,13 @@ class CairnWeekSummary extends StatelessWidget {
     this.compactLegend = false,
     this.below,
     this.promised = false,
+    this.showHeading = true,
     super.key,
   });
+
+  /// Whether the eyebrow and the headline show above the legend. The weekly
+  /// recap has its own heading, and leaves them out.
+  final bool showHeading;
 
   /// Whether the week had a promise (#398), so its stones say whether it was
   /// kept rather than whether food was logged ([weekHeadline]).
@@ -303,18 +308,19 @@ class CairnWeekSummary extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 2,
-                children: [
-                  Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
-                  Text(
-                    headline,
-                    key: const Key('weekHeadline'),
-                    style: SteadyType.metricValue.copyWith(height: 1.2),
-                  ),
-                ],
-              ),
+              if (showHeading)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+                    Text(
+                      headline,
+                      key: const Key('weekHeadline'),
+                      style: SteadyType.metricValue.copyWith(height: 1.2),
+                    ),
+                  ],
+                ),
               CairnLegend(
                 days: days,
                 compact: compactLegend,

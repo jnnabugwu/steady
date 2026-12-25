@@ -36,6 +36,7 @@ class MetricDetailModule extends ConsumerStatefulWidget {
     required this.onClosed,
     this.initialRange = MetricRange.week,
     this.initialDay,
+    this.pickInitialDay = true,
     super.key,
   });
 
@@ -55,6 +56,10 @@ class MetricDetailModule extends ConsumerStatefulWidget {
   /// picked. A day after [today] is ignored, and `null` opens on the
   /// current period with nothing picked.
   final DateTime? initialDay;
+
+  /// Whether [initialDay]'s bar is picked. `false` opens its period on the
+  /// average instead (the weekly recap's tiles, #455).
+  final bool pickInitialDay;
 
   @override
   ConsumerState<MetricDetailModule> createState() => _MetricDetailState();
@@ -77,6 +82,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     final midnight = DateTime(day.year, day.month, day.day);
     if (midnight.isAfter(widget.today)) return;
     _back = metricPeriodsBack(_range, widget.today, midnight);
+    if (!widget.pickInitialDay) return;
     final index = metricPeriod(
       _range,
       widget.today,

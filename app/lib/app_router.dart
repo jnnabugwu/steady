@@ -155,6 +155,7 @@ import 'package:steady/story_share.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
+import 'package:steady/weekly_recap_page.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
@@ -2453,17 +2454,23 @@ const String weightMetricName = 'weight';
 /// Thursday, like Today's week card; "today" is checkin's
 /// [checkInTodayProvider], so it moves at midnight with the app. `?day=`
 /// (`yyyy-MM-dd`) opens the week holding that day with it picked; anything
-/// that isn't a real date, or a day to come, is ignored.
+/// that isn't a real date, or a day to come, is ignored. `?week=` opens the
+/// week holding that day with nothing picked.
 @TypedGoRoute<MetricDetailRoute>(path: '/metrics/:metric')
 class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
   /// Creates the route for [metric]: a [MetricKind]'s name, or `weight`.
-  const MetricDetailRoute({required this.metric, this.day});
+  const MetricDetailRoute({required this.metric, this.day, this.week});
 
   /// The [MetricKind]'s name (`eaten`, `burned` or `steps`), or `weight`.
   final String metric;
 
   /// A day to open on, `yyyy-MM-dd`, or `null` for the current week.
   final String? day;
+
+  /// A day of the week to open on, `yyyy-MM-dd`, with none of its days
+  /// picked, so it opens on the average (the weekly recap's tiles). [day]
+  /// wins over it.
+  final String? week;
 
   @override
   String? redirect(BuildContext context, GoRouterState state) {
@@ -2485,12 +2492,13 @@ class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
   Widget build(BuildContext context, GoRouterState state) {
     void leave() =>
         context.canPop() ? context.pop() : const HomeRoute().go(context);
-    final date = switch (day) {
+    DateTime? parse(String? text) => switch (text) {
       final text? when checkInCalendarDate(text) != null => DateTime.parse(
         checkInCalendarDate(text)!,
       ),
       _ => null,
     };
+    final date = parse(day);
     return Consumer(
       builder: (context, ref, _) => metric == weightMetricName
           ? WeightDetailModule(
@@ -2503,11 +2511,49 @@ class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
           : MetricDetailModule(
               metric: MetricKind.byName(metric)!,
               today: ref.watch(checkInTodayProvider),
-              initialDay: date,
+              initialDay: date ?? parse(week),
+              pickInitialDay: date != null,
               onClosed: leave,
             ),
     );
   }
+}
+
+/// `/recap`: how last week went ([WeeklyRecapPage], #455), iPhone only, on
+/// Friday and Saturday. From Sunday it goes home, since the new week matters
+/// more; so does the Mac, which has no Health to average.
+///
+/// Top-level, so it's on the root navigator over the tab bar and Back
+/// returns to the tab it was opened from.
+@TypedGoRoute<WeeklyRecapRoute>(path: '/recap')
+class WeeklyRecapRoute extends GoRouteData with $WeeklyRecapRoute {
+  /// Creates the route.
+  const WeeklyRecapRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final shows =
+        container.read(metricsHealthKitRepositoryProvider) != null &&
+        isRecapDay(container.read(checkInTodayProvider));
+    return shows ? null : const HomeRoute().location;
+  }
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => WeeklyRecapPage(
+    onClosed: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+    onOpenMetric: (metric, week) {
+      _tapped(context, AnalyticsButton.openMetricDetail);
+      unawaited(
+        MetricDetailRoute(
+          metric: metric.name,
+          week: encodeCheckInDate(week.toString()),
+        ).push<void>(context),
+      );
+    },
+    onLogWeight: () => unawaited(const LogWeightRoute().push<void>(context)),
+  );
 }
 
 /// `/import`: the Cal AI PDF import flow.
