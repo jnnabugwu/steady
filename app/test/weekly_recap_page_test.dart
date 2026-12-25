@@ -360,6 +360,28 @@ void main() {
       );
     });
 
+    testWidgets('the dates sit at the right, and it fits at large text', (
+      tester,
+    ) async {
+      // The test font's letters are an em wide: at 0.8 they fit in one line,
+      // as the real font does at 1.
+      await pumpApp(
+        tester,
+        healthKit: health(),
+        location: '/week',
+        textScale: 0.8,
+      );
+      final gap =
+          tester.getRect(pill).right -
+          tester.getRect(find.text('Dec 18 – 24')).right;
+      expect(gap, lessThan(60));
+
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(pill).height, greaterThan(52));
+    });
+
     testWidgets('nothing last week, no pill', (tester) async {
       await pumpApp(
         tester,

@@ -73,24 +73,30 @@ class WeeklyRecapPill extends ConsumerWidget {
               child: Row(
                 spacing: 10,
                 children: [
+                  // The dates sit at the right, and go under the title when
+                  // large text leaves no room beside it.
                   Expanded(
-                    child: Text(
-                      'Weekly recap',
-                      style: SteadyType.body.copyWith(
-                        height: 1.3,
-                        fontWeight: FontWeight.w600,
-                        color: SteadyColors.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Flexible(
-                    child: Text(
-                      periodLabel(week, today),
-                      textAlign: TextAlign.end,
-                      style: SteadyType.body.copyWith(
-                        fontSize: 13,
-                        height: 1.3,
-                      ),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 10,
+                      children: [
+                        Text(
+                          'Weekly recap',
+                          style: SteadyType.body.copyWith(
+                            height: 1.3,
+                            fontWeight: FontWeight.w600,
+                            color: SteadyColors.textPrimary,
+                          ),
+                        ),
+                        Text(
+                          periodLabel(week, today),
+                          style: SteadyType.body.copyWith(
+                            fontSize: 13,
+                            height: 1.3,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const Icon(
