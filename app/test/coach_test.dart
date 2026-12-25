@@ -196,7 +196,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(coach.sessions, isEmpty);
-      expect(find.text('Coach history deleted.'), findsOneWidget);
+      expect(find.text('Conversations deleted.'), findsOneWidget);
     });
 
     testWidgets("iOS: the JSON export has the session's summary, not its "

@@ -13,6 +13,13 @@ abstract final class CoachProxyWire {
   /// `POST <CoachRequest body>`: streams a reply as server-sent events.
   static const String replyPath = '/api/coach/reply';
 
+  /// Who the coach speaks as (steady-backend#34): Charles, on every request
+  /// from 1.4.0 (#433). Without it the proxy answers as the unnamed coach of
+  /// earlier versions. **Proxies older than that change reject the field**
+  /// (`bad_request`), so it has to be deployed first. Not the onboarding's
+  /// gentle / direct / playful answer, which isn't sent.
+  static const String voice = 'charles';
+
   /// The event carrying the whole reply so far: `{"text": "..."}`.
   static const String snapshotEvent = 'snapshot';
 
@@ -44,6 +51,7 @@ Uint8List encodeCoachRequest(
   return utf8.encode(
     jsonEncode({
       'kind': request.kind.name,
+      'voice': CoachProxyWire.voice,
       if (!summary && request.weekContext != null)
         'weekContext': request.weekContext,
       'turns': [
@@ -97,7 +105,7 @@ CoachModelFailure coachFailureForCode(
   'device_limit' => const CoachDeviceLimitFailure(),
   'coach_disabled' => const CoachTurnedOffFailure(),
   'upstream_unavailable' => const CoachServerFailure(
-    message: 'The coach is busy right now. Try again shortly.',
+    message: 'Charles is busy right now. Try again shortly.',
   ),
   // The code goes in `cause`, for diagnostics; the message stays plain.
   _ => CoachServerFailure(cause: 'proxy error code: $code'),

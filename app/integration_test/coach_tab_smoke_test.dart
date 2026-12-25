@@ -18,15 +18,15 @@ import 'package:integration_test/integration_test.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 
-/// The Coach tab against the real `steady/coach` channel (#80): opens the
-/// tab and prints what it shows. Where the model can't run (every
+/// Talk to Charles against the real proxy setup (#80, #433): opens it from
+/// the + sheet and prints what it shows. Where the model can't run (every
 /// simulator so far), that's the typed reason's message; where it can, the
 /// "Start a chat" card. `holdFor` keeps the screen up for a screenshot.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   const holdFor = Duration(seconds: 15);
 
-  testWidgets('the Coach tab shows availability from the real model', (
+  testWidgets('Talk to Charles shows availability from the real model', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -34,7 +34,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Coach'));
+    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('addSheetCoach')));
+    await tester.tap(find.byKey(const Key('addSheetCoach')));
     // The availability check is a real platform call.
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -55,7 +58,7 @@ void main() {
     }
     print('HOLDING FOR SCREENSHOT');
     await tester.pump(holdFor);
-    // The Mac has no Coach tab at all (§11), so there'd be nothing to
+    // The Mac has no coach at all (§11), so there'd be nothing to
     // find: same guard as the other iOS-only device checks.
   }, skip: !Platform.isIOS);
 }

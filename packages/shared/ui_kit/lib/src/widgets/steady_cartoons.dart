@@ -34,6 +34,29 @@ class TalkingCharles extends StatelessWidget {
       _Cartoon(size: size, paint: _paintTalkingCharles);
 }
 
+/// Charles's face in a circle (#433): beside his replies in a chat, and on
+/// the Friday nudge. Decorative, like [MeditatingCharles].
+class CharlesFace extends StatelessWidget {
+  /// Creates the face, [size] across.
+  const CharlesFace({this.size = 34, super.key});
+
+  /// Its diameter.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipOval(
+      child: ColoredBox(
+        color: SteadyColors.bgInputAlt,
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: const _CartoonPainter(_paintCharlesFace),
+        ),
+      ),
+    ),
+  );
+}
+
 /// A blue dumbbell, tipped up (#432): "Log a workout" in the + sheet.
 /// Decorative, like [MeditatingCharles].
 class CartoonDumbbell extends StatelessWidget {
@@ -183,6 +206,17 @@ void _paintCharlesHead(Canvas canvas) {
       _curve(32, 43.5, 44.5, 4.5),
       _line(SteadyColors.mascotSageDeep, 2.2),
     );
+}
+
+/// Charles's head filling the 64 by 64 space: the 50 by 48 around it,
+/// scaled up and centred.
+void _paintCharlesFace(Canvas canvas) {
+  canvas
+    ..save()
+    ..scale(64 / 50)
+    ..translate(-4, -13);
+  _paintCharlesHead(canvas);
+  canvas.restore();
 }
 
 void _paintTalkingCharles(Canvas canvas) {

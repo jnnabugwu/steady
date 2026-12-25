@@ -88,7 +88,7 @@ void main() {
       );
       expect(
         utf8.decode(body),
-        '{"kind":"chat","weekContext":"week","turns":['
+        '{"kind":"chat","voice":"charles","weekContext":"week","turns":['
         '{"role":"person","text":"Hi"},'
         '{"role":"coach","text":"Hello."},'
         '{"role":"person","text":"Steps?"}]}',
@@ -114,6 +114,7 @@ void main() {
         ),
       ) as Map<String, Object?>;
       expect(body['kind'], 'weekly');
+      expect(body['voice'], 'charles');
       expect(body['turns'], [
         {'role': 'app', 'topic': 'logging'},
         {'role': 'coach', 'text': 'How did the week feel?'},
@@ -139,7 +140,7 @@ void main() {
           ),
         ),
       ) as Map<String, Object?>;
-      expect(body.keys, ['kind', 'turns']);
+      expect(body.keys, ['kind', 'voice', 'turns']);
       expect(body['kind'], 'summary');
       expect(body['turns'], [
         {'role': 'coach', 'text': 'How did it feel?'},

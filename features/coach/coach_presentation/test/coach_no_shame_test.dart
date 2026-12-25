@@ -147,17 +147,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the Coach tab, available and not', (tester) async {
+  testWidgets('Talk to Charles, available and not', (tester) async {
     await pump(
       tester,
       CoachHomeModule(
+        onBack: () {},
         onChatRequested: () {},
         onWeeklyRequested: () {},
         onConsentRequested: () {},
         onSessionSelected: (_) {},
       ),
     );
-    review(tester, 'Coach tab');
+    review(tester, 'Talk to Charles');
     expect(find.byKey(const Key('coachChatCard')), findsOneWidget);
 
     // Every reason the coach can't run or reply, consent first.
@@ -183,6 +184,7 @@ void main() {
       await pump(
         tester,
         CoachHomeModule(
+          onBack: () {},
           onChatRequested: () {},
           onWeeklyRequested: () {},
           onConsentRequested: () {},
@@ -194,15 +196,16 @@ void main() {
       // previous one over again.
       expect(find.byKey(const Key('coachUnavailableCard')), findsOneWidget);
       expect(find.text(coachUnavailableCopy(failure).title), findsOneWidget);
-      review(tester, 'Coach tab, ${failure.runtimeType}');
+      review(tester, 'Talk to Charles, ${failure.runtimeType}');
     }
   });
 
-  testWidgets('a thin week on the Coach tab', (tester) async {
+  testWidgets('a thin week on Talk to Charles', (tester) async {
     checkIns.statuses.clear();
     await pump(
       tester,
       CoachHomeModule(
+        onBack: () {},
         onChatRequested: () {},
         onWeeklyRequested: () {},
         onConsentRequested: () {},
@@ -210,7 +213,7 @@ void main() {
       ),
     );
     expect(find.byKey(const Key('coachWeeklyText')), findsOneWidget);
-    review(tester, 'Coach tab, thin week');
+    review(tester, 'Talk to Charles, thin week');
   });
 
   testWidgets('the nudge, available and not', (tester) async {
@@ -224,7 +227,7 @@ void main() {
       scope: 'unavailable',
     );
     // As above: proof the unavailable copy is what's on screen now.
-    expect(find.text('The coach is off right now'), findsOneWidget);
+    expect(find.text("Charles isn't available right now"), findsOneWidget);
     review(tester, 'nudge, unavailable');
   });
 
@@ -282,7 +285,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('coachDeleteHistoryButton')));
     await tester.pumpAndSettle();
-    expect(find.text('Delete coach history?'), findsOneWidget);
+    expect(find.text('Delete your conversations?'), findsOneWidget);
     review(tester, 'Settings, delete dialog');
   });
 
@@ -335,12 +338,13 @@ void main() {
     review(tester, 'consent screen, save error');
   });
 
-  testWidgets('the coach off: the Coach tab, the nudge and a session', (
+  testWidgets('the coach off: Talk to Charles, the nudge and a session', (
     tester,
   ) async {
     await pump(
       tester,
       CoachHomeModule(
+        onBack: () {},
         onChatRequested: () {},
         onWeeklyRequested: () {},
         onConsentRequested: () {},
@@ -349,7 +353,7 @@ void main() {
       consent: FakeCoachConsentRepository(),
     );
     expect(find.byKey(const Key('coachTurnOn')), findsOneWidget);
-    review(tester, 'Coach tab, coach off');
+    review(tester, 'Talk to Charles, coach off');
 
     await pump(
       tester,

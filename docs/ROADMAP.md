@@ -276,6 +276,11 @@ later build.
 - **The + sheet: "Add food", with four squares** (#432; not tried on a phone). Log a workout,
   Create a meal, Talk to Charles and "Having a craving?" are squares with cartoon icons instead
   of links. One anonymous usage event for the new button, `addCoach`.
+- **Coach becomes Talk to Charles** (#433; not tried on a phone). Same coach, model, price and
+  limits. It opens from the + sheet instead of a tab, his face sits beside his replies, and he
+  answers in his own voice. Every coach screen, the consent screen and the paywall say he's an
+  AI. Needs steady-backend#34 live first. Decision record: "The coach is Charles, opened from the
+  + sheet".
 
 ---
 

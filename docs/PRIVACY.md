@@ -125,12 +125,15 @@ calories, your location or any notes.
 
 ## Coach
 
+From version 1.4.0 the coach is called Charles in the app. He's the same AI coach: what's sent,
+where it goes and what's kept didn't change. He isn't a person.
+
 On iPhone, Steady's coach talks with you about your week: what you logged, your check-ins,
 your steps and your craving check-ins. It's powered by Claude, an AI model made by
 [Anthropic](https://www.anthropic.com). The coach is **off until you turn it on**: the first
 time you open it, Steady shows what it sends and asks first, and nothing is sent unless you
 tap "Allow and continue". It also needs a subscription (see "Subscription"). You can turn it
-off any time in Settings → Coach, which stops it sending anything at once, including a reply
+off any time in Settings → Charles (Settings → Coach before 1.4.0), which stops it sending anything at once, including a reply
 that's still coming in.
 
 **What's sent, and only while the coach is on:**
@@ -178,8 +181,8 @@ used for advertising.
   data.
 - Whether you turned the coach on is also kept only on that iPhone (and in its device
   backup, the same way).
-- You can delete your conversations at any time in Steady's Settings → Coach → "Delete coach
-  history". Turning the coach off doesn't delete them. Deleting the app also removes them
+- You can delete your conversations at any time in Steady's Settings → Charles → "Delete
+  conversations" (before 1.4.0, Settings → Coach → "Delete coach history"). Turning the coach off doesn't delete them. Deleting the app also removes them
   from the iPhone; an earlier iCloud Backup of the phone may still contain them until that
   backup is replaced or deleted.
 - The data export (JSON) includes each coach session's date, kind (weekly check-in or chat)
@@ -484,9 +487,9 @@ the preview shows you the picture first, and you can turn any of them off before
   1.2.0, on iPhone, the JSON file also has your saved foods and your meals (the CSV doesn't).
 - **Delete:** deleting the app removes its data from that device. Craving check-ins can also
   be deleted on their own in Settings → Cravings, coach conversations in Settings →
-  Coach, and (from version 1.2.0) saved foods and meals in Settings → Saved foods and meals. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
+  Charles (Coach before 1.4.0), and (from version 1.2.0) saved foods and meals in Settings → Saved foods and meals. To delete the copy in iCloud, go to Settings → [your name] → iCloud → Manage Storage
   (on Mac: System Settings → [your name] → iCloud → Manage) and delete Steady's data.
-- **Coach:** turn it on or off in Settings → Coach. Off, it sends nothing.
+- **Coach:** turn it on or off in Settings → Charles (Coach before 1.4.0). Off, it sends nothing.
 - **Food estimates** (from version 1.2.0): turn them on or off in Settings → Food estimates.
   Off, they send nothing; adding food by hand still works.
 - **Subscription:** manage or cancel it in Settings → Subscription → "Manage subscription",

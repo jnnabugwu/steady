@@ -108,15 +108,15 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
       'Includes daily metrics and check-ins. The JSON file also includes '
-      "each coach session's date, type and summary, but not the "
+      "each conversation's date, type and summary, but not the "
       'conversation itself.',
     );
     // Coach history isn't in iCloud storage: say where it is.
     expect(
       tester.widget<Text>(find.byKey(const Key('exportStorageLine'))).data,
       'Steady keeps your daily metrics and check-ins in your iCloud account, '
-      'and coach conversations only on this iPhone. Save a copy so you keep '
-      'them even if you lose access to that account or this iPhone.',
+      'and conversations with Charles only on this iPhone. Save a copy so you '
+      'keep them even if you lose access to that account or this iPhone.',
     );
   });
 
@@ -246,8 +246,8 @@ void main() {
       summary: 'Calm week.',
     );
     const leftOut =
-        "Coach history couldn't be read, so it was left out. You can delete "
-        'it in Settings → Coach.';
+        "Your conversations with Charles couldn't be read, so they were left "
+        'out. You can delete them in Settings → Charles.';
 
     testWidgets('sessions read: the receipt is the usual one', (tester) async {
       await pumpModule(
@@ -311,8 +311,8 @@ void main() {
       expect(
         find.text(
           'Exported 2 days to steady-export-2026-10-22.json. '
-          "Coach history couldn't be read just now, so it was left out. "
-          'Export again to include it.',
+          "Your conversations with Charles couldn't be read just now, so they "
+          'were left out. Export again to include them.',
         ),
         findsOneWidget,
       );

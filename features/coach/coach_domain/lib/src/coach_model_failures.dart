@@ -25,7 +25,7 @@ sealed class CoachUnavailableFailure extends CoachModelFailure {
 final class CoachConsentNotGivenFailure extends CoachUnavailableFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachConsentNotGivenFailure({
-    String message = 'The coach is off until you turn it on.',
+    String message = 'Charles is off until you turn him on.',
     super.cause,
   }) : super(message);
 }
@@ -36,7 +36,7 @@ final class CoachConsentNotGivenFailure extends CoachUnavailableFailure {
 final class CoachTurnedOffFailure extends CoachUnavailableFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachTurnedOffFailure({
-    String message = 'The coach is off right now.',
+    String message = 'Charles is off right now.',
     super.cause,
   }) : super(message);
 }
@@ -46,7 +46,7 @@ final class CoachTurnedOffFailure extends CoachUnavailableFailure {
 final class CoachDeviceNotVerifiedFailure extends CoachUnavailableFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachDeviceNotVerifiedFailure({
-    String message = "This iPhone can't be verified, which the coach needs.",
+    String message = "This iPhone can't be verified, which Charles needs.",
     super.cause,
   }) : super(message);
 }
@@ -59,7 +59,7 @@ final class CoachDeviceNotVerifiedFailure extends CoachUnavailableFailure {
 final class CoachNotSubscribedFailure extends CoachUnavailableFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachNotSubscribedFailure({
-    String message = "The coach needs Steady's subscription.",
+    String message = "Charles needs Steady's subscription.",
     super.cause,
   }) : super(message);
 }
@@ -79,7 +79,7 @@ final class CoachDeviceLimitFailure extends CoachUnavailableFailure {
 final class CoachOfflineFailure extends CoachModelFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachOfflineFailure({
-    String message = "Couldn't reach the coach.",
+    String message = "Couldn't reach Charles.",
     super.cause,
   }) : super(message);
 }
@@ -110,7 +110,7 @@ final class CoachRateLimitedFailure extends CoachModelFailure {
     this.retryAfter,
     this.resetsAt,
     this.limit = CoachLimit.coachBusy,
-    String message = 'The coach has reached its limit for today.',
+    String message = 'Charles has reached his limit for today.',
     super.cause,
   }) : super(message);
 
@@ -135,7 +135,7 @@ final class CoachRateLimitedFailure extends CoachModelFailure {
 final class CoachRefusalFailure extends CoachModelFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachRefusalFailure({
-    String message = "The coach can't reply to that.",
+    String message = "Charles can't reply to that.",
     super.cause,
   }) : super(message);
 }
@@ -146,7 +146,7 @@ final class CoachRefusalFailure extends CoachModelFailure {
 final class CoachServerFailure extends CoachModelFailure {
   /// Creates the failure; [message] defaults to plain-English copy.
   const CoachServerFailure({
-    String message = "The coach couldn't reply just now.",
+    String message = "Charles couldn't reply just now.",
     super.cause,
   }) : super(message);
 }

@@ -10,8 +10,8 @@ import 'package:ui_kit/ui_kit.dart';
 /// whom (Anthropic) and why, before anything is sent. The words are
 /// [CoachConsent]'s.
 ///
-/// Shown before the first request from every way into the coach: the Coach
-/// tab's "Turn on the coach", the nudge's "Talk now", a session opened
+/// Shown before the first request from every way into the coach: Talk to
+/// Charles's "Turn on your AI coach", the nudge's "Talk now", a session opened
 /// without consent, and the Settings switch turned on. **Nothing is sent
 /// before "Allow and continue"**, which records agreement to
 /// [CoachConsent.currentVersion] (`giveCoachConsent`) and then calls
@@ -65,7 +65,7 @@ class CoachConsentModule extends ConsumerWidget {
               ),
             ),
           ],
-          title: const Text('Coach'),
+          title: const Text('Charles'),
         ),
       ],
       child: SafeArea(

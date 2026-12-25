@@ -122,13 +122,13 @@ abstract final class OnboardingCopy {
   /// Screen 5's reason line where the activities and weekends are all it
   /// asks (no workout week on this device, and About me).
   static const weekReason =
-      'What do you want to do each week? So your week shows it, and the '
-      'coach’s ideas fit your days.';
+      'What do you want to do each week? So your week shows it, and ideas '
+      'from Charles, your AI coach, fit your days.';
 
   /// Screen 5's reason line with the plan's times a week to set.
   static const weekFrequencyReason =
       'What do you want to do each week, and how often? So your week shows '
-      'it, and the coach’s ideas fit your days.';
+      'it, and ideas from Charles, your AI coach, fit your days.';
 
   /// Screen 5's group of workout types Apple Health has recorded.
   static const fromHealthHeading = 'From your Apple Health';
@@ -188,7 +188,7 @@ abstract final class OnboardingCopy {
 
   /// Screen 6's reason line.
   static const hardPartsReason =
-      'Pick any. The coach plans around them, without judging.';
+      'Pick any. Charles plans around them, without judging.';
 
   /// Screen 6's rows.
   static String hardPart(HardPart part) => switch (part) {
@@ -203,7 +203,7 @@ abstract final class OnboardingCopy {
   // 7. Your coach's voice
 
   /// Screen 7's title.
-  static const voiceTitle = 'How should your coach talk to you?';
+  static const voiceTitle = 'How should Charles talk to you?';
 
   /// Screen 7's reason line.
   static const voiceReason =
@@ -247,12 +247,12 @@ abstract final class OnboardingCopy {
   static const sampleYou = 'You';
 
   /// The coach's side of the sample exchange.
-  static const sampleCoach = 'Coach';
+  static const sampleCoach = 'Charles';
 
   // 8. Meet the coach
 
   /// Screen 8's title.
-  static const meetCoachTitle = 'Meet your coach';
+  static const meetCoachTitle = 'Meet Charles, your AI coach';
 
   /// Screen 8's reason line.
   static const meetCoachReason =
@@ -260,18 +260,18 @@ abstract final class OnboardingCopy {
 
   /// Screen 8's intro.
   static const meetCoachIntro =
-      'It talks about your check-ins, steps and what gets in the way. It never '
-      'sets calorie targets or weight goals, and it asks before it sends '
-      'anything.';
+      'He talks about your check-ins, steps and what gets in the way. He '
+      'never sets calorie targets or weight goals, and Steady asks before it '
+      'sends anything.';
 
   /// The optional note's label.
-  static const noteLabel = 'Anything else the coach should know?';
+  static const noteLabel = 'Anything else Charles should know?';
 
   /// The optional note's placeholder.
   static const notePlaceholder = 'Optional, e.g. I work nights twice a month';
 
   /// Screen 8's button: the app shows the coach's consent screen next.
-  static const turnOnCoach = 'Turn on the coach';
+  static const turnOnCoach = 'Turn on your AI coach';
 
   // 9. One promise for this week (#403), where there are weekly promises.
 
@@ -356,8 +356,8 @@ abstract final class OnboardingCopy {
 
   /// The Settings row's line under [aboutMeTitle].
   static const aboutMeRowDetail =
-      'How you track food, your week, what gets in the way, and the coach’s '
-      'voice.';
+      'How you track food, your week, what gets in the way, and '
+      'Charles’s voice.';
 
   /// The editor's line under its title.
   static const aboutMeIntro =
@@ -384,7 +384,7 @@ abstract final class OnboardingCopy {
   static const aboutMeHardPartsHeading = 'What gets in the way';
 
   /// The editor's coach voice section (screen 7's question). Paid.
-  static const aboutMeVoiceHeading = 'Your coach’s voice';
+  static const aboutMeVoiceHeading = 'Charles’s voice';
 
   /// About me's activities line when a workout plan sets them (#293).
   static const aboutMeActivitiesFromPlan =
@@ -392,5 +392,5 @@ abstract final class OnboardingCopy {
 
   /// The editor's note section (screen 8's note, labelled [noteLabel]).
   /// Paid.
-  static const aboutMeNoteHeading = 'A note for the coach';
+  static const aboutMeNoteHeading = 'A note for Charles';
 }

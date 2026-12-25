@@ -34,8 +34,8 @@ class UsageSharingCard extends ConsumerWidget {
           const Text(
             'Steady sends anonymous events to PostHog, like a check-in '
             'being saved or an import finishing, so the developer can see '
-            "what's used. Never your numbers, Health data, cravings or coach "
-            'conversations. Turn it off here at any time.',
+            "what's used. Never your numbers, Health data, cravings or "
+            'conversations with Charles. Turn it off here at any time.',
             style: SteadyType.body,
           ),
           const SizedBox(height: 16),

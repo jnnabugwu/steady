@@ -10,7 +10,7 @@ import 'package:ui_kit/ui_kit.dart';
 /// tint with [SteadyRadii.chatBubbleMirrored]. Teal and neutral only: no
 /// status colours, nothing that grades what was said.
 ///
-/// Screen readers hear "Coach: …" or "You: …".
+/// Screen readers hear "Charles: …" or "You: …".
 class CoachMessageBubble extends StatelessWidget {
   /// Creates a bubble for [text], said by [role].
   const CoachMessageBubble({
@@ -40,12 +40,11 @@ class CoachMessageBubble extends StatelessWidget {
     final coach = role == CoachMessageRole.coach;
     return Semantics(
       container: true,
-      label: semanticLabel ?? '${coach ? 'Coach' : 'You'}: $text',
+      label: semanticLabel ?? '${coach ? 'Charles' : 'You'}: $text',
       excludeSemantics: true,
       child: LayoutBuilder(
-        builder: (context, constraints) => Align(
-          alignment: coach ? Alignment.centerLeft : Alignment.centerRight,
-          child: ConstrainedBox(
+        builder: (context, constraints) {
+          final bubble = ConstrainedBox(
             // At most 82% of the row, as on the Pass 01 artboard.
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.82),
             child: DecoratedBox(
@@ -71,11 +70,31 @@ class CoachMessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-          ),
-        ),
+          );
+          return coach
+              ? _BesideCharles(child: bubble)
+              : Align(alignment: Alignment.centerRight, child: bubble);
+        },
       ),
     );
   }
+}
+
+/// [child], one of Charles's bubbles, with his face at its foot (#433).
+class _BesideCharles extends StatelessWidget {
+  const _BesideCharles({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    spacing: 8,
+    children: [
+      const CharlesFace(),
+      Flexible(child: child),
+    ],
+  );
 }
 
 /// The coach's "typing" bubble: three teal dots, fading in turn. Still
@@ -83,7 +102,7 @@ class CoachMessageBubble extends StatelessWidget {
 class CoachTypingIndicator extends StatefulWidget {
   /// Creates the indicator.
   const CoachTypingIndicator({
-    this.semanticLabel = 'The coach is replying',
+    this.semanticLabel = 'Charles is replying',
     super.key,
   });
 
@@ -124,8 +143,7 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
       container: true,
       label: widget.semanticLabel,
       excludeSemantics: true,
-      child: Align(
-        alignment: Alignment.centerLeft,
+      child: _BesideCharles(
         child: DecoratedBox(
           key: const Key('coachTyping'),
           decoration: BoxDecoration(
@@ -167,8 +185,8 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
   }
 }
 
-/// `CoachCopy.notMedicalAdvice`, small and quiet: on the Coach tab and at
-/// the top of every live session (#82).
+/// `CoachCopy.notMedicalAdvice`, small and quiet: on Talk to Charles and
+/// at the top of every live session (#82).
 class CoachMedicalNote extends StatelessWidget {
   /// Creates the note.
   const CoachMedicalNote({super.key});
@@ -209,30 +227,30 @@ class CoachHelpCard extends StatelessWidget {
   Failure failure,
 ) => switch (failure) {
   // Not agreed to yet, or turned off in Settings → Coach. The way back is
-  // the consent screen ("Turn on the coach"), not "Check again".
+  // the consent screen ("Turn on your AI coach"), not "Check again".
   CoachConsentNotGivenFailure() => (
-    title: 'The coach is off',
+    title: "Talking to Charles isn't turned on",
     body:
-        'It asks before it sends anything. Turn it on to see what it sends '
+        'Steady asks before it sends anything. Turn it on to see what’s sent '
         'and why. Everything else in Steady works as usual.',
     canRetry: false,
   ),
   CoachTurnedOffFailure() => (
-    title: 'The coach is off right now',
+    title: "Charles isn't available right now",
     body: 'Try again later. Everything else in Steady works as usual.',
     canRetry: true,
   ),
   CoachDeviceNotVerifiedFailure() => (
-    title: "The coach can't run on this iPhone",
+    title: "Charles can't run on this iPhone",
     body:
-        'Steady couldn’t verify this iPhone, which the coach needs. '
+        'Steady couldn’t verify this iPhone, which Charles needs. '
         'Everything else in Steady works as usual.',
     canRetry: false,
   ),
   // The proxy found no subscription that counts (#182): the way back is
   // the paywall ("See plans"), not "Check again".
   CoachNotSubscribedFailure() => (
-    title: "The coach is part of Steady's subscription",
+    title: "Charles, your AI coach, is part of Steady's subscription",
     body:
         'There’s no active subscription on this Apple Account. Your past '
         'conversations stay readable, and everything else in Steady works '
@@ -242,22 +260,21 @@ class CoachHelpCard extends StatelessWidget {
   CoachDeviceLimitFailure() => (
     title: 'Your subscription is on too many devices',
     body:
-        'It’s been used with the coach on 5 other devices in the last 30 '
-        'days. A device that hasn’t used the coach for 30 days frees its '
-        'place.',
+        'Charles has been used on 5 other devices in the last 30 days. A '
+        'device that hasn’t used him for 30 days frees its place.',
     canRetry: false,
   ),
   CoachOfflineFailure() => (
-    title: "Can't reach the coach",
+    title: "Can't reach Charles",
     body: 'Check your internet connection, then try again.',
     canRetry: true,
   ),
   CoachRateLimitedFailure(limit: CoachLimit.chatMessages, :final resetsAt) => (
-    title: "That's today's coach messages",
+    title: "That's today's messages",
     body:
-        'You’ve used today’s $coachDailyChatLimit coach messages. You can '
-        'send more ${coachResetLabel(resetsAt)}. Your weekly coach check-in '
-        'still works.',
+        'You’ve used today’s $coachDailyChatLimit messages to Charles. You '
+        'can send more ${coachResetLabel(resetsAt)}. Your weekly check-in '
+        'with him still works.',
     canRetry: true,
   ),
   CoachRateLimitedFailure(limit: CoachLimit.weeklyCheckIn, :final resetsAt) => (
@@ -268,14 +285,14 @@ class CoachHelpCard extends StatelessWidget {
     canRetry: true,
   ),
   CoachRateLimitedFailure(:final retryAfter) => (
-    title: "That's all for the coach today",
+    title: "That's all from Charles today",
     body:
-        'The coach has a daily limit, and it’s been reached. Try again '
+        'Charles has a daily limit, and it’s been reached. Try again '
         '${coachRetryAfterLabel(retryAfter)}.',
     canRetry: true,
   ),
   _ => (
-    title: "Couldn't reach the coach",
+    title: "Couldn't reach Charles",
     body: 'Try again in a moment.',
     canRetry: true,
   ),
@@ -316,12 +333,12 @@ String coachRetryAfterLabel(Duration? retryAfter) {
 
 /// The unavailable state as a coach-tinted card: [coachUnavailableCopy]'s
 /// title and line, and "Check again" (44pt) when that could help. For
-/// [CoachConsentNotGivenFailure], **Turn on the coach** instead, which
+/// [CoachConsentNotGivenFailure], **Turn on your AI coach** instead, which
 /// opens the consent screen ([onTurnOn]); for [CoachNotSubscribedFailure],
 /// **See plans**, which opens the paywall ([onSubscribe]).
 class CoachUnavailableCard extends StatelessWidget {
   /// Creates the card for [failure]. [onRetry] null hides "Check again";
-  /// [onTurnOn] null hides "Turn on the coach".
+  /// [onTurnOn] null hides "Turn on your AI coach".
   const CoachUnavailableCard({
     required this.failure,
     this.onRetry,
@@ -365,7 +382,7 @@ class CoachUnavailableCard extends StatelessWidget {
               child: PrimaryButton(
                 key: const Key('coachTurnOn'),
                 onPressed: onTurnOn,
-                child: const Center(child: Text('Turn on the coach')),
+                child: const Center(child: Text(CoachCopy.turnOn)),
               ),
             ),
           ],
