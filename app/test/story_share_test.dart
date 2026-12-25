@@ -226,6 +226,7 @@ void main() {
       'weight': false,
       'promise': false,
       'dance': 'none',
+      'week': 'this',
     });
   });
 
@@ -333,6 +334,7 @@ void main() {
       'weight': true,
       'promise': false,
       'dance': 'none',
+      'week': 'this',
     });
   });
 
@@ -355,6 +357,7 @@ void main() {
       'weight': true,
       'promise': false,
       'dance': 'none',
+      'week': 'this',
     });
     expect(postHog.captured.toString(), isNot(contains('burbn')));
   });
@@ -373,6 +376,7 @@ void main() {
       'weight': true,
       'promise': false,
       'dance': 'none',
+      'week': 'this',
     });
     expect(find.byType(StoryShareDialog), findsOneWidget);
     expect(
@@ -403,6 +407,7 @@ void main() {
       'weight': false,
       'promise': false,
       'dance': 'none',
+      'week': 'this',
     });
   });
 

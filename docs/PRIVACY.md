@@ -494,7 +494,7 @@ any time.
   the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
   in the background (the screen's name, such as "Today", "Week" or "Weekly recap", never what's on it); which buttons you tap, by a fixed
-  name such as "Talk now", "Talk to Charles", "Weekly recap" (on Today or the Week tab) or the Week tab; which screens of the first-run introduction you
+  name such as "Talk now", "Talk to Charles", "Weekly recap" (on Today or the Week tab), "Share last week" (on Today or the recap) or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
   screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its
   permission screen, with where you opened them from (such as Today or Settings); and, when a coach conversation ends, how many
@@ -502,7 +502,7 @@ any time.
   what anyone wrote); and, from version 1.1.2, when you share a Story picture: whether you
   shared it, closed the share sheet without sharing, or iOS didn't say; for a completed share
   only, the kind of app it went to (Instagram, Messages, Photos or another app, never which
-  other app); which of its switches were on (yes or no, never the numbers or the promise on it); and, from the version with the dancing Story video, which dance it had (still, two-step, hop or shimmy). From
+  other app); which of its switches were on (yes or no, never the numbers or the promise on it); from the version with the weekly recap, whether it was this week's or last week's (never its dates); and, from the version with the dancing Story video, which dance it had (still, two-step, hop or shimmy). From
   version 1.2.0, also: when you save food to Apple Health, either from Log food or in one tap
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
   photographed, added by hand, read from a label, scanned from a barcode, found by a search,
@@ -561,10 +561,11 @@ to the developer. Both are handled by Apple, not by Steady.
 
 When you choose to share something, such as a week card image or an export file, it goes
 where you send it through the system share sheet. Steady doesn't send it anywhere itself.
-The Story picture (Today → this week's card → Share) always shows your check-ins. Each time,
-you choose whether it also shows calories eaten, calories burned and steps, and how much your
-weight changed as a percentage, over the past week or since the date it names (never your
-weight itself). If you made a promise this week, its words go on the picture too. They all start on,
+The Story picture (Today → this week's card → Share, or "Share last week" on Today or the weekly
+recap) always shows your check-ins. Each time, you choose whether it also shows calories eaten,
+calories burned and steps (for last week, that week's averages), and how much your weight changed as a
+percentage, over the past week, from Friday to Friday or since the date it names (never your
+weight itself). If you made a promise that week, its words go on the picture too. They all start on,
 the preview shows you the picture first, and you can turn any of them off before you share.
 
 ## Your data, your control

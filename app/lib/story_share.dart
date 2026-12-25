@@ -32,10 +32,12 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/story_video.dart';
+import 'package:steady/weekly_recap_page.dart' show recapDays;
 import 'package:ui_kit/ui_kit.dart';
 
 /// Opens the Story share dialog for the week containing [day] (local
-/// midnight, normally today).
+/// midnight): today, or last week's Thursday for "Share last week", which
+/// makes the recap's picture ([StoryShareDialog]).
 Future<void> showStoryShareDialog(
   BuildContext context, {
   required DateTime day,
@@ -90,6 +92,7 @@ class StoryCard extends StatelessWidget {
     this.promised = false,
     this.promise,
     this.today,
+    this.recap,
     this.dance,
     this.danceTime,
     super.key,
@@ -112,6 +115,10 @@ class StoryCard extends StatelessWidget {
   /// Today, when [day] isn't: an earlier week isn't called "This week".
   final DateTime? today;
 
+  /// The recap's week, for last week's picture (#458): the tiles are that
+  /// week's averages, with no bars. `null` for this week's card.
+  final MetricPeriod? recap;
+
   /// Whether the week had a promise, so its days read as kept, not logged.
   final bool promised;
 
@@ -121,7 +128,7 @@ class StoryCard extends StatelessWidget {
   /// The week's check-ins and stored calories eaten.
   final WeekCardData week;
 
-  /// The seven days ending on [day], stored rows merged with Apple Health
+  /// The card's days, ending on [day], stored rows merged with Apple Health
   /// (`mergeLiveHealth`), for the tiles.
   final List<DailyMetric> metrics;
 
@@ -155,13 +162,23 @@ class StoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tiles = todayMetricTileRow(
-      day,
-      metrics,
-      eaten: showEaten,
-      health: showHealth,
-      keepSlots: false,
-    );
+    final tiles = switch (recap) {
+      final week? => RecapAverageTiles(
+        week: week,
+        days: metrics,
+        kinds: [
+          for (final kind in MetricKind.values)
+            if (kind == MetricKind.eaten ? showEaten : showHealth) kind,
+        ],
+      ),
+      null => todayMetricTileRow(
+        day,
+        metrics,
+        eaten: showEaten,
+        health: showHealth,
+        keepSlots: false,
+      ),
+    };
     final weight = showWeight ? this.weight : null;
     return SizedBox.fromSize(
       size: logicalSize,
@@ -288,6 +305,11 @@ class _WithPromise extends StatelessWidget {
 /// disabled, with the reason, without a weigh-in from about a week ago. The
 /// preview is the very boundary that gets rendered, so what's shared is
 /// what's shown. A failed week read shows the [Failure] and disables Share.
+///
+/// **Last week's picture is the recap's** (#458), wherever it's opened from:
+/// a [day] before this week gets the recap's averages ([recapDays],
+/// [averageOver]) and the change between the recap's weigh-ins
+/// ([recapWeightChange]), so the two can't disagree.
 class StoryShareDialog extends ConsumerStatefulWidget {
   /// Creates the dialog for [day], at local midnight.
   const StoryShareDialog({
@@ -344,6 +366,14 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     _danceTime.dispose();
     super.dispose();
   }
+
+  static String _loadError(Object error, {required bool lastWeek}) {
+    final what = "Couldn't load ${lastWeek ? 'last' : 'this'} week";
+    return error is Failure ? '$what: ${error.message}' : '$what.';
+  }
+
+  /// Whether [StoryShareDialog.day] is in a week before [today]'s.
+  bool _isLastWeek(DateTime today) => widget.day.isBefore(weekCardStart(today));
 
   /// The dance that applies: none with Reduce Motion on or where there's no
   /// video encoder (the Mac).
@@ -408,16 +438,22 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   @override
   Widget build(BuildContext context) {
     final day = widget.day;
+    final today = ref.watch(checkInTodayProvider);
+    final lastWeek = _isLastWeek(today);
     final week = ref.watch(weekCardControllerProvider(weekCardStart(day)));
     final promise = ref.watch(weekPromiseProvider(weekCardStart(day)));
-    final stored = ref.watch(todayMetricsProvider(day));
-    final window = healthHistoryWindow(day);
+    final stored = lastWeek ? null : ref.watch(todayMetricsProvider(day));
+    // The recap's window: its weight may end after last week does.
+    final window = healthHistoryWindow(lastWeek ? today : day);
     // `.value` is null while loading and on error: the card shows without
     // Health rather than waiting on, or failing with, it.
     final health =
         ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
         const <DateTime, HealthDayTotals>{};
-    final metrics = mergeLiveHealth(stored.value ?? const [], health);
+    final metrics = switch ((lastWeek, week.value)) {
+      (true, final stack?) => recapDays(stack, health),
+      _ => mergeLiveHealth(stored?.value ?? const [], health),
+    };
     final liveEaten = {
       for (final MapEntry(key: d, value: totals) in health.entries)
         d: ?totals.caloriesEatenOther,
@@ -442,9 +478,12 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
           m.caloriesBurnedBasal != null,
     );
     final hasWeight = health.values.any((d) => d.weightKg != null);
-    final change = weeklyWeightChange(health, day);
+    final change = lastWeek
+        ? recapWeightChange(weightReadings(health), today)
+        : weeklyWeightChange(health, day);
     final weight = change is WeightChangeKnown ? change : null;
-    final loaded = week is AsyncData<WeekCardData> && stored.hasValue;
+    final loaded =
+        week is AsyncData<WeekCardData> && (stored?.hasValue ?? true);
     final dance = _effectiveDance();
     _syncLoop(playing: dance != null && !_sharing);
     final canDance =
@@ -475,8 +514,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     spacing: 4,
                     children: [
                       Text('Story'.toUpperCase(), style: SteadyType.eyebrow),
-                      const Text(
-                        'Share your week',
+                      Text(
+                        lastWeek ? 'Share last week' : 'Share your week',
                         style: SteadyType.cardTitle,
                       ),
                       const Text(
@@ -506,15 +545,14 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                             StoryCard.logicalSize.width,
                         child: SteadyLoading(
                           loading: !loaded && !week.hasError,
-                          label: 'Loading your week',
+                          label: lastWeek
+                              ? 'Loading last week'
+                              : 'Loading your week',
                           skeleton: const SteadySkeleton.box(),
                           child: switch (week) {
                             AsyncError(:final error) => Center(
                               child: Text(
-                                error is Failure
-                                    ? "Couldn't load this week: "
-                                          '${error.message}'
-                                    : "Couldn't load this week.",
+                                _loadError(error, lastWeek: lastWeek),
                                 textAlign: TextAlign.center,
                                 style: SteadyType.body,
                               ),
@@ -529,7 +567,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                                   child: StoryCard(
                                     key: const Key('storyCard'),
                                     day: day,
-                                    today: ref.watch(checkInTodayProvider),
+                                    today: today,
+                                    recap: lastWeek ? recapWeek(today) : null,
                                     promised: promise != null,
                                     promise: _promise ? promise?.text : null,
                                     week: value,
@@ -584,9 +623,11 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                       _switch(
                         key: 'storyWeightSwitch',
                         label: 'Weight change',
-                        hint: weight == null
-                            ? 'Needs a weigh-in from about a week ago'
-                            : '% change only, never your weight',
+                        hint: weight != null
+                            ? '% change only, never your weight'
+                            : lastWeek
+                            ? 'Needs an earlier weigh-in to compare with'
+                            : 'Needs a weigh-in from about a week ago',
                         value: _weight && weight != null,
                         onChanged: loaded && weight != null
                             ? (v) => setState(() => _weight = v)
@@ -698,6 +739,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     final origin = _globalRect(_shareButtonKey);
     final analytics = ref.read(analyticsProvider);
     final sharer = ref.read(weekCardSharerProvider);
+    final lastWeek = _isLastWeek(ref.read(checkInTodayProvider));
     final shown = (
       eaten: _eaten && eaten,
       health: _health && health,
@@ -747,6 +789,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
             weight: shown.weight,
             promise: shown.promise,
             dance: storyDanceLabel(dance),
+            week: lastWeek ? 'last' : 'this',
           ),
         );
         if (outcome.status == ShareStatus.dismissed) {

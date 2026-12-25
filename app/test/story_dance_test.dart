@@ -225,6 +225,7 @@ void main() {
       'weight': false,
       'promise': false,
       'dance': 'shimmy',
+      'week': 'this',
     });
   });
 

@@ -321,6 +321,9 @@ enum AnalyticsButton {
   /// "Share last week" beside last week's promise, on a new week (#406).
   shareLastWeek,
 
+  /// "Share last week" at the bottom of the weekly recap (#458).
+  shareLastWeekFromRecap,
+
   /// Share your week's Stickers tab (#315).
   shareStickersTab,
 
@@ -540,6 +543,10 @@ const storyShareOutcomes = {'shared', 'cancelled', 'unknown'};
 /// still card, else the video's dance.
 const storyDances = {'none', 'twoStep', 'hop', 'shimmy'};
 
+/// Which week [AnalyticsEvent.storyShared] says was on the picture (#458):
+/// never its dates.
+const storyWeeks = {'this', 'last'};
+
 /// The kinds of app [AnalyticsEvent.storyShared] names, never an app's own
 /// identifier: `app/lib/story_share.dart` maps the share sheet's answer to
 /// one of these.
@@ -615,8 +622,8 @@ final class AnalyticsEvent {
   /// card's numbers were on it: calories [eaten], [health] (burned and
   /// steps) and [weight] (the % change), whether the week's [promise] was
   /// (never its words), and which [dance] the video had,
-  /// one of [storyDances] (`none` for the still card). Labels and yes/nos
-  /// only.
+  /// one of [storyDances] (`none` for the still card). [week] is one of
+  /// [storyWeeks]. Labels and yes/nos only.
   factory AnalyticsEvent.storyShared({
     required String outcome,
     required bool eaten,
@@ -625,9 +632,11 @@ final class AnalyticsEvent {
     String? app,
     bool promise = false,
     String dance = 'none',
+    String week = 'this',
   }) {
     assert(storyShareOutcomes.contains(outcome), 'Unknown outcome: $outcome');
     assert(storyDances.contains(dance), 'Unknown dance: $dance');
+    assert(storyWeeks.contains(week), 'Unknown week: $week');
     assert(app == null || storyShareApps.contains(app), 'Unknown app: $app');
     return AnalyticsEvent._('story_shared', {
       'outcome': outcome,
@@ -637,6 +646,7 @@ final class AnalyticsEvent {
       'weight': weight,
       'promise': promise,
       'dance': dance,
+      'week': week,
     });
   }
 

@@ -2583,6 +2583,20 @@ class WeeklyRecapRoute extends GoRouteData with $WeeklyRecapRoute {
       );
     },
     onLogWeight: () => unawaited(const LogWeightRoute().push<void>(context)),
+    // The same dialog, day and all, as Today's "Share last week" (#458).
+    onShareLastWeek: (day) {
+      _tapped(context, AnalyticsButton.shareLastWeekFromRecap);
+      unawaited(
+        showStoryShareDialog(
+          context,
+          day: day,
+          onDanceWithCharles: _danceWithCharles(
+            context,
+            AnalyticsButton.danceFromShare,
+          ),
+        ),
+      );
+    },
   );
 }
 

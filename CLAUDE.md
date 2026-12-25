@@ -814,6 +814,11 @@ window, never stored. A tile opens its metric on that week with no day picked (`
 **The pill into it** is one widget, `WeeklyRecapPill` (`app/lib/weekly_recap_pill.dart`), in two slots:
 `TodayWeekCard.recap`, right below the cairn, and `MetricsHistoryModule.recap`, above the Week tab's tiles. It shows
 only while `weeklyRecapPillShows` (a recap day, and last week has something), so it goes at midnight on Saturday.
+**Sharing last week (#458):** the recap's "Share last week" and Today's open the same `StoryShareDialog` with last
+week's Thursday, so they make the same picture. For a day before this week the card's tiles are `RecapAverageTiles`
+(that week's averages, no bars) and its weight is `recapWeightChange`: the recap's own weigh-ins, a percentage only,
+"Friday to Friday" or "since Dec 19". This week's card keeps its bars. `story_shared` has `week` (`this`, `last`);
+the taps are `shareLastWeek` (Today) and `shareLastWeekFromRecap`.
 
 **The Week tab's tiles follow the same Friday–Thursday week (#457).** They average this week's finished days
 (`finishedDaysThisWeek`), under "This week · Fri, Dec 25 – Thu, Dec 31", and each says how many days it covers. Today

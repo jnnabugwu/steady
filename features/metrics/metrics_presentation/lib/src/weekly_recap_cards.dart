@@ -15,13 +15,17 @@ String recapWeekLabel(MetricPeriod week) =>
 /// The recap's three averages (#455), drawn like Today's tiles: the number
 /// in its metric's colour, a chevron, no bars. A metric with no value on any
 /// day of the week gets no tile, and with none at all this takes no space.
+///
+/// The recap page's tiles open their metric; the shared picture's (#458)
+/// have no [onOpenMetric], so no chevron, and only the [kinds] left on.
 class RecapAverageTiles extends StatelessWidget {
   /// Creates the tiles for [week] from [days] (stored rows merged with
   /// Apple Health, any order).
   const RecapAverageTiles({
     required this.week,
     required this.days,
-    required this.onOpenMetric,
+    this.onOpenMetric,
+    this.kinds = MetricKind.values,
     super.key,
   });
 
@@ -31,13 +35,17 @@ class RecapAverageTiles extends StatelessWidget {
   /// The days to average; days outside [week] are ignored.
   final List<DailyMetric> days;
 
-  /// A tile was tapped.
-  final ValueChanged<MetricKind> onOpenMetric;
+  /// A tile was tapped; `null` makes them plain tiles.
+  final ValueChanged<MetricKind>? onOpenMetric;
+
+  /// The metrics that may have a tile, in order.
+  final List<MetricKind> kinds;
 
   @override
   Widget build(BuildContext context) {
+    final onOpen = onOpenMetric;
     final averages = [
-      for (final kind in MetricKind.values)
+      for (final kind in kinds)
         if (averageOver(kind, week.days, days) case final average?)
           (kind: kind, average: average),
     ];
@@ -58,9 +66,9 @@ class RecapAverageTiles extends StatelessWidget {
               semanticLabel:
                   'Average ${kind.title.toLowerCase()}, '
                   '${formatThousands(average.value)} ${kind.unit} a day over '
-                  '${average.days == 1 ? '1 day' : '${average.days} days'}. '
-                  'Opens that week.',
-              onPressed: () => onOpenMetric(kind),
+                  '${average.days == 1 ? '1 day' : '${average.days} days'}.'
+                  '${onOpen == null ? '' : ' Opens that week.'}',
+              onPressed: onOpen == null ? null : () => onOpen(kind),
             ),
           ),
       ],

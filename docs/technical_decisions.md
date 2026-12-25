@@ -7,6 +7,27 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Last week's picture is the recap's (2026-12-25)
+
+**Decision:** "Share last week" on Today and on the weekly recap (#458) open the same Story screen and
+make the same picture, with the recap's numbers. It amends "A Story share card, with the week's weight
+change" for last week only; this week's card is unchanged.
+
+- **The tiles are the week's averages, with no bars.** They used to show Thursday's numbers, the last day
+  of that card, which say little about a week.
+- **Weight is the change between the recap's two weigh-ins**, still a percentage and never a weight. It
+  says "Friday to Friday" when both are Fridays', and "since Dec 19" otherwise. It used to stop at
+  Thursday, so it could disagree with the recap.
+- **One rule, not two buttons' worth:** the dialog treats any day before this week as last week, and reads
+  the recap's own functions. So Today's button makes the same picture from Sunday on, when the recap is
+  gone.
+- **Usage events:** `story_shared` says `week` (`this` or `last`), and the tap says which button it was.
+
+**Considered:** averages on this week's card too. Not now: its tiles are today's numbers with the days
+behind them, and Jordan asked for the change on last week's.
+
+---
+
 ## The coach is Charles, opened from the + sheet (2026-12-24)
 
 **Decision:** The coach is presented as Charles (#433): "Talk to Charles", from the + sheet's
