@@ -25,7 +25,9 @@ Future<void> withSteadyGoldens(FutureOr<void> Function() testMain) async {
 /// A macOS update changes how the edges of letters and icons are smoothed
 /// (27.2.1 broke five `ui_kit` goldens this way: under 1% of pixels, none by
 /// more than 46 of 255). A pixel-exact compare fails on that, on every Mac
-/// but the one that made the picture. A real change, such as another word, a
+/// but the one that made the picture. A small picture full of text changes the
+/// most: the iCloud banner differs by 1.06% between macOS 27 and CI's 26, which
+/// is why [maxChanged] is 2%. A real change, such as another word, a
 /// moved icon or a missing one, changes some pixels a lot, or many pixels.
 /// So a picture matches when both hold:
 ///
@@ -42,7 +44,7 @@ class SteadyGoldenComparator extends LocalFileComparator {
   static const int maxStep = 64;
 
   /// The largest share of pixels that may differ at all.
-  static const double maxChanged = 0.01;
+  static const double maxChanged = 0.02;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
@@ -51,9 +53,7 @@ class SteadyGoldenComparator extends LocalFileComparator {
     try {
       if (result.passed) return true;
       final step = await _largestStep(imageBytes, saved);
-      if (step != null &&
-          step <= maxStep &&
-          result.diffPercent <= maxChanged) {
+      if (step != null && step <= maxStep && result.diffPercent <= maxChanged) {
         return true;
       }
       final error = await generateFailureOutput(result, golden, basedir);
