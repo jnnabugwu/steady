@@ -17,9 +17,6 @@ Uri groupsAppealEmail(String? appealCode) {
   );
 }
 
-/// Steady's page on the App Store, shared with an invite.
-///
-/// **Not filled in yet:** its address isn't written down anywhere in this
-/// repository. Until it is, an invite is shared without a link. Set it
-/// (`https://apps.apple.com/app/id<number>`) before Groups is released.
-Uri? get steadyAppStoreUrl => null;
+/// Steady's page on the App Store, shared with an invite for the friend who
+/// doesn't have it. No country in it, so it opens their own store.
+final Uri steadyAppStoreUrl = Uri.https('apps.apple.com', '/app/id6826394186');

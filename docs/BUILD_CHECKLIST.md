@@ -690,8 +690,6 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       builds.
 - [x] Start, join and invite (#410): the screens and routes, tested against stand-ins only. No screen
       links to them until the Groups tab (#431).
-- [ ] Fill in `steadyAppStoreUrl` (`app/lib/groups_links.dart`): invites are shared without an App Store
-      link until then.
 - [ ] Start, invite and join between two physical iPhones, against the real server; the same code again
       after reopening the invite.
 - [ ] The Groups tab (#431), the group's week, manage, links, notifications and usage events: #411 to #415.

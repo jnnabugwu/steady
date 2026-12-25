@@ -1212,7 +1212,7 @@ what's sent, kept or shown changes materially**.
   is `GroupsInviteElsewhereFailure`, and only "Make a new code" (`makeInvite`) replaces it.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
   `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md). `steadyAppStoreUrl`
-  there is still `null`, so an invite is shared without a link until it's filled in.
+  there is the link an invite is shared with.
 - Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
   build.
 
