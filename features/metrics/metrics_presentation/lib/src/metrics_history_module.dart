@@ -176,8 +176,8 @@ class MetricsHistoryModule extends ConsumerWidget {
   }
 }
 
-/// The Pass 02 screen header: the 34px title, then the round glass settings
-/// button.
+/// The Pass 02 screen header: the tab's name as the 34px title, then the round
+/// glass settings button.
 class _Header extends StatelessWidget {
   const _Header({required this.onOpenSettings});
 
@@ -190,28 +190,8 @@ class _Header extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(22, 16, 18, 8),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'History',
-                    style: TextStyle(
-                      fontFamily: SteadyType.fontFamily,
-                      fontFamilyFallback: SteadyType.fontFamilyFallback,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      color: SteadyColors.accentTealHover,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text('Steady', style: SteadyType.headline),
-                ],
-              ),
-            ),
+            const Expanded(child: Text('Week', style: SteadyType.headline)),
             GlassIconButton(
               key: const Key('openSettingsButton'),
               icon: LucideIcons.settings,
