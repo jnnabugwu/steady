@@ -148,9 +148,9 @@ each other going, not communities of strangers, and is willing to run a backend 
   push key on the server, and a push token and time zone stored with the member. The waver's name
   passes through Apple. `PRIVACY.md` and the App Privacy answers cover all of it.
 - **Links need setup outside the app's code.** The App ID has Associated Domains, and jnnabugwu.dev
-  serves an `apple-app-site-association` file for `/steady/join` (live since 2026-12-23). Still to
-  come: the app's entitlement and join route, and the page itself (#413). Until then a link in
-  Messages doesn't open Steady.
+  serves an `apple-app-site-association` file for `/steady/join` (live since 2026-12-23). The
+  app has the entitlement and opens Join (#413). The page is a separate deploy of the website, needed
+  before 1.4.0 is released: without it, a friend who doesn't have Steady gets a 404.
 - **iPhone only.** Nothing for the Mac. Unlike CloudKit sharing, it wouldn't rule out Android.
 
 **Alternatives considered:**
