@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:cravings_domain/cravings_domain.dart';
+import 'package:cravings_presentation/src/breathing_exercise.dart';
+import 'package:cravings_presentation/src/craving_breather.dart';
 import 'package:cravings_presentation/src/craving_controls.dart';
 import 'package:cravings_presentation/src/craving_flow_controller.dart';
 import 'package:cravings_presentation/src/craving_flow_state.dart';
-import 'package:cravings_presentation/src/craving_minute.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -14,8 +15,8 @@ import 'package:ui_kit/ui_kit.dart';
 /// 1. "Having a craving?": how strong, 1 to 5.
 /// 2. "What's behind it?": optional reasons. Hungry ends it right there
 ///    with "eating something is a good call".
-/// 3. "Want to take a minute with it?": the guided minute
-///    ([CravingMinute]), or not.
+/// 3. "Take a breather with Charles?": one of two breathing exercises
+///    ([CravingBreather]), or not.
 /// 4. "Still want it?": a second rating, then Having it / It passed / Not
 ///    sure, each with an equally neutral line.
 ///
@@ -55,6 +56,11 @@ class CravingFlowModule extends ConsumerWidget {
     return Scaffold(
       headers: [
         AppBar(
+          title: switch (flow.step) {
+            CravingStep.offer => const _BarTitle('Having a craving?'),
+            CravingStep.minute => _BarTitle(flow.exercise?.title ?? ''),
+            _ => null,
+          },
           leading: [
             if (!ended)
               Semantics(
@@ -67,6 +73,8 @@ class CravingFlowModule extends ConsumerWidget {
                 ),
               ),
           ],
+          // As wide as the close button, so the title sits in the middle.
+          trailing: [if (!ended) const SizedBox(width: 40)],
         ),
       ],
       child: SafeArea(
@@ -87,10 +95,11 @@ class CravingFlowModule extends ConsumerWidget {
                     onNext: () => unawaited(controller.noteReasons()),
                   ),
                   CravingStep.offer => _OfferStep(
-                    onTakeMinute: controller.startMinute,
+                    onPicked: controller.startMinute,
                     onNotNow: controller.skipMinute,
                   ),
-                  CravingStep.minute => CravingMinute(
+                  CravingStep.minute => CravingBreather(
+                    exercise: flow.exercise ?? BreathingExercise.inAndOut,
                     onEnded: controller.endMinute,
                   ),
                   CravingStep.stillWant => _StillWantStep(
@@ -111,6 +120,24 @@ class CravingFlowModule extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The small capitals in the bar, where the screen's own heading says
+/// something else.
+class _BarTitle extends StatelessWidget {
+  const _BarTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: Text(
+      text.toUpperCase(),
+      semanticsLabel: text,
+      style: SteadyType.eyebrow,
+    ),
+  );
 }
 
 /// A full-width, 52pt-tall button slot (over the 44pt minimum).
@@ -251,33 +278,183 @@ class _ReasonsStep extends StatelessWidget {
 }
 
 class _OfferStep extends StatelessWidget {
-  const _OfferStep({required this.onTakeMinute, required this.onNotNow});
+  const _OfferStep({required this.onPicked, required this.onNotNow});
 
-  final VoidCallback onTakeMinute;
+  final void Function(BreathingExercise) onPicked;
   final VoidCallback onNotNow;
 
   @override
-  Widget build(BuildContext context) => _StepLayout(
-    title: 'Want to take a minute with it?',
-    subtitle:
-        'A short, guided minute of picturing somewhere calm. Some people '
-        'find it takes the edge off. Either way is fine.',
-    actions: [
-      _tall(
-        PrimaryButton(
-          key: const Key('cravingTakeMinute'),
-          onPressed: onTakeMinute,
-          child: const Center(child: Text('Take a minute')),
+  Widget build(BuildContext context) => SizedBox.expand(
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 12),
+          const Center(child: MeditatingCharles()),
+          const SizedBox(height: 20),
+          Semantics(
+            header: true,
+            child: Text(
+              'Take a breather with Charles?',
+              textAlign: TextAlign.center,
+              style: SteadyType.cardTitle.copyWith(fontSize: 24, height: 1.2),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Then see how strong it feels. Either answer is fine.',
+            textAlign: TextAlign.center,
+            style: SteadyType.body,
+          ),
+          const SizedBox(height: 20),
+          for (final exercise in BreathingExercise.values) ...[
+            _ExerciseTile(
+              key: Key('cravingBreather_${exercise.name}'),
+              exercise: exercise,
+              onPressed: () => onPicked(exercise),
+            ),
+            const SizedBox(height: 14),
+          ],
+          Text(
+            'If holding your breath feels uncomfortable, pick '
+            '${BreathingExercise.inAndOut.title}.',
+            textAlign: TextAlign.center,
+            style: SteadyType.body.copyWith(fontSize: 13, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          _tall(
+            GhostButton(
+              key: const Key('cravingNotNow'),
+              onPressed: onNotNow,
+              child: const Center(child: Text('Not now')),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// One exercise to pick: its shape, name, pattern and length.
+class _ExerciseTile extends StatelessWidget {
+  const _ExerciseTile({
+    required this.exercise,
+    required this.onPressed,
+    super.key,
+  });
+
+  final BreathingExercise exercise;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    label: '${exercise.title}. ${exercise.summary}. ${exercise.lengthLabel}',
+    child: Clickable(
+      onPressed: onPressed,
+      mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+      decoration: WidgetStatePropertyAll(
+        BoxDecoration(
+          color: SteadyColors.glassFill,
+          borderRadius: BorderRadius.circular(SteadyRadii.tile),
+          border: Border.all(color: SteadyColors.glassBorder),
         ),
       ),
-      _tall(
-        OutlineButton(
-          key: const Key('cravingNotNow'),
-          onPressed: onNotNow,
-          child: const Center(child: Text('Not now')),
+      padding: const WidgetStatePropertyAll(EdgeInsets.all(16)),
+      child: ExcludeSemantics(
+        child: Row(
+          children: [
+            _ExerciseIcon(exercise),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    exercise.title,
+                    style: SteadyType.cardTitle.copyWith(fontSize: 17),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    exercise.summary,
+                    style: SteadyType.body.copyWith(fontSize: 14, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              exercise.lengthLabel,
+              style: SteadyType.body.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: SteadyColors.accentTealHover,
+              ),
+            ),
+          ],
         ),
       ),
-    ],
+    ),
+  );
+}
+
+/// The exercise's shape, small: a circle, or a box with its dot.
+class _ExerciseIcon extends StatelessWidget {
+  const _ExerciseIcon(this.exercise);
+
+  final BreathingExercise exercise;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: 44,
+    child: switch (exercise) {
+      BreathingExercise.inAndOut => Center(
+        child: Container(
+          width: 41,
+          height: 41,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: SteadyColors.accentTealTint(0.18),
+            border: Border.all(color: SteadyColors.accentTeal, width: 3),
+          ),
+          child: const _Dot(size: 18, color: SteadyColors.accentTealHover),
+        ),
+      ),
+      BreathingExercise.box => Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 35,
+            height: 35,
+            decoration: BoxDecoration(
+              color: SteadyColors.steps.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: SteadyColors.steps, width: 3),
+            ),
+          ),
+          const Positioned(
+            top: 1.5,
+            child: _Dot(size: 9, color: SteadyColors.textPrimary),
+          ),
+        ],
+      ),
+    },
+  );
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
   );
 }
 

@@ -83,7 +83,8 @@ abstract class CravingEvent with _$CravingEvent {
     /// What was behind it, if the person said. Empty is fine.
     required Set<CravingReason> reasons,
 
-    /// Whether the person chose to take the guided minute.
+    /// Whether the person chose to take a breathing exercise (before 1.4.0,
+    /// the guided minute). Which one isn't recorded.
     required bool tookMinute,
 
     /// How it ended.

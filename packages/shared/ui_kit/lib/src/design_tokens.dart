@@ -176,6 +176,12 @@ abstract final class SteadyColors {
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 
+  /// His front, seen when he faces you (meditating): a pale sage.
+  static const mascotBelly = Color(0xFFC8D0B8);
+
+  /// A lighter [steps] blue, for the lit side of the breathing box.
+  static const mascotBlueLight = Color(0xFFA3B9DA);
+
   /// The ground shadow under the tortoise, black at 0.45.
   static const mascotShadow = Color.fromRGBO(0, 0, 0, 0.45);
 

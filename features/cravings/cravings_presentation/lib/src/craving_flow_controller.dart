@@ -1,5 +1,6 @@
 import 'package:analytics/analytics.dart';
 import 'package:cravings_domain/cravings_domain.dart';
+import 'package:cravings_presentation/src/breathing_exercise.dart';
 import 'package:cravings_presentation/src/craving_flow_state.dart';
 import 'package:cravings_presentation/src/craving_week_controller.dart';
 import 'package:cravings_presentation/src/providers.dart';
@@ -53,8 +54,8 @@ class CravingFlowController extends _$CravingFlowController {
   ///
   /// Confirms the picked reasons (none is fine). If one of them is
   /// [CravingReason.hungry], the flow ends here with the hungry outcome and
-  /// no minute is offered: hunger is a reason to eat, not something to wait
-  /// out. Otherwise it offers the minute.
+  /// no breather is offered: hunger is a reason to eat, not something to wait
+  /// out. Otherwise it offers a breather.
   Future<void> noteReasons() async {
     if (state.step != CravingStep.reasons) return;
     if (state.reasons.contains(CravingReason.hungry)) {
@@ -66,15 +67,20 @@ class CravingFlowController extends _$CravingFlowController {
 
   /// Domain event: CravingMinuteStarted.
   ///
-  /// The person chose to take the guided minute.
-  void startMinute() {
+  /// The person picked a breathing exercise. The event records that they
+  /// took one, never which.
+  void startMinute(BreathingExercise exercise) {
     if (state.step != CravingStep.offer) return;
-    state = state.copyWith(tookMinute: true, step: CravingStep.minute);
+    state = state.copyWith(
+      tookMinute: true,
+      exercise: exercise,
+      step: CravingStep.minute,
+    );
   }
 
   /// Domain event: CravingMinuteSkipped.
   ///
-  /// The person passed on the minute ("Not now"). Straight to "Still want
+  /// The person passed on the breather ("Not now"). Straight to "Still want
   /// it?".
   void skipMinute() {
     if (state.step != CravingStep.offer) return;
@@ -83,8 +89,8 @@ class CravingFlowController extends _$CravingFlowController {
 
   /// Domain event: CravingMinuteEnded.
   ///
-  /// The minute ran out, or the person tapped "Done early" or "Skip". The
-  /// minute still counts as taken.
+  /// The exercise finished, or the person tapped "Done early" or "Skip". It
+  /// still counts as taken.
   void endMinute() {
     if (state.step != CravingStep.minute) return;
     state = state.copyWith(step: CravingStep.stillWant);

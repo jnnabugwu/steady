@@ -17,6 +17,9 @@ part of 'craving_flow_controller.dart';
 /// Every public method is one domain event (CLAUDE.md §4) and is ignored
 /// unless the flow is at the step it belongs to, so a double tap can't
 /// skip a step or save twice.
+///
+/// A saved ending is recorded as `craving_flow_finished`, with nothing
+/// about the craving itself: no rating, reasons or outcome.
 
 @ProviderFor(CravingFlowController)
 final cravingFlowControllerProvider = CravingFlowControllerProvider._();
@@ -30,6 +33,9 @@ final cravingFlowControllerProvider = CravingFlowControllerProvider._();
 /// Every public method is one domain event (CLAUDE.md §4) and is ignored
 /// unless the flow is at the step it belongs to, so a double tap can't
 /// skip a step or save twice.
+///
+/// A saved ending is recorded as `craving_flow_finished`, with nothing
+/// about the craving itself: no rating, reasons or outcome.
 final class CravingFlowControllerProvider
     extends $NotifierProvider<CravingFlowController, CravingFlowState> {
   /// One run of the craving flow, from "Having a craving?" to its ending.
@@ -41,6 +47,9 @@ final class CravingFlowControllerProvider
   /// Every public method is one domain event (CLAUDE.md §4) and is ignored
   /// unless the flow is at the step it belongs to, so a double tap can't
   /// skip a step or save twice.
+  ///
+  /// A saved ending is recorded as `craving_flow_finished`, with nothing
+  /// about the craving itself: no rating, reasons or outcome.
   CravingFlowControllerProvider._()
     : super(
         from: null,
@@ -69,7 +78,7 @@ final class CravingFlowControllerProvider
 }
 
 String _$cravingFlowControllerHash() =>
-    r'e915b077f2587a2779998ba7b366ae6f29b57bfb';
+    r'c6d2797861ca00d8515e016fb78808761e0f465f';
 
 /// One run of the craving flow, from "Having a craving?" to its ending.
 ///
@@ -80,6 +89,9 @@ String _$cravingFlowControllerHash() =>
 /// Every public method is one domain event (CLAUDE.md §4) and is ignored
 /// unless the flow is at the step it belongs to, so a double tap can't
 /// skip a step or save twice.
+///
+/// A saved ending is recorded as `craving_flow_finished`, with nothing
+/// about the craving itself: no rating, reasons or outcome.
 
 abstract class _$CravingFlowController extends $Notifier<CravingFlowState> {
   CravingFlowState build();
