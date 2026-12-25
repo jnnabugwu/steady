@@ -104,9 +104,11 @@ each other going, not communities of strangers, and is willing to run a backend 
    waves are deleted after 8 weeks, and a member with no requests for 6 months is deleted.
    Leaving hides your stones from that group at once; leaving your last group deletes them.
    "Delete my group data" in Settings removes the member and everything they sent.
-10. **Someone runs each group.** Its creator can remove people, and removing someone also turns
-    off the invite code. If they leave, the longest-standing member takes over; when the last
-    person leaves, the group is deleted. Anyone can report a name or a member.
+10. **Someone runs each group**, at first its creator. Only they can remove people, rename the group,
+    and make or turn off an invite code; anyone can pass on a code they were sent. Removing someone
+    also turns off the invite code. If they leave, whoever they picked takes over, or else the
+    longest-standing member, and the app tells them: "You run this group now." When the last person leaves, the group is deleted.
+    The app never says "admin", only who runs the group. Anyone can report a name or a member (next section).
 11. **Free.** Friends bring friends, and it calls no model.
 12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
     waved at you"), and a tap opens that group.
@@ -165,8 +167,131 @@ each other going, not communities of strangers, and is willing to run a backend 
   other people, which the product avoids.
 - **Making it part of the subscription.** Every friend would have to pay before a group works.
 
-**Still open:** what the checkpoint issue settles: the privacy text, App Privacy answers, database
-provider and who handles reports.
+**The privacy checkpoint is settled:** the next section has the database, reports, bans and App
+Privacy answers. Where it says more than this one, it wins.
+
+---
+
+## Groups: inactivity, handover and the rules screen (2026-12-24)
+
+**Status: decided, not built** (jnnabugwu/steady-backend#26, #27; #412). Adds to "Groups: a few
+friends, a small server, no sign-up".
+
+**Decision:**
+
+1. **Not opening Steady for a while takes you out of the group.** Whoever runs the group picks 1, 2
+   or 3 months; it starts at 2. Activity is any groups request, and the app makes one whenever it's
+   opened, so opening Steady is enough. Checking in isn't required, and nobody is told how long
+   anyone has been away. It's the same for whoever runs the group.
+2. **Being taken out this way isn't being removed by someone.** The invite code stays on and they can
+   come back with one. The app says: "You haven't opened Steady in 2 months, so you're no longer in
+   this group. You can rejoin with an invite."
+3. **Choosing a shorter time can take people out at once**, so the app says how many first, without
+   naming them, and asks to confirm.
+4. **Whoever runs the group can pick who takes over.** Only they see the choice. It's used when they
+   leave, delete their data, are banned or are inactive. With no choice, or if that person has gone,
+   the longest-standing member takes over. The new person is told once, and starts with no choice made.
+5. **A handover by leaving, deleting, a ban or inactivity turns off the invite code**, so the new
+   person decides who joins.
+6. **However someone goes, their stones leave that group at once**, and if it was their last group,
+   their stones and waves are deleted.
+7. **A full group says so:** "This group is full." The code works again if someone goes before it
+   expires. Only a working code gets this answer, so it doesn't help anyone guess.
+8. **A code for a group you're already in** opens the group.
+9. **Every group has a Group rules screen.** Everyone sees the general rules. Whoever runs the group
+   also sees a "Running this group" part. Others aren't shown that part, so they aren't told that a
+   next person can be picked.
+
+**The rules, as people read them** (the months follow the group's setting):
+
+> **Group rules**
+> - Up to 8 people, by invite only.
+> - Friends see your stones from the day you joined, and nothing else about your day.
+> - A skipped day is never sent.
+> - You can wave at each person once a day.
+> - If you don't open Steady for 2 months, you leave the group. You can rejoin with an invite.
+> - Maya runs this group. If they leave, someone else in the group takes over.
+> - You can leave at any time. Your stones leave with you.
+> - You can report a name. We look within 2 days.
+>
+> **Running this group** (only for whoever runs it)
+> - Only you can invite people, rename the group or remove someone.
+> - An invite lasts 7 days. Making a new one turns off the old one.
+> - Removing someone turns off the invite.
+> - Choose how long someone can be away: 1, 2 or 3 months. This includes you.
+> - Choose who takes over if you go. If you don't, it's whoever has been here longest.
+
+**Consequences:**
+
+- **It fixes the lost phone.** Someone who loses their secret rejoins as a new member, and their old
+  one used to hold a place, or run the group, for up to 6 months. Now it goes after 1 to 3.
+- **Until then, nobody can invite or remove people** in a group whose runner is gone. Members can still
+  report, leave or start another group.
+- **The 6-month deletion stays.** It removes the member and their name from the server, in or out of a
+  group.
+
+---
+
+## Groups: privacy, reports and bans (2026-12-23)
+
+**Status: decided, partly being built** (jnnabugwu/steady-backend#25). Settles #408.
+
+**Decision:**
+
+1. **Neon hosts the Postgres**, on its pay-as-you-go Launch plan, in `us-east-1`, next to the
+   Vercel functions (`iad1`). **There's one database, for Production.** Preview never gets its
+   connection string, so Groups stays off there and in debug builds, and the first check on a real
+   phone is a TestFlight build. If Preview needs one later, it's a separate Neon project, not a
+   branch: a branch copies its parent's data, which would put real names in previews.
+2. **Backups go back 7 days.** Launch keeps 1 day unless it's changed, so set the history window to 7.
+   The privacy policy says deleted data can remain for up to 7 days.
+3. **People report a member's name or a group's name**, the only things anyone writes. They pick a
+   reason: offensive name, pretending to be someone, bothering me, something else. No free text, so a
+   report can't collect private details. The confirmation says "Sent. We'll look within 2 days." The
+   reported person isn't told.
+4. **A report stores** the reason, the time, who sent it, who or what it's about, and the name as it
+   was, since a name can change before anyone looks. It's deleted 30 days after it's handled.
+   If the reported member or group is deleted, so are the reports about it. If the sender deletes
+   their data, the report stays without saying who sent it.
+5. **Jordan gets an email** with the report's ID and reason, and no name or member ID, so names don't
+   sit in an inbox or with an email service. The details are read in Neon. A failed email never fails
+   the report.
+6. **Three actions, one command each**, run by Jordan and not exposed as an endpoint: **dismiss**,
+   **reset the name** ("Friend" or "Group"), or **ban**. A group can change hands after it's named, so
+   the ban command shows who it would ban and asks to confirm.
+7. **A ban** deletes the member and everything they sent, passes on or deletes the groups they ran,
+   turns off the invites of every group they were in, and keeps **only the SHA-256 of their secret,
+   the day and the reason** (one of the fixed ones), for one year. The server answers that secret with its own error, separate from a wrong
+   secret. **The app keeps a banned secret in the Keychain** and doesn't offer to create or join a
+   group, so a new invite or a reinstall doesn't get around it.
+8. **People are reached only inside the app**, because Groups has no contact details. After a reset:
+   "Your name was changed after a report. Choose another one." After a ban: "You can't use Groups
+   anymore. If you think this is a mistake, email us." with the address in `PRIVACY.md` and a short
+   code to quote, taken from the hash, so Jordan can find the ban, see why and lift it. Neither says
+   who reported them. The rest of Steady, the coach included, keeps working.
+9. **App Privacy:** `docs/testflight.md` §6, "Groups". Several types become "Linked to you".
+10. **Privacy text:** `docs/groups_privacy_draft.md`, until the release that ships Groups.
+11. **"Delete my group data" works even when Groups is switched off** (`GROUPS_ENABLED`). People can
+    always delete their data.
+
+**Consequences:**
+
+- **A ban isn't perfect.** Another phone, an erased phone without iCloud Keychain, or deleting their
+  group data before the ban lands gives someone a fresh start. Accepted: groups are private, need an
+  invite and hold 8 people, and whoever runs one can remove someone at once.
+- **The ban never uses the App Attest key**, for the same reason it's never stored with a member.
+- **Jordan is the only person handling reports**, so the 2 days include weekends and trips.
+- **The App Store label will make the coach look linked to people**, though it isn't: the label is
+  per data type, not per feature.
+
+**Alternatives considered:**
+
+- **Supabase.** Also Postgres, from $25 a month for 7-day backups, with logins and a web API that
+  Steady wouldn't use and would have to lock down.
+- **Neon's free plan.** Its history goes back only 6 hours.
+- **Apple's DeviceCheck for bans.** Marks the phone itself without saying whose it is, so it survives
+  an erase. More to build; the next step if bans get evaded.
+- **Asking for an email address.** It would let us reach people, and it's the sign-up Groups avoids.
 
 ---
 

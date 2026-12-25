@@ -247,6 +247,29 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
+**Decided 2026-12-23 (Groups, #408): not entered yet.** Enter these when the first version with
+Groups is submitted, not before: until then nothing about Groups is collected. Groups stores data with
+a member ID and a name, so what it collects is **Linked to you**. All of it is App Functionality and
+none is used for tracking.
+
+| Data type | Today | With Groups | Why |
+|---|---|---|---|
+| **Contact Info → Name** | Not declared | **Linked** | The name someone chooses. |
+| **Contacts → Contacts** | Not declared | **Linked** | Who is in a group with whom. Apple's definition includes a "social graph". Steady never reads the address book. |
+| **Identifiers → User ID** | Not linked | **Linked** | The member ID. |
+| **Identifiers → Device ID** | Not linked | **Linked** | The push token for waves. |
+| **Health & Fitness → Health** | Not linked | **Linked** | Stones are check-in statuses, already declared as Health. |
+| **User Content → Other User Content** | Not linked | **Linked** | Group names, waves and reports. |
+| **Other Data → Other Data Types** | Not declared | **Linked** | The time zone, for quiet hours. |
+
+- Everything else stays as it is: Fitness, Photos or Videos, Purchase History and the usage events
+  aren't linked. Usage events about Groups must never carry a name, member ID or group ID.
+- The label is per data type, so Health, User ID, Device ID and Other User Content will read "Linked
+  to you" for the coach and food estimates too, though they aren't linked. Declaring them "not linked"
+  because only one feature links them would be under-declaring.
+- The coach's "not linked" reasoning above still holds, and depends on the App Attest key never being
+  stored or logged with a member.
+
 **Settled 2026-12-12** (1.2.0, #204):
 
 - Food estimates: a described meal's text and the estimate are Health, like the rest of the
