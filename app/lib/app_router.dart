@@ -114,11 +114,15 @@ import 'package:go_router/go_router.dart';
 import 'package:groups_presentation/groups_presentation.dart'
     show
         GroupInviteModule,
+        GroupRulesModule,
         GroupsConsentModule,
         GroupsHomeModule,
+        GroupsSettingsCard,
         JoinGroupModule,
+        ManageGroupModule,
         StartGroupModule,
-        groupsSupportAvailableProvider;
+        groupsSupportAvailableProvider,
+        myGroupsProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -232,7 +236,11 @@ GoRouter router(Ref ref) {
         // another group.
         TypedGoRoute<GroupRoute>(
           path: '/groups/:groupId',
-          routes: [TypedGoRoute<GroupInviteRoute>(path: 'invite')],
+          routes: [
+            TypedGoRoute<GroupInviteRoute>(path: 'invite'),
+            TypedGoRoute<ManageGroupRoute>(path: 'manage'),
+            TypedGoRoute<GroupRulesRoute>(path: 'rules'),
+          ],
         ),
       ],
     ),
@@ -796,6 +804,9 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
           unawaited(const SavedFoodsRoute().push<void>(context));
         },
       ),
+      // What Groups keeps on Steady's server, and deleting it (#412). Renders
+      // nothing where Groups aren't bound.
+      const GroupsSettingsCard(),
       // The Cal AI PDF import (#370), moved here from the + sheet and Week's
       // header. Same `/import` route as before.
       CalAiImportCard(
@@ -1410,6 +1421,7 @@ Page<void> _groupsPage(BuildContext context, {String? groupId}) =>
             unawaited(const JoinGroupRoute().push<void>(context)),
         onGroupRequested: (id) => GroupRoute(groupId: id).go(context),
         onInviteRequested: (id) => GroupInviteRoute(groupId: id).go(context),
+        onManageRequested: (id) => ManageGroupRoute(groupId: id).go(context),
         onSettingsRequested: () {
           _tapped(context, AnalyticsButton.groupsSettings);
           const SettingsRoute().go(context);
@@ -1518,11 +1530,75 @@ class GroupInviteRoute extends GoRouteData with $GroupInviteRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => GroupInviteModule(
     groupId: groupId,
-    onDone: () => GroupRoute(groupId: groupId).go(context),
+    // Back to Manage group when it was opened from there, else the group.
+    onDone: () => _leaveToGroup(context, groupId),
     onConsentRequested: () => _askGroupsConsent(context),
     contactEmail: groupsContactEmail,
     onEmailRequested: (code) => _emailAboutGroups(context, code),
     appStoreUrl: steadyAppStoreUrl,
+  );
+}
+
+/// Leaves a screen about a group: back to where it was opened from, or the
+/// group itself.
+void _leaveToGroup(BuildContext context, String groupId) =>
+    context.canPop() ? context.pop() : GroupRoute(groupId: groupId).go(context);
+
+/// `/groups/<groupId>/manage`: Manage group ([ManageGroupModule], #412), for
+/// everyone in it. Leaving it goes to the Groups tab.
+class ManageGroupRoute extends GoRouteData with $ManageGroupRoute {
+  /// Creates the route for [groupId].
+  const ManageGroupRoute({required this.groupId});
+
+  /// Presents it over the shell and its tab bar.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  /// The group's random ID.
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    return ManageGroupModule(
+      groupId: groupId,
+      onInviteRequested: () => unawaited(
+        // A code made there is one that can be turned off here.
+        GroupInviteRoute(groupId: groupId)
+            .push<void>(context)
+            .then((_) => container.invalidate(myGroupsProvider)),
+      ),
+      onRulesRequested: () =>
+          unawaited(GroupRulesRoute(groupId: groupId).push<void>(context)),
+      onLeft: () => const GroupsRoute().go(context),
+      onBack: () => _leaveToGroup(context, groupId),
+      onConsentRequested: () => _askGroupsConsent(context),
+      contactEmail: groupsContactEmail,
+      onEmailRequested: (code) => _emailAboutGroups(context, code),
+    );
+  }
+}
+
+/// `/groups/<groupId>/rules`: Group rules ([GroupRulesModule], #412).
+class GroupRulesRoute extends GoRouteData with $GroupRulesRoute {
+  /// Creates the route for [groupId].
+  const GroupRulesRoute({required this.groupId});
+
+  /// Presents it over the shell and its tab bar.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  /// The group's random ID.
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => GroupRulesModule(
+    groupId: groupId,
+    onBack: () => _leaveToGroup(context, groupId),
+    onSeeGroups: () => const GroupsRoute().go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
   );
 }
 

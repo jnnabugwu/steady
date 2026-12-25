@@ -1,13 +1,14 @@
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/groups_copy.dart';
+import 'package:groups_presentation/src/groups_manage_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// One group, under its name on the Groups tab (#410, #431): who's in it.
 /// With only the person in it, "It's quiet in here" and Invite friends
-/// (mockup 6). Everyone's stones come with #411, managing the group with
-/// #412.
+/// (mockup 6). Everyone's stones come with #411.
+/// Everyone can open Manage group (#412).
 ///
 /// Only whoever runs the group can invite, so only they see the button.
 class GroupView extends StatelessWidget {
@@ -16,6 +17,7 @@ class GroupView extends StatelessWidget {
     required this.group,
     required this.memberId,
     required this.onInviteRequested,
+    required this.onManageRequested,
     super.key,
   });
 
@@ -27,6 +29,9 @@ class GroupView extends StatelessWidget {
 
   /// "Invite friends".
   final VoidCallback onInviteRequested;
+
+  /// "Manage group".
+  final VoidCallback onManageRequested;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +90,12 @@ class GroupView extends StatelessWidget {
           )
         else if (group.youRunIt)
           invite,
+        const SizedBox(height: 10),
+        GroupsButton.secondary(
+          GroupsManageCopy.manage,
+          key: const Key('groupManage'),
+          onPressed: onManageRequested,
+        ),
       ],
     );
   }

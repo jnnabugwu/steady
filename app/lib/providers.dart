@@ -722,6 +722,14 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         invites: KeychainGroupInviteStore(),
       ),
     ),
+    // Managing a group and leaving it forget its code too (#412).
+    groupsManageRepositoryProvider.overrideWith(
+      (ref) => HostedGroupsManageRepository(
+        client: ref.watch(groupsClientProvider),
+        store: KeychainGroupsCredentialsStore(),
+        invites: KeychainGroupInviteStore(),
+      ),
+    ),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),

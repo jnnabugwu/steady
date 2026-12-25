@@ -181,6 +181,18 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               parentNavigatorKey: GroupInviteRoute.$parentNavigatorKey,
               factory: $GroupInviteRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'manage',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: ManageGroupRoute.$parentNavigatorKey,
+              factory: $ManageGroupRoute._fromState,
+            ),
+            GoRouteData.$route(
+              path: 'rules',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: GroupRulesRoute.$parentNavigatorKey,
+              factory: $GroupRulesRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -764,6 +776,56 @@ mixin $GroupInviteRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/groups/${Uri.encodeComponent(_self.groupId)}/invite',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $ManageGroupRoute on GoRouteData {
+  static ManageGroupRoute _fromState(GoRouterState state) =>
+      ManageGroupRoute(groupId: state.pathParameters['groupId']!);
+
+  ManageGroupRoute get _self => this as ManageGroupRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/groups/${Uri.encodeComponent(_self.groupId)}/manage',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $GroupRulesRoute on GoRouteData {
+  static GroupRulesRoute _fromState(GoRouterState state) =>
+      GroupRulesRoute(groupId: state.pathParameters['groupId']!);
+
+  GroupRulesRoute get _self => this as GroupRulesRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/groups/${Uri.encodeComponent(_self.groupId)}/rules',
   );
 
   @override

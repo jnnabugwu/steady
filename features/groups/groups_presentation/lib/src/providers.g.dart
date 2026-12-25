@@ -263,6 +263,71 @@ final class GroupsRepositoryProvider
 
 String _$groupsRepositoryHash() => r'a9aaf7a5057049c8d18cbc00c74be1ac7c33c6f8';
 
+/// Looking after a group, leaving it and reporting a name (#412). Bound on
+/// iOS only (`HostedGroupsManageRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+
+@ProviderFor(groupsManageRepository)
+final groupsManageRepositoryProvider = GroupsManageRepositoryProvider._();
+
+/// Looking after a group, leaving it and reporting a name (#412). Bound on
+/// iOS only (`HostedGroupsManageRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+
+final class GroupsManageRepositoryProvider
+    extends
+        $FunctionalProvider<
+          GroupsManageRepository,
+          GroupsManageRepository,
+          GroupsManageRepository
+        >
+    with $Provider<GroupsManageRepository> {
+  /// Looking after a group, leaving it and reporting a name (#412). Bound on
+  /// iOS only (`HostedGroupsManageRepository`); reading it anywhere else
+  /// throws, so check [groupsSupportAvailable] first.
+  ///
+  /// `keepAlive`: it runs its changes one at a time (D6).
+  GroupsManageRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsManageRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsManageRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupsManageRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GroupsManageRepository create(Ref ref) {
+    return groupsManageRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupsManageRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupsManageRepository>(value),
+    );
+  }
+}
+
+String _$groupsManageRepositoryHash() =>
+    r'711076cc5e4010d7f47ca3397b08c61a0894f4a5';
+
 /// Opens the system share sheet with an invite. Tests override it, so they
 /// never reach the plugin.
 ///
