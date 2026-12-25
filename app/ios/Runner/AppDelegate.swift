@@ -19,8 +19,29 @@ import UserNotifications
     // The workout reminders' (#295), after both: it handles only its own two
     // categories and passes everything else down to them.
     SteadyWorkoutReminder.install()
+    // Waves from friends (#414), last: only its own category, and everything
+    // else goes down to the three above.
+    SteadyWaveNotifications.install()
     SteadyNotificationCategories.register()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// This iPhone's push token (#414). `super` still hands it to the plugins.
+  override func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    super.application(
+      application, didRegisterForRemoteNotificationsWithDeviceToken: deviceToken)
+    SteadyWaveNotifications.didRegister(deviceToken: deviceToken)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    super.application(application, didFailToRegisterForRemoteNotificationsWithError: error)
+    SteadyWaveNotifications.didFailToRegister(error)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -33,6 +54,7 @@ import UserNotifications
     SteadyGroupsKeychainChannel.register(with: engineBridge.pluginRegistry)
     SteadyCheckInReminder.register(with: engineBridge.pluginRegistry)
     SteadyWorkoutReminder.register(with: engineBridge.pluginRegistry)
+    SteadyWaveNotifications.register(with: engineBridge.pluginRegistry)
     SteadySpeechChannel.register(with: engineBridge.pluginRegistry)
     SteadyLabelReaderChannel.register(with: engineBridge.pluginRegistry)
     SteadyBarcodeChannel.register(with: engineBridge.pluginRegistry)
@@ -256,6 +278,7 @@ enum SteadyNotificationCategories {
     UNUserNotificationCenter.current().setNotificationCategories(
       SteadyWorkoutReminder.categories.union([
         SteadyCheckInReminder.category, SteadyCheckInReminder.promiseCategory,
+        SteadyWaveNotifications.category,
       ]))
   }
 }

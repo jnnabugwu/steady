@@ -122,9 +122,12 @@ import 'package:groups_presentation/groups_presentation.dart'
         JoinGroupModule,
         ManageGroupModule,
         StartGroupModule,
+        WaveNotificationsModule,
+        WaveNotificationsSettings,
         groupsSupportAvailableProvider,
         groupsWeekSyncProvider,
-        myGroupsProvider;
+        myGroupsProvider,
+        waveNotificationsSyncProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -813,9 +816,10 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
           unawaited(const SavedFoodsRoute().push<void>(context));
         },
       ),
-      // What Groups keeps on Steady's server, and deleting it (#412). Renders
-      // nothing where Groups aren't bound.
-      const GroupsSettingsCard(),
+      // What Groups keeps on Steady's server, the wave notifications switch
+      // (#414) for a member, and deleting it all (#412). Renders nothing where
+      // Groups aren't bound.
+      const GroupsSettingsCard(children: [WaveNotificationsSettings()]),
       // The Cal AI PDF import (#370), moved here from the + sheet and Week's
       // header. Same `/import` route as before.
       CalAiImportCard(
@@ -1456,6 +1460,52 @@ void _sendStonesTo(BuildContext context, String groupId) => startGroupsWeekSync(
 void _leaveGroupEntry(BuildContext context) =>
     context.canPop() ? context.pop() : const GroupsRoute().go(context);
 
+/// They started or joined a group: waves can come to this iPhone from now on
+/// (#414), without a question where iOS already allows notifications.
+void _enteredAGroup(BuildContext context) => unawaited(
+  ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(waveNotificationsSyncProvider.notifier).enteredAGroup(),
+);
+
+bool _askingAboutWaves = false;
+
+/// Shows Steady's own screen about wave notifications if it's time to, once
+/// ([WaveNotificationsRoute], #414), then runs [open], which goes to the
+/// group. After joining a group, or after its invite: starting one leads to
+/// inviting friends first, and nobody can wave before one joins.
+Future<void> _afterWaveQuestion(BuildContext context, VoidCallback open) async {
+  if (_askingAboutWaves) return;
+  _askingAboutWaves = true;
+  try {
+    final waves = ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(waveNotificationsSyncProvider.notifier);
+    if (await waves.shouldAskAboutWaves() && context.mounted) {
+      await const WaveNotificationsRoute().push<void>(context);
+    }
+    if (context.mounted) open();
+  } finally {
+    _askingAboutWaves = false;
+  }
+}
+
+/// Opens the group a tapped wave named (#414): `/groups/<groupId>`, which
+/// says so when they're no longer in it, or the Groups tab when [groupId]
+/// can't be one.
+void openWavedGroup(GoRouter router, String groupId) => router.go(
+  _groupIdShape.hasMatch(groupId)
+      ? GroupRoute(groupId: groupId).location
+      : const GroupsRoute().location,
+);
+
+final RegExp _groupIdShape = RegExp(
+  r'^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$',
+  caseSensitive: false,
+);
+
 /// `/groups`: the Groups tab (#431), iPhone only. The person's first group,
 /// or "Stack with friends". Where Groups aren't bound (the Mac) there's no
 /// tab, and this and the routes under it go home (a parent's redirect runs
@@ -1487,6 +1537,7 @@ class StartGroupRoute extends GoRouteData with $StartGroupRoute {
   Widget build(BuildContext context, GoRouterState state) => StartGroupModule(
     onStarted: (groupId) {
       _sendStonesTo(context, groupId);
+      _enteredAGroup(context);
       GroupInviteRoute(groupId: groupId).go(context);
     },
     onConsentRequested: () => _askGroupsConsent(context),
@@ -1516,7 +1567,13 @@ class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
     initialCode: $extra?.code,
     onJoined: (groupId) {
       _sendStonesTo(context, groupId);
-      GroupRoute(groupId: groupId).go(context);
+      _enteredAGroup(context);
+      unawaited(
+        _afterWaveQuestion(
+          context,
+          () => GroupRoute(groupId: groupId).go(context),
+        ),
+      );
     },
     onConsentRequested: () => _askGroupsConsent(context),
     onBack: () => _leaveGroupEntry(context),
@@ -1591,7 +1648,9 @@ class GroupInviteRoute extends GoRouteData with $GroupInviteRoute {
   Widget build(BuildContext context, GoRouterState state) => GroupInviteModule(
     groupId: groupId,
     // Back to Manage group when it was opened from there, else the group.
-    onDone: () => _leaveToGroup(context, groupId),
+    onDone: () => unawaited(
+      _afterWaveQuestion(context, () => _leaveToGroup(context, groupId)),
+    ),
     onConsentRequested: () => _askGroupsConsent(context),
     contactEmail: groupsContactEmail,
     onEmailRequested: (code) => _emailAboutGroups(context, code),
@@ -1695,6 +1754,30 @@ class GroupsConsentRoute extends GoRouteData with $GroupsConsentRoute {
       ).read(appLinkOpenerProvider)(privacyPolicyUrl),
     ),
   );
+}
+
+/// `/wave-notifications`: why Steady would notify about waves, before iOS
+/// asks ([WaveNotificationsModule], #414), iPhone only. Shown once, by
+/// [_afterWaveQuestion].
+///
+/// Top-level, on the root navigator over the shell. With nothing to pop to
+/// (a cold start straight to the link) it leads to the Groups tab. Redirects
+/// home where Groups aren't bound (the Mac).
+@TypedGoRoute<WaveNotificationsRoute>(path: '/wave-notifications')
+class WaveNotificationsRoute extends GoRouteData with $WaveNotificationsRoute {
+  /// Creates the route.
+  const WaveNotificationsRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoGroups(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      WaveNotificationsModule(
+        onDone: () =>
+            context.canPop() ? context.pop() : const GroupsRoute().go(context),
+      );
 }
 
 /// `/coach/sessions/<id>`: one past session's transcript, read-only

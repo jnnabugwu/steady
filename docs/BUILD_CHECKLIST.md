@@ -703,7 +703,9 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       stacks on the group, and the wave line on Today. Tested against stand-ins only.
 - [ ] Stones and waves between two physical iPhones, against the real server: a check-in changed to "Not
       today" takes the stone away, and a wave shows on the other's Today.
-- [ ] Notifications and usage events: #414 and #415.
+- [x] Wave notifications (#414): the token, the question, the switch and the tap, checked on a simulator.
+- [ ] A real wave between two physical iPhones on TestFlight, once the server has its push key.
+- [ ] Usage events, PRIVACY.md and the announcement: #415.
 
 ## Feature: share cards
 

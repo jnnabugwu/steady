@@ -146,6 +146,10 @@ class InMemoryGroupsRepository implements GroupsRepository {
     onServer(groupId)?.invite = null;
   }
 
+  /// Whether [memberId] is in any group.
+  bool isInAGroup(String memberId) =>
+      _groups.any((g) => g.members.contains(memberId));
+
   /// The group's code stops working: expired or turned off.
   void endInvite(String groupId) =>
       _groups.singleWhere((g) => g.id == groupId).invite = null;
