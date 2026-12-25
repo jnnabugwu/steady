@@ -6,6 +6,8 @@ import 'package:metrics_presentation/src/live_health.dart';
 import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/metrics_history_controller.dart';
+import 'package:metrics_presentation/src/weekly_recap.dart';
+import 'package:metrics_presentation/src/weekly_recap_cards.dart';
 import 'package:metrics_presentation/src/weight_detail.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -39,6 +41,7 @@ export 'package:metrics_presentation/src/metric_format.dart'
 class MetricsHistoryModule extends ConsumerWidget {
   /// Creates the metrics history screen.
   const MetricsHistoryModule({
+    required this.today,
     required this.onOpenSettings,
     this.banner,
     this.footer,
@@ -59,6 +62,10 @@ class MetricsHistoryModule extends ConsumerWidget {
   /// Weight, with the same `day` as [onOpenMetric]. `null` leaves the row
   /// and the weight chips out (no Weight screen, as on the Mac).
   final void Function(DateTime? day)? onOpenWeight;
+
+  /// Today, at local midnight: the app's today, so the week's tiles move at
+  /// midnight with everything else.
+  final DateTime today;
 
   /// Called when the user taps the settings (gear) button.
   final void Function() onOpenSettings;
@@ -95,7 +102,7 @@ class MetricsHistoryModule extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(metricsHistoryControllerProvider);
-    final window = healthHistoryWindow(DateTime.now());
+    final window = healthHistoryWindow(today);
     // `.value` is `null` while loading and on error: the stored days show
     // without Health values rather than waiting on, or failing with, it.
     final health =
@@ -154,6 +161,7 @@ class MetricsHistoryModule extends ConsumerWidget {
         AsyncValue(:final value?) => switch (mergeLiveHealth(value, health)) {
           final days when days.isEmpty => _EmptyState(workouts: workouts),
           final days => _HistoryList(
+            today: today,
             days: days,
             workouts: workouts,
             recap: recap,
@@ -303,8 +311,8 @@ final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
     )
     .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
 
-/// The history's skeleton: the week's label and its three tiles, the
-/// summary line, then a few day rows (a date and its chips).
+/// The history's skeleton: the week's label and its three tiles, then a few
+/// day rows (a date and its chips).
 class _HistorySkeleton extends StatelessWidget {
   const _HistorySkeleton();
 
@@ -328,11 +336,6 @@ class _HistorySkeleton extends StatelessWidget {
               Expanded(child: SteadySkeleton.box(height: 75)),
               Expanded(child: SteadySkeleton.box(height: 75)),
             ],
-          ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: SteadySkeleton.line(widthFactor: 0.7),
           ),
           for (var i = 0; i < 4; i++) ...[
             const SizedBox(height: 12),
@@ -362,6 +365,7 @@ class _HistorySkeleton extends StatelessWidget {
 
 class _HistoryList extends StatelessWidget {
   const _HistoryList({
+    required this.today,
     required this.days,
     this.workouts,
     this.recap,
@@ -372,6 +376,8 @@ class _HistoryList extends StatelessWidget {
 
   final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
   final void Function(DateTime? day)? onOpenWeight;
+
+  final DateTime today;
 
   /// Weigh-ins and their unit, or `null` where there's no weight to show.
   final _Weights? weights;
@@ -401,6 +407,7 @@ class _HistoryList extends StatelessWidget {
             children: [
               ?recap,
               _Overview(
+                today: today,
                 days: days,
                 onOpenMetric: onOpenMetric,
                 onOpenWeight: onOpenWeight,
@@ -424,10 +431,13 @@ class _HistoryList extends StatelessWidget {
   }
 }
 
-/// The week at the top of the history: one [MetricTile] per metric for the
-/// seven days ending on the newest day, then the all-history summary line.
+/// The week at the top of the history (#457): one [MetricTile] per metric,
+/// averaged over the finished days of this Friday–Thursday week, then the
+/// weight row. No tiles on a Friday, when no day has finished. What follows
+/// owns the space above it.
 class _Overview extends StatelessWidget {
   const _Overview({
+    required this.today,
     required this.days,
     this.onOpenMetric,
     this.onOpenWeight,
@@ -437,17 +447,18 @@ class _Overview extends StatelessWidget {
   final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
   final void Function(DateTime? day)? onOpenWeight;
   final _Weights? weights;
+  final DateTime today;
 
   /// Newest first, non-empty.
   final List<DailyMetric> days;
 
   @override
   Widget build(BuildContext context) {
-    final week = latestWeek(days);
+    final finished = finishedDaysThisWeek(today);
     final tiles = [
-      for (final metric in _WeekMetric.values)
-        if (week.days.any((d) => d != null && metric.read(d) != null))
-          _tile(metric, week),
+      for (final metric in MetricKind.values)
+        if (averageOver(metric, finished, days) case final average?)
+          _tile(metric, average),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -456,8 +467,8 @@ class _Overview extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(
-              'Latest 7 days · ${formatShortDay(week.start)} – '
-                      '${formatShortDay(week.end)}'
+              'This week · '
+                      '${recapWeekLabel(metricPeriod(MetricRange.week, today))}'
                   .toUpperCase(),
               key: const Key('historyWeekLabel'),
               style: SteadyType.eyebrow,
@@ -473,62 +484,41 @@ class _Overview extends StatelessWidget {
               ],
             ],
           ),
-          const SizedBox(height: 12),
         ],
         if (weights case final w? when onOpenWeight != null)
-          if (weightRowFigures(w.readings) case final figures?) ...[
+          if (weightRowFigures(w.readings, today) case final figures?) ...[
+            if (tiles.isNotEmpty) const SizedBox(height: 12),
             _WeightRow(
+              today: today,
               figures: figures,
               unit: w.unit,
               onPressed: () => onOpenWeight!(null),
             ),
-            const SizedBox(height: 12),
           ],
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(
-            summaryLine(days),
-            key: const Key('historySummary'),
-            style: SteadyType.body.copyWith(
-              fontSize: 13,
-              color: SteadyColors.textTertiary,
-            ),
-          ),
-        ),
       ],
     );
   }
 
-  Widget _tile(_WeekMetric metric, HistoryWeek week) {
-    final values = [
-      for (final d in week.days)
-        if (d == null) null else metric.read(d),
-    ];
-    final present = values.whereType<int>().toList();
-    final average = (present.reduce((a, b) => a + b) / present.length).round();
-    final value = formatThousands(average);
-    final unit = metric.unit == null ? '' : ' ${metric.unit}';
-    // The average divides by the days that have the metric, not by seven,
-    // so a partial week says how many days it covers.
-    final coverage = present.length < 7
-        ? averageCoverage(present.length)
-        : null;
+  Widget _tile(MetricKind metric, MetricAverage average) {
+    final value = formatThousands(average.value);
+    final label = 'Avg ${metric.title.toLowerCase()}';
+    // "steps" would only repeat the label.
+    final unit = metric == MetricKind.steps ? null : metric.unit;
+    // The average divides by the days that have the metric. This week is
+    // never full, today being left out, so it always says how many.
+    final coverage = averageCoverage(average.days);
     final tile = MetricTile(
       key: Key('historyTile_${metric.name}'),
-      label: metric.label,
+      label: label,
       value: value,
-      unit: metric.unit,
+      unit: unit,
       accent: metric.accent,
-      dailyValues: values,
       showSparkline: false,
       onPressed: onOpenMetric == null
           ? null
-          : () => onOpenMetric!(metric.kind, null),
-      semanticLabel: coverage == null
-          ? null
-          : '${metric.label}, $value$unit, $coverage',
+          : () => onOpenMetric!(metric, null),
+      semanticLabel: '$label, $value${unit == null ? '' : ' $unit'}, $coverage',
     );
-    if (coverage == null) return tile;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -554,52 +544,10 @@ class _Overview extends StatelessWidget {
   }
 }
 
-/// How many days a week tile's average covers, for a tile built from
-/// fewer than seven days: "avg of 3 days".
+/// How many days a week tile's average covers: "avg of 3 days".
 @visibleForTesting
 String averageCoverage(int days) =>
     'avg of $days ${days == 1 ? 'day' : 'days'}';
-
-/// The metrics the history's week tiles show, in the artboard's order.
-enum _WeekMetric {
-  eaten('Avg eaten', 'kcal', MetricAccent.caloriesEaten),
-  burned('Avg burned', 'kcal', MetricAccent.caloriesBurned),
-  steps('Avg steps', null, MetricAccent.steps);
-
-  _WeekMetric(this.label, this.unit, this.accent);
-
-  final String label;
-  final String? unit;
-  final MetricAccent accent;
-
-  int? read(DailyMetric day) => kind.read(day);
-
-  /// The detail screen this tile opens.
-  MetricKind get kind => switch (this) {
-    _WeekMetric.eaten => MetricKind.eaten,
-    _WeekMetric.burned => MetricKind.burned,
-    _WeekMetric.steps => MetricKind.steps,
-  };
-}
-
-/// Seven consecutive calendar days, `start` to `end`, oldest first: each
-/// day's stored (and Health-merged) row, or `null` when there's none.
-typedef HistoryWeek = ({DateTime start, DateTime end, List<DailyMetric?> days});
-
-/// The seven calendar days ending on the newest day in [days] (newest
-/// first, non-empty), oldest first, each the stored day or `null`.
-@visibleForTesting
-HistoryWeek latestWeek(List<DailyMetric> days) {
-  final newest = days.first.date;
-  final end = DateTime(newest.year, newest.month, newest.day);
-  final byDay = {
-    for (final d in days) DateTime(d.date.year, d.date.month, d.date.day): d,
-  };
-  final week = [
-    for (var i = 6; i >= 0; i--) DateTime(end.year, end.month, end.day - i),
-  ];
-  return (start: week.first, end: end, days: [for (final d in week) byDay[d]]);
-}
 
 /// Weigh-ins from Apple Health and the unit to show them in.
 typedef _Weights = ({
@@ -609,15 +557,17 @@ typedef _Weights = ({
 });
 
 /// The weight row under the week's tiles (#351): the latest weigh-in, its
-/// day and its change since the last one before that week. A button that
+/// day and its change since last Friday's (or the closest). A button that
 /// opens Weight on the current week. Neutral: no colour for up or down.
 class _WeightRow extends StatelessWidget {
   const _WeightRow({
+    required this.today,
     required this.figures,
     required this.unit,
     required this.onPressed,
   });
 
+  final DateTime today;
   final WeightRowFigures figures;
   final WeightUnit unit;
   final VoidCallback onPressed;
@@ -625,7 +575,9 @@ class _WeightRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weight = formatWeight(figures.latest.kg, unit);
-    final day = _weekdays[figures.latest.day.weekday - 1];
+    final day = figures.latest.day == today
+        ? 'today'
+        : _weekdays[figures.latest.day.weekday - 1];
     final change = figures.change;
     final changeText = switch (change) {
       null => null,
@@ -639,7 +591,8 @@ class _WeightRow extends StatelessWidget {
     return Semantics(
       button: true,
       label:
-          'Weight, ${weight.value} ${weight.unit} on $day'
+          'Weight, ${weight.value} ${weight.unit} '
+          '${day == 'today' ? day : 'on $day'}'
           '${changeText == null ? '' : ', $changeText'}. Opens weight.',
       onTap: onPressed,
       child: ExcludeSemantics(
@@ -816,43 +769,6 @@ class _DayRow extends StatelessWidget {
       ),
     );
   }
-}
-
-/// "N days · avg X kcal eaten · last 30 days: avg Y burned · Z steps".
-///
-/// Each average is over only the days that have that value, and is left
-/// out when no day has it. The two halves have different denominators, so
-/// each says its own: calories eaten come from every stored day ("N
-/// days"), while burned calories and steps are read live from Apple Health
-/// for the last [healthHistoryDays] days only, so that half is labelled
-/// with its window. "kcal" goes on the first calorie average only, so the
-/// line stays short: "180 days · avg 1,950 kcal eaten · last 30 days: avg
-/// 2,400 burned · 8,123 steps", or "7 days · last 30 days: avg 2,400 kcal
-/// burned" with no PDF import.
-@visibleForTesting
-String summaryLine(List<DailyMetric> days) {
-  final parts = ['${days.length} ${days.length == 1 ? 'day' : 'days'}'];
-  int? average(Iterable<int?> values) {
-    final present = values.whereType<int>().toList();
-    if (present.isEmpty) return null;
-    return (present.reduce((a, b) => a + b) / present.length).round();
-  }
-
-  final eaten = average(days.map((d) => d.caloriesEaten));
-  if (eaten != null) parts.add('avg ${formatThousands(eaten)} kcal eaten');
-
-  final burned = average(days.map(caloriesBurned));
-  final steps = average(days.map((d) => d.steps));
-  final health = [
-    if (burned != null)
-      '${formatThousands(burned)} ${eaten == null ? 'kcal ' : ''}burned',
-    if (steps != null) '${formatThousands(steps)} steps',
-  ];
-  if (health.isNotEmpty) {
-    health[0] = 'last $healthHistoryDays days: avg ${health[0]}';
-    parts.addAll(health);
-  }
-  return parts.join(' · ');
 }
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

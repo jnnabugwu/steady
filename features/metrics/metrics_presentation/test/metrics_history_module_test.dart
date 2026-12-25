@@ -7,18 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:metrics_presentation/src/metrics_history_module.dart'
-    show
-        averageCoverage,
-        formatDay,
-        formatShortDay,
-        formatThousands,
-        latestWeek,
-        summaryLine;
+    show averageCoverage, formatDay, formatShortDay, formatThousands;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/fake_health_kit_repository.dart';
 import 'helpers/fake_metrics_repository.dart';
+
+/// Two days of its Friday–Thursday week have finished: Aug 14 and 15.
+final _sunday = DateTime(2026, 8, 16);
 
 void main() {
   late FakeMetricsRepository repository;
@@ -36,6 +33,7 @@ void main() {
     Widget? banner,
     Widget? footer,
     Widget? workouts,
+    DateTime? today,
   }) => tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -46,6 +44,7 @@ void main() {
       child: ShadcnApp(
         theme: steadyTheme,
         home: MetricsHistoryModule(
+          today: today ?? _sunday,
           onOpenSettings: () => settingsRequests++,
           banner: banner,
           footer: footer,
@@ -102,7 +101,7 @@ void main() {
       expect(
         tester.getTopLeft(slot).dy,
         greaterThanOrEqualTo(
-          tester.getBottomLeft(find.byKey(const Key('historySummary'))).dy,
+          tester.getBottomLeft(find.byKey(const Key('historyTile_eaten'))).dy,
         ),
       );
       // Before the first day row.
@@ -180,7 +179,7 @@ void main() {
       expect(find.text('Import Cal AI PDF'), findsNothing);
     });
 
-    testWidgets('renders one row per day, newest first, with a summary', (
+    testWidgets('renders one row per day, newest first, under the week', (
       tester,
     ) async {
       repository.onGetRange = (_, _) => Ok([
@@ -192,7 +191,6 @@ void main() {
       await pumpInScope(tester);
       await tester.pumpAndSettle();
 
-      expect(find.text('3 days · avg 1,665 kcal eaten'), findsOneWidget);
       expect(find.text('Sat, Aug 15 2026'), findsOneWidget);
       expect(find.text('1,330 kcal eaten'), findsOneWidget);
       expect(find.text('Fri, Aug 14 2026'), findsOneWidget);
@@ -201,8 +199,11 @@ void main() {
       expect(find.text('No calories logged'), findsOneWidget);
 
       // One week tile, for the only metric there is (no Health here).
-      expect(find.text('LATEST 7 DAYS · AUG 9 – AUG 15'), findsOneWidget);
-      // Two of the week's days have calories: the tile says so.
+      expect(
+        find.text('THIS WEEK · FRI, AUG 14 – THU, AUG 20'),
+        findsOneWidget,
+      );
+      // Both finished days have calories: the tile says so.
       expect(
         find.bySemanticsLabel('Avg eaten, 1,665 kcal, avg of 2 days'),
         findsOneWidget,
@@ -218,19 +219,65 @@ void main() {
       expect(fri, lessThan(thu));
     });
 
-    testWidgets('a full week of a metric shows no coverage caption', (
-      tester,
-    ) async {
-      repository.onGetRange = (_, _) => Ok([
-        for (var i = 0; i < 7; i++)
-          DailyMetric(date: DateTime(2026, 8, 15 - i), caloriesEaten: 2000),
-      ]);
+    group("the tiles average this week's finished days (#457)", () {
+      /// 2,000 on the Friday, 100 more each day after, and last week's 9,000.
+      List<DailyMetric> daysTo(DateTime today, {Set<int> missing = const {}}) =>
+          [
+            for (
+              var d = DateTime(2026, 8, 7);
+              !d.isAfter(today);
+              d = DateTime(d.year, d.month, d.day + 1)
+            )
+              if (!missing.contains(d.day))
+                DailyMetric(
+                  date: d,
+                  caloriesEaten: d.day < 14 ? 9000 : 2000 + (d.day - 14) * 100,
+                ),
+          ];
 
-      await pumpInScope(tester);
-      await tester.pumpAndSettle();
+      Future<void> pumpOn(
+        WidgetTester tester,
+        DateTime today, {
+        Set<int> missing = const {},
+      }) async {
+        repository.onGetRange = (_, _) => Ok(daysTo(today, missing: missing));
+        await pumpInScope(tester, today: today);
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.bySemanticsLabel('Avg eaten, 2,000 kcal'), findsOneWidget);
-      expect(find.byKey(const Key('historyTileCoverage_eaten')), findsNothing);
+      testWidgets('Friday: none has finished, so no tiles and no label', (
+        tester,
+      ) async {
+        await pumpOn(tester, DateTime(2026, 8, 14));
+        expect(find.byType(MetricTile), findsNothing);
+        expect(find.byKey(const Key('historyWeekLabel')), findsNothing);
+        // The days are still there.
+        expect(find.text('Fri, Aug 14 2026'), findsOneWidget);
+      });
+
+      for (final (name, today, missing, average, days) in [
+        ('Saturday', DateTime(2026, 8, 15), <int>{}, '2,000', '1 day'),
+        ('Sunday', DateTime(2026, 8, 16), <int>{}, '2,050', '2 days'),
+        ('Thursday', DateTime(2026, 8, 20), <int>{}, '2,250', '6 days'),
+        (
+          'Thursday, two missing',
+          DateTime(2026, 8, 20),
+          {15, 19},
+          '2,225',
+          '4 days',
+        ),
+      ]) {
+        testWidgets('$name: today is left out', (tester) async {
+          await pumpOn(tester, today, missing: missing);
+          final tile = tester.widget<MetricTile>(find.byType(MetricTile));
+          expect(tile.value, average);
+          expect(find.text('avg of $days'), findsOneWidget);
+          expect(
+            find.text('THIS WEEK · FRI, AUG 14 – THU, AUG 20'),
+            findsOneWidget,
+          );
+        });
+      }
     });
 
     test('averageCoverage counts the days averaged', () {
@@ -239,8 +286,7 @@ void main() {
     });
 
     group('live Apple Health', () {
-      final now = DateTime.now();
-      final today = DateTime(now.year, now.month, now.day);
+      final today = _sunday;
       final yesterday = DateTime(today.year, today.month, today.day - 1);
       final twoDaysAgo = DateTime(today.year, today.month, today.day - 2);
 
@@ -270,45 +316,34 @@ void main() {
         await tester.pumpAndSettle();
 
         // Today has Health data but no stored row, and still shows.
-        expect(
-          find.text(
-            '3 days · avg 1,900 kcal eaten · '
-            'last 30 days: avg 1,850 burned · 6,750 steps',
-          ),
-          findsOneWidget,
-        );
         expect(find.text('2,100 kcal burned'), findsOneWidget);
         expect(find.text('9,500 steps'), findsOneWidget);
         expect(find.text('1,600 kcal burned'), findsOneWidget);
         expect(find.text('4,000 steps'), findsOneWidget);
         expect(find.text(formatDay(today)), findsOneWidget);
-        // A week tile per metric, ending today, averaged over the days
-        // that have the metric.
+        // A week tile per metric, averaged over the finished days that have
+        // it: today's 4,000 steps so far aren't in it.
         final tiles = tester.widgetList<MetricTile>(find.byType(MetricTile));
         expect(
           [for (final t in tiles) (t.label, t.value, t.accent)],
           [
             ('Avg eaten', '1,900', MetricAccent.caloriesEaten),
-            ('Avg burned', '1,850', MetricAccent.caloriesBurned),
-            ('Avg steps', '6,750', MetricAccent.steps),
+            ('Avg burned', '2,100', MetricAccent.caloriesBurned),
+            ('Avg steps', '9,500', MetricAccent.steps),
           ],
         );
-        // Each metric covers two of the seven days, and each tile says so.
-        for (final metric in ['eaten', 'burned', 'steps']) {
+        for (final (metric, days) in [
+          ('eaten', '2 days'),
+          ('burned', '1 day'),
+          ('steps', '1 day'),
+        ]) {
           final caption = find.byKey(Key('historyTileCoverage_$metric'));
-          expect(tester.widget<Text>(caption).data, 'avg of 2 days');
+          expect(tester.widget<Text>(caption).data, 'avg of $days');
         }
-        expect(tiles.last.dailyValues, [
-          null,
-          null,
-          null,
-          null,
-          null,
-          9500,
-          4000,
-        ]);
+        // No average over all history, today included (#457).
+        expect(find.textContaining('last 30 days'), findsNothing);
         // The window is the last healthHistoryDays days, ending today.
-        final window = healthHistoryWindow(now);
+        final window = healthHistoryWindow(today);
         expect(health.dailyTotalsCalls, [(window.start, window.end)]);
       });
 
@@ -324,7 +359,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('No days yet'), findsNothing);
-        expect(find.text('1 day · last 30 days: avg 42 steps'), findsOneWidget);
+        expect(find.text('42 steps'), findsOneWidget);
       });
 
       testWidgets('ignores Health fields an older build stored in the row', (
@@ -342,7 +377,7 @@ void main() {
         await pumpInScope(tester);
         await tester.pumpAndSettle();
 
-        expect(find.text('1 day · avg 1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800 kcal eaten'), findsOneWidget);
         expect(find.textContaining('steps'), findsNothing);
         expect(find.textContaining('burned'), findsNothing);
       });
@@ -358,7 +393,7 @@ void main() {
         await pumpInScope(tester, health: health);
         await tester.pumpAndSettle();
 
-        expect(find.text('1 day · avg 1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800 kcal eaten'), findsOneWidget);
         expect(find.textContaining('Something went wrong'), findsNothing);
       });
     });
@@ -404,76 +439,12 @@ void main() {
       expect(formatShortDay(DateTime(2026, 8, 9)), 'Aug 9');
     });
 
-    test('latestWeek is the seven days ending on the newest day', () {
-      final week = latestWeek([
-        DailyMetric(date: DateTime(2026, 3, 2), caloriesEaten: 1),
-        DailyMetric(date: DateTime(2026, 2, 27), caloriesEaten: 2),
-        DailyMetric(date: DateTime(2026, 1, 31), caloriesEaten: 3),
-      ]);
-      expect(week.start, DateTime(2026, 2, 24));
-      expect(week.end, DateTime(2026, 3, 2));
-      expect(
-        [for (final d in week.days) d?.caloriesEaten],
-        [null, null, null, 2, null, null, 1],
-      );
-    });
-
     test('formatThousands', () {
       expect(formatThousands(0), '0');
       expect(formatThousands(999), '999');
       expect(formatThousands(1330), '1,330');
       expect(formatThousands(1234567), '1,234,567');
       expect(formatThousands(-4200), '-4,200');
-    });
-
-    test('summaryLine averages only days with caloriesEaten', () {
-      expect(summaryLine([DailyMetric(date: DateTime(2026, 8, 15))]), '1 day');
-      expect(
-        summaryLine([
-          DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 1000),
-          DailyMetric(date: DateTime(2026, 8, 14)),
-        ]),
-        '2 days · avg 1,000 kcal eaten',
-      );
-    });
-
-    test('summaryLine adds burned and steps when Health data is there', () {
-      expect(
-        summaryLine([
-          DailyMetric(
-            date: DateTime(2026, 8, 15),
-            caloriesEaten: 2000,
-            caloriesBurnedActive: 500,
-            caloriesBurnedBasal: 1700,
-            steps: 9000,
-          ),
-          DailyMetric(
-            date: DateTime(2026, 8, 14),
-            caloriesEaten: 1800,
-            caloriesBurnedActive: 300,
-            caloriesBurnedBasal: 1700,
-            steps: 5000,
-          ),
-          // Eaten only: doesn't drag the burned or steps averages down.
-          DailyMetric(date: DateTime(2026, 8, 13), caloriesEaten: 1900),
-        ]),
-        '3 days · avg 1,900 kcal eaten · '
-        'last 30 days: avg 2,100 burned · 7,000 steps',
-      );
-      expect(
-        summaryLine([
-          DailyMetric(
-            date: DateTime(2026, 8, 15),
-            caloriesBurnedBasal: 1700,
-            steps: 1234,
-          ),
-        ]),
-        '1 day · last 30 days: avg 1,700 kcal burned · 1,234 steps',
-      );
-      expect(
-        summaryLine([DailyMetric(date: DateTime(2026, 8, 15), steps: 42)]),
-        '1 day · last 30 days: avg 42 steps',
-      );
     });
   });
 }

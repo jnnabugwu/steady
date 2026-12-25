@@ -72,6 +72,7 @@ void main() {
   testWidgets('removes only the sample days, keeps a check-in, refreshes the '
       'history, then hides', (tester) async {
     final jan6 = DateTime(2025, 1, 6);
+    const newestSampleDay = 'Sun, Jan 12 2025';
     final container = await pumpApp(
       tester,
       coldStartLocation: '/week',
@@ -83,7 +84,7 @@ void main() {
       },
     );
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
-    expect(find.textContaining('7 days'), findsOneWidget);
+    expect(find.text(newestSampleDay), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('openSettingsButton')));
     await tester.pumpAndSettle();
@@ -120,7 +121,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
-    expect(find.textContaining('7 days'), findsNothing);
+    expect(find.text(newestSampleDay), findsNothing);
+    expect(find.text('Mon, Jan 6 2025'), findsOneWidget);
   });
 
   testWidgets('shows the bar while removing, and says so if it fails', (

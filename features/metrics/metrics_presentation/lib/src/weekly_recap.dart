@@ -19,6 +19,14 @@ import 'package:metrics_presentation/src/weight_detail.dart';
 MetricPeriod recapWeek(DateTime today) =>
     metricPeriod(MetricRange.week, today, back: 1);
 
+/// The days of [today]'s Friday–Thursday week that have finished, oldest
+/// first: Friday up to yesterday, none on a Friday. [today] is left out of
+/// the Week tab's averages, since half a day pulls them down.
+List<DateTime> finishedDaysThisWeek(DateTime today) => [
+  for (final day in metricPeriod(MetricRange.week, today).days)
+    if (day.isBefore(_midnight(today))) day,
+];
+
 /// Whether [today] is a day the recap shows: Friday or Saturday, the first
 /// two days of the new week. After that the new week matters more.
 bool isRecapDay(DateTime today) =>

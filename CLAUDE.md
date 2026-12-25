@@ -824,6 +824,12 @@ window, never stored. A tile opens its metric on that week with no day picked (`
 `TodayWeekCard.recap`, right below the cairn, and `MetricsHistoryModule.recap`, above the Week tab's tiles. It shows
 only while `weeklyRecapPillShows` (a recap day, and last week has something), so it goes at midnight on Saturday.
 
+**The Week tab's tiles follow the same Friday–Thursday week (#457).** They average this week's finished days
+(`finishedDaysThisWeek`), under "This week · Fri, Dec 25 – Thu, Dec 31", and each says how many days it covers. Today
+is left out, since half a day pulls an average down, so there are no tiles on a Friday. The weight row's change starts
+at last Friday's weigh-in, or the closest (`weightRowFigures`), like the recap's. `MetricsHistoryModule.today` is the
+app's today.
+
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)
 with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers

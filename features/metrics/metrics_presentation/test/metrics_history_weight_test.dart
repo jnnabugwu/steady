@@ -63,6 +63,7 @@ void main() {
         child: ShadcnApp(
           theme: steadyTheme,
           home: MetricsHistoryModule(
+            today: today,
             onOpenSettings: () {},
             onOpenMetric: (m, d) => openedMetrics.add((m, d)),
             onOpenWeight: weight ? openedWeight.add : null,
@@ -79,6 +80,7 @@ void main() {
     await pump(tester, health());
 
     expect(find.byKey(const Key('historyWeightRow')), findsOneWidget);
+    expect(find.text('Weight · today'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const Key('historyWeightValue'))).data,
       '82.5',
