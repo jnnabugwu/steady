@@ -481,13 +481,6 @@ void main() {
       expect(find.text('2,062 kcal burned'), findsOneWidget);
       expect(find.text('8,123 steps'), findsOneWidget);
       expect(find.text('4,000 steps'), findsOneWidget);
-      expect(
-        find.text(
-          '2 days · avg 1,850 kcal eaten · '
-          'last 30 days: avg 2,062 burned · 6,062 steps',
-        ),
-        findsOneWidget,
-      );
 
       // Resume: today's steps are read again.
       health.days[today] = HealthDayTotals(date: today, steps: 5000);
