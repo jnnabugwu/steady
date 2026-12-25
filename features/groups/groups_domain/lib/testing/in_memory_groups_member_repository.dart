@@ -30,6 +30,9 @@ class InMemoryGroupsMemberRepository implements GroupsMemberRepository {
   /// screen while its request is in flight.
   Completer<void>? holdCreates;
 
+  /// Holds every delete until completed, when set.
+  Completer<void>? holdDeletes;
+
   String? _memberId;
   var _made = 0;
 
@@ -72,6 +75,7 @@ class InMemoryGroupsMemberRepository implements GroupsMemberRepository {
     final id = _memberId;
     if (id == null) return const Ok(unit);
     requests++;
+    if (holdDeletes case final hold?) await hold.future;
     final failure = requestFailure;
     // Deleting works while Groups are switched off.
     if (failure != null && failure is! GroupsTurnedOffFailure) {

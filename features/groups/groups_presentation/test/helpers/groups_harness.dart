@@ -32,6 +32,7 @@ const List<GroupsFailure> everyGroupsFailure = [
   GroupsRateLimitedFailure(retryAfter: Duration(minutes: 5)),
   GroupsServerFailure(),
   GroupsStorageFailure("Couldn't save that on this iPhone"),
+  GroupsConfirmInactivityFailure(wouldLeave: 2),
 ];
 
 /// Fails when [everyGroupsFailure] misses a kind.
@@ -55,10 +56,11 @@ void expectEveryFailureListed() {
     GroupsServerFailure() => 15,
     GroupsStorageFailure() => 16,
     GroupsMemberGoneFailure() => 17,
+    GroupsConfirmInactivityFailure() => 18,
   };
   expect(
     everyGroupsFailure.map(kind),
-    unorderedEquals(List.generate(18, (i) => i)),
+    unorderedEquals(List.generate(19, (i) => i)),
   );
 }
 
@@ -69,6 +71,8 @@ class GroupsScreens {
   late final InMemoryGroupsRepository groups = InMemoryGroupsRepository(
     members,
   );
+  late final InMemoryGroupsManageRepository manage =
+      InMemoryGroupsManageRepository(groups);
   late final InMemoryGroupsConsentRepository consent =
       InMemoryGroupsConsentRepository(agreed: GroupsConsent.currentVersion);
 
@@ -120,6 +124,7 @@ class GroupsScreens {
   Widget home({String? groupId}) => GroupsHomeModule(
     groupId: groupId,
     onInviteRequested: (id) => calls.add('invite $id'),
+    onManageRequested: (id) => calls.add('manage $id'),
     onSettingsRequested: () => calls.add('settings'),
     onStartRequested: () => calls.add('start'),
     onJoinRequested: () => calls.add('join'),
@@ -156,10 +161,35 @@ class GroupsScreens {
     appStoreUrl: appStoreUrl,
   );
 
+  Widget manageGroup(String id) => ManageGroupModule(
+    groupId: id,
+    onInviteRequested: () => calls.add('invite'),
+    onRulesRequested: () => calls.add('rules'),
+    onLeft: () => calls.add('left'),
+    onBack: () => calls.add('back'),
+    onConsentRequested: askConsent,
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget rules(String id) => GroupRulesModule(
+    groupId: id,
+    onBack: () => calls.add('back'),
+    onSeeGroups: () => calls.add('see'),
+    onConsentRequested: askConsent,
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget settings({List<Widget> children = const []}) => Scaffold(
+    child: SingleChildScrollView(child: GroupsSettingsCard(children: children)),
+  );
+
   Future<void> pump(
     WidgetTester tester,
     Widget screen, {
     double textScale = 1,
+    bool bound = true,
   }) async {
     tester.view.physicalSize = const Size(390, 844) * 3;
     tester.view.devicePixelRatio = 3;
@@ -168,10 +198,11 @@ class GroupsScreens {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     container = ProviderContainer(
       overrides: [
-        groupsSupportAvailableProvider.overrideWithValue(true),
+        groupsSupportAvailableProvider.overrideWithValue(bound),
         groupsConsentRepositoryProvider.overrideWithValue(consent),
         groupsMemberRepositoryProvider.overrideWithValue(members),
         groupsRepositoryProvider.overrideWithValue(groups),
+        groupsManageRepositoryProvider.overrideWithValue(manage),
         groupsClockProvider.overrideWithValue(() => now),
         groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
           shared.add(text);

@@ -25,6 +25,10 @@ class InMemoryGroupsRepository implements GroupsRepository {
   /// `members.requestFailure`, only for the requests here.
   GroupsFailure? failNext;
 
+  /// Holds the next request until completed, when set: lets a test look at a
+  /// screen while it's in flight.
+  Completer<void>? holdNext;
+
   /// The next start happens on the server, but its answer never arrives.
   bool loseNextStart = false;
 
@@ -261,6 +265,10 @@ class InMemoryGroupsRepository implements GroupsRepository {
     if (me == null) return const Err(GroupsNotAMemberFailure());
     members.requests++;
     calls.add(call);
+    if (holdNext case final hold?) {
+      holdNext = null;
+      await hold.future;
+    }
     if (failNext case final failure?) {
       failNext = null;
       return Err(failure);

@@ -36,6 +36,9 @@ class DeleteGroupDataController extends _$DeleteGroupDataController {
           state = AsyncError(failure, StackTrace.current);
         case Ok():
           ref.read(groupsNoticesProvider.notifier).groupDataDeleted();
+          // Taking it back is ignored while the answer is still being read.
+          await readGroupsConsent(ref.read(groupsConsentGivenProvider.future));
+          if (!ref.mounted) return;
           await ref
               .read(groupsConsentGivenProvider.notifier)
               .withdrawGroupsConsent();
