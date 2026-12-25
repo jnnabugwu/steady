@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
+import 'package:checkin_presentation/checkin_presentation.dart'
+    show checkInRepositoryProvider;
 import 'package:failures/failures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -111,6 +113,15 @@ void main() {
           groupsConsentRepositoryProvider.overrideWithValue(consent),
           groupsMemberRepositoryProvider.overrideWithValue(members),
           groupsRepositoryProvider.overrideWithValue(groups),
+          groupsWeekRepositoryProvider.overrideWithValue(
+            InMemoryGroupsWeekRepository(groups),
+          ),
+          groupsWeekNotesStoreProvider.overrideWithValue(
+            InMemoryGroupsWeekNotesStore(),
+          ),
+          groupsCheckInRepositoryProvider.overrideWith(
+            (ref) => ref.watch(checkInRepositoryProvider),
+          ),
         ],
         if (onboarding case final repository?) ...[
           onboardingSupportAvailableProvider.overrideWithValue(true),

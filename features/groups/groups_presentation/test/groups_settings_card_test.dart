@@ -43,16 +43,19 @@ void main() {
   testWidgets('deleting asks once more, then the server holds nothing and '
       'consent is asked for again', (tester) async {
     await s.member();
+    s.notes.notes = GroupsWeekNotes(wavedOn: {'sam': DateTime(2026, 12, 24)});
     await s.pump(tester, s.settings());
     await tapKey(tester, 'groupsDeleteData');
     expect(find.text(GroupsManageCopy.deleteBody), findsOneWidget);
     await tapKey(tester, 'groupsConfirmCancel');
     expect(s.members.names, isNotEmpty);
+    expect(s.notes.notes, isNot(const GroupsWeekNotes()));
     await delete(tester);
     expect(s.members.names, isEmpty);
     expect(status(tester), GroupsManageCopy.deleted);
     expect(await s.container.read(groupsConsentGivenProvider.future), isFalse);
     expect(s.consent.agreed, isNull);
+    expect(s.notes.notes, const GroupsWeekNotes());
   });
 
   testWidgets('works without consent and while Groups are switched off', (

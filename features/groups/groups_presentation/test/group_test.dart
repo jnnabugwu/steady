@@ -8,7 +8,7 @@ void main() {
   late GroupsScreens s;
   setUp(() => s = GroupsScreens());
 
-  testWidgets('only them in it: their row, and a way to invite', (
+  testWidgets('only them in it: their stack, and a way to invite', (
     tester,
   ) async {
     await s.member();
@@ -16,7 +16,7 @@ void main() {
     await s.pump(tester, s.home(groupId: crew.id));
     expect(find.text('Crew'), findsOneWidget);
     expect(find.text('Maya'), findsOneWidget);
-    expect(find.text('You · Runs this group'), findsOneWidget);
+    expect(find.text('You'), findsOneWidget);
     expect(find.text("It's quiet in here"), findsOneWidget);
     expect(find.text(GroupsCopy.quiet), findsOneWidget);
     await tapKey(tester, 'groupInvite');
@@ -35,8 +35,8 @@ void main() {
     expect(byKey('groupInvite'), findsOneWidget);
   });
 
-  testWidgets("someone else runs it: no invite button, and it's said who "
-      'does', (tester) async {
+  testWidgets('someone else runs it: no invite button, and still you '
+      'first', (tester) async {
     await s.member();
     await s.groups.joinGroup(s.groups.addFriendsGroup('Hikers'));
     await s.pump(tester, s.home(groupId: 'group-1'));
@@ -50,8 +50,8 @@ void main() {
         )
         .map((t) => t.data)
         .join('|');
-    expect(row(0), 'Maya|You');
-    expect(row(1), 'Sam|Runs this group');
+    expect(row(0), startsWith('Maya|You|'));
+    expect(row(1), startsWith('Sam|'));
   });
 
   testWidgets("a group they aren't in, any more or ever", (tester) async {

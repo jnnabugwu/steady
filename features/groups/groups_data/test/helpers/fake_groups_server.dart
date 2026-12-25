@@ -26,6 +26,13 @@ class FakeGroupsServer extends http.BaseClient {
   /// The next groups answer, instead of the server's own.
   FutureOr<http.StreamedResponse> Function()? next;
 
+  /// Endpoints a test file adds, answered as the member with that ID.
+  final Map<
+    (String method, String path),
+    http.StreamedResponse Function(String id, http.BaseRequest, String body)
+  >
+  added = {};
+
   var _made = 0;
 
   /// How many groups a person can be in.
@@ -83,6 +90,9 @@ class FakeGroupsServer extends http.BaseClient {
     if (next case final scripted?) {
       next = null;
       return await scripted();
+    }
+    if (added[(request.method, request.url.path)] case final handle?) {
+      return asMember(request, (id) => handle(id, request, body));
     }
     return switch ((request.method, request.url.path)) {
       ('POST', GroupsWire.membersPath) => _create(request, body),

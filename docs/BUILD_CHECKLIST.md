@@ -699,7 +699,11 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       is in the website's repo.
 - [ ] A link from Messages opens Join on a physical iPhone with Steady open, closed and not installed,
       once the website's page is deployed.
-- [ ] The group's week, notifications and usage events: #411, #414 and #415.
+- [x] Stones and waves (#411): the week sent after each check-in, at launch and on resume, everyone's
+      stacks on the group, and the wave line on Today. Tested against stand-ins only.
+- [ ] Stones and waves between two physical iPhones, against the real server: a check-in changed to "Not
+      today" takes the stone away, and a wave shows on the other's Today.
+- [ ] Notifications and usage events: #414 and #415.
 
 ## Feature: share cards
 

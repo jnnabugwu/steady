@@ -804,6 +804,10 @@ void main() {
         () => mac.read(groupsManageRepositoryProvider),
         throwsA(isA<ProviderException>()),
       );
+      expect(
+        () => mac.read(groupsWeekRepositoryProvider),
+        throwsA(isA<ProviderException>()),
+      );
     });
 
     test('the Mac (and the default list here) binds no food logging', () {

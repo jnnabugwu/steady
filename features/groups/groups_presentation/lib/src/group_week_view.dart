@@ -1,0 +1,387 @@
+import 'dart:async';
+
+import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart' show setEquals;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/group_waves_controller.dart';
+import 'package:groups_presentation/src/group_week_controller.dart';
+import 'package:groups_presentation/src/groups_copy.dart';
+import 'package:groups_presentation/src/groups_week_copy.dart';
+import 'package:groups_presentation/src/groups_widgets.dart';
+import 'package:groups_presentation/src/my_groups_controller.dart';
+import 'package:groups_presentation/src/providers.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+/// [group]'s week (#411): everyone's stones as a stack each, two across, the
+/// person first and then as people joined, with a Wave under each friend.
+///
+/// Everything is the server's answer, the person's own stack too, so it's
+/// what their friends see. A day with no stone is a faint slot, whoever's it
+/// is and whatever the reason. When the week can't be read again, the last
+/// one stays, with its time.
+///
+/// Read again when the screen comes back up; on resume and after a check-in
+/// `GroupsWeekSync` does it, once the person's stones are sent.
+class GroupWeekView extends ConsumerStatefulWidget {
+  /// Creates the view.
+  const GroupWeekView({required this.group, required this.memberId, super.key});
+
+  /// Which group.
+  final FriendGroup group;
+
+  /// The person's own member ID.
+  final String? memberId;
+
+  @override
+  ConsumerState<GroupWeekView> createState() => _GroupWeekViewState();
+}
+
+class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
+  /// Whether this is on screen: another tab, or a screen over this one,
+  /// turns its tickers off.
+  bool? _onScreen;
+
+  /// Why the last wave wasn't sent.
+  Failure? _waveFailure;
+
+  String get _groupId => widget.group.id;
+
+  @override
+  void initState() {
+    super.initState();
+    _afterFrame(_readWaves);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (_onScreen == false && onScreen) _afterFrame(_readAgain);
+    _onScreen = onScreen;
+  }
+
+  @override
+  void didUpdateWidget(GroupWeekView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.group.id != widget.group.id) {
+      _waveFailure = null;
+    } else if (!setEquals(
+      {for (final member in oldWidget.group.members) member.id},
+      {for (final member in widget.group.members) member.id},
+    )) {
+      // Someone joined or left since the week was read.
+      _afterFrame(_readAgain);
+    }
+  }
+
+  void _afterFrame(VoidCallback run) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) run();
+      });
+
+  void _readWaves() =>
+      unawaited(ref.read(groupWavesProvider.notifier).refreshWaves());
+
+  void _readAgain() {
+    ref.invalidate(groupWeekProvider(_groupId));
+    _readWaves();
+  }
+
+  Future<void> _wave(String memberId) async {
+    setState(() => _waveFailure = null);
+    final result = await ref.read(sentWavesProvider.notifier).waveAt(memberId);
+    if (!mounted) return;
+    if (result case Err(:final failure)) {
+      if (failure is GroupsMemberGoneFailure ||
+          !canShowLastGroupWeek(failure)) {
+        ref.invalidate(myGroupsProvider);
+        _readAgain();
+      }
+      setState(() => _waveFailure = failure);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(groupWeekProvider(_groupId), (_, now) {
+      // No longer in it, or in any: the tab says so once it has read their
+      // groups again.
+      if (now is AsyncError && !canShowLastGroupWeek(now.error)) {
+        ref.invalidate(myGroupsProvider);
+      }
+    });
+    final loading = ref.watch(groupWeekProvider(_groupId));
+    final last = ref.watch(
+      lastGroupWeeksProvider.select((weeks) => weeks[_groupId]),
+    );
+    final waves = {
+      for (final received in ref.watch(groupWavesProvider))
+        if (received.wave.groupIds.contains(_groupId))
+          received.wave.memberId: received,
+    };
+    if ((_onScreen ?? true) && waves.values.any((w) => !w.opened)) {
+      _afterFrame(
+        () => unawaited(
+          ref.read(groupWavesProvider.notifier).openWavesIn(_groupId),
+        ),
+      );
+    }
+    final shown = !loading.hasError || canShowLastGroupWeek(loading.error)
+        ? last
+        : null;
+    return SteadyLoading(
+      loading: loading.isLoading,
+      label: GroupsWeekCopy.loading,
+      skeleton: const _WeekSkeleton(),
+      child: shown == null && !loading.hasError
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                if (loading.hasError) ...[
+                  if (shown != null)
+                    Text(
+                      GroupsWeekCopy.lastLoaded(
+                        shown.loadedAt,
+                        use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
+                      ),
+                      key: const Key('groupWeekLastLoaded'),
+                      style: SteadyType.body,
+                    ),
+                  GroupsProblem(
+                    loading.error,
+                    onConsentRequested: null,
+                    onTryAgain: loading.isLoading ? null : _readAgain,
+                  ),
+                ],
+                if (shown != null) ...[
+                  _People(
+                    week: shown.week,
+                    memberId: widget.memberId,
+                    today: ref.watch(groupsTodayProvider),
+                    waves: waves,
+                    sent: ref.watch(sentWavesProvider).value,
+                    onWave: (id) => unawaited(_wave(id)),
+                  ),
+                  if (_waveFailure case final failure?)
+                    GroupsProblem(
+                      failure,
+                      key: const Key('groupWaveProblem'),
+                      onConsentRequested: null,
+                    ),
+                  const Text(
+                    GroupsWeekCopy.whatAStoneMeans,
+                    key: Key('groupWeekMeaning'),
+                    style: SteadyType.body,
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+/// Everyone's card, two across; one across with large text, or for someone
+/// on their own.
+class _People extends StatelessWidget {
+  const _People({
+    required this.week,
+    required this.memberId,
+    required this.today,
+    required this.waves,
+    required this.sent,
+    required this.onWave,
+  });
+
+  final GroupWeek week;
+  final String? memberId;
+  final DateTime today;
+  final Map<String, ReceivedWave> waves;
+  final WavesSent? sent;
+  final void Function(String memberId) onWave;
+
+  static const double _gap = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final people = week.startingWith(memberId);
+    final cards = [
+      for (final (i, person) in people.indexed)
+        _PersonCard(
+          key: Key('groupMember_$i'),
+          week: week,
+          person: person,
+          isYou: person.memberId == memberId,
+          today: today,
+          received: waves[person.memberId],
+          sent: sent,
+          onWave: () => onWave(person.memberId),
+        ),
+    ];
+    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
+    if (large || cards.length == 1) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: _gap,
+        children: cards,
+      );
+    }
+    return Column(
+      spacing: _gap,
+      children: [
+        for (var i = 0; i < cards.length; i += 2)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: _gap,
+              children: [
+                Expanded(child: cards[i]),
+                Expanded(
+                  child: i + 1 < cards.length
+                      ? cards[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One person: their name, their stack, whether they waved, and Wave.
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({
+    required this.week,
+    required this.person,
+    required this.isYou,
+    required this.today,
+    required this.received,
+    required this.sent,
+    required this.onWave,
+    super.key,
+  });
+
+  final GroupWeek week;
+  final PersonWeek person;
+  final bool isYou;
+  final DateTime today;
+  final ReceivedWave? received;
+
+  /// `null` until it's known who they waved at.
+  final WavesSent? sent;
+  final VoidCallback onWave;
+
+  @override
+  Widget build(BuildContext context) => GlassCard(
+    padding: const EdgeInsets.all(14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The stack's sentence starts with whose it is.
+        ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                person.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (isYou) const Text(GroupsCopy.you, style: SteadyType.body),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Center(child: _stack()),
+        if (received case final received?) ...[
+          const SizedBox(height: 12),
+          Text(
+            GroupsWeekCopy.wavedAtYou(person.name, today: received.isToday),
+            key: Key('groupWavedAtYou_${person.memberId}'),
+            style: SteadyType.body.copyWith(
+              color: SteadyColors.accentTealHover,
+            ),
+          ),
+        ],
+        if (!isYou) ...[const SizedBox(height: 12), _button()],
+      ],
+    ),
+  );
+
+  Widget _stack() => FittedBox(
+    fit: BoxFit.scaleDown,
+    // The day letters sit in fixed rows; screen readers get the sentence.
+    child: MediaQuery.withNoTextScaling(
+      child: CairnWeek(
+        width: 132,
+        quietGaps: true,
+        spokenLabel: GroupsWeekCopy.spokenStack(
+          name: isYou ? null : person.name,
+          week: week,
+          person: person,
+          today: today,
+        ),
+        days: [
+          for (final day in GroupsWeekCopy.daysOf(week))
+            CairnDay(
+              label: GroupsWeekCopy.weekday(day)[0],
+              fullName: GroupsWeekCopy.weekday(day),
+              isToday: day == today,
+              status: switch (person.stones[day]) {
+                GroupStone.logged => LoggingStatus.logged,
+                GroupStone.partial => LoggingStatus.partial,
+                null => null,
+              },
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _button() {
+    final id = person.memberId;
+    final waved = sent?.waved.contains(id) ?? false;
+    final ready = sent != null && !waved && !sent!.sending.contains(id);
+    final onPressed = ready ? onWave : null;
+    return Semantics(
+      button: true,
+      enabled: ready,
+      label: waved
+          ? GroupsWeekCopy.wavedAt(person.name)
+          : GroupsWeekCopy.waveAt(person.name),
+      onTap: onPressed,
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: OutlineButton(
+          key: Key('groupWave_$id'),
+          onPressed: onPressed,
+          child: Center(
+            child: Text(waved ? GroupsWeekCopy.waved : GroupsWeekCopy.wave),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekSkeleton extends StatelessWidget {
+  const _WeekSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+    spacing: 12,
+    children: [
+      Expanded(child: SteadySkeleton.card(lines: 6)),
+      Expanded(child: SteadySkeleton.card(lines: 6)),
+    ],
+  );
+}

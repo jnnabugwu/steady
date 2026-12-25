@@ -9,7 +9,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'delete_group_data_controller.g.dart';
 
 /// "Delete my group data" in Settings (#412): `true` once the server
-/// confirmed and this iPhone forgot the member and the codes. An error is
+/// confirmed and this iPhone forgot the member, the codes and what it noted
+/// about their groups' weeks (#411). An error is
 /// always a [GroupsFailure], and it can be tried again.
 @riverpod
 class DeleteGroupDataController extends _$DeleteGroupDataController {
@@ -42,6 +43,9 @@ class DeleteGroupDataController extends _$DeleteGroupDataController {
           await ref
               .read(groupsConsentGivenProvider.notifier)
               .withdrawGroupsConsent();
+          // Last, so nothing still running without consent writes it again.
+          // Best effort: random IDs that mean nothing to anyone now.
+          await ref.read(groupsWeekNotesStoreProvider).clear();
           if (!ref.mounted) return;
           ref.invalidate(myGroupsProvider);
           state = const AsyncData(true);

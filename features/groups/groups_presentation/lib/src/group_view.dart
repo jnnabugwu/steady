@@ -1,14 +1,15 @@
 import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/group_week_view.dart';
 import 'package:groups_presentation/src/groups_copy.dart';
 import 'package:groups_presentation/src/groups_manage_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// One group, under its name on the Groups tab (#410, #431): who's in it.
-/// With only the person in it, "It's quiet in here" and Invite friends
-/// (mockup 6). Everyone's stones come with #411.
-/// Everyone can open Manage group (#412).
+/// One group, under its name on the Groups tab (#410, #431): everyone's
+/// stones this week ([GroupWeekView], #411). With only the person in it,
+/// "It's quiet in here" and Invite friends (mockup 6). Everyone can open
+/// Manage group (#412).
 ///
 /// Only whoever runs the group can invite, so only they see the button.
 class GroupView extends StatelessWidget {
@@ -36,11 +37,6 @@ class GroupView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alone = group.members.length <= 1;
-    // Themselves first, then the longest-standing, as the server has them.
-    final members = [
-      ...group.members.where((m) => m.id == memberId),
-      ...group.members.where((m) => m.id != memberId),
-    ];
     final invite = GroupsButton.primary(
       GroupsCopy.invite,
       key: const Key('groupInvite'),
@@ -50,20 +46,7 @@ class GroupView extends StatelessWidget {
       key: const Key('groupScreen'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GlassCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 14,
-            children: [
-              for (final (i, member) in members.indexed)
-                _MemberRow(
-                  key: Key('groupMember_$i'),
-                  member: member,
-                  isYou: member.id == memberId,
-                ),
-            ],
-          ),
-        ),
+        GroupWeekView(group: group, memberId: memberId),
         const SizedBox(height: 16),
         if (alone)
           GlassCard(
@@ -97,39 +80,6 @@ class GroupView extends StatelessWidget {
           onPressed: onManageRequested,
         ),
       ],
-    );
-  }
-}
-
-/// Someone in the group: their name, whether it's the person themselves, and
-/// whether they run it.
-class _MemberRow extends StatelessWidget {
-  const _MemberRow({required this.member, required this.isYou, super.key});
-
-  final GroupMember member;
-  final bool isYou;
-
-  @override
-  Widget build(BuildContext context) {
-    final about = [
-      if (isYou) GroupsCopy.you,
-      if (member.runsGroup) GroupsCopy.runsGroup,
-    ].join(' · ');
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 2,
-        children: [
-          Text(
-            member.name,
-            style: SteadyType.body.copyWith(
-              color: SteadyColors.textPrimary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (about.isNotEmpty) Text(about, style: SteadyType.body),
-        ],
-      ),
     );
   }
 }

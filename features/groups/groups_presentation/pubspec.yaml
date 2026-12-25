@@ -9,6 +9,9 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  # The person's check-ins, for the stones their groups see (#411).
+  checkin_domain:
+    path: ../../checkin/checkin_domain
   failures:
     path: ../../../packages/shared/failures
   flutter:
@@ -17,6 +20,9 @@ dependencies:
   # Domain only: never groups_data (CLAUDE.md §3).
   groups_domain:
     path: ../groups_domain
+  # For weekStartFor, the Friday to Thursday week.
+  metrics_domain:
+    path: ../../metrics/metrics_domain
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
   share_plus: ^13.3.1

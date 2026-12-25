@@ -104,12 +104,16 @@ class GroupsClient {
   ///
   /// [needsConsent] is `false` only for a request that sends nothing about
   /// the person: deleting their data.
+  ///
+  /// [query] is only for what may be in the server's request logs, such as a
+  /// day: never an ID, a code or a name.
   ResultFuture<Map<String, Object?>> send(
     String method,
     String path, {
     required GroupsCredentials credentials,
     required bool needsConsent,
     Map<String, Object?>? json,
+    Map<String, String>? query,
   }) => _guarded(() async {
     if (needsConsent) _requireConsent();
     final base = _config.baseUrl;
@@ -118,7 +122,7 @@ class GroupsClient {
     final request =
         http.AbortableRequest(
             method,
-            base.replace(path: '${base.path}$path'),
+            base.replace(path: '${base.path}$path', queryParameters: query),
             abortTrigger: abort.future,
           )
           // The secret goes to Steady's server and nowhere it points to.

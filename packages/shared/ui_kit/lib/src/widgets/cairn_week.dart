@@ -72,6 +72,8 @@ class CairnWeek extends StatelessWidget {
     this.width = 150,
     this.onTodayPressed,
     this.promised = false,
+    this.quietGaps = false,
+    this.spokenLabel,
     super.key,
   }) : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
 
@@ -86,6 +88,15 @@ class CairnWeek extends StatelessWidget {
   /// Whether the week had a promise (#398): a good day is spoken as
   /// kept rather than went well.
   final bool promised;
+
+  /// Whether a day with no status is a faint slot ([CairnStone.slot])
+  /// instead of the dashed "not checked in yet" outline: a group's week
+  /// (#411), where nobody is told why a day has no stone. A day after today
+  /// that has a status is drawn too, for a friend whose day is ahead.
+  final bool quietGaps;
+
+  /// Read instead of [semanticsLabel], such as with whose week it is.
+  final String? spokenLabel;
 
   /// Width of the letters and stones. The artboard's card uses 150. The
   /// calories column, when shown, adds [caloriesWidth].
@@ -122,6 +133,7 @@ class CairnWeek extends StatelessWidget {
 
   bool _isUpcoming(int index) {
     final today = _todayIndex;
+    if (quietGaps && days[index].status != null) return false;
     return today >= 0 && index > today;
   }
 
@@ -162,7 +174,7 @@ class CairnWeek extends StatelessWidget {
     final stack = Semantics(
       container: true,
       image: true,
-      label: semanticsLabel,
+      label: spokenLabel ?? semanticsLabel,
       excludeSemantics: true,
       child: SizedBox(
         width: width + (_showsCalories ? caloriesWidth : 0),
@@ -252,10 +264,12 @@ class CairnWeek extends StatelessWidget {
                         offset: Offset(shape.dx, 0),
                         child: Transform.rotate(
                           angle: shape.rotation * math.pi / 180,
-                          child: CairnStone(
-                            status: day.status,
-                            width: shape.width,
-                          ),
+                          child: quietGaps && day.status == null
+                              ? CairnStone.slot(width: shape.width)
+                              : CairnStone(
+                                  status: day.status,
+                                  width: shape.width,
+                                ),
                         ),
                       ),
               ),
@@ -308,7 +322,16 @@ String formatKcal(int kcal) {
 /// swatch or the share card).
 class CairnStone extends StatelessWidget {
   /// Creates a stone [width] wide in [status]'s style.
-  const CairnStone({required this.status, required this.width, super.key});
+  const CairnStone({required this.status, required this.width, super.key})
+    : _slot = false;
+
+  /// Creates the faint place where a stone would be: no outline, nothing
+  /// that asks for one.
+  const CairnStone.slot({required this.width, super.key})
+    : status = null,
+      _slot = true;
+
+  final bool _slot;
 
   /// The stone's status; null draws the dashed "not checked in yet" outline.
   final LoggingStatus? status;
@@ -323,15 +346,16 @@ class CairnStone extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size(width, height),
-      painter: _StonePainter(status),
+      painter: _StonePainter(status, slot: _slot),
     );
   }
 }
 
 class _StonePainter extends CustomPainter {
-  const _StonePainter(this.status);
+  const _StonePainter(this.status, {required this.slot});
 
   final LoggingStatus? status;
+  final bool slot;
 
   /// The artboard's 8px radius. CSS clamps it to half the 15px height, so
   /// the ends are full semicircles; clamp the same way.
@@ -346,6 +370,8 @@ class _StonePainter extends CustomPainter {
     final radius = Radius.circular(math.min(_radius, size.shortestSide / 2));
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, radius);
     switch (status) {
+      case null when slot:
+        canvas.drawRRect(rrect, Paint()..color = SteadyColors.glassFill);
       case LoggingStatus.logged:
         canvas.drawRRect(rrect, Paint()..color = SteadyColors.statusLogged);
       case LoggingStatus.partial:
@@ -389,7 +415,8 @@ class _StonePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_StonePainter oldDelegate) => oldDelegate.status != status;
+  bool shouldRepaint(_StonePainter oldDelegate) =>
+      oldDelegate.status != status || oldDelegate.slot != slot;
 }
 
 /// Drops today's stone into place when its status goes from null to a
