@@ -35,7 +35,7 @@ class CoachSubscriptionCard extends ConsumerWidget {
           ),
           Text(
             lapsed
-                ? 'Subscribe again to talk with the coach. Your past '
+                ? 'Subscribe again to talk with Charles. Your past '
                       'conversations are still here.'
                 : PaywallCopy.includes,
             style: SteadyType.body,

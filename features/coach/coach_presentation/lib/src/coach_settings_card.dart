@@ -8,16 +8,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Settings' "Coach" card (iPhone only): the switch that turns the coach on
-/// or off, one line on what it sends, where coach conversations are kept,
-/// and "Delete coach history" (asks first).
+/// Settings' "Charles, your AI coach" card (iPhone only): the switch
+/// that turns the coach on or off, one line on what it sends, where coach
+/// conversations are kept, and "Delete conversations" (asks first).
 ///
 /// **The switch** shows whether consent for the current version is given
 /// ([coachConsentGivenProvider], [isCoachConsentGiven]). Turning it on
 /// opens the consent screen ([onConsentRequested]); nothing changes unless
 /// the person allows it there. Turning it off withdraws at once
 /// (`withdrawCoachConsent`), which stops every request, a reply in flight
-/// included. It never deletes history: "Delete coach history" is separate.
+/// included. It never deletes history: "Delete conversations" is separate.
 ///
 /// Renders nothing unless [coachSupportAvailableProvider] is `true`. The
 /// app layer composes it into the settings screen's `sections`.
@@ -25,8 +25,9 @@ import 'package:ui_kit/ui_kit.dart';
 /// **No red, yellow or green** (decided 2026-10-25, the coach colour rule
 /// from #82): the delete button and the dialog's "Delete" are the teal
 /// accent ([SteadyColors.accentTeal]), not the theme's destructive red. The
-/// action reads as destructive through its wording ("Delete coach
-/// history", "It can’t be undone.") and the confirm dialog, not its colour.
+/// action reads as destructive through its wording ("Delete
+/// conversations", "It can’t be undone.") and the confirm dialog, not its
+/// colour.
 class CoachSettingsCard extends ConsumerWidget {
   /// Creates the card.
   const CoachSettingsCard({required this.onConsentRequested, super.key});
@@ -40,10 +41,10 @@ class CoachSettingsCard extends ConsumerWidget {
       context,
       const DialogConfiguration(),
       builder: (context) => AlertDialog(
-        title: const Text('Delete coach history?'),
+        title: const Text('Delete your conversations?'),
         content: const Text(
-          'This removes every coach conversation and summary on this '
-          'iPhone. It can’t be undone.',
+          'This removes every conversation with Charles, and its summary, on '
+          'this iPhone. It can’t be undone.',
         ),
         actions: [
           OutlineButton(
@@ -73,8 +74,8 @@ class CoachSettingsCard extends ConsumerWidget {
     final consent = ref.watch(coachConsentGivenProvider);
     final history = ref.watch(coachHistoryControllerProvider);
     final status = switch (history) {
-      AsyncData(value: true) => 'Coach history deleted.',
-      AsyncError() => "Couldn't delete coach history. Try again.",
+      AsyncData(value: true) => 'Conversations deleted.',
+      AsyncError() => "Couldn't delete your conversations. Try again.",
       _ => null,
     };
 
@@ -84,13 +85,13 @@ class CoachSettingsCard extends ConsumerWidget {
       // button disabled at its size (docs/ux_practices.md, "Loading").
       child: SteadyLoading(
         loading: history.isLoading,
-        label: 'Deleting coach history',
+        label: 'Deleting your conversations',
         barOffset: SteadyLoading.barOffsetInPadding(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Coach', style: SteadyType.cardTitle),
+            const Text('Charles, your AI coach', style: SteadyType.cardTitle),
             const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
@@ -106,7 +107,7 @@ class CoachSettingsCard extends ConsumerWidget {
                                   .read(coachConsentGivenProvider.notifier)
                                   .withdrawCoachConsent(),
                             ),
-                trailing: const Text('Use the coach', style: SteadyType.body),
+                trailing: const Text('Talk to Charles', style: SteadyType.body),
               ),
             ),
             const SizedBox(height: 4),
@@ -120,7 +121,7 @@ class CoachSettingsCard extends ConsumerWidget {
             if (consent case AsyncError()) ...[
               const SizedBox(height: 8),
               const Text(
-                "Couldn't save that on this iPhone. The coach is off for now; "
+                "Couldn't save that on this iPhone. Charles is off for now; "
                 'save it again so it stays off.',
                 key: Key('coachConsentError'),
                 style: SteadyType.body,
@@ -141,9 +142,9 @@ class CoachSettingsCard extends ConsumerWidget {
             ],
             const SizedBox(height: 12),
             const Text(
-              "Coach conversations stay on this iPhone. Steady doesn't sync "
-              "them. If your iPhone backs up to iCloud, they're included in "
-              'that backup, like other app data.',
+              "Conversations with Charles stay on this iPhone. Steady doesn't "
+              "sync them. If your iPhone backs up to iCloud, they're included "
+              'in that backup, like other app data.',
               key: Key('coachStorageLine'),
               style: SteadyType.body,
             ),
@@ -160,7 +161,7 @@ class CoachSettingsCard extends ConsumerWidget {
                     ? null
                     : () => unawaited(_confirmAndDelete(context, ref)),
                 child: const Text(
-                  'Delete coach history',
+                  'Delete conversations',
                   style: TextStyle(color: SteadyColors.accentTeal),
                 ),
               ),

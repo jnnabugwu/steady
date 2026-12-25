@@ -107,8 +107,8 @@ TestFlight → Test Information:
   - Apple Health: Settings > Apple Health > Connect Apple Health (or Allow Apple Health on Today). Steady reads steps, active and resting energy, weight and dietary energy, live, and never stores Health data in iCloud. It writes to Health only what the user saves: a weight they log (Today > weight card > Log weight) and, from 1.2.0, food they log (calories, and protein, carbs and fat when given and the user allows writing each), each asked for on the first save.
   - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
   - Cravings: Today > Having a craving?
-  - Coach: Coach tab > Turn on the coach > read the consent screen > Allow and continue (Not now leaves it off and sends nothing) > Start a chat. Needs a network connection. Settings > Coach has the switch to turn it off again. The weekly check-in appears Friday to Sunday once 4 of the previous 7 days have a check-in, so the January sample won't show it.
-  - Settings also has data export, the privacy policy, and Delete coach history / Delete craving history.
+  - Coach (called Charles in the app; he's an AI, and every coach screen says so): + > Talk to Charles > Turn on your AI coach > read the consent screen > Allow and continue (Not now leaves it off and sends nothing) > Start a chat. Needs a network connection. Settings > Charles has the switch to turn it off again. The weekly check-in appears Friday to Sunday once 4 of the previous 7 days have a check-in, so the January sample won't show it.
+  - Settings also has data export, the privacy policy, and Delete conversations (with the coach) / Delete craving history.
 
   4. External services: HealthKit (reads steps, active and resting energy, weight and dietary energy; writes only a body mass sample the user logs on the Log weight screen and, from 1.2.0, the food the user saves: a dietary energy sample, plus protein, carbohydrate and fat samples where the user allows writing each, never changing other apps' data), iCloud/CloudKit private database (optional sync of the user's own check-ins and imported calories), and, for the coach only and only after the user's consent, the Anthropic API (Claude), reached through Steady's own small proxy on Vercel. The proxy holds the API key, checks Apple App Attest on every request (DeviceCheck App Attest), sets daily limits, keeps no message content (metadata-only logs) and passes each request to Anthropic for the reply. Anthropic deletes API inputs and outputs within 30 days, except when its automated safety systems flag a conversation (up to two years) or the law requires longer, and doesn't train on them. Anonymous usage analytics through PostHog (no Health values, cravings or coach text; turned off in Settings → Usage sharing). No ads, authentication or payment services. Steady does not connect to Cal AI and is not affiliated with it; users import their own Cal AI PDF export, or Cal AI writes to Apple Health.
 
@@ -118,7 +118,7 @@ TestFlight → Test Information:
   ```
 
 - **Add to the review notes, from the build with #308:** "The subscription is on the paywall
-  (Coach tab, or Settings → Subscription → See plans). Sandbox builds, including review, also
+  (+ > Talk to Charles, or Settings → Subscription → See plans). Sandbox builds, including review, also
   show a 'Continue free (test build)' button under it; App Store installs don't." Change
   answer 1 above too: it still says there are no in-app purchases, which hasn't been true
   since 1.1.0.
@@ -131,17 +131,17 @@ TestFlight → Test Information:
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.
   5. **Having a craving?**, through the whole guided check-in.
-  6. **Coach → Turn on the coach**: the consent screen, **Allow and continue**, then **Start
+  6. **+ → Talk to Charles → Turn on your AI coach**: the consent screen, **Allow and continue**, then **Start
      a chat**: one message, the reply, then end the session.
-  7. Settings: the **Coach** switch (off and on again, through the consent screen),
-     **Privacy policy**, **Export**, **Delete coach history**, then **Sample data → Remove
+  7. Settings: the **Talk to Charles** switch (off and on again, through the consent screen),
+     **Privacy policy**, **Export**, **Delete conversations**, then **Sample data → Remove
      sample days**.
 
   Your own Health numbers and any real craving or coach history appear in it; Apple is the
   only viewer, but clear the histories first if you'd rather not show them.
 - **What to Test** (per build): "Import a Cal AI PDF export, do the end-of-day check-in,
   grant Apple Health access and check today's steps, energy, weight and calories eaten,
-  try the coach (Coach → Turn on the coach, then Start a chat; needs a connection), log a
+  try the coach (+ → Talk to Charles → Turn on your AI coach, then Start a chat; needs a connection), log a
   craving, and
   export your data from Settings." For each build's own notes, use the `what-to-test`
   skill.
@@ -308,10 +308,14 @@ App Store Connect → the app → **+ Version** (1.0.0), then:
     to Apple Health, or import a Cal AI PDF export, to see what you ate beside what you
     burned, your steps and your weight trend from Apple Health. Each evening, a one-tap check-in records how tracking went:
     logged, partial or skipped. No streaks, no red marks. When a craving hits, a short
-    guided check-in helps you pause. And if you turn it on, a coach powered by Claude looks
+    guided check-in helps you pause. And if you turn it on, Charles, an AI coach powered by Claude, looks
     back on your week with you; its conversations go to Anthropic only to write its
     replies, and are saved only on your iPhone. No account: everything else stays on your
     iPhone and in your own iCloud."
+- **With 1.4.0, change by hand in App Store Connect** (#433): the description's coach line (above),
+    the review notes' way to the coach (§5), and the subscription group's and both plans'
+    descriptions, which say "coach" ("Charles, your AI coach"; keep "AI coach", so it's clear what's
+    sold). Then match them in `app/ios/Products.storekit`. Any screenshot showing the Coach tab.
 - **Support URL:** `https://github.com/jnnabugwu/steady/issues`. **Privacy Policy URL:**
   as in §5 (the same address as Settings → Privacy).
 - **App Review Information:** sign-in required **off**; contact details in App Store

@@ -20,6 +20,71 @@ class MeditatingCharles extends StatelessWidget {
       _Cartoon(size: size, paint: _paintMeditatingCharles);
 }
 
+/// Charles's head, looking up at a speech bubble (#432): "Talk to Charles"
+/// in the + sheet. Decorative, like [MeditatingCharles].
+class TalkingCharles extends StatelessWidget {
+  /// Creates the drawing, [size] square.
+  const TalkingCharles({this.size = 34, super.key});
+
+  /// Its width and height.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Cartoon(size: size, paint: _paintTalkingCharles);
+}
+
+/// Charles's face in a circle (#433): beside his replies in a chat, and on
+/// the Friday nudge. Decorative, like [MeditatingCharles].
+class CharlesFace extends StatelessWidget {
+  /// Creates the face, [size] across.
+  const CharlesFace({this.size = 34, super.key});
+
+  /// Its diameter.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: ClipOval(
+      child: ColoredBox(
+        color: SteadyColors.bgInputAlt,
+        child: CustomPaint(
+          size: Size.square(size),
+          painter: const _CartoonPainter(_paintCharlesFace),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A blue dumbbell, tipped up (#432): "Log a workout" in the + sheet.
+/// Decorative, like [MeditatingCharles].
+class CartoonDumbbell extends StatelessWidget {
+  /// Creates the drawing, [size] square.
+  const CartoonDumbbell({this.size = 34, super.key});
+
+  /// Its width and height.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Cartoon(size: size, paint: _paintDumbbell);
+}
+
+/// A smiling salad bowl (#432): "Create a meal" in the + sheet. Decorative,
+/// like [MeditatingCharles].
+class CartoonSaladBowl extends StatelessWidget {
+  /// Creates the drawing, [size] square.
+  const CartoonSaladBowl({this.size = 34, super.key});
+
+  /// Its width and height.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) =>
+      _Cartoon(size: size, paint: _paintSaladBowl);
+}
+
 /// A still drawing in a 64 by 64 space, scaled to [size].
 class _Cartoon extends StatelessWidget {
   const _Cartoon({required this.size, required this.paint});
@@ -82,12 +147,12 @@ void _shine(
     ..restore();
 }
 
-void _paintMeditatingCharles(Canvas canvas) {
-  // A closed eye or the smile: a shallow curve from left to right.
-  Path curve(double x1, double x2, double y, double dip) => Path()
-    ..moveTo(x1, y)
-    ..quadraticBezierTo((x1 + x2) / 2, y + dip, x2, y);
+/// A smile, or a closed eye: a shallow curve from left to right.
+Path _curve(double x1, double x2, double y, double dip) => Path()
+  ..moveTo(x1, y)
+  ..quadraticBezierTo((x1 + x2) / 2, y + dip, x2, y);
 
+void _paintMeditatingCharles(Canvas canvas) {
   canvas
     // The shell behind him, then his front.
     ..drawOval(_oval(32, 37, 21, 19), _fill(SteadyColors.mascotShellDeep))
@@ -108,7 +173,152 @@ void _paintMeditatingCharles(Canvas canvas) {
     ..drawCircle(const Offset(32, 17), 13, _fill(SteadyColors.mascotSage));
   _shine(canvas, 26, 9.5, 3.6, 2, -30);
   canvas
-    ..drawPath(curve(23.5, 29.5, 16.5, 3), _line(SteadyColors.bgBase, 2))
-    ..drawPath(curve(34.5, 40.5, 16.5, 3), _line(SteadyColors.bgBase, 2))
-    ..drawPath(curve(28.8, 35.2, 21.5, 3.2), _line(SteadyColors.bgBase, 1.8));
+    ..drawPath(_curve(23.5, 29.5, 16.5, 3), _line(SteadyColors.bgBase, 2))
+    ..drawPath(_curve(34.5, 40.5, 16.5, 3), _line(SteadyColors.bgBase, 2))
+    ..drawPath(_curve(28.8, 35.2, 21.5, 3.2), _line(SteadyColors.bgBase, 1.8));
+}
+
+/// Charles from the shoulders up, facing right.
+void _paintCharlesHead(Canvas canvas) {
+  canvas
+    ..drawPath(
+      Path()
+        ..moveTo(2, 62)
+        ..cubicTo(2, 44, 12, 36, 25, 37)
+        ..lineTo(31, 62)
+        ..close(),
+      _fill(SteadyColors.accentTeal),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(20, 62)
+        ..cubicTo(20, 53, 25, 48, 34, 48)
+        ..lineTo(42, 62)
+        ..close(),
+      _fill(SteadyColors.mascotOliveSage),
+    )
+    ..drawCircle(const Offset(33, 38), 18, _fill(SteadyColors.mascotSage));
+  _shine(canvas, 25, 28, 5, 2.8, -32);
+  canvas
+    ..drawCircle(const Offset(39, 35), 3.6, _fill(SteadyColors.bgBase))
+    ..drawCircle(const Offset(40.3, 33.7), 1.3, _fill(SteadyColors.textPrimary))
+    ..drawPath(
+      _curve(32, 43.5, 44.5, 4.5),
+      _line(SteadyColors.mascotSageDeep, 2.2),
+    );
+}
+
+/// Charles's head filling the 64 by 64 space: the 50 by 48 around it,
+/// scaled up and centred.
+void _paintCharlesFace(Canvas canvas) {
+  canvas
+    ..save()
+    ..scale(64 / 50)
+    ..translate(-4, -13);
+  _paintCharlesHead(canvas);
+  canvas.restore();
+}
+
+void _paintTalkingCharles(Canvas canvas) {
+  _paintCharlesHead(canvas);
+  canvas
+    // The bubble, then its tail.
+    ..drawRRect(
+      RRect.fromLTRBR(38, 3, 63, 21, const Radius.circular(6)),
+      _fill(SteadyColors.textPrimary),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(46, 20)
+        ..lineTo(53, 20)
+        ..lineTo(46, 27)
+        ..close(),
+      _fill(SteadyColors.textPrimary),
+    );
+  for (final x in [44.5, 50.5, 56.5]) {
+    canvas.drawCircle(Offset(x, 12), 1.9, _fill(SteadyColors.mascotShellRim));
+  }
+}
+
+void _paintDumbbell(Canvas canvas) {
+  void bar(double x, double y, double w, double h, double r, Color color) =>
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, h), Radius.circular(r)),
+        _fill(color),
+      );
+
+  canvas
+    ..save()
+    ..translate(32, 34)
+    ..rotate(-24 * math.pi / 180)
+    ..translate(-32, -34);
+  bar(18, 30, 28, 8, 3, SteadyColors.textSecondary);
+  bar(18, 30, 28, 3, 1.5, SteadyColors.textPrimary.withValues(alpha: 0.6));
+  for (final x in [1.0, 55.0]) {
+    bar(x, 26, 8, 16, 3.5, SteadyColors.mascotBlueDeep);
+  }
+  for (final x in [7.0, 44.0]) {
+    bar(x, 18, 13, 32, 5, SteadyColors.steps);
+    bar(x + 3, 22, 3, 13, 1.5, SteadyColors.mascotShellHighlight);
+  }
+  canvas.restore();
+}
+
+void _paintSaladBowl(Canvas canvas) {
+  canvas
+    // Two layers of leaves, a tomato and half an egg.
+    ..drawPath(
+      Path()
+        ..moveTo(10, 31)
+        ..cubicTo(5, 21, 12, 14, 20, 17)
+        ..cubicTo(21, 9, 33, 8, 35, 16)
+        ..cubicTo(42, 10, 52, 14, 50, 22)
+        ..cubicTo(56, 23, 56, 29, 53, 31)
+        ..close(),
+      _fill(SteadyColors.mascotOliveSage),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(14, 31)
+        ..cubicTo(12, 23, 19, 19, 25, 24)
+        ..cubicTo(29, 17, 38, 19, 38, 26)
+        ..cubicTo(43, 22, 49, 25, 48, 31)
+        ..close(),
+      _fill(SteadyColors.mascotSage),
+    )
+    ..drawCircle(const Offset(21, 25.5), 6, _fill(SteadyColors.protein))
+    ..drawCircle(const Offset(43, 26), 6, _fill(SteadyColors.textPrimary))
+    ..drawCircle(const Offset(43, 26), 3, _fill(SteadyColors.fat))
+    // The foot, the bowl, its shaded side.
+    ..drawRRect(
+      RRect.fromLTRBR(23, 52, 41, 58, const Radius.circular(3)),
+      _fill(SteadyColors.mascotShellRim),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(7, 32)
+        ..lineTo(57, 32)
+        ..cubicTo(57, 46, 47, 55, 32, 55)
+        ..cubicTo(17, 55, 7, 46, 7, 32)
+        ..close(),
+      _fill(SteadyColors.accentTeal),
+    )
+    ..drawPath(
+      Path()
+        ..moveTo(57, 32)
+        ..cubicTo(57, 46, 47, 55, 32, 55)
+        ..cubicTo(29, 55, 26.3, 54.6, 23.8, 53.9)
+        ..cubicTo(40, 53, 48, 44, 49, 32)
+        ..close(),
+      _fill(SteadyColors.mascotShellRim.withValues(alpha: 0.55)),
+    )
+    // The face, then the rim over the food.
+    ..drawCircle(const Offset(25.5, 42), 2.1, _fill(SteadyColors.bgBase))
+    ..drawCircle(const Offset(38.5, 42), 2.1, _fill(SteadyColors.bgBase))
+    ..drawPath(_curve(28.5, 35.5, 45.5, 3.3), _line(SteadyColors.bgBase, 1.8))
+    ..drawRRect(
+      RRect.fromLTRBR(4, 29, 60, 35.5, const Radius.circular(3.25)),
+      _fill(SteadyColors.accentTealHover),
+    );
+  _shine(canvas, 17, 41.5, 2.6, 5, -24);
 }

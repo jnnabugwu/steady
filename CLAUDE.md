@@ -545,7 +545,7 @@ copy:
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
-| `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, the Coach tab, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
+| `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, Talk to Charles, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
 | `workoutsRepositoryProvider`, `workoutsSupportAvailableProvider`, `workoutsHealthKitRepositoryProvider` and `workoutTypesReaderProvider` (`workouts_presentation`; bound on iOS only), `workoutsControllerProvider` | `keepAlive: true` | Same reasoning as the reminder's: cheap, and the file store owns the queue that serialises its writes. `workoutWeekStateProvider(day)` and the screens' providers are auto-dispose; families are never `keepAlive`. |
 | `workoutSetupDismissalProvider` (Today's invite, "Not now") and `workoutQuestionDismissalsProvider` (the card's "Not today") | `keepAlive: true` | In memory only, like "Not tonight": they outlive Today's rebuilds, and a relaunch asks again. |
@@ -668,15 +668,14 @@ deep linking at all.
 
 **Tabs.** `AppShellRoute` is a typed `StatefulShellRoute` (`app/lib/app_router.dart`),
 laid out by `AppShell` (`app/lib/app_shell.dart`) with the floating `GlassTabBar` over
-its content. Four branches, one per tab, each with its own navigation stack: Today
-(`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history), Coach (`/coach`,
-`CoachRoute`, iPhone only) and Settings (`/settings`, `SettingsRoute`). **The Coach tab is
-iPhone only:** typed shell branches are fixed at compile time, so the Mac has the branch
-but not the tab (`visibleBranches` in `app_shell.dart` maps the bar's tabs to branch
-indexes and drops Coach where `coachSupportAvailableProvider` is `false`), and
-`CoachRoute.redirect` sends `/coach` and everything under it home there, so no coach
-screen is ever built on the Mac. **On the iPhone the bar has three tabs (Today, Week,
-Coach) and a + beside it** (#229): `visibleBranches(coach:, addSheet:)` drops Settings where
+its content. Three branches, each with its own navigation stack: Today
+(`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history) and Settings (`/settings`,
+`SettingsRoute`). **The coach has no tab (#433):** Talk to Charles (`/coach`, `CoachRoute`,
+iPhone only) is nested under `HomeRoute`, on the root navigator over the shell. The + sheet
+pushes it, so back returns to the tab the person was on, and a cold start has Today beneath
+it. `CoachRoute.redirect` sends `/coach` and everything under it home on the Mac, so no coach
+screen is ever built there. **On the iPhone the bar has two tabs (Today, Week) and a +
+beside it** (#229; Groups, #431, is to be the third): `visibleBranches(addSheet:)` drops Settings where
 the + sheet exists (`foodLogSupportAvailableProvider`), and `GlassTabBar.onAdd` draws the
 round teal + the bar's height beside it (the bar narrows; `AppShell.bottomInset` is
 unchanged, since both sit on one line). **Settings keeps its branch, with no tab**: the
@@ -684,18 +683,21 @@ gears in Today's and Week's headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
-scrolls when taller than the screen). **Grouped in 1.3.2 (#310):** three tiles under "Log food" in
+scrolls when taller than the screen). **Grouped in 1.3.2 (#310):** three tiles under "Add food" (#432) in
 one row, about a third of the screen. **Photo** opens a short list in place (Snap a photo (#230)
 where `foodPhotosAvailableProvider` is `true`, Scan a barcode (#238), Read a label (#239));
 **Describe** goes straight to Log food; **Search** opens a search row (it looks like a field and
 opens Search foods (#285), where the typing happens) and Add by hand. One group is open at a time,
 and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows saved
 and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
-chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. "Having a
-craving?" (iPhone) and "Log a workout" are links at the bottom (the Cal AI import left the sheet, #370). The callbacks, the
-`AddSheetChoice` values and the usage events are unchanged. Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
+chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. **Four squares at the bottom (#432)**, two to a row, with cartoon icons drawn in
+`ui_kit` (`steady_cartoons.dart`): Log a workout, Create a meal, Talk to Charles
+(`onCoachRequested`, `AddSheetChoice.coach`, `addCoach`; the badge while not subscribed; it opens
+`CoachRoute`, whose own cards ask for the subscription, then consent) and "Having a craving?" (iPhone).
+One whose callback is `null` is left out, and the last one alone takes the whole row (the Cal AI import
+left the sheet, #370). Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
-(`/coach/sessions/<id>`, a past session, read-only, inside the tab).
+(`/coach/sessions/<id>`, a past session, read-only, also over the shell).
 `CheckInRoute` (`/checkin/<date>`) and `CravingRoute` (`/craving`, iPhone only) are nested
 under `HomeRoute`, so Today is beneath them even on a cold start; the check-in keeps the
 tab bar, while `CravingRoute` is presented on the root navigator over the shell.
@@ -882,7 +884,7 @@ cards re-key. The coach nudge (§11) fills the `TodayScreen.coachNudge` slot:
 `HomeRoute` passes coach's `CoachNudgeCard`, which renders nothing on the Mac and nothing
 on the iPhone unless the weekly check-in is ready. The nudge's "Talk now" opens
 `CoachWeeklyRoute` (`/weekly-check-in`, top-level on the root navigator, since both Today
-and the Coach tab open it; it redirects home on the Mac), after the consent screen when
+and Talk to Charles open it; it redirects home on the Mac), after the consent screen when
 consent isn't given.
 
 **Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
@@ -964,9 +966,9 @@ redirects home where `subscriptionSupportAvailableProvider` is `false`) shows su
 the coach goes through `_unlockCoach`**: the paywall first while the store says this Apple
 Account has no active subscription (`readCoachNeedsSubscription`), then the consent screen
 (`_askCoachConsent`) unless consent is given, so consent always comes after subscribing. The
-ways in: the Coach tab (`CoachHomeModule.lockedCard` gets `CoachSubscriptionCard` while
+ways in: Talk to Charles (`CoachHomeModule.lockedCard` gets `CoachSubscriptionCard` while
 `coachNeedsSubscriptionProvider` is `true`, in place of the chat, the weekly card and "Turn on
-the coach"; past sessions stay readable), the nudge's "Talk now", onboarding's screen 8, the
+your AI coach"; past sessions stay readable), the nudge's "Talk now", onboarding's screen 8, the
 Settings switch and a session opened without consent. On a phone where the coach was used on
 1.0 (`earlyCoachOfferProvider`, #188) and the build has `EARLY_COACH_OFFER_CODE`, the paywall
 also shows `EarlyCoachOfferCard`: two weeks free, the code, and Apple's redemption sheet
@@ -981,7 +983,7 @@ store key, an outage) never locks the coach: the proxy checks the subscription i
 **Consent (`/coach-consent`).** `CoachConsentRoute` (top-level, on the root navigator,
 redirects home on the Mac) shows coach's `CoachConsentModule` and pops with `true` for
 "Allow and continue", `false` for "Not now". The app pushes it through `_askCoachConsent`
-from every way into the coach: the Coach tab's "Turn on the coach", the nudge's "Talk now"
+from every way into the coach: Talk to Charles's "Turn on your AI coach", the nudge's "Talk now"
 (then `CoachWeeklyRoute` if allowed), a session opened without consent, the Settings
 switch, and onboarding's screen 8. The feature never sees the route: each Module takes an
 `onConsentRequested` callback, and the screens follow `coachConsentGivenProvider` by
@@ -1285,7 +1287,7 @@ bodies.** A coach reply sends, for that reply only, to Steady's proxy (`jnnabugw
 Health's, or a Cal AI import's), steps and active/resting energy from Apple Health, the
 week's craving check-ins (count and time of day; in the weekly session also what was behind
 them) and what the person types. Only after the person agrees on the consent screen, and
-never once they turn the coach off in Settings → Coach: every request checks
+never once they turn the coach off in Settings → Charles: every request checks
 `coachConsentGivenProvider` first (§11, "Consent"). What doesn't change: transcripts and
 summaries are **stored** only on the iPhone (`coach_sessions.json`, below and §11), the
 proxy keeps no request or response bodies (metadata-only logs), nothing goes to Steady's
@@ -1365,9 +1367,9 @@ partial: a failed read of the daily rows fails it, and no file is shared. **The 
 is coach history** (decided 2026-10-25): if `coach_sessions.json` can't be read, the export
 still goes ahead with every daily row, the JSON's `coachSessions` is `null` (distinct from `[]`,
 no sessions, and from the key being absent, no coach on this device), and the screen says
-so. For a corrupt file it says "Coach history couldn't be read, so it was left out. You can
-delete it in Settings → Coach." For a file-system error, which may not recur, it says "Coach
-history couldn't be read just now, so it was left out. Export again to include it." The CSV
+so. For a corrupt file it says "Your conversations with Charles couldn't be read, so they were
+left out. You can delete them in Settings → Charles." For a file-system error, which may not recur,
+it says "...couldn't be read just now, so they were left out. Export again to include them." The CSV
 is unaffected. Data the user hasn't exported is still lost with the Apple ID, because
 CloudKit's private database has no separate backup.
 
@@ -1834,7 +1836,7 @@ Steady's own thin proxy on Vercel (decided 2026-10-30, "The coach uses a hosted 
 - **Built:** the proxy, in its own repo, **`jnnabugwu/steady-backend`** (#149; its `README.md`
   is the API contract), and the app side: the App Attest client (#150, §8),
   `HostedCoachModel` (#151) and the `coach_domain` cleanup (#152).
-- **Built (#153):** consent: the consent screen, the Settings → Coach switch and the
+- **Built (#153):** consent: the consent screen, the Settings → Charles switch and the
   device-only consent store (below, "Consent").
 - **Deployed (#148):** the proxy's Production deployment on Vercel, with the Anthropic key,
   Upstash Redis and the daily limits. Release builds bake its address in from
@@ -1882,7 +1884,7 @@ server-sent events.
   (person, coach, and the weekly session's app turns, `CoachTurn.app(topic)`, kept in place in
   every request). It streams cumulative `CoachReplySnapshot`s (the whole reply so far); the last
   carries a `CoachStopReason` (`endTurn`, `maxTokens`). `checkAvailability` is local only (a
-  configured proxy, a verifiable iPhone), so the nudge and the Coach tab never call the network.
+  configured proxy, a verifiable iPhone), so the nudge and Talk to Charles never call the network.
 - **`HostedCoachModel`** (`coach_data`) over **`SteadyProxyClient`** (`steady_proxy`, shared
   with every proxy caller since #198; `steadyProxyClientProvider`, §9). The client:
   `package:http` (injectable `http.Client`, abortable requests); per request, refuse without
@@ -1930,7 +1932,7 @@ server-sent events.
   drops its text, and consent given again restarts a session that said it was off), and by
   `HostedCoachModel` before every reply and again right before its `POST`. The consent screen
   (`CoachConsentModule`, route in §5) comes before the first request from every entry point;
-  nothing is sent before "Allow and continue". Settings → Coach has the switch (on through the
+  nothing is sent before "Allow and continue". Settings → Charles has the switch (on through the
   consent screen, off at once) with one line on what it sends; "Delete coach history" stays
   separate.
 - **The model is bound only by `appProviderOverridesFor(isIOS: true)`**, like cravings (§9).
@@ -1972,8 +1974,16 @@ server-sent events.
   `CoachSessionState.replyCutOff`, the button).
 - **A refusal** (`CoachRefusalFailure`) drops any partial reply, from the screen and from what's
   sent next, and shows `CoachCopy.helpLine`.
-- **Screens (#80):** the Coach tab (`CoachHomeModule`: start a chat, or why the coach can't run
-  here, per typed failure, with "Turn on the coach" when it's off, and the past sessions,
+- **The coach is Charles in the app (#433, 1.4.0).** Same coach, model, price and limits. Every
+  request sends `voice: "charles"` (`CoachProxyWire.voice`; **proxies older than steady-backend#34
+  reject it**, so that deploys first); without it the proxy answers as the unnamed coach, which is
+  what earlier app versions get. His face (`CharlesFace`, `ui_kit`) sits beside his replies. **Every
+  screen says he's an AI:** `CoachCopy.notMedicalAdvice` ("an AI coach, not a person", not medical
+  advice, talk to a doctor) shows in every state, `CoachCopy.canBeWrong` sits under the message
+  box, and the consent screen and paywall say "Charles, your AI coach". Code and storage keep the
+  name `coach`.
+- **Screens (#80):** Talk to Charles (`CoachHomeModule`: start a chat, or why the coach can't run
+  here, per typed failure, with "Turn on your AI coach" when it's off, and the past sessions,
   readable either way), a live session (`CoachSessionModule`,
   `CoachSessionController`: `sendCoachMessage`, `stopCoachReply`, `keepGoing`,
   `endCoachSession`, `retryCoachStart`, which after a failure mid-conversation sends the last

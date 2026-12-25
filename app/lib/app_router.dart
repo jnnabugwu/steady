@@ -12,12 +12,10 @@
 /// **The shell** ([AppShellRoute], issue #66) is a typed
 /// `StatefulShellRoute` with one branch per tab of the floating
 /// [GlassTabBar] (`app_shell.dart`): Today (`/`, [HomeRoute]), Week
-/// (`/week`, [WeekRoute]), Coach (`/coach`, [CoachRoute], iPhone only) and
-/// Settings (`/settings`, [SettingsRoute]). Each branch keeps its own
-/// navigation stack. On the Mac the bar has no Coach tab and `/coach`
-/// redirects home (CLAUDE.md §11).
+/// (`/week`, [WeekRoute]) and Settings (`/settings`, [SettingsRoute]). Each
+/// branch keeps its own navigation stack.
 ///
-/// **On the iPhone the bar has three tabs and a + beside it** (#229):
+/// **On the iPhone the bar has two tabs and a + beside it** (#229, #433):
 /// Settings keeps its branch but has no tab. It's reached from the gear in
 /// Today's and Week's headers, and stays a branch so `/settings` keeps its
 /// own stack, About me nested under it with the bar up, and cold starts to
@@ -30,8 +28,9 @@
 /// day's check-in on top and the tab bar still showing, and tapping Today
 /// returns to it. [CravingRoute] (`/craving`) is nested under [HomeRoute]
 /// too, so home is beneath it on a cold start, but it's a focused flow, so
-/// it's presented on the root navigator, over the shell and its bar.
-/// [ImportRoute] (`/import`) stays top-level, on the root navigator over
+/// it's presented on the root navigator, over the shell and its bar. So is
+/// Talk to Charles ([CoachRoute], `/coach`, iPhone only, #433), opened from
+/// the + sheet; on the Mac it redirects home (CLAUDE.md §11). [ImportRoute] (`/import`) stays top-level, on the root navigator over
 /// the shell, pushed from the import actions.
 ///
 /// [CoachConsentRoute] (`/coach-consent`, iPhone only) is the coach's
@@ -57,8 +56,8 @@
 ///
 /// [SettingsRoute] (`/settings`) hosts "About me" (iPhone, opening
 /// [AboutMeRoute] at `/settings/about-me`), Apple Health, "Cravings" and
-/// "Coach" (iPhone), "Sample data" and the data export (and, in debug
-/// builds, the Developer card). [CravingRoute] (`/craving`, iPhone only)
+/// "Charles, your AI coach" (iPhone), "Sample data" and the data export
+/// (and, in debug builds, the Developer card). [CravingRoute] (`/craving`, iPhone only)
 /// is the craving flow, pushed from the Today screen's "Having a craving?"
 /// button.
 library;
@@ -191,23 +190,19 @@ GoRouter router(Ref ref) {
             TypedGoRoute<LogWorkoutRoute>(path: 'workouts/log'),
             TypedGoRoute<WorkoutLinksRoute>(path: 'workouts/links'),
             TypedGoRoute<WorkoutSetupRoute>(path: 'workouts/setup'),
+            TypedGoRoute<CoachRoute>(
+              path: 'coach',
+              routes: [
+                TypedGoRoute<CoachChatRoute>(path: 'chat'),
+                TypedGoRoute<CoachTranscriptRoute>(path: 'sessions/:sessionId'),
+              ],
+            ),
           ],
         ),
       ],
     ),
     TypedStatefulShellBranch<WeekBranch>(
       routes: [TypedGoRoute<WeekRoute>(path: '/week')],
-    ),
-    TypedStatefulShellBranch<CoachBranch>(
-      routes: [
-        TypedGoRoute<CoachRoute>(
-          path: '/coach',
-          routes: [
-            TypedGoRoute<CoachChatRoute>(path: 'chat'),
-            TypedGoRoute<CoachTranscriptRoute>(path: 'sessions/:sessionId'),
-          ],
-        ),
-      ],
     ),
     TypedStatefulShellBranch<SettingsBranch>(
       routes: [
@@ -246,9 +241,10 @@ class AppShellRoute extends StatefulShellRouteData {
 
 /// The + sheet ([AddSheet], #229), over the shell: Snap a photo (#230,
 /// where photos are bound), Describe it, Search foods (#285), Scan a
-/// barcode (#238), Read a label (#239) and Add by hand (Log food), then
-/// "Having a craving?" (iPhone only) and "Import a Cal AI PDF". Each choice
-/// closes the sheet, then opens its screen from the shell.
+/// barcode (#238), Read a label (#239) and Add by hand (Log food), then the
+/// squares (#432): "Log a workout", "Create a meal", "Talk to Charles" and
+/// "Having a craving?", each only where it's bound. Each choice closes the
+/// sheet, then opens its screen from the shell.
 ///
 /// Saved and recent foods (#237, [SavedFoodsSection]) log in one tap from
 /// the sheet itself: it closes, Today's food and Health totals are read
@@ -289,6 +285,9 @@ Future<void> _openAddSheet(BuildContext context) async {
             ? () => choose(AddSheetChoice.workout)
             : null,
         onCreateMealRequested: () => choose(AddSheetChoice.createMeal),
+        onCoachRequested: ref.watch(coachSupportAvailableProvider)
+            ? () => choose(AddSheetChoice.coach)
+            : null,
         onCravingRequested: ref.watch(cravingSupportAvailableProvider)
             ? () => choose(AddSheetChoice.craving)
             : null,
@@ -343,6 +342,11 @@ Future<void> _openAddSheet(BuildContext context) async {
     case AddSheetChoice.createMeal:
       _tapped(context, AnalyticsButton.addMeal);
       await const CreateMealRoute().push<void>(context);
+    case AddSheetChoice.coach:
+      _tapped(context, AnalyticsButton.addCoach);
+      // The Coach screen itself has the paywall and then the consent (its
+      // own cards), and keeps past conversations readable without either.
+      await const CoachRoute().push<void>(context);
     case AddSheetChoice.craving:
       _tapped(context, AnalyticsButton.addCraving);
       await HomeRoute._craving(context, container);
@@ -368,15 +372,6 @@ class TodayBranch extends StatefulShellBranchData {
 class WeekBranch extends StatefulShellBranchData {
   /// Creates the Week branch.
   const WeekBranch();
-}
-
-/// The Coach tab's branch (iPhone only): [CoachRoute] and what's pushed on
-/// it. The branch exists on the Mac too, since typed shell branches are
-/// fixed at compile time, but the Mac's bar has no Coach tab and
-/// [CoachRoute] redirects home there, so nothing in it is ever built.
-class CoachBranch extends StatefulShellBranchData {
-  /// Creates the Coach branch.
-  const CoachBranch();
 }
 
 /// The Settings branch: [SettingsRoute] and what's pushed on it
@@ -929,9 +924,6 @@ class OnboardingRoute extends GoRouteData with $OnboardingRoute {
   }
 }
 
-/// `/coach`, the Coach tab (iPhone only, #80): [CoachHomeModule], to start
-/// a chat ([CoachChatRoute]) or read a past one ([CoachTranscriptRoute]).
-///
 /// `/` where this device has no coach, else `null` (stay put).
 ///
 /// Shared by [CoachRoute] and [CoachWeeklyRoute] so the two can't drift
@@ -945,13 +937,25 @@ String? _homeWhereNoCoach(BuildContext context) =>
     ? null
     : const HomeRoute().location;
 
+/// `/coach`, Talk to Charles (iPhone only, #80, #433): [CoachHomeModule], to
+/// start a chat ([CoachChatRoute]) or read a past one
+/// ([CoachTranscriptRoute]).
+///
+/// On the root navigator, over the shell and its tab bar, and nested under
+/// [HomeRoute]: the + sheet pushes it, so back returns to the tab the person
+/// was on, and a link or a fallback here has Today beneath it.
+///
 /// Where the coach doesn't exist (the Mac, `coachSupportAvailableProvider`
 /// `false`) it redirects to `/`, and so does every route under it (a
 /// parent's redirect runs for its children too), so no coach screen can
 /// open there, even from a typed-in link.
 class CoachRoute extends GoRouteData with $CoachRoute {
-  /// Creates the Coach tab's route.
+  /// Creates the Talk to Charles route.
   const CoachRoute();
+
+  /// Presents it over the shell and its tab bar.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
 
   @override
   String? redirect(BuildContext context, GoRouterState state) =>
@@ -960,6 +964,8 @@ class CoachRoute extends GoRouteData with $CoachRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => Consumer(
     builder: (context, ref, _) => CoachHomeModule(
+      onBack: () =>
+          context.canPop() ? context.pop() : const HomeRoute().go(context),
       onChatRequested: () {
         _tapped(context, AnalyticsButton.startChat);
         unawaited(const CoachChatRoute().push<void>(context));
@@ -968,23 +974,23 @@ class CoachRoute extends GoRouteData with $CoachRoute {
         _tapped(context, AnalyticsButton.startWeeklyCheckIn);
         unawaited(const CoachWeeklyRoute().push<void>(context));
       },
-      // "Turn on the coach": the tab follows the answer by itself.
+      // "Turn on your AI coach": the screen follows the answer by itself.
       onConsentRequested: () {
         _tapped(context, AnalyticsButton.turnOnCoach);
-        unawaited(_unlockCoach(context, from: CoachEntry.coachTab));
+        unawaited(_unlockCoach(context, from: CoachEntry.coachScreen));
       },
       onSessionSelected: (id) {
         _tapped(context, AnalyticsButton.openPastSession);
         unawaited(CoachTranscriptRoute(sessionId: id).push<void>(context));
       },
       // Not subscribed (never, or lapsed): the subscription's card in place
-      // of the chat and the weekly check-in, in place of "Turn on the
-      // coach" too. Past sessions stay readable below it.
+      // of the chat and the weekly check-in, in place of "Turn on your
+      // AI coach" too. Past sessions stay readable below it.
       lockedCard: ref.watch(coachNeedsSubscriptionProvider)
           ? CoachSubscriptionCard(
               onPlansRequested: () {
                 _tapped(context, AnalyticsButton.seePlans);
-                unawaited(_openPaywall(context, from: CoachEntry.coachTab));
+                unawaited(_openPaywall(context, from: CoachEntry.coachScreen));
               },
             )
           : null,
@@ -995,14 +1001,14 @@ class CoachRoute extends GoRouteData with $CoachRoute {
 /// `/coach/chat`: a new chat with the coach ([CoachSessionModule]).
 ///
 /// Presented on the root navigator, over the shell and its tab bar: the
-/// message box sits where the bar would. Closing returns to the Coach tab;
-/// the session finishes its summary in the background and refreshes the
-/// tab's list itself.
+/// message box sits where the bar would. Closing returns to Talk to
+/// Charles; the session finishes its summary in the background and
+/// refreshes the list there itself.
 class CoachChatRoute extends GoRouteData with $CoachChatRoute {
   /// Creates the chat route.
   const CoachChatRoute();
 
-  /// Presents the chat over the shell rather than inside the Coach tab.
+  /// Presents the chat over the shell, like [CoachRoute].
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
       _rootNavigatorKey;
 
@@ -1022,9 +1028,9 @@ class CoachChatRoute extends GoRouteData with $CoachChatRoute {
 /// [CoachSessionModule] with `CoachSessionKind.weekly`), iPhone only.
 ///
 /// Top-level, on the root navigator over the shell, because it's opened
-/// from two tabs: the Today nudge's "Talk now" and the Coach tab's weekly
-/// card. Closing returns to whichever opened it. Redirects home where the
-/// coach doesn't exist (the Mac), like [CoachRoute].
+/// from two places: the Today nudge's "Talk now" and Talk to Charles's
+/// weekly card. Closing returns to whichever opened it. Redirects home
+/// where the coach doesn't exist (the Mac), like [CoachRoute].
 @TypedGoRoute<CoachWeeklyRoute>(path: '/weekly-check-in')
 class CoachWeeklyRoute extends GoRouteData with $CoachWeeklyRoute {
   /// Creates the weekly session's route.
@@ -1323,10 +1329,14 @@ class FoodEstimateConsentRoute extends GoRouteData
 }
 
 /// `/coach/sessions/<id>`: one past session's transcript, read-only
-/// ([CoachTranscriptModule]), inside the Coach tab.
+/// ([CoachTranscriptModule]).
 class CoachTranscriptRoute extends GoRouteData with $CoachTranscriptRoute {
   /// Creates the transcript route for [sessionId].
   const CoachTranscriptRoute({required this.sessionId});
+
+  /// Presents it over the shell, like [CoachRoute].
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
 
   /// The stored session's id.
   final String sessionId;

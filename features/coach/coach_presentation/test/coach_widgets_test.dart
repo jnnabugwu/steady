@@ -68,10 +68,10 @@ void main() {
     });
   });
 
-  test("the kill switch copy is the proxy's", () {
+  test("the kill switch says he isn't available right now", () {
     expect(
       coachUnavailableCopy(const CoachTurnedOffFailure()).title,
-      'The coach is off right now',
+      "Charles isn't available right now",
     );
   });
 }

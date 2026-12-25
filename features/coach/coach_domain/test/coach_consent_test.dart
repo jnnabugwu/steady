@@ -17,6 +17,8 @@ void main() {
   });
 
   test('names Claude and Anthropic', () {
+    // It's clear what people agree to: an AI coach (#433).
+    expect(CoachConsent.title, contains('Charles, your AI coach'));
     expect(CoachConsent.intro, contains('Claude'));
     expect(CoachConsent.intro, contains('Anthropic'));
   });
@@ -30,14 +32,14 @@ void main() {
       "this week's check-ins",
       health,
       'your craving check-ins',
-      'what you type to the coach',
+      'what you type to Charles',
     ]);
     expect(all.toLowerCase(), isNot(contains('weight')));
   });
 
   test("says it's only for the replies, Anthropic's retention, and where "
       'conversations are saved', () {
-    expect(CoachConsent.use, contains("only to write the coach's replies"));
+    expect(CoachConsent.use, contains("only to write Charles's replies"));
     expect(CoachConsent.use, contains('deletes it within 30 days'));
     expect(CoachConsent.use, contains("doesn't use it to train its models"));
     expect(CoachConsent.use, contains('saved only on this iPhone'));
@@ -45,7 +47,7 @@ void main() {
 
   test('not medical advice, and how to turn it off', () {
     expect(CoachConsent.closing, contains("isn't medical advice"));
-    expect(CoachConsent.closing, contains('Settings → Coach'));
+    expect(CoachConsent.closing, contains('Settings → Charles'));
   });
 
   test('the buttons', () {

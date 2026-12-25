@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart';
@@ -149,6 +151,22 @@ void main() {
   String location(ProviderContainer container) =>
       container.read(routerProvider).state.matchedLocation;
 
+  /// Talk to Charles, as the + sheet opens it (its own tests are below), for
+  /// the tests with no + (food logging unbound).
+  Future<void> openCoach(WidgetTester tester) async {
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SteadyApp)),
+    );
+    unawaited(container.read(routerProvider).push<void>('/coach'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Back from Talk to Charles.
+  Future<void> leaveCoach(WidgetTester tester) async {
+    await tester.tap(find.byKey(const Key('coachHomeBack')));
+    await tester.pumpAndSettle();
+  }
+
   group('macOS', () {
     testWidgets('the bar has no Coach tab, and no tab shows coach UI', (
       tester,
@@ -208,15 +226,14 @@ void main() {
     int? selected(WidgetTester tester) =>
         tester.widget<GlassTabBar>(tabBar).selectedIndex;
 
-    testWidgets('three tabs, Today, Week and Coach, and the + beside them', (
+    testWidgets('two tabs, Today and Week, and the + beside them', (
       tester,
     ) async {
       await pumpApp(tester, isIOS: true, food: true);
-      expect(tabLabels(tester), ['Today', 'Week', 'Coach']);
+      expect(tabLabels(tester), ['Today', 'Week']);
       expect(find.byKey(const Key('glassTabBarAdd')), findsOneWidget);
-      await tapTab(tester, 'Coach');
-      expect(find.byType(CoachHomeModule), findsOneWidget);
-      expect(selected(tester), 2);
+      await tapTab(tester, 'Week');
+      expect(selected(tester), 1);
     });
 
     testWidgets('Settings from the Today gear and the Week gear, with no '
@@ -252,6 +269,100 @@ void main() {
       await tester.tap(find.byKey(const Key('aboutMeBack')));
       await tester.pumpAndSettle();
       expect(location(container), '/settings');
+    });
+
+    testWidgets('the + sheet: Talk to Charles opens the coach', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetCoach');
+      expect(find.byType(AddSheet), findsNothing);
+      expect(location(container), '/coach');
+      expect(find.byType(CoachHomeModule), findsOneWidget);
+      expect(find.byKey(const Key('coachStartChat')), findsOneWidget);
+      // Over the shell, with its own way back.
+      expect(tabBar.hitTestable(), findsNothing);
+      await leaveCoach(tester);
+      expect(location(container), '/');
+    });
+
+    testWidgets('the + sheet: back from Talk to Charles returns to the tab '
+        'it was opened from', (tester) async {
+      final container = await pumpApp(tester, isIOS: true, food: true);
+      await tapTab(tester, 'Week');
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetCoach');
+      expect(find.byType(CoachHomeModule), findsOneWidget);
+      await leaveCoach(tester);
+      expect(location(container), '/week');
+      expect(selected(tester), 1);
+    });
+
+    testWidgets('the + sheet: Talk to Charles without consent offers to turn '
+        'him on, and nothing is sent before a chat', (tester) async {
+      final model = _FakeModel();
+      final container = await pumpApp(
+        tester,
+        isIOS: true,
+        food: true,
+        model: model,
+        consentGiven: false,
+      );
+      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'addSheetCoach');
+      expect(find.byKey(const Key('coachStartChat')), findsNothing);
+      await tapKey(tester, 'coachTurnOn');
+      expect(location(container), '/coach-consent');
+      await tapKey(tester, 'coachConsentAllow');
+      expect(location(container), '/coach');
+      expect(find.byKey(const Key('coachStartChat')), findsOneWidget);
+      expect(model.requests, isEmpty);
+    });
+
+    for (final (path, screen, back) in [
+      ('/coach', CoachHomeModule, 'coachHomeBack'),
+      ('/coach/chat', CoachSessionModule, 'coachSessionClose'),
+      ('/coach/sessions/abc', CoachTranscriptModule, 'coachTranscriptBack'),
+    ]) {
+      testWidgets('a cold start at $path opens it, with a way back to Today', (
+        tester,
+      ) async {
+        final container = await pumpApp(
+          tester,
+          isIOS: true,
+          food: true,
+          coldStart: path,
+        );
+        expect(find.byType(screen), findsOneWidget);
+        await tapKey(tester, back);
+        if (path != '/coach') {
+          expect(location(container), '/coach');
+          await tapKey(tester, 'coachHomeBack');
+        }
+        expect(location(container), '/');
+        expect(find.byType(TodayScreen), findsOneWidget);
+        expect(tabBar.hitTestable(), findsOneWidget);
+      });
+    }
+
+    testWidgets('the + sheet: Talk to Charles still opens without a '
+        'subscription, onto the plans card', (tester) async {
+      final container = await pumpApp(
+        tester,
+        isIOS: true,
+        food: true,
+        subscription: InMemorySubscriptionRepository(),
+      );
+      await tapKey(tester, 'glassTabBarAdd');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('addSheetCoach')),
+          matching: find.byType(PaidBadge),
+        ),
+        findsOneWidget,
+      );
+      await tapKey(tester, 'addSheetCoach');
+      expect(location(container), '/coach');
+      expect(find.byType(CoachSubscriptionCard), findsOneWidget);
     });
 
     testWidgets('the + sheet: Create a meal opens its screen', (tester) async {
@@ -320,18 +431,14 @@ void main() {
   });
 
   group('iOS', () {
-    testWidgets('without food logging bound, the bar keeps Today, Week, '
-        'Coach and Settings, and no +', (tester) async {
+    testWidgets('without food logging bound, the bar keeps Today, Week '
+        'and Settings, and no +', (tester) async {
       await pumpApp(tester, isIOS: true);
-      expect(tabLabels(tester), ['Today', 'Week', 'Coach', 'Settings']);
+      expect(tabLabels(tester), ['Today', 'Week', 'Settings']);
       expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
 
-      await tapTab(tester, 'Coach');
-      expect(find.byType(CoachHomeModule), findsOneWidget);
-      expect(tester.widget<GlassTabBar>(tabBar).selectedIndex, 2);
-
       await tapTab(tester, 'Settings');
-      expect(tester.widget<GlassTabBar>(tabBar).selectedIndex, 3);
+      expect(tester.widget<GlassTabBar>(tabBar).selectedIndex, 2);
       expect(find.byKey(const Key('coachSettingsCard')), findsOneWidget);
     });
 
@@ -362,7 +469,7 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      testWidgets('the Coach tab: "Turn on the coach" shows the consent '
+      testWidgets('Talk to Charles: "Turn on your AI coach" shows the consent '
           'screen; "Not now" leaves it off, "Allow and continue" turns it '
           'on; nothing is sent either way', (tester) async {
         final model = _FakeModel();
@@ -373,8 +480,8 @@ void main() {
           model: model,
           consent: consent,
         );
-        await tapTab(tester, 'Coach');
-        expect(find.text('The coach is off'), findsOneWidget);
+        await openCoach(tester);
+        expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
         expect(find.byKey(const Key('coachStartChat')), findsNothing);
 
         await tapKey(tester, 'coachTurnOn');
@@ -386,7 +493,7 @@ void main() {
 
         await tapKey(tester, 'coachConsentNotNow');
         expect(location(container), '/coach');
-        expect(find.text('The coach is off'), findsOneWidget);
+        expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
         expect(consent.agreed, isNull);
 
         await tapKey(tester, 'coachTurnOn');
@@ -448,7 +555,7 @@ void main() {
       });
 
       testWidgets('the weekly session opened without consent (a link): no '
-          'Begin until "Turn on the coach" and "Allow and continue"', (
+          'Begin until "Turn on your AI coach" and "Allow and continue"', (
         tester,
       ) async {
         final model = _FakeModel();
@@ -463,7 +570,7 @@ void main() {
         );
         expect(location(container), '/weekly-check-in');
         expect(find.byKey(const Key('coachWeeklyBegin')), findsNothing);
-        expect(find.text('The coach is off'), findsOneWidget);
+        expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
 
         await tapKey(tester, 'coachTurnOn');
         expect(consentScreen, findsOneWidget);
@@ -523,8 +630,8 @@ void main() {
         );
 
         // The Coach tab follows: off again.
-        await tapTab(tester, 'Coach');
-        expect(find.text('The coach is off'), findsOneWidget);
+        await openCoach(tester);
+        expect(find.text("Talking to Charles isn't turned on"), findsOneWidget);
       });
 
       testWidgets('a cold start at /coach-consent: "Not now" goes home, and '
@@ -543,17 +650,18 @@ void main() {
       });
     });
 
-    testWidgets('the coach turned off says why on the Coach tab; the rest '
+    testWidgets('the coach turned off says why on Talk to Charles; the rest '
         'of the app is unaffected', (tester) async {
       final model = _FakeModel()
         ..availability = const Err(CoachTurnedOffFailure());
       await pumpApp(tester, isIOS: true, model: model);
       expect(find.byType(TodayScreen), findsOneWidget);
 
-      await tapTab(tester, 'Coach');
-      expect(find.text('The coach is off right now'), findsOneWidget);
+      await openCoach(tester);
+      expect(find.text("Charles isn't available right now"), findsOneWidget);
       expect(find.byKey(const Key('coachStartChat')), findsNothing);
 
+      await leaveCoach(tester);
       await tapTab(tester, 'Week');
       await tapTab(tester, 'Today');
       expect(find.byType(TodayScreen), findsOneWidget);
@@ -567,7 +675,7 @@ void main() {
         isIOS: true,
         repository: repository,
       );
-      await tapTab(tester, 'Coach');
+      await openCoach(tester);
       await tester.tap(find.byKey(const Key('coachStartChat')));
       await tester.pumpAndSettle();
 
@@ -596,7 +704,6 @@ void main() {
       ]);
 
       final tile = find.byKey(Key('coachSession_${stored.id}'));
-      // Clear of the floating tab bar.
       await tester.scrollUntilVisible(
         tile,
         200,
@@ -615,8 +722,7 @@ void main() {
       expect(location(container), '/coach/sessions/${stored.id}');
       expect(find.byType(CoachTranscriptModule), findsOneWidget);
       expect(find.text('How was my week?'), findsOneWidget);
-      // Inside the Coach tab: the bar is still there.
-      expect(tabBar.hitTestable(), findsOneWidget);
+      expect(find.byType(CharlesFace), findsOneWidget);
     });
 
     testWidgets("Friday: Today's nudge offers the weekly check-in, and Talk "
@@ -731,8 +837,8 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      testWidgets('the Coach tab, not subscribed: the subscription card in '
-          'place of the chat and "Turn on the coach"; See plans opens the '
+      testWidgets('Talk to Charles, not subscribed: the subscription card in '
+          'place of the chat and "Turn on your AI coach"; See plans opens the '
           'paywall; subscribed, consent comes next', (tester) async {
         final store = InMemorySubscriptionRepository();
         final model = _FakeModel();
@@ -744,7 +850,7 @@ void main() {
           consent: consent,
           subscription: store,
         );
-        await tapTab(tester, 'Coach');
+        await openCoach(tester);
         expect(find.byType(CoachSubscriptionCard), findsOneWidget);
         expect(find.byKey(const Key('coachStartChat')), findsNothing);
         expect(find.byKey(const Key('coachTurnOn')), findsNothing);
@@ -816,7 +922,7 @@ void main() {
         expect(paywall, findsNothing);
       });
 
-      testWidgets('lapsed: the tab says it ended, and past sessions stay '
+      testWidgets('lapsed: the screen says it ended, and past sessions stay '
           'readable', (tester) async {
         final store = InMemorySubscriptionRepository();
         await store.purchase(SubscriptionPlan.monthly);
@@ -836,7 +942,7 @@ void main() {
           repository: repository,
           subscription: store,
         );
-        await tapTab(tester, 'Coach');
+        await openCoach(tester);
         expect(find.text('Your subscription has ended'), findsOneWidget);
         await tapKey(tester, 'coachSession_old');
         expect(location(container), '/coach/sessions/old');
@@ -848,7 +954,7 @@ void main() {
         final store = InMemorySubscriptionRepository()
           ..failNextWith = const SubscriptionNotConfiguredFailure();
         await pumpApp(tester, isIOS: true, subscription: store);
-        await tapTab(tester, 'Coach');
+        await openCoach(tester);
         expect(find.byType(CoachSubscriptionCard), findsNothing);
         expect(find.byKey(const Key('coachStartChat')), findsOneWidget);
       });
@@ -891,9 +997,8 @@ void main() {
       });
     });
 
-    testWidgets('deleting coach history in Settings empties the Coach tab', (
-      tester,
-    ) async {
+    testWidgets('deleting coach history in Settings empties Talk to '
+        'Charles', (tester) async {
       final repository = _MemoryRepository()
         ..sessions.add(
           CoachSession(
@@ -904,9 +1009,10 @@ void main() {
           ),
         );
       await pumpApp(tester, isIOS: true, repository: repository);
-      await tapTab(tester, 'Coach');
+      await openCoach(tester);
       expect(find.text('An old chat.'), findsOneWidget);
 
+      await leaveCoach(tester);
       await tapTab(tester, 'Settings');
       final delete = find.byKey(const Key('coachDeleteHistoryButton'));
       await tester.ensureVisible(delete);
@@ -915,7 +1021,7 @@ void main() {
       await tester.tap(find.byKey(const Key('coachDeleteConfirm')));
       await tester.pumpAndSettle();
 
-      await tapTab(tester, 'Coach');
+      await openCoach(tester);
       expect(find.text('An old chat.'), findsNothing);
       expect(find.byKey(const Key('coachHistoryEmpty')), findsOneWidget);
     });

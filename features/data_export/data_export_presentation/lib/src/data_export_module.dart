@@ -97,9 +97,9 @@ class DataExportModule extends ConsumerWidget {
                             hasCoach
                                 ? 'Steady keeps your daily metrics and '
                                       'check-ins in your iCloud account, and '
-                                      'coach conversations only on this '
-                                      'iPhone. Save a copy so you keep them '
-                                      'even if you lose access to that '
+                                      'conversations with Charles only on '
+                                      'this iPhone. Save a copy so you keep '
+                                      'them even if you lose access to that '
                                       'account or this iPhone.'
                                 : 'Steady keeps your data in your iCloud '
                                       'account. Save a copy so you keep it '
@@ -113,7 +113,7 @@ class DataExportModule extends ConsumerWidget {
                             (hasCoach
                                     ? 'Includes daily metrics and check-ins. '
                                           'The JSON file also includes each '
-                                          "coach session's date, type and "
+                                          "conversation's date, type and "
                                           'summary, but not the conversation '
                                           'itself.'
                                     : 'Includes daily metrics and '
@@ -207,15 +207,15 @@ class DataExportModule extends ConsumerWidget {
   /// Added to the receipt when a JSON export left out coach history that
   /// isn't in Steady's format, which only deleting it fixes.
   static const coachUnreadableNote =
-      "Coach history couldn't be read, so it was left out. You can delete "
-      'it in Settings → Coach.';
+      "Your conversations with Charles couldn't be read, so they were left "
+      'out. You can delete them in Settings → Charles.';
 
   /// Added to the receipt when a JSON export left out coach history
   /// because reading it failed (a file-system error), which may not
   /// happen again.
   static const coachReadFailedNote =
-      "Coach history couldn't be read just now, so it was left out. Export "
-      'again to include it.';
+      "Your conversations with Charles couldn't be read just now, so they "
+      'were left out. Export again to include them.';
 }
 
 /// The Pass 02 screen header: a round glass back button above the 34px

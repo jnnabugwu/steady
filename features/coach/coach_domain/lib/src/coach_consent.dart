@@ -17,7 +17,7 @@ abstract final class CoachConsent {
   static const int currentVersion = 1;
 
   /// The screen's title.
-  static const String title = 'Talk with the coach';
+  static const String title = 'Talk with Charles, your AI coach';
 
   static const String _healthItem =
       'steps, energy burned and calories eaten (from Apple Health or your '
@@ -25,8 +25,9 @@ abstract final class CoachConsent {
 
   /// The paragraph above the list of what's sent.
   static const String intro =
-      'The coach is powered by Claude, an AI model made by Anthropic. To '
-      'coach you, Steady sends Anthropic what the conversation needs:';
+      'Charles, your AI coach, is powered by Claude, an AI model made by '
+      'Anthropic. To coach you, Steady sends Anthropic what the conversation '
+      'needs:';
 
   /// What's sent, one line each. Matches `BuildCoachWeekContext` /
   /// `formatCoachWeek` and the conversation itself; weight isn't sent.
@@ -34,22 +35,22 @@ abstract final class CoachConsent {
     "this week's check-ins",
     _healthItem,
     'your craving check-ins',
-    'what you type to the coach',
+    'what you type to Charles',
   ];
 
   /// What it's used for, how long Anthropic keeps it, and where
   /// conversations are saved. The retention line follows Anthropic's API
   /// terms (`docs/PRIVACY.md`, "Coach").
   static const String use =
-      "It's used only to write the coach's replies. Anthropic deletes it "
+      "It's used only to write Charles's replies. Anthropic deletes it "
       "within 30 days and doesn't use it to train its models. Steady's "
       "server doesn't keep it, and your conversations are saved only on "
       'this iPhone.';
 
   /// The closing line: not medical advice, and how to turn it off.
   static const String closing =
-      "The coach isn't medical advice. You can turn it off any time in "
-      'Settings → Coach.';
+      "This isn't medical advice. You can turn it off any time in "
+      'Settings → Charles.';
 
   /// The button that gives consent.
   static const String allow = 'Allow and continue';
@@ -57,7 +58,7 @@ abstract final class CoachConsent {
   /// The button that leaves the coach off.
   static const String notNow = 'Not now';
 
-  /// The one line under Settings → Coach's switch: what it sends, and to
+  /// The one line under Settings → Charles's switch: what it sends, and to
   /// whom.
   static const String settingsLine =
       'When it’s on, a conversation sends the week’s check-ins, steps, energy '

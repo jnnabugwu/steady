@@ -79,10 +79,7 @@ void main() {
   });
 
   test('the kill switch says the coach is off, as the proxy asks', () {
-    expect(
-      const CoachTurnedOffFailure().message,
-      'The coach is off right now.',
-    );
+    expect(const CoachTurnedOffFailure().message, 'Charles is off right now.');
   });
 
   test('rate limits compare by retryAfter, and nothing compares by cause', () {
