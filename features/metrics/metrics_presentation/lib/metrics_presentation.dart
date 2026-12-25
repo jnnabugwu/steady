@@ -30,6 +30,17 @@ export 'src/today_metrics.dart'
         todayMetricTileRow,
         todayMetricsDates,
         todayMetricsProvider;
+export 'src/weekly_recap.dart'
+    show
+        MetricAverage,
+        RecapWeight,
+        averageOver,
+        hasRecap,
+        isRecapDay,
+        recapWeek,
+        recapWeight,
+        recapWeightDeltaKg,
+        recapWeightPercent;
 export 'src/weekly_weight_change.dart';
 export 'src/weight_detail.dart'
     show
