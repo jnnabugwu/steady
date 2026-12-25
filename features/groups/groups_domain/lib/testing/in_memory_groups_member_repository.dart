@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:failures/failures.dart';
 import 'package:groups_domain/groups_domain.dart';
 
@@ -24,6 +26,10 @@ class InMemoryGroupsMemberRepository implements GroupsMemberRepository {
   /// How many requests reached the server.
   int requests = 0;
 
+  /// Held by every create until completed, when set: lets a test look at a
+  /// screen while its request is in flight.
+  Completer<void>? holdCreates;
+
   String? _memberId;
   var _made = 0;
 
@@ -32,6 +38,7 @@ class InMemoryGroupsMemberRepository implements GroupsMemberRepository {
 
   @override
   ResultFuture<Unit> createMember(String name) async {
+    if (holdCreates case final hold?) await hold.future;
     if (_memberId != null) {
       final renamed = await renameMember(name);
       if (renamed case Err(failure: GroupsNotAMemberFailure())) {

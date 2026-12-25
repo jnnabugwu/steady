@@ -251,6 +251,15 @@ HealthKitRepository? healthKitRepository(Ref ref) => null;
 @Riverpod(keepAlive: true)
 SpeechRecognizer? speechRecognizer(Ref ref) => null;
 
+/// The one [GroupsClient] (#409), shared by who the person is
+/// (`groupsMemberRepositoryProvider`) and the groups they're in
+/// (`groupsRepositoryProvider`). Bound on iOS only.
+///
+/// `keepAlive`: it owns an HTTP client (D6).
+@Riverpod(keepAlive: true)
+GroupsClient groupsClient(Ref ref) =>
+    throw UnimplementedError('groupsClientProvider is bound on iOS only');
+
 /// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
 /// here, like [healthKitRepositoryProvider]: the app layer is where
 /// `steady_proxy`'s implementations are chosen, and every proxy caller (the
@@ -685,7 +694,7 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     groupsConsentRepositoryProvider.overrideWith(
       (ref) => FileGroupsConsentRepository.locatedBy(groupsConsentFile),
     ),
-    groupsMemberRepositoryProvider.overrideWith((ref) {
+    groupsClientProvider.overrideWith((ref) {
       final client = GroupsClient(
         proxy: ref.watch(steadyProxyClientProvider),
         config: SteadyProxyConfig.fromEnvironment(),
@@ -695,11 +704,24 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
             isGroupsConsentGiven(ref.read(groupsConsentGivenProvider)),
       );
       ref.onDispose(client.close);
-      return HostedGroupsMemberRepository(
-        client: client,
-        store: KeychainGroupsCredentialsStore(),
-      );
+      return client;
     }),
+    groupsMemberRepositoryProvider.overrideWith(
+      (ref) => HostedGroupsMemberRepository(
+        client: ref.watch(groupsClientProvider),
+        store: KeychainGroupsCredentialsStore(),
+        invites: KeychainGroupInviteStore(),
+      ),
+    ),
+    // Starting, joining and inviting (#410), as that member. The codes stay
+    // in the Keychain too, so a working one can be shown again.
+    groupsRepositoryProvider.overrideWith(
+      (ref) => HostedGroupsRepository(
+        client: ref.watch(groupsClientProvider),
+        store: KeychainGroupsCredentialsStore(),
+        invites: KeychainGroupInviteStore(),
+      ),
+    ),
     pendingEstimateRepositoryProvider.overrideWith(
       (ref) => FilePendingEstimateRepository.locatedBy(pendingEstimatesFile),
     ),

@@ -1,5 +1,5 @@
 name: groups_presentation
-description: "Groups (iPhone): the providers, the consent and its screen."
+description: "Groups (iPhone): the providers, the consent, and the screens that start, join and invite."
 version: 0.0.1
 homepage:
 publish_to: 'none'
@@ -19,6 +19,7 @@ dependencies:
     path: ../groups_domain
   riverpod_annotation: ^4.0.7
   shadcn_flutter: ^0.0.53
+  share_plus: ^13.3.1
   ui_kit:
     path: ../../../packages/shared/ui_kit
 

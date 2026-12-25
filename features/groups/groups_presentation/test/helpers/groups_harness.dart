@@ -1,0 +1,210 @@
+import 'dart:async';
+
+import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_domain/testing.dart';
+import 'package:groups_presentation/groups_presentation.dart';
+import 'package:groups_presentation/src/groups_widgets.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+/// Every [GroupsFailure] a screen can be handed. [expectListed] is a switch
+/// over the sealed class, so a new one doesn't compile until it's here.
+const List<GroupsFailure> everyGroupsFailure = [
+  GroupsConsentNotGivenFailure(),
+  GroupsOfflineFailure(),
+  GroupsTurnedOffFailure(),
+  GroupsDeviceNotVerifiedFailure(),
+  GroupsInvalidNameFailure(),
+  GroupsInvalidGroupNameFailure(),
+  GroupsInviteInvalidFailure(),
+  GroupsGroupFullFailure(),
+  GroupsLimitFailure(groupLimit: 3),
+  GroupsNotRunnerFailure(),
+  GroupsInviteElsewhereFailure(),
+  GroupsNotInGroupFailure(),
+  GroupsNotAMemberFailure(),
+  GroupsBannedFailure(appealCode: 'K7QM-2XRD'),
+  GroupsRateLimitedFailure(retryAfter: Duration(minutes: 5)),
+  GroupsServerFailure(),
+  GroupsStorageFailure("Couldn't save that on this iPhone"),
+];
+
+/// Fails when [everyGroupsFailure] misses a kind.
+void expectEveryFailureListed() {
+  int kind(GroupsFailure failure) => switch (failure) {
+    GroupsConsentNotGivenFailure() => 0,
+    GroupsOfflineFailure() => 1,
+    GroupsTurnedOffFailure() => 2,
+    GroupsDeviceNotVerifiedFailure() => 3,
+    GroupsInvalidNameFailure() => 4,
+    GroupsInvalidGroupNameFailure() => 5,
+    GroupsInviteInvalidFailure() => 6,
+    GroupsGroupFullFailure() => 7,
+    GroupsLimitFailure() => 8,
+    GroupsNotRunnerFailure() => 9,
+    GroupsInviteElsewhereFailure() => 10,
+    GroupsNotInGroupFailure() => 11,
+    GroupsNotAMemberFailure() => 12,
+    GroupsBannedFailure() => 13,
+    GroupsRateLimitedFailure() => 14,
+    GroupsServerFailure() => 15,
+    GroupsStorageFailure() => 16,
+  };
+  expect(everyGroupsFailure.map(kind), List.generate(17, (i) => i));
+}
+
+/// The Groups screens over the in-memory server, at iPhone size.
+class GroupsScreens {
+  final InMemoryGroupsMemberRepository members =
+      InMemoryGroupsMemberRepository();
+  late final InMemoryGroupsRepository groups = InMemoryGroupsRepository(
+    members,
+  );
+  late final InMemoryGroupsConsentRepository consent =
+      InMemoryGroupsConsentRepository(agreed: GroupsConsent.currentVersion);
+
+  /// Every callback, in order.
+  final List<String> calls = [];
+
+  /// What was handed to the share sheet, and whether it opens.
+  final List<String> shared = [];
+  bool shareWorks = true;
+
+  /// What they answer on the consent screen, which this stands in for.
+  bool agrees = true;
+
+  DateTime now = DateTime.now();
+  late ProviderContainer container;
+
+  /// Someone who hasn't agreed yet.
+  void withoutConsent() {
+    consent.agreed = null;
+    members.consentGiven = false;
+  }
+
+  /// Someone who is a member called [name] already.
+  Future<void> member([String name = 'Maya']) => members.createMember(name);
+
+  /// A group they run, called [name].
+  Future<FriendGroup> started([String name = 'Crew']) async =>
+      switch (await groups.startGroup(name)) {
+        Ok(:final value) => value,
+        Err(:final failure) => throw StateError('$failure'),
+      };
+
+  /// Holds the next member request until the answer is completed.
+  Completer<void> holdMember() => members.holdCreates = Completer<void>();
+
+  Future<bool> askConsent() async {
+    calls.add('consent');
+    if (agrees) {
+      members.consentGiven = true;
+      await container
+          .read(groupsConsentGivenProvider.notifier)
+          .giveGroupsConsent();
+    }
+    return agrees;
+  }
+
+  void email(String? code) => calls.add('email $code');
+
+  Widget home() => GroupsHomeModule(
+    onStartRequested: () => calls.add('start'),
+    onJoinRequested: () => calls.add('join'),
+    onGroupRequested: (id) => calls.add('group $id'),
+    onConsentRequested: askConsent,
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget start() => StartGroupModule(
+    onStarted: (id) => calls.add('started $id'),
+    onConsentRequested: askConsent,
+    onBack: () => calls.add('back'),
+    onSeeGroups: () => calls.add('see'),
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget join() => JoinGroupModule(
+    onJoined: (id) => calls.add('joined $id'),
+    onConsentRequested: askConsent,
+    onBack: () => calls.add('back'),
+    onSeeGroups: () => calls.add('see'),
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget group(String id) => GroupModule(
+    groupId: id,
+    onInviteRequested: () => calls.add('invite'),
+    onSeeGroups: () => calls.add('see'),
+    onConsentRequested: askConsent,
+    onBack: () => calls.add('back'),
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+  );
+
+  Widget invite(String id, {Uri? appStoreUrl}) => GroupInviteModule(
+    groupId: id,
+    onDone: () => calls.add('done'),
+    onConsentRequested: askConsent,
+    contactEmail: 'hello@example.com',
+    onEmailRequested: email,
+    appStoreUrl: appStoreUrl,
+  );
+
+  Future<void> pump(
+    WidgetTester tester,
+    Widget screen, {
+    double textScale = 1,
+  }) async {
+    tester.view.physicalSize = const Size(390, 844) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    container = ProviderContainer(
+      overrides: [
+        groupsSupportAvailableProvider.overrideWithValue(true),
+        groupsConsentRepositoryProvider.overrideWithValue(consent),
+        groupsMemberRepositoryProvider.overrideWithValue(members),
+        groupsRepositoryProvider.overrideWithValue(groups),
+        groupsClockProvider.overrideWithValue(() => now),
+        groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
+          shared.add(text);
+          return shareWorks ? const Ok(unit) : const Err(UnknownFailure('no'));
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: ShadcnApp(theme: steadyTheme, home: screen),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+}
+
+Finder byKey(String key) => find.byKey(Key(key));
+
+Future<void> tapKey(WidgetTester tester, String key) async {
+  await tester.ensureVisible(byKey(key));
+  await tester.pumpAndSettle();
+  await tester.tap(byKey(key));
+  await tester.pumpAndSettle();
+}
+
+Future<void> type(WidgetTester tester, String key, String text) async {
+  await tester.enterText(byKey(key), text);
+  await tester.pump();
+}
+
+/// Whether the button under [key] answers.
+bool enabled(WidgetTester tester, String key) =>
+    tester.widget<GroupsButton>(byKey(key)).onPressed != null;

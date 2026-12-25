@@ -49,6 +49,12 @@
 /// the same paywall step as the coach ([_unlockPaid]), then this consent,
 /// its own answer, not the coach's.
 ///
+/// [GroupsRoute] (`/groups`, iPhone only, #410) and the routes under it
+/// ([StartGroupRoute], [JoinGroupRoute], [GroupRoute], [GroupInviteRoute])
+/// are nested under [HomeRoute] on the root navigator. Nothing links to them
+/// yet: the Groups tab does with #431. Starting and joining ask for the
+/// Groups consent first ([GroupsConsentRoute]).
+///
 /// [OnboardingRoute] (`/onboarding`, iPhone only) is the first-launch
 /// flow, top-level on the root navigator in place of the shell. The app
 /// root goes there once per launch when it's due (`onboarding.dart`); no
@@ -106,7 +112,14 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         showFoodLoggedBanner;
 import 'package:go_router/go_router.dart';
 import 'package:groups_presentation/groups_presentation.dart'
-    show GroupsConsentModule, groupsSupportAvailableProvider;
+    show
+        GroupInviteModule,
+        GroupModule,
+        GroupsConsentModule,
+        GroupsHomeModule,
+        JoinGroupModule,
+        StartGroupModule,
+        groupsSupportAvailableProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -121,6 +134,7 @@ import 'package:steady/app_shell.dart';
 import 'package:steady/apple_health_card.dart';
 import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
+import 'package:steady/groups_links.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/onboarding_promise.dart';
@@ -197,6 +211,17 @@ GoRouter router(Ref ref) {
               routes: [
                 TypedGoRoute<CoachChatRoute>(path: 'chat'),
                 TypedGoRoute<CoachTranscriptRoute>(path: 'sessions/:sessionId'),
+              ],
+            ),
+            TypedGoRoute<GroupsRoute>(
+              path: 'groups',
+              routes: [
+                TypedGoRoute<StartGroupRoute>(path: 'start'),
+                TypedGoRoute<JoinGroupRoute>(path: 'join'),
+                TypedGoRoute<GroupRoute>(
+                  path: ':groupId',
+                  routes: [TypedGoRoute<GroupInviteRoute>(path: 'invite')],
+                ),
               ],
             ),
           ],
@@ -1330,9 +1355,153 @@ class FoodEstimateConsentRoute extends GoRouteData
   );
 }
 
+/// Whether there are Groups here at all: home where they aren't bound (the
+/// Mac).
+String? _homeWhereNoGroups(BuildContext context) =>
+    ProviderScope.containerOf(
+      context,
+      listen: false,
+    ).read(groupsSupportAvailableProvider)
+    ? null
+    : const HomeRoute().location;
+
+/// Shows the Groups consent screen and answers whether they agreed.
+Future<bool> _askGroupsConsent(BuildContext context) async =>
+    await const GroupsConsentRoute().push<bool>(context) ?? false;
+
+/// Opens an email about a ban, quoting [appealCode]. The address is on the
+/// screen too, for anyone without a mail app.
+void _emailAboutGroups(BuildContext context, String? appealCode) => unawaited(
+  ProviderScope.containerOf(context, listen: false).read(appLinkOpenerProvider)(
+    groupsAppealEmail(appealCode),
+  ),
+);
+
+/// `/groups`: the person's groups, or "Stack with friends"
+/// ([GroupsHomeModule], #410), iPhone only. Nothing opens it yet: it becomes
+/// the Groups tab with #431.
+///
+/// Nested under [HomeRoute] and presented over the shell. Where Groups
+/// aren't bound (the Mac) it redirects home, and so does every route under
+/// it (a parent's redirect runs for its children too).
+class GroupsRoute extends GoRouteData with $GroupsRoute {
+  /// Creates the route.
+  const GroupsRoute();
+
+  /// Presents it over the shell and its tab bar.
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      _homeWhereNoGroups(context);
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => GroupsHomeModule(
+    onStartRequested: () => const StartGroupRoute().go(context),
+    onJoinRequested: () => const JoinGroupRoute().go(context),
+    onGroupRequested: (groupId) => GroupRoute(groupId: groupId).go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
+    onBack: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+  );
+}
+
+/// `/groups/start`: Start a group ([StartGroupModule], #410). Then its
+/// invite ([GroupInviteRoute]), with the group beneath it.
+class StartGroupRoute extends GoRouteData with $StartGroupRoute {
+  /// Creates the route.
+  const StartGroupRoute();
+
+  /// Presents it over the shell, like [GroupsRoute].
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => StartGroupModule(
+    onStarted: (groupId) => GroupInviteRoute(groupId: groupId).go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    onBack: () => const GroupsRoute().go(context),
+    onSeeGroups: () => const GroupsRoute().go(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
+  );
+}
+
+/// `/groups/join`: Join a group ([JoinGroupModule], #410). Then the group.
+class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
+  /// Creates the route.
+  const JoinGroupRoute();
+
+  /// Presents it over the shell, like [GroupsRoute].
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => JoinGroupModule(
+    onJoined: (groupId) => GroupRoute(groupId: groupId).go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    onBack: () => const GroupsRoute().go(context),
+    onSeeGroups: () => const GroupsRoute().go(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
+  );
+}
+
+/// `/groups/<groupId>`: one group ([GroupModule], #410). An ID they have no
+/// group for says they're no longer in it.
+class GroupRoute extends GoRouteData with $GroupRoute {
+  /// Creates the route for [groupId].
+  const GroupRoute({required this.groupId});
+
+  /// Presents it over the shell, like [GroupsRoute].
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  /// The group's random ID. Never recorded (`screen_tracking.dart`).
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => GroupModule(
+    groupId: groupId,
+    onInviteRequested: () => GroupInviteRoute(groupId: groupId).go(context),
+    onSeeGroups: () => const GroupsRoute().go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    onBack: () => const GroupsRoute().go(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
+  );
+}
+
+/// `/groups/<groupId>/invite`: the group's invite code ([GroupInviteModule],
+/// #410). The code is never part of the location.
+class GroupInviteRoute extends GoRouteData with $GroupInviteRoute {
+  /// Creates the route for [groupId].
+  const GroupInviteRoute({required this.groupId});
+
+  /// Presents it over the shell, like [GroupsRoute].
+  static final GlobalKey<NavigatorState> $parentNavigatorKey =
+      _rootNavigatorKey;
+
+  /// The group's random ID.
+  final String groupId;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => GroupInviteModule(
+    groupId: groupId,
+    onDone: () => GroupRoute(groupId: groupId).go(context),
+    onConsentRequested: () => _askGroupsConsent(context),
+    contactEmail: groupsContactEmail,
+    onEmailRequested: (code) => _emailAboutGroups(context, code),
+    appStoreUrl: steadyAppStoreUrl,
+  );
+}
+
 /// `/groups-consent`: what a group sees and what Steady's server keeps
-/// ([GroupsConsentModule], #409), iPhone only. To be shown before someone
-/// starts or joins their first group (#410).
+/// ([GroupsConsentModule], #409), iPhone only. Shown before someone starts
+/// or joins their first group ([StartGroupRoute], [JoinGroupRoute]).
 ///
 /// Top-level, on the root navigator over the shell, like the coach's. Pops
 /// with `true` after "Agree and continue" and `false` for "Not now". With
@@ -1345,12 +1514,7 @@ class GroupsConsentRoute extends GoRouteData with $GroupsConsentRoute {
 
   @override
   String? redirect(BuildContext context, GoRouterState state) =>
-      ProviderScope.containerOf(
-        context,
-        listen: false,
-      ).read(groupsSupportAvailableProvider)
-      ? null
-      : const HomeRoute().location;
+      _homeWhereNoGroups(context);
 
   @override
   Widget build(

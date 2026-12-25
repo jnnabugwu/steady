@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:failures/failures.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_domain/testing/in_memory_groups_member_repository.dart';
@@ -35,7 +37,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
 
   final List<_Group> _groups = [];
   final Map<String, GroupInvite> _kept = {};
-  Future<void> _looks = Future<void>.value();
+  Completer<void>? _looking;
   var _groupsMade = 0;
   var _codesMade = 0;
 
@@ -123,10 +125,17 @@ class InMemoryGroupsRepository implements GroupsRepository {
 
   // One look at a time, as in the real one: two can't make two codes.
   @override
-  ResultFuture<GroupInvite> invite(String groupId) {
-    final next = _looks.then((_) => _invite(groupId));
-    _looks = next.then<void>((_) {});
-    return next;
+  ResultFuture<GroupInvite> invite(String groupId) async {
+    while (_looking != null) {
+      await _looking!.future;
+    }
+    final looking = _looking = Completer<void>();
+    try {
+      return await _invite(groupId);
+    } finally {
+      _looking = null;
+      looking.complete();
+    }
   }
 
   ResultFuture<GroupInvite> _invite(String groupId) async {

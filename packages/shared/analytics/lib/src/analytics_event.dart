@@ -114,6 +114,21 @@ enum AnalyticsScreen {
   /// `/groups-consent`, the Groups consent screen.
   groupsConsent,
 
+  /// `/groups`, the person's groups, or "Stack with friends" (#410).
+  groups,
+
+  /// `/groups/start`, Start a group (never a name).
+  groupStart,
+
+  /// `/groups/join`, Join a group (never a code or a name).
+  groupJoin,
+
+  /// `/groups/:groupId`, one group (never which, or who's in it).
+  group,
+
+  /// `/groups/:groupId/invite`, a group's invite (never the code).
+  groupInvite,
+
   /// `/food/log`, Log food: describe, estimate, review, add by hand.
   foodLog,
 

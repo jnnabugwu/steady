@@ -1,0 +1,399 @@
+import 'package:flutter/services.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/groups_copy.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+/// The frame of every Groups screen: a bar with [title] and a back button,
+/// over content that scrolls and stays phone-width.
+class GroupsPage extends StatelessWidget {
+  /// Creates the frame.
+  const GroupsPage({
+    required this.title,
+    required this.child,
+    this.onBack,
+    this.busy = false,
+    super.key,
+  });
+
+  /// The app bar's title.
+  final String title;
+
+  /// Goes back, or `null` where there's nowhere to go back to (a tab).
+  final VoidCallback? onBack;
+
+  /// Whether something is being sent: leaving waits until it's answered.
+  final bool busy;
+
+  /// The content.
+  final Widget child;
+
+  static const double _maxWidth = 480;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: !busy,
+    child: Scaffold(
+      headers: [
+        AppBar(
+          leading: [
+            if (onBack != null)
+              Semantics(
+                label: 'Back',
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('groupsBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: busy ? null : onBack,
+                ),
+              ),
+          ],
+          title: Text(title),
+        ),
+      ],
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          key: const Key('groupsScroll'),
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A screen's heading.
+class GroupsHeading extends StatelessWidget {
+  /// Creates the heading.
+  const GroupsHeading(this.text, {this.centered = false, super.key});
+
+  /// What it says.
+  final String text;
+
+  /// Whether it's centred, under the tortoise.
+  final bool centered;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: SteadyType.headline,
+      textAlign: centered ? TextAlign.center : null,
+    ),
+  );
+}
+
+/// A full-width button, tall enough to tap and free to grow with the text.
+class GroupsButton extends StatelessWidget {
+  /// Creates the screen's main button.
+  const GroupsButton.primary(this.label, {required this.onPressed, super.key})
+    : _primary = true;
+
+  /// Creates another button.
+  const GroupsButton.secondary(this.label, {required this.onPressed, super.key})
+    : _primary = false;
+
+  /// What it says.
+  final String label;
+
+  /// What it does, or `null` while it can't.
+  final VoidCallback? onPressed;
+
+  final bool _primary;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Center(child: Text(label, textAlign: TextAlign.center));
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: _primary
+          ? PrimaryButton(onPressed: onPressed, child: text)
+          : OutlineButton(onPressed: onPressed, child: text),
+    );
+  }
+}
+
+/// The tortoise over a heading, some words and buttons: the screens with
+/// one thing to say.
+class GroupsMessage extends StatelessWidget {
+  /// Creates the message.
+  const GroupsMessage({
+    required this.title,
+    required this.text,
+    this.children = const [],
+    super.key,
+  });
+
+  /// The heading.
+  final String title;
+
+  /// Under it.
+  final String text;
+
+  /// Under that, such as buttons.
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const SizedBox(height: 24),
+      const Center(child: SteadyTortoise(size: 140)),
+      const SizedBox(height: 24),
+      GroupsHeading(title, centered: true),
+      const SizedBox(height: 12),
+      Text(text, style: SteadyType.body, textAlign: TextAlign.center),
+      const SizedBox(height: 24),
+      ...children,
+    ],
+  );
+}
+
+/// What went wrong, read out as it appears, with a button under it when
+/// there's something to do about it.
+class GroupsProblem extends StatelessWidget {
+  /// Creates it for [error], the state of a provider that failed.
+  ///
+  /// [onTryAgain] is `null` where the screen's own button tries again.
+  const GroupsProblem(
+    this.error, {
+    required this.onConsentRequested,
+    this.onTryAgain,
+    super.key,
+  });
+
+  /// The failure.
+  final Object? error;
+
+  /// Opens the consent screen: shown instead of [onTryAgain] when that's
+  /// what is missing.
+  final VoidCallback? onConsentRequested;
+
+  /// Runs it again.
+  final VoidCallback? onTryAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, key, action) = error is GroupsConsentNotGivenFailure
+        ? (GroupsCopy.seeShared, 'groupsSeeShared', onConsentRequested)
+        : (GroupsCopy.tryAgain, 'groupsTryAgain', onTryAgain);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        GroupsFieldProblem(
+          GroupsCopy.problem(error),
+          key: const Key('groupsProblem'),
+        ),
+        if (action != null)
+          GroupsButton.secondary(label, key: Key(key), onPressed: action),
+      ],
+    );
+  }
+}
+
+/// One line about something that didn't work, read out as it appears.
+class GroupsFieldProblem extends StatelessWidget {
+  /// Creates the line.
+  const GroupsFieldProblem(this.text, {super.key});
+
+  /// What it says.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(
+      text,
+      style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+    ),
+  );
+}
+
+/// What someone banned from Groups sees instead of any Groups screen:
+/// never a way to start or join. [appealCode] is what to quote.
+class GroupsBannedView extends StatelessWidget {
+  /// Creates the view.
+  const GroupsBannedView({
+    required this.appealCode,
+    required this.contactEmail,
+    required this.onEmailRequested,
+    super.key,
+  });
+
+  /// The short code that finds the ban, or `null` when there's none.
+  final String? appealCode;
+
+  /// Where to write, shown for anyone without Mail set up.
+  final String contactEmail;
+
+  /// Opens an email with the code in it.
+  final void Function(String? appealCode) onEmailRequested;
+
+  @override
+  Widget build(BuildContext context) => GroupsMessage(
+    key: const Key('groupsBanned'),
+    title: GroupsCopy.bannedTitle,
+    text: GroupsCopy.banned,
+    children: [
+      if (appealCode case final code?) ...[
+        const Text(
+          GroupsCopy.bannedCode,
+          style: SteadyType.body,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        SelectableText(
+          code,
+          key: const Key('groupsAppealCode'),
+          style: SteadyType.cardTitle.copyWith(letterSpacing: 1.5),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 24),
+      ],
+      GroupsButton.primary(
+        GroupsCopy.emailUs,
+        key: const Key('groupsEmailUs'),
+        onPressed: () => onEmailRequested(appealCode),
+      ),
+      const SizedBox(height: 12),
+      SelectableText(
+        contactEmail,
+        key: const Key('groupsContactEmail'),
+        style: SteadyType.body,
+        textAlign: TextAlign.center,
+      ),
+    ],
+  );
+}
+
+/// A labelled text field, with a [hint] or what's wrong with it underneath.
+class GroupsField extends StatelessWidget {
+  /// Creates the field.
+  const GroupsField({
+    required this.fieldKey,
+    required this.label,
+    required this.controller,
+    required this.enabled,
+    required this.onChanged,
+    this.maxLength,
+    this.hint,
+    this.problem,
+    this.isCode = false,
+    this.textInputAction,
+    this.onSubmitted,
+    super.key,
+  });
+
+  /// The text field's key.
+  final Key fieldKey;
+
+  /// Above the field, and read with it.
+  final String label;
+
+  /// The text.
+  final TextEditingController controller;
+
+  /// Whether it can be edited.
+  final bool enabled;
+
+  /// After every edit.
+  final VoidCallback onChanged;
+
+  /// The most Unicode code points it takes, as the server counts them.
+  final int? maxLength;
+
+  /// Under the field.
+  final String? hint;
+
+  /// Under the field instead of [hint].
+  final String? problem;
+
+  /// Whether it takes an invite code: capitals, and nothing corrected.
+  final bool isCode;
+
+  /// The keyboard's action button.
+  final TextInputAction? textInputAction;
+
+  /// That button, pressed.
+  final VoidCallback? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 8,
+    children: [
+      ExcludeSemantics(
+        child: Text(
+          label,
+          style: SteadyType.body.copyWith(
+            color: SteadyColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+      Semantics(
+        label: label,
+        hint: problem == null ? hint : null,
+        textField: true,
+        child: TextField(
+          key: fieldKey,
+          controller: controller,
+          enabled: enabled,
+          autocorrect: false,
+          enableSuggestions: false,
+          textCapitalization: isCode
+              ? TextCapitalization.characters
+              : TextCapitalization.words,
+          textInputAction: textInputAction,
+          inputFormatters: [
+            if (maxLength case final max?) CodePointLimitFormatter(max),
+          ],
+          onChanged: (_) => onChanged(),
+          onSubmitted: (_) => onSubmitted?.call(),
+        ),
+      ),
+      if (problem case final problem?)
+        GroupsFieldProblem(problem)
+      else if (hint case final hint?)
+        ExcludeSemantics(child: Text(hint, style: SteadyType.body)),
+    ],
+  );
+}
+
+/// Keeps text within [max] Unicode code points, as the server counts them,
+/// cut at a whole character so an emoji is never split.
+class CodePointLimitFormatter extends TextInputFormatter {
+  /// Creates the formatter.
+  const CodePointLimitFormatter(this.max);
+
+  /// The most code points kept.
+  final int max;
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (newValue.text.runes.length <= max) return newValue;
+    final kept = StringBuffer();
+    var codePoints = 0;
+    for (final character in newValue.text.characters) {
+      codePoints += character.runes.length;
+      if (codePoints > max) break;
+      kept.write(character);
+    }
+    final text = '$kept';
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
