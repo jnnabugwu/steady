@@ -10,6 +10,8 @@
 ///    card. The Cal AI PDF import is in Settings (#370).
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
+/// 2b. A friend's wave, groups' `GroupWaveLine` (#411), iPhone only: one
+///    line, only until its group is opened or the day ends.
 /// 3. This week and tonight's check-in: checkin's [TodayWeekCard], where
 ///    Charles asks and tonight's stone is the check-in button, with Apple
 ///    Health's calories eaten passed in on the iPhone (other apps' win over
@@ -56,6 +58,8 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
+import 'package:groups_presentation/groups_presentation.dart'
+    show groupWaveLineShows;
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart';
@@ -98,6 +102,7 @@ class TodayScreen extends ConsumerWidget {
     this.foodLog,
     this.workoutSetup,
     this.workouts,
+    this.groupWave,
     super.key,
   });
 
@@ -145,6 +150,11 @@ class TodayScreen extends ConsumerWidget {
   /// week isn't bound (the Mac) and until there's a plan or a workout this
   /// week.
   final Widget Function(DateTime day)? workouts;
+
+  /// A friend's wave (#411), above the week card, or `null` for none. The
+  /// router passes groups' `GroupWaveLine`; it's left out while nobody has
+  /// waved, and it's the only thing about Groups on Today.
+  final Widget? groupWave;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -216,6 +226,7 @@ class TodayScreen extends ConsumerWidget {
     final healthPrompt = ref.watch(todayHealthPromptProvider(today));
     final showCalAi = healthPrompt == TodayHealthPrompt.calAiCard;
     final showHealthNudge = healthPrompt == TodayHealthPrompt.reconnectHealth;
+    final showGroupWave = groupWave != null && groupWaveLineShows(ref);
     final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
@@ -269,6 +280,7 @@ class TodayScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 12,
                           children: [
+                            if (showGroupWave) groupWave!,
                             TodayWeekCard(
                               date: today,
                               greeting: greetingFor(now),

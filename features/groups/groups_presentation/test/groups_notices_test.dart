@@ -30,6 +30,7 @@ void main() {
   /// Opens the app afresh: what was read in memory is gone.
   Future<void> relaunch(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
+    s = GroupsScreens.over(s);
     await s.pump(tester, s.home());
   }
 

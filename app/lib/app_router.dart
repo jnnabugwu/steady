@@ -115,6 +115,7 @@ import 'package:groups_presentation/groups_presentation.dart'
     show
         GroupInviteModule,
         GroupRulesModule,
+        GroupWaveLine,
         GroupsConsentModule,
         GroupsHomeModule,
         GroupsSettingsCard,
@@ -122,6 +123,7 @@ import 'package:groups_presentation/groups_presentation.dart'
         ManageGroupModule,
         StartGroupModule,
         groupsSupportAvailableProvider,
+        groupsWeekSyncProvider,
         myGroupsProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
@@ -138,6 +140,7 @@ import 'package:steady/apple_health_card.dart';
 import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
 import 'package:steady/groups_links.dart';
+import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/onboarding_promise.dart';
@@ -593,6 +596,10 @@ class HomeRoute extends GoRouteData with $HomeRoute {
               .requestHealthAccess(),
         );
       },
+      // "Maya waved at you" (#411): opens that group on the Groups tab.
+      groupWave: GroupWaveLine(
+        onOpen: (groupId) => GroupRoute(groupId: groupId).go(context),
+      ),
       // Renders nothing on the Mac, and nothing on the iPhone unless the
       // weekly check-in is ready (check-in data only, #81).
       coachNudge: CoachNudgeCard(
@@ -1434,6 +1441,16 @@ Page<void> _groupsPage(BuildContext context, {String? groupId}) =>
       ),
     );
 
+/// The group they just started or joined gets today's stone at once, if
+/// there is one (#411), and this iPhone remembers the day they joined.
+void _sendStonesTo(BuildContext context, String groupId) => startGroupsWeekSync(
+  ProviderScope.containerOf(
+    context,
+    listen: false,
+  ).read(groupsWeekSyncProvider.notifier),
+  joined: groupId,
+);
+
 /// Leaves Start or Join: back to where they were opened from, or the Groups
 /// tab.
 void _leaveGroupEntry(BuildContext context) =>
@@ -1468,7 +1485,10 @@ class StartGroupRoute extends GoRouteData with $StartGroupRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => StartGroupModule(
-    onStarted: (groupId) => GroupInviteRoute(groupId: groupId).go(context),
+    onStarted: (groupId) {
+      _sendStonesTo(context, groupId);
+      GroupInviteRoute(groupId: groupId).go(context);
+    },
     onConsentRequested: () => _askGroupsConsent(context),
     onBack: () => _leaveGroupEntry(context),
     onSeeGroups: () => const GroupsRoute().go(context),
@@ -1494,7 +1514,10 @@ class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => JoinGroupModule(
     initialCode: $extra?.code,
-    onJoined: (groupId) => GroupRoute(groupId: groupId).go(context),
+    onJoined: (groupId) {
+      _sendStonesTo(context, groupId);
+      GroupRoute(groupId: groupId).go(context);
+    },
     onConsentRequested: () => _askGroupsConsent(context),
     onBack: () => _leaveGroupEntry(context),
     onSeeGroups: () => const GroupsRoute().go(context),

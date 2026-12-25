@@ -179,6 +179,7 @@ import 'package:speech_data/speech_data.dart';
 import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
+import 'package:steady/groups_sync.dart';
 import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/usage_sharing.dart';
@@ -411,6 +412,12 @@ Future<File> foodEstimateConsentFile() async {
   return File('${support.path}/food_estimate_consent.json');
 }
 
+/// The device-only file of what this iPhone remembers about its groups'
+/// weeks (#411): `groups_week.json` in the application support directory.
+/// Random IDs and days, never a name or a stone. Looked up on first use.
+Future<File> groupsWeekFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/groups_week.json');
+
 /// The device-only Groups consent file (#409): `groups_consent.json` in the
 /// application support directory, next to `coach_consent.json`. Holds only
 /// the version of the consent text the person agreed to. Never synced; in
@@ -596,8 +603,11 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
       },
     ),
     reminderAnswersSavedProvider.overrideWith(
-      (ref) =>
-          (_) => refreshAfterReminderAnswers(ref),
+      (ref) => (_) {
+        refreshAfterReminderAnswers(ref);
+        // An answer given on the lock screen is a stone too (#411).
+        startGroupsWeekSync(ref.read(groupsWeekSyncProvider.notifier));
+      },
     ),
     // Announcements on Today (`announcements.dart`): the list and its
     // rules, and the device-only seen record.
@@ -712,6 +722,20 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         store: KeychainGroupsCredentialsStore(),
         invites: KeychainGroupInviteStore(),
       ),
+    ),
+    // Stones and waves (#411), as that member. The notes are random IDs and
+    // days in a device-only file; check-ins come from the shared store.
+    groupsWeekRepositoryProvider.overrideWith(
+      (ref) => HostedGroupsWeekRepository(
+        client: ref.watch(groupsClientProvider),
+        store: KeychainGroupsCredentialsStore(),
+      ),
+    ),
+    groupsWeekNotesStoreProvider.overrideWith(
+      (ref) => FileGroupsWeekNotesStore.locatedBy(groupsWeekFile),
+    ),
+    groupsCheckInRepositoryProvider.overrideWith(
+      (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
     ),
     // Starting, joining and inviting (#410), as that member. The codes stay
     // in the Keychain too, so a working one can be shown again.
@@ -829,11 +853,17 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     if (!isIOS) return repository;
     return RemindingCheckInRepository(
       repository,
-      afterLog: (day) => startReminderSync(
-        ref.read(reminderSyncProvider.notifier).checkInLoggedInApp(day),
-      ),
+      afterLog: (day) {
+        startReminderSync(
+          ref.read(reminderSyncProvider.notifier).checkInLoggedInApp(day),
+        );
+        startGroupsWeekSync(ref.read(groupsWeekSyncProvider.notifier));
+      },
     );
   }),
+  // Groups' day is the check-in's, so both move on at midnight and on
+  // return to Steady (`main.dart`).
+  groupsTodayProvider.overrideWith((ref) => ref.watch(checkInTodayProvider)),
   metricsRepositoryProvider.overrideWith(
     (ref) => MetricsRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
   ),

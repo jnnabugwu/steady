@@ -1,5 +1,7 @@
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/group_invite_sharer.dart';
+import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'providers.g.dart';
@@ -60,3 +62,47 @@ GroupInviteSharer groupInviteSharer(Ref ref) => shareInviteViaSystemSheet;
 /// `keepAlive`: a constant (D6).
 @Riverpod(keepAlive: true)
 DateTime Function() groupsClock(Ref ref) => DateTime.now;
+
+/// Stones and waves (#411). Bound on iOS only (`HostedGroupsWeekRepository`);
+/// reading it anywhere else throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+GroupsWeekRepository groupsWeekRepository(Ref ref) =>
+    throw UnimplementedError('Override groupsWeekRepositoryProvider in app/');
+
+/// What this iPhone remembers about the group's week (#411): random IDs and
+/// days, never a name or a stone. Bound on iOS only, to the device-only file
+/// `groups_week.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+@Riverpod(keepAlive: true)
+GroupsWeekNotesStore groupsWeekNotesStore(Ref ref) =>
+    throw UnimplementedError('Override groupsWeekNotesStoreProvider in app/');
+
+/// The person's own check-ins, read to send their week. Bound on iOS only,
+/// to the shared store's (CLAUDE.md §9).
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+CheckInRepository groupsCheckInRepository(Ref ref) => throw UnimplementedError(
+  'Override groupsCheckInRepositoryProvider in app/',
+);
+
+/// The day it is here, at local midnight. The app binds it to the day the
+/// check-in screens use, so it moves on at midnight and on return to Steady.
+///
+/// `keepAlive`: one value for the whole app.
+@Riverpod(keepAlive: true)
+DateTime groupsToday(Ref ref) {
+  final now = ref.watch(groupsClockProvider)().toLocal();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// The Friday the current Friday to Thursday week started on. Changes once
+/// a week, so what watches it isn't read again every midnight.
+///
+/// `keepAlive`: one value for the whole app.
+@Riverpod(keepAlive: true)
+DateTime groupsWeekStart(Ref ref) =>
+    weekStartFor(ref.watch(groupsTodayProvider));

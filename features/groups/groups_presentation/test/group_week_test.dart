@@ -1,0 +1,304 @@
+import 'dart:async';
+
+import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/groups_presentation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
+
+import 'helpers/groups_harness.dart';
+
+/// A group's week on the Groups tab (#411).
+void main() {
+  // Tuesday of the week of Friday 2026-12-18.
+  DateTime day(int plus) => DateTime(2026, 12, 18 + plus);
+
+  late GroupsScreens s;
+  setUp(() => s = GroupsScreens()..now = DateTime(2026, 12, 22, 9, 5));
+
+  Future<FriendGroup> crewWith(List<String> friends) async {
+    await s.member();
+    final crew = await s.started();
+    for (final name in friends) {
+      s.groups.friendJoins(crew.id, name);
+    }
+    return crew;
+  }
+
+  Future<String> me() async =>
+      (await s.members.memberId() as Ok<String?>).value!;
+  String friend(FriendGroup group, String name) => 'friend-${group.id}-$name';
+
+  List<String> spoken(WidgetTester tester) => [
+    for (final cairn in tester.widgetList<CairnWeek>(find.byType(CairnWeek)))
+      cairn.spokenLabel!,
+  ];
+
+  testWidgets("everyone's stones, you first and then as they joined, never "
+      'by how many', (tester) async {
+    final crew = await crewWith(['Sam', 'Alex', 'Jo']);
+    s.weeks.stones[await me()] = {day(4): GroupStone.partial};
+    s.weeks.stones[friend(crew, 'Jo')] = {
+      for (var i = 0; i <= 4; i++) day(i): GroupStone.logged,
+    };
+    s.weeks.stones[friend(crew, 'Sam')] = {
+      day(0): GroupStone.logged,
+      day(2): GroupStone.partial,
+    };
+    await s.pump(tester, s.home());
+    final sentences = spoken(tester);
+    expect(sentences, hasLength(4));
+    expect(
+      sentences[0],
+      'Your stones this week: Friday no stone, Saturday no stone, Sunday no '
+      'stone, Monday no stone, today partial stone, the rest of the week '
+      'still to come.',
+    );
+    expect(
+      sentences[1],
+      "Sam's stones this week: Friday full stone, Saturday no stone, Sunday "
+      'partial stone, Monday no stone, today no stone, the rest of the '
+      'week still to come.',
+    );
+    expect(
+      sentences[2],
+      startsWith("Alex's stones this week: Friday no stone"),
+    );
+    expect(
+      sentences[3],
+      startsWith("Jo's stones this week: Friday full stone"),
+    );
+    // Two across.
+    final [you, sam, alex, _] = [
+      for (var i = 0; i < 4; i++) tester.getTopLeft(byKey('groupMember_$i')),
+    ];
+    expect(you.dy, sam.dy);
+    expect(sam.dx, greaterThan(you.dx));
+    expect(alex.dx, you.dx);
+    expect(alex.dy, greaterThan(you.dy));
+    expect(find.text(GroupsWeekCopy.whatAStoneMeans), findsOneWidget);
+    // You can't wave at yourself.
+    expect(byKey('groupWave_${await me()}'), findsNothing);
+  });
+
+  testWidgets('VoiceOver reads one sentence per person, and never "missed" '
+      'or "skipped"', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final crew = await crewWith(['Sam']);
+    s.weeks.friendWaves(from: friend(crew, 'Sam'), to: await me(), day: day(4));
+    await s.pump(tester, s.home());
+    expect(
+      find.bySemanticsLabel(RegExp("^Sam's stones this week: ")),
+      findsOneWidget,
+    );
+    expect(find.bySemanticsLabel('Wave at Sam'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sam waved at you today'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp('missed|skipped|not checked in|streak', caseSensitive: false),
+      ),
+      findsNothing,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('eight people fit, scrolling', (tester) async {
+    await crewWith([for (var i = 1; i < 8; i++) 'Friend $i']);
+    await s.pump(tester, s.home());
+    expect(find.byType(CairnWeek), findsNWidgets(8));
+    await tester.ensureVisible(byKey('groupInvite'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fits at three times the text size, one across', (tester) async {
+    final crew = await crewWith(['Alexandria the long name']);
+    s.weeks.friendWaves(
+      from: friend(crew, 'Alexandria the long name'),
+      to: await me(),
+      day: day(4),
+    );
+    await s.pump(tester, s.home(), textScale: 3);
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getTopLeft(byKey('groupMember_1')).dy,
+      greaterThan(tester.getBottomLeft(byKey('groupMember_0')).dy),
+    );
+    await tapKey(
+      tester,
+      'groupWave_${friend(crew, 'Alexandria the long name')}',
+    );
+    expect(find.text('Waved'), findsOneWidget);
+  });
+
+  testWidgets('waving: one a day, and the button says it is done', (
+    tester,
+  ) async {
+    final crew = await crewWith(['Sam']);
+    final wave = 'groupWave_${friend(crew, 'Sam')}';
+    await s.pump(tester, s.home());
+    expect(tester.getSize(byKey(wave)).height, greaterThanOrEqualTo(44));
+    s.weeks.holdWaves = Completer<void>();
+    await tapKey(tester, wave);
+    await tapKey(tester, wave);
+    s.weeks.holdWaves!.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('Waved'), findsOneWidget);
+    await tapKey(tester, wave);
+    expect(s.weeks.calls.where((c) => c == 'wave'), hasLength(1));
+  });
+
+  testWidgets('a friend waved: said once the group is open, which takes it '
+      'off Today', (tester) async {
+    final crew = await crewWith(['Sam', 'Alex']);
+    s.weeks
+      ..friendWaves(from: friend(crew, 'Sam'), to: await me(), day: day(4))
+      ..friendWaves(from: friend(crew, 'Alex'), to: await me(), day: day(3));
+    await s.pump(tester, s.home());
+    expect(find.text('Sam waved at you today'), findsOneWidget);
+    // Yesterday where Alex is: which day it was here can't be told.
+    expect(find.text('Alex waved at you'), findsOneWidget);
+    expect(s.container.read(groupWavesProvider).every((w) => w.opened), isTrue);
+  });
+
+  testWidgets('a tab that is not on screen opens nothing, and reads again '
+      'when it comes back', (tester) async {
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    s.onScreen.value = false;
+    await tester.pumpAndSettle();
+    s.weeks.friendWaves(from: friend(crew, 'Sam'), to: await me(), day: day(4));
+    s.weeks.stones[friend(crew, 'Sam')] = {day(4): GroupStone.logged};
+    await s.container.read(groupWavesProvider.notifier).refreshWaves();
+    await tester.pumpAndSettle();
+    expect(s.container.read(groupWavesProvider).single.opened, isFalse);
+    expect(spoken(tester).last, contains('today no stone'));
+    s.onScreen.value = true;
+    await tester.pumpAndSettle();
+    expect(s.container.read(groupWavesProvider).single.opened, isTrue);
+    expect(spoken(tester).last, contains('today full stone'));
+  });
+
+  group('when the week cannot be read', () {
+    test('every failure is covered', expectEveryFailureListed);
+
+    for (final failure in everyGroupsFailure) {
+      testWidgets('for the first time: ${failure.runtimeType}', (tester) async {
+        await crewWith(['Sam']);
+        s.weeks.failNext = failure;
+        await s.pump(tester, s.home());
+        expect(find.text(GroupsCopy.problem(failure)), findsOneWidget);
+        expect(find.byType(CairnWeek), findsNothing);
+        expect(byKey('groupWeekLastLoaded'), findsNothing);
+        if (failure is GroupsConsentNotGivenFailure) return;
+        await tapKey(tester, 'groupsTryAgain');
+        expect(find.byType(CairnWeek), findsNWidgets(2));
+      });
+
+      testWidgets('after it was: ${failure.runtimeType}', (tester) async {
+        final crew = await crewWith(['Sam']);
+        await s.pump(tester, s.home());
+        s.now = DateTime(2026, 12, 22, 21, 30);
+        s.weeks.failNext = failure;
+        s.container.invalidate(groupWeekProvider(crew.id));
+        await tester.pumpAndSettle();
+        expect(find.text(GroupsCopy.problem(failure)), findsOneWidget);
+        final keeps = canShowLastGroupWeek(failure);
+        expect(find.byType(CairnWeek), findsNWidgets(keeps ? 2 : 0));
+        expect(
+          find.text('This is from Tuesday at 9:05 AM.'),
+          keeps ? findsOneWidget : findsNothing,
+        );
+      });
+
+      testWidgets('a wave: ${failure.runtimeType}', (tester) async {
+        final crew = await crewWith(['Sam']);
+        await s.pump(tester, s.home());
+        s.weeks.failNext = failure;
+        await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+        expect(byKey('groupWaveProblem'), findsOneWidget);
+        expect(find.text('Wave'), findsOneWidget);
+      });
+    }
+  });
+
+  testWidgets('taken out of the group: the tab reads the groups again and '
+      'says so', (tester) async {
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home(groupId: crew.id));
+    s.groups.takeOut(crew.id, await me());
+    s.container.invalidate(groupWeekProvider(crew.id));
+    await tester.pumpAndSettle();
+    expect(find.text("You're no longer in this group."), findsOneWidget);
+    expect(find.byType(CairnWeek), findsNothing);
+  });
+
+  group("Today's line", () {
+    Widget line() => Consumer(
+      builder: (_, ref, _) => Column(
+        children: [
+          if (groupWaveLineShows(ref))
+            GroupWaveLine(onOpen: (id) => s.calls.add('open $id')),
+        ],
+      ),
+    );
+
+    testWidgets('nothing until someone waves, then who, and it opens that '
+        'group', (tester) async {
+      final crew = await crewWith(['Sam', 'Alex', 'Jo']);
+      await s.pump(tester, line());
+      final waves = s.container.read(groupWavesProvider.notifier);
+      await waves.refreshWaves();
+      await tester.pumpAndSettle();
+      expect(byKey('groupWaveLine'), findsNothing);
+      for (final (name, text) in [
+        ('Sam', 'Sam waved at you'),
+        ('Alex', 'Sam and Alex waved at you'),
+        ('Jo', 'Sam and 2 others waved at you'),
+      ]) {
+        s.weeks.friendWaves(
+          from: friend(crew, name),
+          to: await me(),
+          day: day(4),
+        );
+        await waves.refreshWaves();
+        await tester.pumpAndSettle();
+        expect(find.text(text), findsOneWidget);
+      }
+      expect(
+        tester.getSize(byKey('groupWaveLine')).height,
+        greaterThanOrEqualTo(44),
+      );
+      await tapKey(tester, 'groupWaveLine');
+      expect(s.calls, ['open ${crew.id}']);
+      await waves.openWavesIn(crew.id);
+      await tester.pumpAndSettle();
+      expect(byKey('groupWaveLine'), findsNothing);
+    });
+  });
+
+  test('the words blame nobody and count nothing', () {
+    final words = [
+      GroupsWeekCopy.whatAStoneMeans,
+      GroupsWeekCopy.waveLine(['Sam']),
+      GroupsWeekCopy.wavedAtYou('Sam', today: true),
+      GroupsWeekCopy.loading,
+    ].join(' ').toLowerCase();
+    expect(
+      words,
+      isNot(matches(RegExp('missed|skipped|streak|logged|food|promise'))),
+    );
+  });
+
+  test('the last loaded time, on both clocks', () {
+    String at(int hour, {required bool use24Hour}) => GroupsWeekCopy.lastLoaded(
+      DateTime(2026, 12, 22, hour, 5),
+      use24Hour: use24Hour,
+    );
+    expect(at(0, use24Hour: false), 'This is from Tuesday at 12:05 AM.');
+    expect(at(12, use24Hour: false), 'This is from Tuesday at 12:05 PM.');
+    expect(at(21, use24Hour: false), 'This is from Tuesday at 9:05 PM.');
+    expect(at(9, use24Hour: true), 'This is from Tuesday at 09:05.');
+  });
+}

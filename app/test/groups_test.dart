@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
+import 'package:checkin_presentation/checkin_presentation.dart'
+    show checkInRepositoryProvider;
 import 'package:failures/failures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +23,8 @@ void main() {
   late InMemoryGroupsConsentRepository consent;
   late InMemoryGroupsMemberRepository members;
   late InMemoryGroupsRepository groups;
+  late InMemoryGroupsWeekRepository weeks;
+  late InMemoryGroupsWeekNotesStore notes;
   late RecordingAnalytics analytics;
   late List<Uri> links;
 
@@ -28,6 +32,8 @@ void main() {
     consent = InMemoryGroupsConsentRepository();
     members = InMemoryGroupsMemberRepository();
     groups = InMemoryGroupsRepository(members);
+    weeks = InMemoryGroupsWeekRepository(groups);
+    notes = InMemoryGroupsWeekNotesStore();
     analytics = RecordingAnalytics();
     links = [];
   });
@@ -52,6 +58,11 @@ void main() {
           groupsRepositoryProvider.overrideWithValue(groups),
           groupsManageRepositoryProvider.overrideWithValue(
             InMemoryGroupsManageRepository(groups),
+          ),
+          groupsWeekRepositoryProvider.overrideWithValue(weeks),
+          groupsWeekNotesStoreProvider.overrideWithValue(notes),
+          groupsCheckInRepositoryProvider.overrideWith(
+            (ref) => ref.watch(checkInRepositoryProvider),
           ),
         ],
         appLinkOpenerProvider.overrideWithValue((uri) async {
@@ -222,6 +233,88 @@ void main() {
       await tapKey(tester, 'groupsBack');
       expect(location(container), '/groups');
       expect(bar.hitTestable(), findsOneWidget);
+    });
+  });
+
+  group('stones and waves (#411)', () {
+    Future<void> resume(WidgetTester tester) async {
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('launch and every return ask the server, with no stones '
+        'too: that is what counts as opening Steady', (tester) async {
+      await inCrew();
+      groups.calls.clear();
+      await pumpApp(tester, coldStart: '/');
+      expect(groups.calls, ['list']);
+      expect(weeks.sent.single.stones, isEmpty);
+      await resume(tester);
+      expect(groups.calls, ['list', 'list']);
+      expect(weeks.sent, hasLength(2));
+    });
+
+    testWidgets('without consent, no stone is sent', (tester) async {
+      await inCrew();
+      consent.agreed = null;
+      final before = members.requests;
+      await pumpApp(tester, coldStart: '/');
+      await resume(tester);
+      expect(members.requests, before);
+      expect(weeks.calls, isEmpty);
+    });
+
+    testWidgets('starting a group sends the week to it', (tester) async {
+      consent.agreed = GroupsConsent.currentVersion;
+      await members.createMember('Maya');
+      await pumpApp(tester, coldStart: '/groups/start');
+      await tester.enterText(
+        find.byKey(const Key('startGroupYourName')),
+        'Maya',
+      );
+      await tester.enterText(find.byKey(const Key('startGroupName')), 'Crew');
+      await tester.pump();
+      await tapKey(tester, 'startGroupCreate');
+      expect(weeks.sent, isNotEmpty);
+      expect(notes.notes.joinedOn.keys, ['group-1']);
+    });
+
+    testWidgets("a friend's wave is one line on Today; it opens that group, "
+        'and does not come back', (tester) async {
+      await inCrew();
+      await groups.joinGroup(groups.addFriendsGroup('Hikers'));
+      final mine = (await groups.myGroups() as Ok<MyGroups>).value;
+      final sam = mine.byId('group-2')!.members.first;
+      final container = await pumpApp(tester, coldStart: '/');
+      final line = find.byKey(const Key('groupWaveLine'));
+      expect(line, findsNothing);
+      weeks.friendWaves(
+        from: sam.id,
+        to: mine.memberId!,
+        day: container.read(groupsTodayProvider),
+      );
+      await resume(tester);
+      expect(line, findsOneWidget);
+      expect(find.text('Sam waved at you'), findsOneWidget);
+      await tapKey(tester, 'groupWaveLine');
+      expect(location(container), '/groups/group-2');
+      expect(find.text('Sam waved at you today'), findsOneWidget);
+      container.read(routerProvider).go('/');
+      await tester.pumpAndSettle();
+      expect(line, findsNothing);
+      await resume(tester);
+      expect(line, findsNothing);
+    });
+
+    testWidgets('no line where Groups are not bound (the Mac)', (tester) async {
+      await pumpApp(tester, coldStart: '/', bound: false);
+      await resume(tester);
+      expect(find.byKey(const Key('groupWaveLine')), findsNothing);
     });
   });
 

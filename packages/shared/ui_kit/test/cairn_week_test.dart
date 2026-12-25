@@ -575,6 +575,42 @@ void _todayButtonTests() {
     });
   });
 
+  group("quietGaps (a friend's week)", () {
+    testWidgets('a day with no status is a faint slot, today too; a day to '
+        'come is nothing', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          CairnWeek(
+            quietGaps: true,
+            days: _week([
+              LoggingStatus.logged,
+              null,
+              null,
+              LoggingStatus.partial,
+              null,
+              null,
+              null,
+            ], today: 4),
+          ),
+        ),
+      );
+      // Friday to today, bottom first; the two days to come aren't there.
+      expect(
+        [for (final stone in _stones(tester)) stone.status],
+        [LoggingStatus.logged, null, null, LoggingStatus.partial, null],
+      );
+    });
+
+    testWidgets('screen readers get the sentence it was given', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(CairnWeek(days: _artboardWeek(), spokenLabel: "Sam's stones.")),
+      );
+      expect(find.bySemanticsLabel("Sam's stones."), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+
   group('CairnLegend compact', () {
     testWidgets('lists only Not today (and Eaten when there are calories)', (
       tester,
