@@ -5,9 +5,20 @@ on:
   push:
     branches: [main]
 
+# A new push to a PR cancels the run it replaces. Runs on main all finish.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  shard:
+    name: test (${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    strategy:
+      # One failing part doesn't hide failures in the others.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       # Runners are UTC, which has no DST, so the DST tests in metrics_domain
       # and checkin_presentation would skip. A US zone makes them run.
@@ -25,25 +36,64 @@ jobs:
 
       # PRs: changed packages plus everything that depends on them through
       # path dependencies. Pushes to main: every package, as the safety net.
+      # Each job takes a quarter of them (scripts/test.sh, --shard).
       - name: Test packages
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.base_ref }}
+          SHARD: ${{ matrix.shard }}/4
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            ./scripts/test.sh --base "origin/$BASE_REF" --coverage
+            ./scripts/test.sh --base "origin/$BASE_REF" --coverage --shard "$SHARD"
           else
-            ./scripts/test.sh --all --coverage
+            ./scripts/test.sh --all --coverage --shard "$SHARD"
           fi
 
+      - name: Upload this part's coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.shard }}
+          path: |
+            coverage/lcov.info
+            coverage/packages.txt
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # The one check to look at: green only when every part is.
+  test:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download coverage
+        uses: actions/download-artifact@v4
+        with:
+          pattern: coverage-*
+          path: coverage-parts
+
       - name: Coverage summary
-        if: always() && hashFiles('coverage/summary.md') != ''
-        run: cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          mkdir -p coverage-parts
+          ./scripts/test.sh --merge-coverage coverage-parts/*
+          if [ -f coverage/summary.md ]; then
+            cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload lcov
-        if: always() && hashFiles('coverage/lcov.info') != ''
+        if: hashFiles('coverage/lcov.info') != ''
         uses: actions/upload-artifact@v4
         with:
           name: lcov
           path: coverage/lcov.info
           if-no-files-found: ignore
+
+      - name: Every part passed
+        if: always()
+        env:
+          RESULT: ${{ needs.shard.result }}
+        run: |
+          echo "Parts: $RESULT"
+          [ "$RESULT" = "success" ]
