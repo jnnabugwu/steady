@@ -27,6 +27,39 @@ void main() {
     expect(s.members.names.values, ['Sam', 'Alex', 'Maya']);
   });
 
+  testWidgets("a link's code is filled in, and nothing joins without a "
+      'tap', (tester) async {
+    final code = s.groups.addFriendsGroup('Hikers');
+    await s.pump(tester, s.join(code: code));
+    expect(find.text(code), findsOneWidget);
+    expect(enabled(tester, 'joinGroupJoin'), isFalse);
+    await type(tester, 'joinGroupYourName', 'Maya');
+    expect(s.calls, isEmpty);
+    expect(s.groups.calls, isNot(contains('joinGroup')));
+    await tapKey(tester, 'joinGroupJoin');
+    expect(s.calls, ['joined group-1']);
+  });
+
+  testWidgets("another link's code replaces a wrong one and what was said "
+      'about it, and no code keeps what was typed', (tester) async {
+    final code = s.groups.addFriendsGroup('Hikers');
+    final invalid = find.text(const GroupsInviteInvalidFailure().message);
+    await s.pump(tester, s.join(code: 'WWWW-WWWW'));
+    await type(tester, 'joinGroupYourName', 'Maya');
+    await tapKey(tester, 'joinGroupJoin');
+    expect(invalid, findsOneWidget);
+
+    await s.show(tester, s.join(code: code));
+    expect(find.text(code), findsOneWidget);
+    expect(find.text('Maya'), findsOneWidget);
+    expect(invalid, findsNothing);
+
+    await s.show(tester, s.join());
+    expect(find.text(code), findsOneWidget);
+    await tapKey(tester, 'joinGroupJoin');
+    expect(s.calls, ['joined group-1']);
+  });
+
   testWidgets("a code for a group they're already in opens it", (tester) async {
     await s.member();
     final code = s.groups.addFriendsGroup('Hikers');

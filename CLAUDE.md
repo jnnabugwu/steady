@@ -672,7 +672,8 @@ Facts about that route worth knowing before adding the next one:
 
 The `GoRouter` itself is `routerProvider`, a `@Riverpod(keepAlive: true)` provider in
 `app/lib/app_router.dart`, so redirects can read providers later without a second DI
-path. Its one redirect today is `redirectMalformedCheckIn` (above). Its `initialLocation`
+path. Its redirects are `redirectMalformedCheckIn` (above) and `redirectGroupInvite`, which
+keeps an invite link's code out of the router ("Groups", below). Its `initialLocation`
 is `/` (`HomeRoute`, the Today screen). That's only the fallback: on a cold start from a deep link the platform's initial route wins,
 because `overridePlatformDefaultLocation` is left `false`.
 
@@ -1216,8 +1217,15 @@ what's sent, kept or shown changes materially**.
   (§8) and shows it again while its expiry matches the server's. A working code that isn't on this iPhone
   is `GroupsInviteElsewhereFailure`, and only "Make a new code" (`makeInvite`) replaces it.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
-  `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md). `steadyAppStoreUrl`
-  there is the link an invite is shared with.
+  `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md).
+- **Invite links (#413)** are `https://jnnabugwu.dev/steady/join#K7QM-4XRD` (`groupInviteLink`,
+  `app/lib/groups_links.dart`), shared with the code. iOS hands one to Flutter after the first frame,
+  launching or running, and **`SteadyApp` takes it before go_router does** (`didPushRouteInformation`), so
+  the code is never in a location, a screen name, a log or an error: only in Join's extra (`InvitedCode`)
+  and its field. `openGroupInvite` closes a sheet or dialog, then goes to Join over the Groups tab, or
+  pushes it over a full-screen flow or onboarding, so nothing half entered is lost. It never joins. A bad
+  code opens an empty field. If the first frame takes over 3 seconds, Flutter's engine sends the link
+  back to Safari, so don't add slow work before `runApp`. The website's repo has the page (`web/steady/join.html`) and the association.
 - Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
   build.
 

@@ -712,23 +712,27 @@ mixin $StartGroupRoute on GoRouteData {
 
 mixin $JoinGroupRoute on GoRouteData {
   static JoinGroupRoute _fromState(GoRouterState state) =>
-      const JoinGroupRoute();
+      JoinGroupRoute($extra: state.extra as InvitedCode?);
+
+  JoinGroupRoute get _self => this as JoinGroupRoute;
 
   @override
   String get location => GoRouteData.$location('/groups/join');
 
   @override
-  void go(BuildContext context) => context.go(location);
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
 
   @override
-  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
 
   @override
   void pushReplacement(BuildContext context) =>
-      context.pushReplacement(location);
+      context.pushReplacement(location, extra: _self.$extra);
 
   @override
-  void replace(BuildContext context) => context.replace(location);
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
 }
 
 mixin $GroupRoute on GoRouteData {
@@ -1071,7 +1075,8 @@ mixin $ImportRoute on GoRouteData {
 /// the platform's initial route (e.g. `/checkin/2026-10-19`) wins, because
 /// `overridePlatformDefaultLocation` is left `false`.
 ///
-/// The only top-level `redirect` is [redirectMalformedCheckIn]. The iCloud
+/// The top-level `redirect`s are [redirectMalformedCheckIn] and
+/// [redirectGroupInvite]. The iCloud
 /// account status never redirects (CLAUDE.md §7: a banner, not a gate).
 
 @ProviderFor(router)
@@ -1087,7 +1092,8 @@ final routerProvider = RouterProvider._();
 /// the platform's initial route (e.g. `/checkin/2026-10-19`) wins, because
 /// `overridePlatformDefaultLocation` is left `false`.
 ///
-/// The only top-level `redirect` is [redirectMalformedCheckIn]. The iCloud
+/// The top-level `redirect`s are [redirectMalformedCheckIn] and
+/// [redirectGroupInvite]. The iCloud
 /// account status never redirects (CLAUDE.md §7: a banner, not a gate).
 
 final class RouterProvider
@@ -1103,7 +1109,8 @@ final class RouterProvider
   /// the platform's initial route (e.g. `/checkin/2026-10-19`) wins, because
   /// `overridePlatformDefaultLocation` is left `false`.
   ///
-  /// The only top-level `redirect` is [redirectMalformedCheckIn]. The iCloud
+  /// The top-level `redirect`s are [redirectMalformedCheckIn] and
+  /// [redirectGroupInvite]. The iCloud
   /// account status never redirects (CLAUDE.md §7: a banner, not a gate).
   RouterProvider._()
     : super(
@@ -1138,4 +1145,4 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'46fcb91068f13a2a20b7eec93ead6d81ac970d4c';
+String _$routerHash() => r'fddddb0b89d7ae3f57cf8b7dc62c230404014e8e';

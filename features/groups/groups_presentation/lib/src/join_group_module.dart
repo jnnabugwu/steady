@@ -13,8 +13,10 @@ import 'package:ui_kit/ui_kit.dart';
 /// Join a group (mockup 5): the invite code, your name, Join group. Consent
 /// and the limit come first ([GroupEntryGate]).
 ///
-/// A code for a group they're already in opens that group. Knows nothing
-/// about routing (CLAUDE.md §5): [onJoined] gets the group's ID.
+/// A code for a group they're already in opens that group. An invite link
+/// (#413) only fills the code in ([initialCode]): joining is still a tap.
+/// Knows nothing about routing (CLAUDE.md §5): [onJoined] gets the group's
+/// ID.
 class JoinGroupModule extends ConsumerWidget {
   /// Creates the screen.
   const JoinGroupModule({
@@ -24,8 +26,14 @@ class JoinGroupModule extends ConsumerWidget {
     required this.onSeeGroups,
     required this.contactEmail,
     required this.onEmailRequested,
+    this.initialCode,
     super.key,
   });
+
+  /// The code from an invite link, already in the field. `null` leaves the
+  /// field as it is: empty, or whatever they typed. A new one while this is
+  /// open replaces what's there, except while joining.
+  final String? initialCode;
 
   /// They're in the group.
   final void Function(String groupId) onJoined;
@@ -59,6 +67,7 @@ class JoinGroupModule extends ConsumerWidget {
       onEmailRequested: onEmailRequested,
       builder: (context, mine, block) => _JoinForm(
         mine: mine,
+        initialCode: initialCode,
         onJoined: onJoined,
         onBlocked: block,
         onConsentRequested: onConsentRequested,
@@ -70,12 +79,14 @@ class JoinGroupModule extends ConsumerWidget {
 class _JoinForm extends ConsumerStatefulWidget {
   const _JoinForm({
     required this.mine,
+    required this.initialCode,
     required this.onJoined,
     required this.onBlocked,
     required this.onConsentRequested,
   });
 
   final MyGroups mine;
+  final String? initialCode;
   final void Function(String groupId) onJoined;
   final void Function(GroupsFailure failure) onBlocked;
   final Future<bool> Function() onConsentRequested;
@@ -85,8 +96,22 @@ class _JoinForm extends ConsumerStatefulWidget {
 }
 
 class _JoinFormState extends ConsumerState<_JoinForm> {
-  final _code = TextEditingController();
+  late final _code = TextEditingController(text: widget.initialCode);
   late final _yourName = TextEditingController(text: widget.mine.myName);
+
+  /// Another link's code came in, so what the last try said isn't about it.
+  bool _newCode = false;
+
+  @override
+  void didUpdateWidget(_JoinForm old) {
+    super.didUpdateWidget(old);
+    final code = widget.initialCode;
+    if (code == null || code == old.initialCode) return;
+    final joining = ref.read(joinGroupControllerProvider);
+    if (joining.isLoading || joining.value != null) return;
+    _code.text = code;
+    _newCode = true;
+  }
 
   @override
   void dispose() {
@@ -100,6 +125,7 @@ class _JoinFormState extends ConsumerState<_JoinForm> {
 
   Future<void> _join() async {
     if (!_ready) return;
+    setState(() => _newCode = false);
     await ref
         .read(joinGroupControllerProvider.notifier)
         .joinGroup(
@@ -126,7 +152,7 @@ class _JoinFormState extends ConsumerState<_JoinForm> {
     final state = ref.watch(joinGroupControllerProvider);
     // Done counts too: a tap while the screen closes does nothing.
     final busy = state.isLoading || state.value != null;
-    final error = busy ? null : state.error;
+    final error = busy || _newCode ? null : state.error;
     final codeProblem = switch (error) {
       GroupsInviteInvalidFailure(:final message) => message,
       GroupsGroupFullFailure(:final message) =>

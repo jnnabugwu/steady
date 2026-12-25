@@ -30,10 +30,7 @@ void main() {
         return null;
       },
     );
-    await s.pump(
-      tester,
-      s.invite(crew.id, appStoreUrl: Uri.parse('https://example.com/app')),
-    );
+    await s.pump(tester, s.invite(crew.id));
     final code = (await current()).displayCode;
     expect(find.text('Crew'), findsOneWidget);
     expect(find.text(code), findsOneWidget);
@@ -44,8 +41,8 @@ void main() {
     expect(find.text(GroupsCopy.anyone), findsOneWidget);
 
     await tapKey(tester, 'groupInviteShare');
-    expect(s.shared.single, contains(code));
-    expect(s.shared.single, contains('https://example.com/app'));
+    expect(s.shared.single, contains('enter $code.'));
+    expect(s.shared.single, contains('https://example.com/join#$code\n'));
     // Nobody's name goes into a message.
     expect(s.shared.single, isNot(contains('Crew')));
     expect(s.shared.single, isNot(contains('Maya')));
@@ -56,14 +53,6 @@ void main() {
 
     await tapKey(tester, 'groupInviteDone');
     expect(s.calls, ['done']);
-  });
-
-  testWidgets('with no App Store link known, the code is still '
-      'shared', (tester) async {
-    await s.pump(tester, s.invite(crew.id));
-    await tapKey(tester, 'groupInviteShare');
-    expect(s.shared.single, contains((await current()).displayCode));
-    expect(s.shared.single, isNot(contains('null')));
   });
 
   testWidgets('opened again, it shows the same code, and how long is '
