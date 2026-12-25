@@ -1,7 +1,8 @@
 /// Groups' presentation layer, iPhone only: the providers the app binds, the
 /// consent answer and its screen (#409), and the screens that show the
-/// person's groups, start one, join one and invite friends (#410). Friends'
-/// stones come with #411, managing a group with #412.
+/// person's groups, start one, join one and invite friends (#410), manage,
+/// leave and report them, and Settings → Groups (#412). Friends'
+/// stones come with #411.
 library;
 
 export 'src/delete_group_data_controller.dart';

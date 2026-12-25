@@ -693,7 +693,9 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       after reopening the invite.
 - [x] The Groups tab (#431): the person's groups along the top, Start and Join behind a +, and the picked
       group. Starting and joining send the person's own date.
-- [ ] The group's week, manage, links, notifications and usage events: #411 to #415.
+- [x] Manage group, the rules, reports, leaving, the notices and Settings → Groups with "Delete my group
+      data" (#412).
+- [ ] The group's week, links, notifications and usage events: #411, #413 to #415.
 
 ## Feature: share cards
 

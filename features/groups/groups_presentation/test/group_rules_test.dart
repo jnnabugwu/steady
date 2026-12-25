@@ -79,7 +79,7 @@ void main() {
       name: 'Hikers',
       youRunIt: false,
       inactiveMonths: 2,
-      members: [GroupMember(id: 's', name: 'Sam', runsGroup: true)],
+      members: [GroupMember(id: 's', name: 'Maya', runsGroup: true)],
     );
     for (final line in [
       ...GroupsManageCopy.generalRules(group),

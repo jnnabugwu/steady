@@ -357,6 +357,7 @@ void main() {
     await tester.tap(byKey('manageInviteOff'));
     await tester.tap(byKey('manageInviteOff'));
     await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SteadyProgressBar), findsOneWidget);
     for (final key in [
       'manageInviteOff',

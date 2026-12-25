@@ -155,16 +155,28 @@ Future<bool> confirmInGroups(
           child: AlertDialog(
             title: Text(title),
             content: Text(body, key: const Key('groupsConfirmBody')),
+            // One under the other when they don't fit side by side.
             actions: [
-              OutlineButton(
-                key: const Key('groupsConfirmCancel'),
-                onPressed: () => unawaited(closeOverlay<bool>(context, false)),
-                child: const Text(GroupsManageCopy.cancel),
-              ),
-              DestructiveButton(
-                key: const Key('groupsConfirm'),
-                onPressed: () => unawaited(closeOverlay<bool>(context, true)),
-                child: Text(confirm),
+              Flexible(
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlineButton(
+                      key: const Key('groupsConfirmCancel'),
+                      onPressed: () =>
+                          unawaited(closeOverlay<bool>(context, false)),
+                      child: const Text(GroupsManageCopy.cancel),
+                    ),
+                    DestructiveButton(
+                      key: const Key('groupsConfirm'),
+                      onPressed: () =>
+                          unawaited(closeOverlay<bool>(context, true)),
+                      child: Text(confirm),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
