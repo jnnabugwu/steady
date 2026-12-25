@@ -58,6 +58,8 @@ check "App Attest environment" "production" "$(ent com.apple.developer.deviceche
 check "HealthKit"            "true" "$(ent com.apple.developer.healthkit)"
 check "iCloud container"     "$ICLOUD_CONTAINER" "$(ent com.apple.developer.icloud-container-identifiers:0)"
 check "iCloud service"       "CloudKit" "$(ent com.apple.developer.icloud-services:0)"
+# Without it an invite link opens the website instead of Steady (#413).
+check "Invite links"         "applinks:jnnabugwu.dev" "$(ent com.apple.developer.associated-domains:0)"
 check "Non-exempt encryption" "false" "$(info ITSAppUsesNonExemptEncryption)"
 # The whole array, so an iPhone+iPad build ([1,2]) can't pass.
 check "Device family"        "[1]" "$(plutil -extract UIDeviceFamily json -o - "$PLIST" 2>/dev/null || true)"

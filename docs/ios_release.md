@@ -27,8 +27,8 @@ workflow were removed on 2026-12-23.
 
 ## Signing
 
-Day-to-day Xcode builds, and the script's archive step, use automatic signing. The App Store
-export signs with two things that have to be on the Mac:
+Day-to-day Xcode builds use automatic signing. The script signs both the archive and the App Store
+export with two things that have to be on the Mac, and needs no Apple ID in Xcode:
 
 - **The Apple Distribution certificate and its private key**, for team UXZV3C926U, in the
   login keychain. Keep a backup: Keychain Access → My Certificates → right-click it → Export,
@@ -51,9 +51,13 @@ App ID had when it was made), and when the profile or certificate expires.
 5. Download it and double-click it. If Xcode doesn't install it, copy it to
    `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`.
 
-The archive step uses Xcode's own development profile. Xcode needs an Apple ID signed in
-(Settings → Accounts) when that one has to be renewed: after a new capability, or once it
-expires.
+For the archive, the script writes `app/ios/Flutter/AppStoreSigning.xcconfig` (never committed), which
+`Release.xcconfig` includes, and deletes it when it ends. If a build is killed and the file stays behind,
+delete it: with it there, a release build can't run on a phone from Xcode.
+
+Running Steady on a phone from Xcode or `flutter run` still uses Xcode's own development profile. Xcode
+needs an Apple ID signed in (Settings → Accounts) when that one has to be renewed: after a new
+capability, or once it expires.
 
 ## The coach proxy address
 

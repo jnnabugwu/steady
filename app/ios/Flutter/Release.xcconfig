@@ -4,3 +4,8 @@
 // com.apple.developer.devicecheck.appattest-environment; #150): Apple's
 // production attestation, the one TestFlight and App Store builds use.
 STEADY_APP_ATTEST_ENVIRONMENT = production
+
+// scripts/build-ios-ipa.sh writes this for the length of its build, so the
+// archive is signed with the "Steady App Store" profile. Not there otherwise:
+// Xcode and `flutter run` sign automatically.
+#include? "AppStoreSigning.xcconfig"
