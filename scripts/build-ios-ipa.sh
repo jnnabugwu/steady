@@ -16,11 +16,12 @@
 #   --open        open the archive in Xcode's Organizer when done
 #   -h, --help    show this help
 #
-# Signing: the archive uses Xcode's automatic (development) signing. The
-# App Store export signs manually with the "Steady App Store" profile, by
-# name (app/ios/ExportOptions.plist), so it needs no Apple ID in Xcode.
-# Automatic export signing failed with "No Accounts" and fell back to a
-# cached store profile made before App Attest. The script checks the profile
+# Signing: the archive and the App Store export are both signed with the
+# "Steady App Store" profile, by name, so neither needs an Apple ID in Xcode
+# (automatic signing failed with "No Accounts" after a new capability). For the
+# archive the script writes app/ios/Flutter/AppStoreSigning.xcconfig, which
+# Release.xcconfig includes, and removes it when it ends; the export's is
+# app/ios/ExportOptions.plist. The script checks the profile
 # is installed first; docs/ios_release.md says how to make it. TestFlight
 # rejects a build number that isn't higher than the last one uploaded for the
 # same version: use --bump or --build.
@@ -182,14 +183,23 @@ profile_problem() { # prints nothing when a usable profile is installed
       *ProvisionedDevices*) problem="is a development or ad hoc profile, not an App Store one"; continue ;;
     esac
     case "$p" in
-      *appattest*) return 0 ;;
-      *) problem="was made without App Attest" ;;
+      *appattest*associated-domains*|*associated-domains*appattest*) return 0 ;;
+      *) problem="was made without App Attest or Associated Domains" ;;
     esac
   done
   printf '%s' "$problem"
 }
 PROBLEM=$(profile_problem)
 [ -z "$PROBLEM" ] || die "the \"$PROFILE_NAME\" profile $PROBLEM. Make it at developer.apple.com and double-click it: docs/ios_release.md, \"Making or renewing the profile\"."
+
+# Only while this runs, so Xcode and `flutter run` keep signing automatically.
+SIGNING="$APP_DIR/ios/Flutter/AppStoreSigning.xcconfig"
+trap 'rm -f "$SIGNING"' EXIT
+cat > "$SIGNING" <<EOF
+CODE_SIGN_STYLE = Manual
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Distribution
+PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*] = $PROFILE_NAME
+EOF
 
 step "flutter build ipa (release, App Store Connect)"
 flutter build ipa --release \
@@ -198,7 +208,7 @@ flutter build ipa --release \
   --export-options-plist=ios/ExportOptions.plist \
   --dart-define=COACH_PROXY_URL="$COACH_PROXY_URL" \
   ${DEFINES[@]+"${DEFINES[@]}"} \
-  || die "build failed. If it's signing: Xcode > Settings > Accounts must have an Apple ID on team $TEAM_ID, then open app/ios/Runner.xcworkspace > Runner > Signing & Capabilities and fix anything red"
+  || die "build failed. If it's signing: the \"$PROFILE_NAME\" profile is missing something the app now has, or its certificate isn't in the keychain. Make it again: docs/ios_release.md, \"Making or renewing the profile\""
 
 IPA=$(ls -t build/ios/ipa/*.ipa 2>/dev/null | head -1 || true)
 if [ -z "$IPA" ]; then
