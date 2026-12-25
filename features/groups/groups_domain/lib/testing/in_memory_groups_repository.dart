@@ -35,6 +35,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
 
   final List<_Group> _groups = [];
   final Map<String, GroupInvite> _kept = {};
+  Future<void> _looks = Future<void>.value();
   var _groupsMade = 0;
   var _codesMade = 0;
 
@@ -120,9 +121,16 @@ class InMemoryGroupsRepository implements GroupsRepository {
     });
   }
 
+  // One look at a time, as in the real one: two can't make two codes.
   @override
-  ResultFuture<GroupInvite> invite(String groupId) async {
-    final works = await _request('list', (me) {
+  ResultFuture<GroupInvite> invite(String groupId) {
+    final next = _looks.then((_) => _invite(groupId));
+    _looks = next.then<void>((_) {});
+    return next;
+  }
+
+  ResultFuture<GroupInvite> _invite(String groupId) async {
+    final works = await _request<DateTime?>('list', (me) {
       final group = _list(me).byId(groupId);
       if (group == null) return const Err(GroupsNotInGroupFailure());
       if (!group.youRunIt) return const Err(GroupsNotRunnerFailure());

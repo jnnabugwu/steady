@@ -11,8 +11,8 @@ import 'package:steady_proxy/steady_proxy.dart';
 /// One request as it arrived.
 typedef SentRequest = ({http.BaseRequest request, String body});
 
-/// The members endpoints of steady-backend, in memory, written from its
-/// README and `src/handlers/groups.ts` (main, 2026-12-24). Our reading of
+/// The members, groups and invite endpoints of steady-backend, in memory,
+/// written from its README and `src/handlers/groups.ts` (main, 2026-12-24). Our reading of
 /// the contract, not recorded answers: #409's check on a TestFlight build is
 /// what tests it against the real one.
 class FakeGroupsServer extends http.BaseClient {
@@ -27,6 +27,31 @@ class FakeGroupsServer extends http.BaseClient {
   FutureOr<http.StreamedResponse> Function()? next;
 
   var _made = 0;
+
+  /// How many groups a person can be in.
+  int groupLimit = 3;
+
+  /// The next start happens, but its answer never arrives.
+  bool loseNextStart = false;
+
+  /// Every group on the server.
+  final List<FakeGroup> allGroups = [];
+  var _codes = 0;
+
+  /// The group called [id].
+  FakeGroup byId(String id) => allGroups.singleWhere((g) => g.id == id);
+
+  /// Someone else's group, the first of [people] running it. Returns its
+  /// code.
+  String addFriendsGroup(String name, List<String> people) {
+    final group = _newGroup(name);
+    for (final person in people) {
+      final id = _uuid(++_made);
+      names[id] = person;
+      group.members.add(id);
+    }
+    return _newCode(group);
+  }
 
   /// The requests to groups endpoints, without App Attest's.
   List<SentRequest> get groups => [
@@ -72,9 +97,129 @@ class FakeGroupsServer extends http.BaseClient {
         forget(id);
         return answer(204);
       }, evenWhenOff: true),
+      ('GET', GroupsWire.groupsPath) => _asMember(
+        request,
+        (id) => answer(200, {
+          'groupLimit': groupLimit,
+          'groups': [
+            for (final g in allGroups)
+              if (g.members.contains(id)) _view(g, id),
+          ],
+        }),
+      ),
+      ('POST', GroupsWire.groupsPath) => _asMember(
+        request,
+        (id) => _named(body, max: groupNameMaxLength, (name) {
+          if (_atLimit(id)) return _limit();
+          final group = _newGroup(name)..members.add(id);
+          if (loseNextStart) {
+            loseNextStart = false;
+            throw const SocketException('the answer got lost');
+          }
+          return answer(201, {'group': _view(group, id)});
+        }),
+      ),
+      ('POST', GroupsWire.invitePath) => _asMember(
+        request,
+        (id) => _invite(jsonDecode(body), id),
+      ),
+      ('POST', GroupsWire.joinPath) => _asMember(
+        request,
+        (id) => _join(jsonDecode(body), id),
+      ),
       _ => answer(404),
     };
   }
+
+  http.StreamedResponse _invite(Object? json, String id) {
+    if (json case {'groupId': final String groupId, 'on': final bool on}
+        when json.length == 2) {
+      final group = allGroups
+          .where((g) => g.id == groupId && g.members.contains(id))
+          .firstOrNull;
+      if (group == null) return error(404, 'group_not_found');
+      if (group.members.first != id) return error(403, 'not_group_owner');
+      if (!on) {
+        group.code = null;
+        return answer(204);
+      }
+      return answer(201, {
+        'code': _newCode(group),
+        'expiresAt': group.expiresAt,
+      });
+    }
+    return error(400, 'bad_request');
+  }
+
+  http.StreamedResponse _join(Object? json, String id) {
+    if (json case {'code': final String typed} when json.length == 1) {
+      final code = typed.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
+      final group = allGroups.where((g) => g.code == code).firstOrNull;
+      if (group == null) return error(404, 'invite_invalid');
+      if (!group.members.contains(id)) {
+        if (_atLimit(id)) return _limit();
+        if (group.members.length >= 8) return error(409, 'group_full');
+        group.members.add(id);
+      }
+      return answer(200, {'group': _view(group, id)});
+    }
+    return error(400, 'bad_request');
+  }
+
+  bool _atLimit(String id) =>
+      allGroups.where((g) => g.members.contains(id)).length >= groupLimit;
+
+  http.StreamedResponse _limit() =>
+      error(409, 'group_limit', {'groupLimit': groupLimit});
+
+  FakeGroup _newGroup(String name) {
+    final group = FakeGroup(_uuid(100 + allGroups.length), name);
+    allGroups.add(group);
+    return group;
+  }
+
+  String _newCode(FakeGroup group) {
+    // Different every time, from the characters a code can have.
+    final code = '${++_codes}'
+        .padLeft(8, '0')
+        .split('')
+        .map((digit) => 'KQMXRDACEF'[int.parse(digit)])
+        .join();
+    group
+      ..code = code
+      ..expiresAt = DateTime.now()
+          .toUtc()
+          .add(Duration(days: 7, minutes: _codes))
+          .toIso8601String();
+    return code;
+  }
+
+  Map<String, Object?> _view(FakeGroup group, String id) {
+    final youRunIt = group.members.first == id;
+    return {
+      'groupId': group.id,
+      'name': group.name,
+      'youRunIt': youRunIt,
+      'inactiveMonths': 2,
+      'members': [
+        for (final member in group.members)
+          {
+            'memberId': member,
+            'name': names[member] ?? '',
+            'runsGroup': member == group.members.first,
+          },
+      ],
+      if (youRunIt)
+        'running': {
+          'inviteExpiresAt': group.code == null ? null : group.expiresAt,
+          'nextMemberId': null,
+          'tookOver': false,
+        },
+    };
+  }
+
+  static String _uuid(int n) =>
+      '00000000-0000-4000-8000-${'$n'.padLeft(12, '0')}';
 
   http.StreamedResponse _create(http.BaseRequest request, String body) {
     if (turnedOff) return error(503, 'groups_disabled');
@@ -83,7 +228,7 @@ class FakeGroupsServer extends http.BaseClient {
     }
     return _named(body, (name) {
       final n = ++_made;
-      final id = '00000000-0000-4000-8000-${'$n'.padLeft(12, '0')}';
+      final id = _uuid(n);
       names[id] = name;
       final secret = '$n'.padLeft(43, 's');
       _secrets[id] = secret;
@@ -110,14 +255,15 @@ class FakeGroupsServer extends http.BaseClient {
   /// `{"name"}` and nothing else, as the server's strict schema has it.
   http.StreamedResponse _named(
     String body,
-    http.StreamedResponse Function(String name) handle,
-  ) {
+    http.StreamedResponse Function(String name) handle, {
+    int max = groupsMemberNameMaxLength,
+  }) {
     final json = jsonDecode(body);
     if (json is! Map || json.length != 1 || json['name'] is! String) {
       return error(400, 'bad_request');
     }
     final name = (json['name'] as String).trim();
-    return name.isEmpty || name.runes.length > groupsMemberNameMaxLength
+    return name.isEmpty || name.runes.length > max
         ? error(422, 'invalid_name')
         : handle(name);
   }
@@ -139,6 +285,46 @@ class FakeGroupsServer extends http.BaseClient {
   ]) => answer(status, {
     'error': {'code': code, ...more},
   });
+}
+
+/// A group on [FakeGroupsServer]. The first of [members] runs it.
+class FakeGroup {
+  FakeGroup(this.id, this.name);
+
+  final String id;
+  final String name;
+  final List<String> members = [];
+
+  /// The working code, or `null` with none.
+  String? code;
+  String? expiresAt;
+}
+
+/// A [GroupInviteStore] in memory.
+class MemoryGroupInviteStore implements GroupInviteStore {
+  List<GroupInvite> kept = [];
+
+  /// The failure of every read, or of every write, while set.
+  GroupsStorageFailure? readFailure;
+  GroupsStorageFailure? writeFailure;
+
+  @override
+  ResultFuture<List<GroupInvite>> read() async =>
+      readFailure == null ? Ok([...kept]) : Err(readFailure!);
+
+  @override
+  ResultFuture<Unit> write(List<GroupInvite> invites) async {
+    if (writeFailure case final failure?) return Err(failure);
+    kept = [...invites];
+    return const Ok(unit);
+  }
+
+  @override
+  ResultFuture<Unit> clear() async {
+    if (writeFailure case final failure?) return Err(failure);
+    kept = [];
+    return const Ok(unit);
+  }
 }
 
 /// A [GroupsCredentialsStore] in memory.

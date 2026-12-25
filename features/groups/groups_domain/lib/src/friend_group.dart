@@ -105,11 +105,4 @@ abstract class MyGroups with _$MyGroups {
     }
     return null;
   }
-
-  /// These with [group] in them: in its place if it was already there.
-  MyGroups withGroup(FriendGroup group) => copyWith(
-    groups: byId(group.id) == null
-        ? [...groups, group]
-        : [for (final g in groups) g.id == group.id ? group : g],
-  );
 }
