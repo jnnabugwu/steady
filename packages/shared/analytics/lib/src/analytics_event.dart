@@ -220,6 +220,9 @@ enum AnalyticsButton {
   /// The tab bar's Week tab.
   tabWeek,
 
+  /// The tab bar's Groups tab (#431), iPhone only.
+  tabGroups,
+
   /// The tab bar's Settings tab (where there's no +: the Mac).
   tabSettings,
 
@@ -228,6 +231,9 @@ enum AnalyticsButton {
 
   /// Week's header gear, to Settings.
   weekSettings,
+
+  /// The Groups tab's header gear, to Settings (#431).
+  groupsSettings,
 
   /// The iCloud banner's "Open Settings".
   openICloudSettings,

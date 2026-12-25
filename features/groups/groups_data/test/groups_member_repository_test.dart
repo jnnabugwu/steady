@@ -300,6 +300,7 @@ void main() {
         const GroupsLimitFailure(groupLimit: 3),
       ),
       (404, 'group_not_found', null, const GroupsNotInGroupFailure()),
+      (404, 'member_not_in_group', null, const GroupsMemberGoneFailure()),
       (403, 'not_group_owner', null, const GroupsNotRunnerFailure()),
       (401, 'member_auth_failed', null, const GroupsNotAMemberFailure()),
       (503, 'groups_disabled', null, const GroupsTurnedOffFailure()),

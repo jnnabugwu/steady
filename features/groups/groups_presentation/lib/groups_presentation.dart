@@ -8,7 +8,7 @@ export 'src/group_entry_controllers.dart';
 export 'src/group_invite_controller.dart';
 export 'src/group_invite_module.dart';
 export 'src/group_invite_sharer.dart';
-export 'src/group_module.dart';
+export 'src/group_view.dart';
 export 'src/groups_consent_controller.dart';
 export 'src/groups_consent_module.dart';
 export 'src/groups_copy.dart';

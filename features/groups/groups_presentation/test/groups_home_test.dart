@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/groups_presentation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/groups_harness.dart';
@@ -20,22 +21,82 @@ void main() {
     await tapKey(tester, 'groupsHaveCode');
     expect(s.calls, ['start', 'join']);
     expect(s.members.requests, 0);
-    // A tab has nowhere to go back to.
-    expect(byKey('groupsBack'), findsNothing);
+    expect(find.text(GroupsCopy.friendsSee), findsOneWidget);
   });
 
-  testWidgets('in groups: each opens, with who runs it', (tester) async {
+  testWidgets('in groups: the first is picked, each opens, and the + '
+      'starts or joins another', (tester) async {
     await s.member();
     await s.started();
     await s.groups.joinGroup(
       s.groups.addFriendsGroup('Hikers', people: ['Sam', 'Alex']),
     );
     await s.pump(tester, s.home());
-    expect(find.text('Just you so far · You run it'), findsOneWidget);
-    expect(find.text('3 people'), findsOneWidget);
+    expect(byKey('groupQuiet'), findsOneWidget);
+    expect(byKey('groupsStart'), findsNothing);
     await tapKey(tester, 'groupsRow_1');
+    await tapKey(tester, 'groupsAdd');
     await tapKey(tester, 'groupsStart');
-    expect(s.calls, ['group group-2', 'start']);
+    expect(byKey('groupsStart'), findsNothing);
+    await tapKey(tester, 'groupsAdd');
+    await tapKey(tester, 'groupsHaveCode');
+    await tapKey(tester, 'groupsSettings');
+    expect(s.calls, ['group group-2', 'start', 'join', 'settings']);
+  });
+
+  testWidgets('the picked group is the one named, and screen readers hear '
+      'which', (tester) async {
+    final handle = tester.ensureSemantics();
+    await s.member();
+    await s.started();
+    await s.groups.joinGroup(s.groups.addFriendsGroup('Hikers'));
+    await s.pump(tester, s.home(groupId: 'group-2'));
+    expect(find.text('Sam'), findsOneWidget);
+    for (final (i, name) in ['Crew', 'Hikers'].indexed) {
+      expect(
+        tester.getSemantics(byKey('groupsRow_$i')),
+        isSemantics(
+          label: name,
+          isButton: true,
+          isSelected: i == 1,
+          hasTapAction: true,
+        ),
+      );
+      expect(
+        tester.getSize(byKey('groupsRow_$i')).height,
+        greaterThanOrEqualTo(44),
+      );
+    }
+    expect(find.bySemanticsLabel(GroupsCopy.addGroup), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('back in the foreground, who is in the group is read again; '
+      'a read that fails keeps it on screen', (tester) async {
+    await s.member();
+    final crew = await s.started();
+    await s.pump(tester, s.home());
+    Future<void> leaveAndReturn() async {
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pumpAndSettle();
+    }
+
+    s.groups.friendJoins(crew.id, 'Sam');
+    await leaveAndReturn();
+    expect(find.text('Sam'), findsOneWidget);
+    s.groups.failNext = const GroupsOfflineFailure();
+    await leaveAndReturn();
+    expect(find.text('Sam'), findsOneWidget);
+    expect(find.text(const GroupsOfflineFailure().message), findsOneWidget);
+    // Out of the group, or without consent, nothing stays.
+    s.groups.failNext = const GroupsConsentNotGivenFailure();
+    await leaveAndReturn();
+    expect(find.text('Sam'), findsNothing);
   });
 
   testWidgets('a group started since shows up', (tester) async {
@@ -99,6 +160,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tapKey(tester, 'groupsRow_0');
-    expect(s.calls, ['join', 'group group-1']);
+    await tapKey(tester, 'groupsAdd');
+    await tapKey(tester, 'groupsStart');
+    expect(tester.takeException(), isNull);
+    expect(s.calls, ['join', 'group group-1', 'start']);
   });
 }

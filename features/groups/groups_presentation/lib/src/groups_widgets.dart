@@ -4,8 +4,8 @@ import 'package:groups_presentation/src/groups_copy.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// The frame of every Groups screen: a bar with [title] and a back button,
-/// over content that scrolls and stays phone-width.
+/// The frame of the Groups screens over the tab: a bar with [title] and a
+/// back button, over content that scrolls and stays phone-width.
 class GroupsPage extends StatelessWidget {
   /// Creates the frame.
   const GroupsPage({
@@ -19,7 +19,7 @@ class GroupsPage extends StatelessWidget {
   /// The app bar's title.
   final String title;
 
-  /// Goes back, or `null` where there's nowhere to go back to (a tab).
+  /// Goes back, or `null` for no back button.
   final VoidCallback? onBack;
 
   /// Whether something is being sent: leaving waits until it's answered.
@@ -28,7 +28,8 @@ class GroupsPage extends StatelessWidget {
   /// The content.
   final Widget child;
 
-  static const double _maxWidth = 480;
+  /// The widest the content gets.
+  static const double maxWidth = 480;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -58,7 +59,7 @@ class GroupsPage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              constraints: const BoxConstraints(maxWidth: maxWidth),
               child: child,
             ),
           ),

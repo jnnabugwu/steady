@@ -26,6 +26,7 @@ const List<GroupsFailure> everyGroupsFailure = [
   GroupsNotRunnerFailure(),
   GroupsInviteElsewhereFailure(),
   GroupsNotInGroupFailure(),
+  GroupsMemberGoneFailure(),
   GroupsNotAMemberFailure(),
   GroupsBannedFailure(appealCode: 'K7QM-2XRD'),
   GroupsRateLimitedFailure(retryAfter: Duration(minutes: 5)),
@@ -53,8 +54,12 @@ void expectEveryFailureListed() {
     GroupsRateLimitedFailure() => 14,
     GroupsServerFailure() => 15,
     GroupsStorageFailure() => 16,
+    GroupsMemberGoneFailure() => 17,
   };
-  expect(everyGroupsFailure.map(kind), List.generate(17, (i) => i));
+  expect(
+    everyGroupsFailure.map(kind),
+    unorderedEquals(List.generate(18, (i) => i)),
+  );
 }
 
 /// The Groups screens over the in-memory server, at iPhone size.
@@ -112,7 +117,10 @@ class GroupsScreens {
 
   void email(String? code) => calls.add('email $code');
 
-  Widget home() => GroupsHomeModule(
+  Widget home({String? groupId}) => GroupsHomeModule(
+    groupId: groupId,
+    onInviteRequested: (id) => calls.add('invite $id'),
+    onSettingsRequested: () => calls.add('settings'),
     onStartRequested: () => calls.add('start'),
     onJoinRequested: () => calls.add('join'),
     onGroupRequested: (id) => calls.add('group $id'),
@@ -135,16 +143,6 @@ class GroupsScreens {
     onConsentRequested: askConsent,
     onBack: () => calls.add('back'),
     onSeeGroups: () => calls.add('see'),
-    contactEmail: 'hello@example.com',
-    onEmailRequested: email,
-  );
-
-  Widget group(String id) => GroupModule(
-    groupId: id,
-    onInviteRequested: () => calls.add('invite'),
-    onSeeGroups: () => calls.add('see'),
-    onConsentRequested: askConsent,
-    onBack: () => calls.add('back'),
     contactEmail: 'hello@example.com',
     onEmailRequested: email,
   );

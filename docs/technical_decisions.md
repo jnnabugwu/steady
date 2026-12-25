@@ -110,8 +110,10 @@ each other going, not communities of strangers, and is willing to run a backend 
     longest-standing member, and the app tells them: "You run this group now." When the last person leaves, the group is deleted.
     The app never says "admin", only who runs the group. Anyone can report a name or a member (next section).
 11. **Free.** Friends bring friends, and it calls no model.
-12. **Groups live on the Week tab.** Today gets one small line, only when someone has waved ("Maya
-    waved at you"), and a tap opens that group.
+12. **Groups have their own tab** (changed 2026-12-24, #431; first planned for the Week tab). It takes the
+    Coach tab's place, since the coach is now Talk to Charles in the + sheet: with up to 3 groups each,
+    switching between them needs the room. The Week tab has nothing about groups. Today gets one small
+    line, only when someone has waved ("Maya waved at you"), and a tap opens that group on the tab.
 13. **The promise is never shared.** The group's screen has one general line instead: "A stone means
     they showed up for what they're working on."
 14. **Wave notifications are in v1, and on by default.** iOS still has to allow them: if it hasn't been
