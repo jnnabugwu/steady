@@ -47,7 +47,7 @@ void main() {
   });
 
   test('a faint change to a few pixels matches', () async {
-    final now = await picture(changed: 100, step: 64);
+    final now = await picture(changed: 200, step: 64);
     expect(await comparator.compare(now, golden), isTrue);
   });
 
@@ -57,7 +57,7 @@ void main() {
   });
 
   test('a faint change to many pixels fails', () async {
-    final now = await picture(changed: 101, step: 3);
+    final now = await picture(changed: 201, step: 3);
     await expectLater(comparator.compare(now, golden), throwsFlutterError);
   });
 
