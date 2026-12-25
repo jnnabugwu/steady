@@ -811,6 +811,9 @@ checkin's `CairnWeekSummary` (`showHeading: false`) and that week's promise with
 matters more. The numbers are pure (`weekly_recap.dart`): averages leave out days with no value, and weight runs
 from last Friday's weigh-in, or the closest to it, to this Friday's, or the latest. Health is read live over Today's
 window, never stored. A tile opens its metric on that week with no day picked (`MetricDetailRoute.week`, `?week=`).
+**The pill into it** is one widget, `WeeklyRecapPill` (`app/lib/weekly_recap_pill.dart`), in two slots:
+`TodayWeekCard.recap`, right below the cairn, and `MetricsHistoryModule.recap`, above the Week tab's tiles. It shows
+only while `weeklyRecapPillShows` (a recap day, and last week has something), so it goes at midnight on Saturday.
 
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)

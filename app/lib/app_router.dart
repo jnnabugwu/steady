@@ -156,6 +156,7 @@ import 'package:steady/story_video.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
 import 'package:steady/weekly_recap_page.dart';
+import 'package:steady/weekly_recap_pill.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
@@ -508,6 +509,11 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           ),
         );
       },
+      // Last week's recap (#456), on Friday and Saturday.
+      weeklyRecap: WeeklyRecapPill(
+        onPressed: () =>
+            _openWeeklyRecap(context, AnalyticsButton.recapFromToday),
+      ),
       onLogWeightRequested: () =>
           unawaited(const LogWeightRoute().push<void>(context)),
       onOpenMetric: (metric) => _openMetric(context, metric),
@@ -696,6 +702,19 @@ class WeekRoute extends GoRouteData with $WeekRoute {
           onEditPlan: () =>
               unawaited(const WorkoutPlanRoute().push<void>(context)),
         ),
+      ),
+      // Last week's recap (#456), on Friday and Saturday: the same pill as
+      // Today's, with the space under it.
+      recap: Consumer(
+        builder: (context, ref, _) => weeklyRecapPillShows(ref)
+            ? Padding(
+                padding: const EdgeInsets.only(bottom: 16),
+                child: WeeklyRecapPill(
+                  onPressed: () =>
+                      _openWeeklyRecap(context, AnalyticsButton.recapFromWeek),
+                ),
+              )
+            : const SizedBox.shrink(),
       ),
       onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
       // Weight (#351) is Apple Health's, so only where there's a Health to
@@ -2517,6 +2536,12 @@ class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
             ),
     );
   }
+}
+
+/// The recap's pill on Today or the Week tab (#456): [button] says which.
+void _openWeeklyRecap(BuildContext context, AnalyticsButton button) {
+  _tapped(context, button);
+  unawaited(const WeeklyRecapRoute().push<void>(context));
 }
 
 /// `/recap`: how last week went ([WeeklyRecapPage], #455), iPhone only, on

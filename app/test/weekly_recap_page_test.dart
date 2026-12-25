@@ -1,3 +1,5 @@
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_domain/testing/in_memory_promise_repository.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
@@ -51,6 +53,9 @@ void main() {
     String? promise,
     String location = '/recap',
     double textScale = 1,
+    bool checkIns = true,
+    DateTime Function()? clock,
+    Analytics? analytics,
   }) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
@@ -61,10 +66,15 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final container = ProviderContainer(
       overrides: [
-        ...appProviderOverridesFor(isIOS: false),
+        // An override can't be stacked on the list's own.
+        for (final override in appProviderOverridesFor(isIOS: false))
+          if (analytics == null ||
+              !'$override'.startsWith('$analyticsProvider.'))
+            override,
         checkInClockProvider.overrideWithValue(
-          () => now ?? friday.add(const Duration(hours: 10)),
+          clock ?? () => now ?? friday.add(const Duration(hours: 10)),
         ),
+        if (analytics != null) analyticsProvider.overrideWithValue(analytics),
         if (healthKit != null)
           healthKitRepositoryProvider.overrideWithValue(healthKit),
         if (promise != null) ...[
@@ -79,10 +89,12 @@ void main() {
     );
     addTearDown(container.dispose);
     final store = container.read(dailyMetricRepositoryProvider);
-    for (final (d, status) in [
-      (18, LoggingStatus.logged),
-      (19, LoggingStatus.partial),
-      (20, LoggingStatus.skipped),
+    for (final (d, status) in <(int, LoggingStatus)>[
+      if (checkIns) ...[
+        (18, LoggingStatus.logged),
+        (19, LoggingStatus.partial),
+        (20, LoggingStatus.skipped),
+      ],
     ]) {
       await store.upsert(DateTime(2026, 12, d), loggingStatus: status);
     }
@@ -271,5 +283,121 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  group('the pill', () {
+    final pill = find.byKey(const Key('weeklyRecapPill'));
+
+    for (final (tab, location) in [('Today', '/'), ('Week', '/week')]) {
+      for (final (name, now, shows) in [
+        ('Thursday', DateTime(2026, 12, 24, 23, 59), false),
+        ('Friday', DateTime(2026, 12, 25), true),
+        ('Saturday', DateTime(2026, 12, 26, 23, 59), true),
+        ('Sunday', DateTime(2026, 12, 27), false),
+      ]) {
+        testWidgets('$tab on $name: ${shows ? 'shown' : 'not shown'}', (
+          tester,
+        ) async {
+          await pumpApp(
+            tester,
+            healthKit: health(),
+            now: now,
+            location: location,
+          );
+          expect(pill, shows ? findsOneWidget : findsNothing);
+        });
+      }
+
+      testWidgets('$tab: opens the recap, says which tab, and Back returns', (
+        tester,
+      ) async {
+        final analytics = RecordingAnalytics();
+        await pumpApp(
+          tester,
+          healthKit: health(),
+          location: location,
+          analytics: analytics,
+        );
+        expect(find.text('Dec 18 – 24'), findsOneWidget);
+        expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+
+        await tester.tap(pill);
+        await tester.pumpAndSettle();
+        expect(page, findsOneWidget);
+        expect(
+          analytics.events,
+          contains(
+            AnalyticsEvent.buttonTapped(
+              tab == 'Today'
+                  ? AnalyticsButton.recapFromToday
+                  : AnalyticsButton.recapFromWeek,
+            ),
+          ),
+        );
+
+        await tester.tap(find.byKey(const Key('recapBack')));
+        await tester.pumpAndSettle();
+        expect(pill, findsOneWidget);
+      });
+    }
+
+    testWidgets('sits between the cairn and Share, which stay put', (
+      tester,
+    ) async {
+      await pumpApp(tester, healthKit: health(), location: '/');
+      final top = tester.getRect(pill).top;
+      expect(
+        top,
+        greaterThan(
+          tester.getRect(find.byKey(const Key('checkInCairn'))).bottom,
+        ),
+      );
+      expect(
+        tester.getRect(pill).bottom,
+        lessThan(
+          tester.getRect(find.byKey(const Key('cairnWeekShareButton'))).top,
+        ),
+      );
+    });
+
+    testWidgets('nothing last week, no pill', (tester) async {
+      await pumpApp(
+        tester,
+        healthKit: health([day(25, steps: 100)]),
+        location: '/',
+        checkIns: false,
+      );
+      expect(pill, findsNothing);
+    });
+
+    testWidgets('goes at midnight on Saturday with the app open', (
+      tester,
+    ) async {
+      var now = DateTime(2026, 12, 26, 23, 59);
+      final container = await pumpApp(
+        tester,
+        healthKit: health(),
+        location: '/',
+        clock: () => now,
+      );
+      expect(pill, findsOneWidget);
+
+      now = DateTime(2026, 12, 27);
+      container.read(checkInTodayProvider.notifier).refreshToday();
+      await tester.pumpAndSettle();
+      expect(pill, findsNothing);
+    });
+
+    testWidgets('VoiceOver reads one button with the dates', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpApp(tester, healthKit: health(), location: '/');
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Weekly recap, Fri, Dec 18 – Thu, Dec 24'),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      semantics.dispose();
+    });
   });
 }

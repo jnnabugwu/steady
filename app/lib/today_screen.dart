@@ -68,6 +68,7 @@ import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/daily_quote.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
+import 'package:steady/weekly_recap_pill.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
 
@@ -103,6 +104,7 @@ class TodayScreen extends ConsumerWidget {
     this.workoutSetup,
     this.workouts,
     this.groupWave,
+    this.weeklyRecap,
     super.key,
   });
 
@@ -155,6 +157,11 @@ class TodayScreen extends ConsumerWidget {
   /// router passes groups' `GroupWaveLine`; it's left out while nobody has
   /// waved, and it's the only thing about Groups on Today.
   final Widget? groupWave;
+
+  /// The way into last week's recap (#456), below the cairn in the week card,
+  /// or `null` for none. The router passes [WeeklyRecapPill]; it's left out
+  /// except on Friday and Saturday, with a last week to show.
+  final Widget? weeklyRecap;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -227,6 +234,7 @@ class TodayScreen extends ConsumerWidget {
     final showCalAi = healthPrompt == TodayHealthPrompt.calAiCard;
     final showHealthNudge = healthPrompt == TodayHealthPrompt.reconnectHealth;
     final showGroupWave = groupWave != null && groupWaveLineShows(ref);
+    final showRecap = weeklyRecap != null && weeklyRecapPillShows(ref);
     final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
@@ -289,6 +297,7 @@ class TodayScreen extends ConsumerWidget {
                               signOff: checkInSignOff,
                               liveCaloriesEaten: healthCaloriesEaten,
                               addedCaloriesEaten: steadyCaloriesEaten,
+                              recap: showRecap ? weeklyRecap : null,
                               offerPromiseReminder: offerReminder,
                               onPromiseReminderRequested: () => unawaited(
                                 ref

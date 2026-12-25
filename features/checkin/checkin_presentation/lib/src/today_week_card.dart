@@ -50,8 +50,13 @@ class TodayWeekCard extends ConsumerStatefulWidget {
     this.offerPromiseReminder = false,
     this.onPromiseReminderRequested,
     this.onShareLastWeek,
+    this.recap,
     super.key,
   });
+
+  /// The way into last week's recap (#456), right below the cairn, or `null`
+  /// for none. The app passes it, only while there's a recap to open.
+  final Widget? recap;
 
   /// "Share last week" tapped, beside last week's promise on a new week, or
   /// `null` for no such button.
@@ -374,6 +379,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                 : 'Something went wrong',
             style: SteadyType.body,
           ),
+        ?widget.recap,
         Row(
           spacing: 8,
           children: [
