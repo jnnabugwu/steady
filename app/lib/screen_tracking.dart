@@ -42,6 +42,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/coach-consent' => AnalyticsScreen.coachConsent,
   '/subscribe' => AnalyticsScreen.paywall,
   '/food-consent' => AnalyticsScreen.foodEstimateConsent,
+  '/groups-consent' => AnalyticsScreen.groupsConsent,
   '/settings' => AnalyticsScreen.settings,
   '/settings/about-me' => AnalyticsScreen.aboutMe,
   '/onboarding' => AnalyticsScreen.onboarding,

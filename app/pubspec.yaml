@@ -97,6 +97,12 @@ dependencies:
     path: ../features/food_log/food_log_presentation
 
   go_router: ^18.1.1
+  groups_data:
+    path: ../features/groups/groups_data
+  groups_domain:
+    path: ../features/groups/groups_domain
+  groups_presentation:
+    path: ../features/groups/groups_presentation
   health_sync_data:
     path: ../features/health_sync/health_sync_data
   health_sync_domain:

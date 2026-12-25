@@ -659,6 +659,27 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.2"
+  groups_data:
+    dependency: "direct main"
+    description:
+      path: "../features/groups/groups_data"
+      relative: true
+    source: path
+    version: "0.0.1"
+  groups_domain:
+    dependency: "direct main"
+    description:
+      path: "../features/groups/groups_domain"
+      relative: true
+    source: path
+    version: "0.0.1"
+  groups_presentation:
+    dependency: "direct main"
+    description:
+      path: "../features/groups/groups_presentation"
+      relative: true
+    source: path
+    version: "0.0.1"
   health_sync_data:
     dependency: "direct main"
     description:

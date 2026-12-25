@@ -14,6 +14,7 @@
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		A1B2C3D40000000000000001 /* HealthKitChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000002 /* HealthKitChannel.swift */; };
 		A1B2C3D40000000000000005 /* AppAttestChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000006 /* AppAttestChannel.swift */; };
+		A1B2C3D40000000000004091 /* GroupsKeychainChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000004092 /* GroupsKeychainChannel.swift */; };
 		A1B2C3D40000000000000007 /* CheckInReminderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */; };
 		A1B2C3D40000000000000009 /* SpeechChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4000000000000000A /* SpeechChannel.swift */; };
 		A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D40000000000002392 /* LabelReaderChannel.swift */; };
@@ -65,6 +66,7 @@
 		7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000002 /* HealthKitChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000006 /* AppAttestChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAttestChannel.swift; sourceTree = "<group>"; };
+		A1B2C3D40000000000004092 /* GroupsKeychainChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupsKeychainChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInReminderChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D4000000000000000A /* SpeechChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechChannel.swift; sourceTree = "<group>"; };
 		A1B2C3D40000000000002392 /* LabelReaderChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelReaderChannel.swift; sourceTree = "<group>"; };
@@ -151,6 +153,7 @@
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				A1B2C3D40000000000000002 /* HealthKitChannel.swift */,
 				A1B2C3D40000000000000006 /* AppAttestChannel.swift */,
+				A1B2C3D40000000000004092 /* GroupsKeychainChannel.swift */,
 				A1B2C3D40000000000000008 /* CheckInReminderChannel.swift */,
 				A1B2C3D4000000000000000A /* SpeechChannel.swift */,
 				A1B2C3D40000000000002392 /* LabelReaderChannel.swift */,
@@ -325,6 +328,7 @@
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				A1B2C3D40000000000000001 /* HealthKitChannel.swift in Sources */,
 				A1B2C3D40000000000000005 /* AppAttestChannel.swift in Sources */,
+				A1B2C3D40000000000004091 /* GroupsKeychainChannel.swift in Sources */,
 				A1B2C3D40000000000000007 /* CheckInReminderChannel.swift in Sources */,
 				A1B2C3D40000000000000009 /* SpeechChannel.swift in Sources */,
 				A1B2C3D40000000000002391 /* LabelReaderChannel.swift in Sources */,

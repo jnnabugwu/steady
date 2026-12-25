@@ -105,6 +105,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         showAddSheet,
         showFoodLoggedBanner;
 import 'package:go_router/go_router.dart';
+import 'package:groups_presentation/groups_presentation.dart'
+    show GroupsConsentModule, groupsSupportAvailableProvider;
 import 'package:health_sync_domain/health_sync_domain.dart'
     show HealthWriteStatus;
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -1315,6 +1317,46 @@ class FoodEstimateConsentRoute extends GoRouteData
     BuildContext context,
     GoRouterState state,
   ) => FoodEstimateConsentModule(
+    onConsentGiven: () =>
+        context.canPop() ? context.pop(true) : const HomeRoute().go(context),
+    onNotNow: () =>
+        context.canPop() ? context.pop(false) : const HomeRoute().go(context),
+    onPrivacyPolicyRequested: () => unawaited(
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(appLinkOpenerProvider)(privacyPolicyUrl),
+    ),
+  );
+}
+
+/// `/groups-consent`: what a group sees and what Steady's server keeps
+/// ([GroupsConsentModule], #409), iPhone only. To be shown before someone
+/// starts or joins their first group (#410).
+///
+/// Top-level, on the root navigator over the shell, like the coach's. Pops
+/// with `true` after "Agree and continue" and `false` for "Not now". With
+/// nothing to pop to (a cold start straight to the link), either answer goes
+/// home. Redirects home where Groups aren't bound (the Mac).
+@TypedGoRoute<GroupsConsentRoute>(path: '/groups-consent')
+class GroupsConsentRoute extends GoRouteData with $GroupsConsentRoute {
+  /// Creates the Groups consent screen's route.
+  const GroupsConsentRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(groupsSupportAvailableProvider)
+      ? null
+      : const HomeRoute().location;
+
+  @override
+  Widget build(
+    BuildContext context,
+    GoRouterState state,
+  ) => GroupsConsentModule(
     onConsentGiven: () =>
         context.canPop() ? context.pop(true) : const HomeRoute().go(context),
     onNotNow: () =>

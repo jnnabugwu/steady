@@ -19,6 +19,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:food_log_data/food_log_data.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
+import 'package:groups_data/groups_data.dart';
+import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/groups_presentation.dart';
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:metrics_domain/metrics_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
@@ -687,6 +690,64 @@ void main() {
       expect(
         (search as OpenFoodFactsFoodSearch).searchUri('oats').host,
         'search.openfoodfacts.org',
+      );
+    });
+
+    test('iOS binds Groups: the consent to the device-only '
+        'groups_consent.json, its own answer, and the member to the '
+        'Keychain; nothing is read or sent without consent', () async {
+      const keychain = MethodChannel(
+        KeychainGroupsCredentialsStore.channelName,
+      );
+      final keychainCalls = <String>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            ..setMockMethodCallHandler(keychain, (call) async {
+              keychainCalls.add(call.method);
+              return null;
+            });
+      addTearDown(() => messenger.setMockMethodCallHandler(keychain, null));
+
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      expect(ios.read(groupsSupportAvailableProvider), isTrue);
+      final members = ios.read(groupsMemberRepositoryProvider);
+      expect(members, isA<HostedGroupsMemberRepository>());
+      expect(await ios.read(groupsConsentGivenProvider.future), isFalse);
+      Matcher failsWith<F>() =>
+          isA<Err<Unit>>().having((e) => e.failure, 'failure', isA<F>());
+      expect(
+        await members.createMember('Maya'),
+        failsWith<GroupsConsentNotGivenFailure>(),
+      );
+      expect(keychainCalls, isEmpty);
+
+      await ios.read(groupsConsentGivenProvider.notifier).giveGroupsConsent();
+      expect(
+        File('${support.path}/groups_consent.json').readAsStringSync(),
+        '{"version":${GroupsConsent.currentVersion}}',
+      );
+      expect(await ios.read(foodEstimateConsentGivenProvider.future), isFalse);
+      expect(await ios.read(coachConsentGivenProvider.future), isFalse);
+      // Past the consent check: the Keychain is read, and with no server
+      // configured in tests it stops there.
+      expect(
+        await members.createMember('Maya'),
+        failsWith<GroupsTurnedOffFailure>(),
+      );
+      expect(keychainCalls, ['read']);
+    });
+
+    test('the Mac binds no Groups', () {
+      final mac = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: false),
+      );
+      expect(mac.read(groupsSupportAvailableProvider), isFalse);
+      expect(mac.read(groupsConsentRepositoryProvider), isNull);
+      expect(
+        () => mac.read(groupsMemberRepositoryProvider),
+        throwsA(isA<ProviderException>()),
       );
     });
 

@@ -250,6 +250,14 @@ steady/
 │   │                                # ready banner, the notification prompt); Snap a
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
 │   │                                # FoodCamera over the `camera` plugin)
+│   ├── groups/                     # iPhone only: Groups (#416), a few friends who see each other's
+│   │   │                            # stones. So far the foundation (#409): no way in from any screen
+│   │   ├── groups_domain/           # GroupsMemberRepository, GroupsConsent (copy, version) + its
+│   │   │                            # repository, GroupsFailure; lib/testing.dart fakes
+│   │   ├── groups_data/             # GroupsClient, HostedGroupsMemberRepository, the member's
+│   │   │                            # secret in the Keychain (steady/groups_keychain, §8),
+│   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contract
+│   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -544,6 +552,7 @@ copy:
 | `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238), `foodSearchProvider` (#285), `mealRepositoryProvider` (#367) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
+| `groupsSupportAvailableProvider`, `groupsMemberRepositoryProvider`, `groupsConsentRepositoryProvider` and `groupsConsentGivenProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | The member repository runs its changes one at a time, so two taps can't make two members; the consent is the one answer every groups request checks (§5, "Groups"). |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, Talk to Charles, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -1159,6 +1168,32 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   competes with other food trackers (2026-12-12): no copy tells people to log elsewhere, or
   that they needn't log here.
 
+**Groups (`/groups-consent`, #409).** `GroupsConsentRoute` (top-level, on the root navigator,
+redirects home where `groupsSupportAvailableProvider` is `false`) shows `GroupsConsentModule` and pops
+with `true` for "Agree and continue", `false` for "Not now". Nothing opens it yet: Start and Join
+(#410) will. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
+`docs/groups_privacy_draft.md`: change them together, and **bump `GroupsConsent.currentVersion` when
+what's sent, kept or shown changes materially**.
+
+- **Who the person is** is `GroupsMemberRepository`: `createMember(name)`, `renameMember(name)`,
+  `deleteMember()`, `memberId()`. The secret never leaves `groups_data`. Creating with a member
+  already stored tries that one first, so a banned secret is never replaced (`GroupsBannedFailure`,
+  with the code to quote); only a member the server no longer knows is. If the Keychain can't save a
+  new member, it's deleted from the server again.
+- **`GroupsClient`** makes the requests. Creating a member goes through the shared `SteadyProxyClient`
+  (App Attest) with the name and nothing else, never the subscription. Everything else is
+  `send(method, path, credentials:, needsConsent:)`, over its own HTTP client, so it never waits behind a
+  coach reply. New groups endpoints (#410 to #414) use `send`, with IDs and codes in the body, never the
+  URL, and `needsConsent: true` unless they only delete.
+- **Consent is read before every request and again right before it's sent.** Deleting is the one
+  exception, and it works while Groups are switched off. It clears the Keychain only once the server
+  confirms; "no such member" counts, since that's what a retry after a lost answer gets.
+- **`GroupsFailure`** is sealed, one per thing a screen says differently: offline, turned off, wrong
+  or expired code, group full, at the group limit (the number is the server's), not in that group any
+  more, no longer a member at all, banned, name refused, too many tries, server, storage.
+- Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
+  build.
+
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
 ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided
 (2026-10-22): feature screens use `shadcn_flutter` / `ui_kit` widgets only, never
@@ -1423,6 +1458,16 @@ only; `foodEstimateConsentGivenProvider` is `true` only for the current version,
 first line, before the file is deleted, and the estimator checks it before every estimate and
 again right before its request.
 
+**Groups are the exception: names and stones are kept on Steady's server** (decided 2026-12-23,
+`docs/technical_decisions.md`, three "Groups" sections), for people who agree and join one. On the
+phone: `FileGroupsConsentRepository` (`groups_data`) keeps `groups_consent.json` (`{"version": n}`) next
+to `coach_consent.json`, a separate answer, device-only like it; missing or corrupt reads as not given.
+The member's random ID and secret are one synchronizable Keychain item (§8), never a file,
+`UserDefaults` or CloudKit: iCloud Keychain carries it to the person's other iPhones when it's on, and it
+survives deleting the app. A Keychain error is a failure, never "no member", which would make a second
+one. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
+skipped day is never sent.
+
 **Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
 `onboarding.json` (whether onboarding is done, the screen to resume from, and the About me
 answers) next to `coach_consent.json`. Like the consent file, it's never SwiftData/CloudKit
@@ -1666,6 +1711,12 @@ only its digits and symbology go to Dart (`MethodChannelBarcodeScanner`), which 
 check digit, expands UPC-E and pads UPC-A to 13 (`normalizeBarcode`). An iPhone that can't run
 the scanner answers `cameraUnavailable`. The lookup itself is Dart, over HTTPS.
 
+**Groups' native code** (#409) is `app/ios/Runner/GroupsKeychainChannel.swift` on
+`steady/groups_keychain` (`read`, `write`, `delete`, each with an `account`), runner-adjacent like
+HealthKit: one generic password, synchronizable, readable after the first unlock. What the string means
+is Dart's (`KeychainGroupsCredentialsStore`). `app/integration_test/groups_keychain_test.dart` runs it
+against the real Keychain, on an item of its own.
+
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
 `steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
@@ -1798,6 +1849,12 @@ and the profiles are regenerated (#148), so it signs.
   domain's in-memory ones; the Health one is tested over a stand-in for `HealthKitRepository`
   written from #199's docs, and the estimator over a fake proxy written from
   steady-backend#22's README: our reading of both, not recordings.
+- Groups are bound on iOS only, in the same block (#409): `groupsSupportAvailableProvider` to `true`,
+  `groupsConsentRepositoryProvider` to `FileGroupsConsentRepository` on `groups_consent.json`
+  (`groupsConsentFile`), and `groupsMemberRepositoryProvider` to `HostedGroupsMemberRepository` over
+  `steadyProxyClientProvider`, `GroupsClient` and the Keychain, reading `isGroupsConsentGiven` of
+  `groupsConsentGivenProvider`. `groups_data`'s contract runs against it over a stand-in server written
+  from steady-backend's README: our reading of it, not recordings.
 - The workout week is bound on iOS only, in the same block (#291):
   `workoutsSupportAvailableProvider` to `true` and `workoutsRepositoryProvider` to
   `FileWorkoutsRepository` on `workouts.json` (`workoutsFile`). Unbound elsewhere.

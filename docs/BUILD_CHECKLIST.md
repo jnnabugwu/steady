@@ -679,6 +679,17 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       beyond the one validated account; a parse failure must surface as a `Failure`, not
       empty data.
 
+## Feature: Groups (#416)
+
+- [x] Foundation (#409): `features/groups`, the member's ID and secret in the Keychain, the client,
+      typed failures, and the consent with its screen. Nothing opens the screen yet (#410).
+- [x] The Keychain channel on a simulator: add, read, replace, delete, and still there after a
+      reinstall.
+- [ ] The Keychain on two physical iPhones with the same Apple Account, and after a reinstall.
+- [ ] The first real requests to the server, from a TestFlight build: Groups are always off for debug
+      builds.
+- [ ] Start, join, invite, the group's week, manage, links and notifications: #410 to #415.
+
 ## Feature: share cards
 
 Entry point: a "Share week" button on the check-in screen (`CheckInModule`) until a week view
