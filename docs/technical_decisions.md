@@ -66,7 +66,7 @@ no claim that it works**: no "this helps", in the flow or in the App Store text.
 
 ## Groups: a few friends, a small server, no sign-up (2026-12-23)
 
-**Status: decided, not built or scheduled.** Tracking: #416. Mockups:
+**Status: built for 1.4.0, not released.** Tracking: #416. Mockups:
 [FigJam, "Steady: Groups mockups"](https://www.figma.com/board/NnLHMJjgmhHNQluptnCqmg).
 
 **Why it came up.** Keeping each other accountable was the main idea on the 2026-11-25 call
@@ -236,7 +236,7 @@ friends, a small server, no sign-up".
 
 ## Groups: privacy, reports and bans (2026-12-23)
 
-**Status: decided, partly being built** (jnnabugwu/steady-backend#25). Settles #408.
+**Status: built** (jnnabugwu/steady-backend#25). Settles #408.
 
 **Decision:**
 
@@ -272,7 +272,7 @@ friends, a small server, no sign-up".
    code to quote, taken from the hash, so Jordan can find the ban, see why and lift it. Neither says
    who reported them. The rest of Steady, the coach included, keeps working.
 9. **App Privacy:** `docs/testflight.md` §6, "Groups". Several types become "Linked to you".
-10. **Privacy text:** `docs/groups_privacy_draft.md`, until the release that ships Groups.
+10. **Privacy text:** `docs/PRIVACY.md`, "Groups" (a draft of its own until #415).
 11. **"Delete my group data" works even when Groups is switched off** (`GROUPS_ENABLED`). People can
     always delete their data.
 
@@ -294,6 +294,27 @@ friends, a small server, no sign-up".
 - **Apple's DeviceCheck for bans.** Marks the phone itself without saying whose it is, so it survives
   an erase. More to build; the next step if bans get evaded.
 - **Asking for an email address.** It would let us reach people, and it's the sign-up Groups avoids.
+
+---
+
+## Groups: usage events, the export and the release (2026-12-24)
+
+**Status: built (#415).** Adds to the three sections above.
+
+1. **Four usage events, with no name, code or ID:** `group_created`, `group_joined` (whether an invite
+   link filled the code in), `group_left` and `wave_sent`. Each is recorded once the server says yes.
+   Being taken out of a group, and deleting group data, aren't recorded. They're Product Interaction for
+   Analytics, already declared.
+2. **The data export leaves Groups out**, group names included. The person's own stones are in it already,
+   as check-ins. A group's name and its people are other people's too, and an export is a file that gets
+   passed on. The export is also built from what's on the phone, and these are on the server, so it would
+   fail or come out partial offline. Someone who wants what the server has about them can email
+   (`docs/PRIVACY.md`).
+3. **Charles announces it on Today**, once, to people who have never been in a group: whether there's a
+   member in the Keychain, so nothing is sent to find out. The promise's announcement no longer says
+   groups are coming soon.
+4. **App Review gets a code to a standing group** of made-up names (`docs/testflight.md` §5), since a
+   reviewer alone would only see their own stones.
 
 ---
 
@@ -342,7 +363,7 @@ friends, a small server, no sign-up".
   `story_shared`'s `promise`. Never the words.
 - **Charles announces it** (Jordan, 2026-12-23): the box on Today says the week's stones stand for the
   promise once there is one (without one, Today asks how the day went), that every answer stacks
-  (accountability without the guilt), and that groups are coming soon. It has one "Got it" button and
+  (accountability without the guilt). It has one "Got it" button and
   points at the week card above, which has "Make a promise", so there's one button for it on screen,
   not two.
 - Known gap: a promise made mid-week rewords the days already checked in that week, which were

@@ -25,6 +25,8 @@ import 'package:checkin_presentation/checkin_presentation.dart'
 import 'package:failures/failures.dart';
 import 'package:food_log_presentation/food_log_presentation.dart'
     show foodLogRepositoryProvider, foodLogSupportAvailableProvider;
+import 'package:groups_presentation/groups_presentation.dart'
+    show groupsMemberRepositoryProvider, groupsSupportAvailableProvider;
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
@@ -46,17 +48,27 @@ const foodLogAnnouncement = Announcement(
   actionLabel: 'Try it',
 );
 
+/// Groups (#415), said by Charles: what one is, and what friends never see.
+const groupsAnnouncement = Announcement(
+  id: '2026-12-groups',
+  title: 'Stack with friends',
+  body:
+      'Start a small group and see each other’s stones for the week. Just '
+      'the stones: never your food, your weight or the words of your promise.',
+  actionLabel: 'See Groups',
+  signedBy: 'Charles',
+);
+
 /// The weekly promise (#400), said by Charles: what a stone means once
-/// there's a promise (until then Today asks how the day went), and that
-/// groups are on the way. It has no button of its own, since the week
-/// card right above it has "Make a promise".
+/// there's a promise (until then Today asks how the day went). It has no
+/// button of its own, since the week card right above it has "Make a
+/// promise".
 const promiseAnnouncement = Announcement(
   id: '2026-12-promise',
   title: 'One promise a week',
   body:
       'Make a small promise above, and this week’s stones stand for that, not '
-      'food logging. Every answer stacks: accountability without the guilt.\n'
-      'Groups are coming soon, so be on the lookout.',
+      'food logging. Every answer stacks: accountability without the guilt.',
   signedBy: 'Charles',
 );
 
@@ -74,6 +86,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   final promises = ref.read(promiseSupportAvailableProvider)
       ? ref.read(promiseRepositoryProvider)
       : null;
+  final groups = ref.read(groupsSupportAvailableProvider)
+      ? ref.read(groupsMemberRepositoryProvider)
+      : null;
   final week = weekStartFor(ref.read(checkInClockProvider)().toLocal());
   final foodLog = ref.read(foodLogSupportAvailableProvider)
       ? ref.read(foodLogRepositoryProvider)
@@ -88,6 +103,10 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
     if (!done) return const [];
   }
   return [
+    // For people who have never been in a group. Read from this iPhone's
+    // Keychain: nothing is sent.
+    if (groups != null)
+      if (await groups.memberId() case Ok(value: null)) groupsAnnouncement,
     // For people with no promise this week.
     if (promises != null)
       if (await promises.promiseFor(week) case Ok(value: null))
@@ -104,6 +123,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
 enum AnnouncementDestination {
   /// The + sheet, where food logging starts.
   addSheet,
+
+  /// The Groups tab, where a group is started or joined.
+  groups,
 }
 
 /// Where [announcement]'s button goes, or `null` for one with no button or
@@ -113,5 +135,7 @@ AnnouncementDestination? openAnnouncement(Announcement announcement) =>
     switch (announcement.id) {
       _ when announcement.id == foodLogAnnouncement.id =>
         AnnouncementDestination.addSheet,
+      _ when announcement.id == groupsAnnouncement.id =>
+        AnnouncementDestination.groups,
       _ => null,
     };

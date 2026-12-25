@@ -267,6 +267,13 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 
 ## 1.4.0 — Not released yet
 
+- **Groups** (#416; not tried on a phone against the real server). Up to 8 friends see each other's
+  stones for the week, and can wave at each other once a day. Joined with an invite code or link, on
+  their own tab, free, with no sign-up. A skipped day is never sent, and neither is anything about food,
+  Health, cravings, the coach or the promise's words. Off until the person agrees: names and stones are
+  kept on Steady's server, and "Delete my group data" in Settings removes them. Someone can report a
+  name; whoever runs a group can remove people. Four anonymous usage events, and new App Privacy
+  answers to enter before release. Decision records: the four "Groups" sections.
 - **Cravings: a breathing exercise with Charles** (#434; not tried on a phone). "Take a minute"
   is now a choice of In and out (1:00) or Box breathing (1:36). Which one is never stored, and
   the app makes no claim that it works. Decision record: "Cravings: a choice of two breathing
@@ -289,11 +296,6 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   lasts at most 8 hours, Apple's guidelines ask for a start and an end, and the Flutter
   package stores a copy of the day's totals. A Lock Screen widget is worth weighing too.
 - **Notes (RAG) feeding the coach** (#85): designed, not built (product doc §8).
-- **Groups:** a few friends seeing each other's stones for the week, invite-only, with no
-  sign-up (#416). Decided 2026-12-23, being built for 1.4.0; the app has the foundation (#409) and
-  the start, join and invite screens (#410), with no way in until its tab (#431): a small server in `steady-backend` rather than
-  CloudKit sharing (`docs/technical_decisions.md`, "Groups: a few friends, a small server, no
-  sign-up"). The idea came from `docs/research/feedback_2026-11-25_designer_call.md`.
 - **Android:** if it ships, it's local-only, with no accounts and no sync server (decision
   2026-11-17).
 - **The Mac:** parked since 2026-10-27. The target stays in the repo and isn't released.

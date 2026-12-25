@@ -705,7 +705,12 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       today" takes the stone away, and a wave shows on the other's Today.
 - [x] Wave notifications (#414): the token, the question, the switch and the tap, checked on a simulator.
 - [ ] A real wave between two physical iPhones on TestFlight, once the server has its push key.
-- [ ] Usage events, PRIVACY.md and the announcement: #415.
+- [x] Usage events, PRIVACY.md, the export decision and the announcement (#415).
+- [ ] Before release: the App Privacy answers (`docs/testflight.md` §6); Neon's history window is 7 days in
+      Production; the demo group and its code for App Review (§5).
+- [ ] TestFlight: delete and reinstall Steady, still in the group; one person on two iPhones is one
+      member (or noted as untested).
+- [ ] A real group of friends uses it on TestFlight for two full weeks, and what they said is written up.
 
 ## Feature: share cards
 

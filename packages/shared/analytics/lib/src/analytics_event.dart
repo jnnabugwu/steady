@@ -203,6 +203,15 @@ enum DanceVideoPermissionKind {
   photos,
 }
 
+/// How someone joined a group, for [AnalyticsEvent.groupJoined].
+enum GroupJoinedWith {
+  /// The code an invite link filled in (#413).
+  link,
+
+  /// A code they typed or pasted.
+  code,
+}
+
 /// How a week's promise was saved, for [AnalyticsEvent.promiseSaved].
 enum PromiseSave {
   /// The first one, or the first after a week without one.
@@ -843,6 +852,21 @@ final class AnalyticsEvent {
   /// A week's promise was saved (#398, #407), and [how]. Never the words.
   factory AnalyticsEvent.promiseSaved({required PromiseSave how}) =>
       AnalyticsEvent._('promise_saved', {'how': how.name});
+
+  /// A group was started (#415). Never its name, its ID or who made it.
+  factory AnalyticsEvent.groupCreated() =>
+      const AnalyticsEvent._('group_created');
+
+  /// A group was joined (#415), and [how]. Never the code, a name or an ID.
+  factory AnalyticsEvent.groupJoined({required GroupJoinedWith how}) =>
+      AnalyticsEvent._('group_joined', {'with': how.name});
+
+  /// Someone chose to leave a group (#415). Never which. Being taken out, or
+  /// deleting their group data, isn't recorded.
+  factory AnalyticsEvent.groupLeft() => const AnalyticsEvent._('group_left');
+
+  /// A wave was sent (#415). Never at whom, or in which group.
+  factory AnalyticsEvent.waveSent() => const AnalyticsEvent._('wave_sent');
 
   /// The check-in reminder was answered (#396): whether it's [on] now, and
   /// [from] where. A "no" from iOS is off. Never the time.

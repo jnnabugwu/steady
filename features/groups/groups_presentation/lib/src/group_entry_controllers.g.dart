@@ -58,7 +58,7 @@ final class StartGroupControllerProvider
 }
 
 String _$startGroupControllerHash() =>
-    r'737983a82c8af75e01f86e4f1e36f13e38e96ddf';
+    r'6d8a7d81587d7c5d1d3c54f549fa4a992c8a9989';
 
 /// "Create group" on the Start a group screen (#410). `null` until a group
 /// is started, then that group; an error is always a [GroupsFailure].
@@ -122,7 +122,7 @@ final class JoinGroupControllerProvider
 }
 
 String _$joinGroupControllerHash() =>
-    r'b762b80aaf75096e72f2056ce507eeabffa8fbc6';
+    r'fadbf43ee3cab5b8d2a38ec7ce603839331ab8d4';
 
 /// "Join group" on the Join a group screen (#410). `null` until a group is
 /// joined, then that group (also when they were already in it); an error is

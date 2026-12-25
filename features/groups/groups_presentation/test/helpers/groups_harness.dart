@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,6 +91,9 @@ class GroupsScreens {
   final InMemoryGroupsWeekRepository weeks;
   final InMemoryGroupsWeekNotesStore notes;
   final CheckIns checkIns = CheckIns();
+
+  /// The usage events recorded (#415).
+  final RecordingAnalytics analytics = RecordingAnalytics();
   late final InMemoryGroupsManageRepository manage =
       InMemoryGroupsManageRepository(groups);
   late final InMemoryGroupsConsentRepository consent =
@@ -211,6 +216,7 @@ class GroupsScreens {
 
   late final ProviderContainer container = ProviderContainer(
     overrides: [
+      analyticsProvider.overrideWithValue(analytics),
       groupsSupportAvailableProvider.overrideWithValue(bound),
       groupsConsentRepositoryProvider.overrideWithValue(consent),
       groupsMemberRepositoryProvider.overrideWithValue(members),

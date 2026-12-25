@@ -424,6 +424,20 @@ void main() {
       );
     });
 
+    test('the Groups events carry no name, code or ID', () {
+      expect(AnalyticsEvent.groupCreated().name, 'group_created');
+      expect(AnalyticsEvent.groupCreated().properties, isEmpty);
+      expect(AnalyticsEvent.groupLeft().name, 'group_left');
+      expect(AnalyticsEvent.groupLeft().properties, isEmpty);
+      expect(AnalyticsEvent.waveSent().name, 'wave_sent');
+      expect(AnalyticsEvent.waveSent().properties, isEmpty);
+      for (final how in GroupJoinedWith.values) {
+        final joined = AnalyticsEvent.groupJoined(how: how);
+        expect(joined.name, 'group_joined');
+        expect(joined.properties, {'with': how.name});
+      }
+    });
+
     test('an unknown check-in status fails in debug', () {
       expect(
         () => AnalyticsEvent.checkInLogged(status: '1850 kcal'),

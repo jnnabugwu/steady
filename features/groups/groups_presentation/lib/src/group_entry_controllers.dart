@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
@@ -41,8 +42,10 @@ class StartGroupController extends _$StartGroupController {
     required MyGroups mine,
   }) async {
     if (!ref.mounted || state.isLoading || state.value != null) return;
+    final analytics = ref.read(analyticsProvider);
     state = const AsyncLoading();
     final result = await _start(yourName.trim(), groupName.trim(), mine);
+    if (result is Ok) analytics.record(AnalyticsEvent.groupCreated());
     if (!ref.mounted || result == null) return;
     state = _settled(result);
     if (result is Ok) ref.invalidate(myGroupsProvider);
@@ -99,14 +102,17 @@ class JoinGroupController extends _$JoinGroupController {
   /// Domain event: GroupJoined.
   ///
   /// [mine] is what the screen opened with. Text that can't be a code sends
-  /// nothing, so a slip doesn't make a member. Ignored while loading, once
+  /// nothing, so a slip doesn't make a member. [fromLink] says an invite link
+  /// filled the code in, for the usage event. Ignored while loading, once
   /// there's a group, or once disposed.
   Future<void> joinGroup({
     required String code,
     required String yourName,
     required MyGroups mine,
+    bool fromLink = false,
   }) async {
     if (!ref.mounted || state.isLoading || state.value != null) return;
+    final analytics = ref.read(analyticsProvider);
     state = const AsyncLoading();
     final result = readGroupInviteCode(code) == null
         ? const Err<FriendGroup>(GroupsInviteInvalidFailure())
@@ -115,6 +121,15 @@ class JoinGroupController extends _$JoinGroupController {
             mine,
             () => ref.read(groupsRepositoryProvider).joinGroup(code),
           );
+    // A code for a group they're already in only opens it.
+    if (result case Ok(:final value)
+        when !mine.groups.any((group) => group.id == value.id)) {
+      analytics.record(
+        AnalyticsEvent.groupJoined(
+          how: fromLink ? GroupJoinedWith.link : GroupJoinedWith.code,
+        ),
+      );
+    }
     if (!ref.mounted || result == null) return;
     state = _settled(result);
     if (result is Ok) ref.invalidate(myGroupsProvider);

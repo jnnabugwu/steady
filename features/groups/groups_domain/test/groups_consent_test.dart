@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 
 /// Pins the facts the consent has to state (#409,
-/// `docs/groups_privacy_draft.md`), so a wording edit can't drop one.
+/// `docs/PRIVACY.md`, "Groups"), so a wording edit can't drop one.
 void main() {
   final everything = [
     ...GroupsConsent.shared,

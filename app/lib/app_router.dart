@@ -619,6 +619,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           switch (openAnnouncement(announcement)) {
             case AnnouncementDestination.addSheet:
               unawaited(_openAddSheet(context));
+            case AnnouncementDestination.groups:
+              const GroupsRoute().go(context);
             case null:
               break;
           }
@@ -1461,13 +1463,15 @@ void _leaveGroupEntry(BuildContext context) =>
     context.canPop() ? context.pop() : const GroupsRoute().go(context);
 
 /// They started or joined a group: waves can come to this iPhone from now on
-/// (#414), without a question where iOS already allows notifications.
-void _enteredAGroup(BuildContext context) => unawaited(
-  ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(waveNotificationsSyncProvider.notifier).enteredAGroup(),
-);
+/// (#414), without a question where iOS already allows notifications, and
+/// Today's Groups announcement (#415) isn't for them any more.
+void _enteredAGroup(BuildContext context) {
+  final container = ProviderScope.containerOf(context, listen: false)
+    ..invalidate(announcementCandidatesProvider);
+  unawaited(
+    container.read(waveNotificationsSyncProvider.notifier).enteredAGroup(),
+  );
+}
 
 bool _askingAboutWaves = false;
 

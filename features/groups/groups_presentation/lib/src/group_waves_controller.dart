@@ -1,3 +1,4 @@
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:groups_domain/groups_domain.dart';
@@ -231,11 +232,13 @@ class SentWaves extends _$SentWaves {
     }
     final today = ref.read(groupsTodayProvider);
     final store = ref.read(groupsWeekNotesStoreProvider);
+    final analytics = ref.read(analyticsProvider);
     _set((s) => (waved: s.waved, sending: {...s.sending, memberId}));
     final result = await ref
         .read(groupsWeekRepositoryProvider)
         .wave(memberId, today);
     if (result is Ok) {
+      analytics.record(AnalyticsEvent.waveSent());
       await store.update(
         (notes) => notes.copyWith(
           wavedOn: {
