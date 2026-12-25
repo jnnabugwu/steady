@@ -228,8 +228,15 @@ class WeeklyRecapPage extends ConsumerWidget {
             key: const Key('recapShareLastWeek'),
             onPressed: () => onShareLastWeek(week.end),
             alignment: Alignment.center,
-            leading: const Icon(LucideIcons.share, size: 16),
-            child: const Text('Share last week'),
+            // Beside the words: `leading` would sit at the far edge.
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(LucideIcons.share, size: 16),
+                Flexible(child: Text('Share last week')),
+              ],
+            ),
           ),
         ),
       ],
