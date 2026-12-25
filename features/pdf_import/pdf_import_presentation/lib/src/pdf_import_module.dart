@@ -495,24 +495,29 @@ class _Preview extends StatelessWidget {
           child: SingleChildScrollView(
             child: GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              child: Accordion(
-                items: [
-                  for (final day in days)
-                    AccordionItem(
-                      trigger: AccordionTrigger(child: _DayRow(day: day)),
-                      content: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final entry in day.foodEntries)
-                            Text(
-                              '${entry.name} · '
-                              '${_formatCalories(entry.calories)} kcal',
-                              style: SteadyType.body,
-                            ),
-                        ],
+              // Accordion always draws a Divider after its last item, which
+              // shows as a stray line at the bottom of the card.
+              child: ComponentTheme(
+                data: const DividerTheme(color: Colors.transparent, height: 0),
+                child: Accordion(
+                  items: [
+                    for (final day in days)
+                      AccordionItem(
+                        trigger: AccordionTrigger(child: _DayRow(day: day)),
+                        content: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            for (final entry in day.foodEntries)
+                              Text(
+                                '${entry.name} · '
+                                '${_formatCalories(entry.calories)} kcal',
+                                style: SteadyType.body,
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
