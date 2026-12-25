@@ -688,11 +688,12 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
 - [ ] The Keychain on two physical iPhones with the same Apple Account, and after a reinstall.
 - [ ] The first real requests to the server, from a TestFlight build: Groups are always off for debug
       builds.
-- [x] Start, join and invite (#410): the screens and routes, tested against stand-ins only. No screen
-      links to them until the Groups tab (#431).
+- [x] Start, join and invite (#410): the screens and routes, tested against stand-ins only.
 - [ ] Start, invite and join between two physical iPhones, against the real server; the same code again
       after reopening the invite.
-- [ ] The Groups tab (#431), the group's week, manage, links, notifications and usage events: #411 to #415.
+- [x] The Groups tab (#431): the person's groups along the top, Start and Join behind a +, and the picked
+      group. Starting and joining send the person's own date.
+- [ ] The group's week, manage, links, notifications and usage events: #411 to #415.
 
 ## Feature: share cards
 

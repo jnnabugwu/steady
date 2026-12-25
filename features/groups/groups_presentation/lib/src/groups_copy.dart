@@ -15,25 +15,29 @@ abstract final class GroupsCopy {
 
   /// What a group is.
   static const String intro =
-      "Start a small group and see each other's stones through the week. "
-      'Up to 8 people, by invite only.';
+      "See each other's stones for the week, and wave when someone shows up. "
+      'Up to 8 people, invite only.';
+
+  /// Under the ways in: what friends see, and what they never do. The
+  /// consent screen has all of it.
+  static const String friendsSee =
+      'Friends see your name and your stones. Never your food, weight, '
+      'workouts or promise.';
 
   /// Opens the Start a group screen, whose title it also is.
   static const String start = 'Start a group';
 
   /// Opens the Join a group screen.
-  static const String haveCode = 'I have a code';
+  static const String haveCode = 'Join with a code';
 
-  /// The heading over the person's groups.
-  static const String yourGroups = 'Your groups';
+  /// What screen readers call the + after the person's groups.
+  static const String addGroup = 'Start or join another group';
 
-  /// How many people are in a group, and whether the person runs it.
-  static String groupSummary(FriendGroup group) {
-    final people = group.members.length <= 1
-        ? 'Just you so far'
-        : '${group.members.length} people';
-    return group.youRunIt ? '$people · You run it' : people;
-  }
+  /// The same button, while it shows them.
+  static const String closeAdd = 'Close';
+
+  /// What screen readers call the gear.
+  static const String settings = 'Settings';
 
   /// The name field's label.
   static const String yourName = 'Your name';

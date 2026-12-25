@@ -106,6 +106,14 @@ final class GroupsNotInGroupFailure extends GroupsFailure {
   const GroupsNotInGroupFailure() : super("You're no longer in this group.");
 }
 
+/// Someone else is no longer in the group (`member_not_in_group`): they left,
+/// or were taken out, since the groups were last read. Read them again.
+final class GroupsMemberGoneFailure extends GroupsFailure {
+  /// The failure.
+  const GroupsMemberGoneFailure()
+    : super("They're no longer in a group with you.");
+}
+
 /// The server has no such member: deleted (from another iPhone, or after 6
 /// months without use), or the secret isn't theirs. Joining again makes a
 /// new member (`GroupsMemberRepository.createMember`).
