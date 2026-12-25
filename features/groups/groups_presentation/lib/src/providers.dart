@@ -1,4 +1,5 @@
 import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/group_invite_sharer.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'providers.g.dart';
@@ -28,3 +29,25 @@ GroupsMemberRepository groupsMemberRepository(Ref ref) =>
 /// (D6).
 @Riverpod(keepAlive: true)
 GroupsConsentRepository? groupsConsentRepository(Ref ref) => null;
+
+/// The person's groups: seeing them, starting, joining and inviting (#410).
+/// Bound on iOS only (`HostedGroupsRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+@Riverpod(keepAlive: true)
+GroupsRepository groupsRepository(Ref ref) =>
+    throw UnimplementedError('Override groupsRepositoryProvider in app/');
+
+/// Opens the system share sheet with an invite. Tests override it, so they
+/// never reach the plugin.
+///
+/// `keepAlive`: a constant (D6).
+@Riverpod(keepAlive: true)
+GroupInviteSharer groupInviteSharer(Ref ref) => shareInviteViaSystemSheet;
+
+/// The time now, which tests pin: how long an invite still works.
+///
+/// `keepAlive`: a constant (D6).
+@Riverpod(keepAlive: true)
+DateTime Function() groupsClock(Ref ref) => DateTime.now;

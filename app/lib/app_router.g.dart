@@ -136,6 +136,40 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
                 ),
               ],
             ),
+            GoRouteData.$route(
+              path: 'groups',
+              hasOverriddenOnExit: false,
+              parentNavigatorKey: GroupsRoute.$parentNavigatorKey,
+              factory: $GroupsRoute._fromState,
+              routes: [
+                GoRouteData.$route(
+                  path: 'start',
+                  hasOverriddenOnExit: false,
+                  parentNavigatorKey: StartGroupRoute.$parentNavigatorKey,
+                  factory: $StartGroupRoute._fromState,
+                ),
+                GoRouteData.$route(
+                  path: 'join',
+                  hasOverriddenOnExit: false,
+                  parentNavigatorKey: JoinGroupRoute.$parentNavigatorKey,
+                  factory: $JoinGroupRoute._fromState,
+                ),
+                GoRouteData.$route(
+                  path: ':groupId',
+                  hasOverriddenOnExit: false,
+                  parentNavigatorKey: GroupRoute.$parentNavigatorKey,
+                  factory: $GroupRoute._fromState,
+                  routes: [
+                    GoRouteData.$route(
+                      path: 'invite',
+                      hasOverriddenOnExit: false,
+                      parentNavigatorKey: GroupInviteRoute.$parentNavigatorKey,
+                      factory: $GroupInviteRoute._fromState,
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
       ],
@@ -597,6 +631,117 @@ mixin $CoachTranscriptRoute on GoRouteData {
   @override
   String get location => GoRouteData.$location(
     '/coach/sessions/${Uri.encodeComponent(_self.sessionId)}',
+  );
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $GroupsRoute on GoRouteData {
+  static GroupsRoute _fromState(GoRouterState state) => const GroupsRoute();
+
+  @override
+  String get location => GoRouteData.$location('/groups');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $StartGroupRoute on GoRouteData {
+  static StartGroupRoute _fromState(GoRouterState state) =>
+      const StartGroupRoute();
+
+  @override
+  String get location => GoRouteData.$location('/groups/start');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $JoinGroupRoute on GoRouteData {
+  static JoinGroupRoute _fromState(GoRouterState state) =>
+      const JoinGroupRoute();
+
+  @override
+  String get location => GoRouteData.$location('/groups/join');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $GroupRoute on GoRouteData {
+  static GroupRoute _fromState(GoRouterState state) =>
+      GroupRoute(groupId: state.pathParameters['groupId']!);
+
+  GroupRoute get _self => this as GroupRoute;
+
+  @override
+  String get location =>
+      GoRouteData.$location('/groups/${Uri.encodeComponent(_self.groupId)}');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $GroupInviteRoute on GoRouteData {
+  static GroupInviteRoute _fromState(GoRouterState state) =>
+      GroupInviteRoute(groupId: state.pathParameters['groupId']!);
+
+  GroupInviteRoute get _self => this as GroupInviteRoute;
+
+  @override
+  String get location => GoRouteData.$location(
+    '/groups/${Uri.encodeComponent(_self.groupId)}/invite',
   );
 
   @override

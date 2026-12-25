@@ -295,6 +295,64 @@ final class SpeechRecognizerProvider
 
 String _$speechRecognizerHash() => r'f1bcf8a6cf987262622f8edaa7bd5ace9e0d3180';
 
+/// The one [GroupsClient] (#409), shared by who the person is
+/// (`groupsMemberRepositoryProvider`) and the groups they're in
+/// (`groupsRepositoryProvider`). Bound on iOS only.
+///
+/// `keepAlive`: it owns an HTTP client (D6).
+
+@ProviderFor(groupsClient)
+final groupsClientProvider = GroupsClientProvider._();
+
+/// The one [GroupsClient] (#409), shared by who the person is
+/// (`groupsMemberRepositoryProvider`) and the groups they're in
+/// (`groupsRepositoryProvider`). Bound on iOS only.
+///
+/// `keepAlive`: it owns an HTTP client (D6).
+
+final class GroupsClientProvider
+    extends $FunctionalProvider<GroupsClient, GroupsClient, GroupsClient>
+    with $Provider<GroupsClient> {
+  /// The one [GroupsClient] (#409), shared by who the person is
+  /// (`groupsMemberRepositoryProvider`) and the groups they're in
+  /// (`groupsRepositoryProvider`). Bound on iOS only.
+  ///
+  /// `keepAlive`: it owns an HTTP client (D6).
+  GroupsClientProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsClientProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsClientHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupsClient> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GroupsClient create(Ref ref) {
+    return groupsClient(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupsClient value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupsClient>(value),
+    );
+  }
+}
+
+String _$groupsClientHash() => r'54c92c8afd4fbe37848f4b300528149b121acf01';
+
 /// App Attest (#150), read only by [steadyProxyClientProvider]. Declared
 /// here, like [healthKitRepositoryProvider]: the app layer is where
 /// `steady_proxy`'s implementations are chosen, and every proxy caller (the

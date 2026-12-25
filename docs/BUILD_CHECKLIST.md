@@ -682,13 +682,17 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
 ## Feature: Groups (#416)
 
 - [x] Foundation (#409): `features/groups`, the member's ID and secret in the Keychain, the client,
-      typed failures, and the consent with its screen. Nothing opens the screen yet (#410).
+      typed failures, and the consent with its screen. Start and Join open it (#410).
 - [x] The Keychain channel on a simulator: add, read, replace, delete, and still there after a
       reinstall.
 - [ ] The Keychain on two physical iPhones with the same Apple Account, and after a reinstall.
 - [ ] The first real requests to the server, from a TestFlight build: Groups are always off for debug
       builds.
-- [ ] Start, join, invite, the group's week, manage, links and notifications: #410 to #415.
+- [x] Start, join and invite (#410): the screens and routes, tested against stand-ins only. No screen
+      links to them until the Groups tab (#431).
+- [ ] Start, invite and join between two physical iPhones, against the real server; the same code again
+      after reopening the invite.
+- [ ] The Groups tab (#431), the group's week, manage, links, notifications and usage events: #411 to #415.
 
 ## Feature: share cards
 

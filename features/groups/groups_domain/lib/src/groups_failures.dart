@@ -45,6 +45,15 @@ final class GroupsInvalidNameFailure extends GroupsFailure {
   const GroupsInvalidNameFailure() : super('Choose another name.');
 }
 
+/// The group's name is blank, too long, or one the server doesn't allow.
+/// Apart from [GroupsInvalidNameFailure], because starting a group asks for
+/// both names on one screen.
+final class GroupsInvalidGroupNameFailure extends GroupsFailure {
+  /// The failure.
+  const GroupsInvalidGroupNameFailure()
+    : super('Choose another name for the group.');
+}
+
 /// The invite code is wrong, expired or turned off. The server never says
 /// which.
 final class GroupsInviteInvalidFailure extends GroupsFailure {
@@ -71,6 +80,23 @@ final class GroupsLimitFailure extends GroupsFailure {
 
   @override
   List<Object?> get props => [message, groupLimit];
+}
+
+/// Only whoever runs the group can do that, and it isn't this person (any
+/// more).
+final class GroupsNotRunnerFailure extends GroupsFailure {
+  /// The failure.
+  const GroupsNotRunnerFailure()
+    : super('Only whoever runs this group can invite people.');
+}
+
+/// The group has a code that works, but this iPhone doesn't have it: it was
+/// made on another one, or its answer got lost. A new code would turn it
+/// off, so the person decides (`GroupsRepository.makeInvite`).
+final class GroupsInviteElsewhereFailure extends GroupsFailure {
+  /// The failure.
+  const GroupsInviteElsewhereFailure()
+    : super("This group has a code that works, but it isn't on this iPhone.");
 }
 
 /// The person is no longer in that group, or it's gone. The server never

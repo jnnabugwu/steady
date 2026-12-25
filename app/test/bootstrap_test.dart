@@ -739,6 +739,45 @@ void main() {
       expect(keychainCalls, ['read']);
     });
 
+    test('iOS binds the groups themselves over the same client, consent and '
+        'Keychain: a yes and a member first, and deleting the member forgets '
+        'the invite codes (#410)', () async {
+      const keychain = MethodChannel(GroupsKeychainItem.channelName);
+      final calls = <(String, String)>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            ..setMockMethodCallHandler(keychain, (call) async {
+              final account = (call.arguments as Map)['account'] as String;
+              calls.add((call.method, account));
+              return null;
+            });
+      addTearDown(() => messenger.setMockMethodCallHandler(keychain, null));
+
+      final ios = ProviderContainer.test(
+        overrides: appProviderOverridesFor(isIOS: true),
+      );
+      final groups = ios.read(groupsRepositoryProvider);
+      expect(groups, isA<HostedGroupsRepository>());
+      Matcher failsWith<F>() =>
+          isA<Err<FriendGroup>>().having((e) => e.failure, 'failure', isA<F>());
+      expect(await ios.read(groupsConsentGivenProvider.future), isFalse);
+      expect(
+        await groups.startGroup('Crew'),
+        failsWith<GroupsConsentNotGivenFailure>(),
+      );
+      expect(calls, isEmpty);
+
+      await ios.read(groupsConsentGivenProvider.notifier).giveGroupsConsent();
+      expect(
+        await groups.startGroup('Crew'),
+        failsWith<GroupsNotAMemberFailure>(),
+      );
+      expect(calls, [('read', 'member')]);
+      calls.clear();
+      await ios.read(groupsMemberRepositoryProvider).deleteMember();
+      expect(calls, [('read', 'member'), ('delete', 'invites')]);
+    });
+
     test('the Mac binds no Groups', () {
       final mac = ProviderContainer.test(
         overrides: appProviderOverridesFor(isIOS: false),
@@ -747,6 +786,10 @@ void main() {
       expect(mac.read(groupsConsentRepositoryProvider), isNull);
       expect(
         () => mac.read(groupsMemberRepositoryProvider),
+        throwsA(isA<ProviderException>()),
+      );
+      expect(
+        () => mac.read(groupsRepositoryProvider),
         throwsA(isA<ProviderException>()),
       );
     });

@@ -11,11 +11,116 @@ abstract final class GroupsWire {
   /// `PATCH {"name"}` or `DELETE`, with the member headers: `204`.
   static const String mePath = '/api/groups/members/me';
 
+  /// `GET`: `200 {"groupLimit", "groups"}`. `POST {"name"}`:
+  /// `201 {"group"}`.
+  static const String groupsPath = '/api/groups';
+
+  /// `POST {"groupId", "on": true}`: `201 {"code", "expiresAt"}`, turning
+  /// off the group's earlier code.
+  static const String invitePath = '/api/groups/invite';
+
+  /// `POST {"code"}`: `200 {"group"}`, also for a group they're already in.
+  static const String joinPath = '/api/groups/join';
+
   /// The member's ID.
   static const String memberIdHeader = 'x-steady-member-id';
 
   /// The member's secret.
   static const String memberSecretHeader = 'x-steady-member-secret';
+}
+
+/// `{"groupLimit", "groups"}` as [memberId] sees it, or `null` when it isn't
+/// that.
+MyGroups? myGroupsFromJson(
+  Map<String, Object?> json, {
+  required String memberId,
+}) {
+  if (json case {
+    'groupLimit': final int limit,
+    'groups': final List<Object?> list,
+  }) {
+    final groups = _all(list, friendGroupFromJson);
+    if (groups != null) {
+      return MyGroups(groups: groups, groupLimit: limit, memberId: memberId);
+    }
+  }
+  return null;
+}
+
+/// A group as the server sends it, or `null` when it isn't one.
+FriendGroup? friendGroupFromJson(Object? json) {
+  if (json case {
+    'groupId': final String id,
+    'name': final String name,
+    'youRunIt': final bool youRunIt,
+    'inactiveMonths': final int inactiveMonths,
+    'members': final List<Object?> list,
+  }) {
+    final members = _all(
+      list,
+      (json) => switch (json) {
+        {
+          'memberId': final String id,
+          'name': final String name,
+          'runsGroup': final bool runsGroup,
+        } =>
+          GroupMember(id: id, name: name, runsGroup: runsGroup),
+        _ => null,
+      },
+    );
+    final running = _runningFromJson(json['running']);
+    // Without it, someone who runs the group couldn't invite anyone.
+    if (members == null || (youRunIt && running == null)) return null;
+    return FriendGroup(
+      id: id,
+      name: name,
+      youRunIt: youRunIt,
+      inactiveMonths: inactiveMonths,
+      members: members,
+      running: youRunIt ? running : null,
+    );
+  }
+  return null;
+}
+
+GroupRunning? _runningFromJson(Object? json) {
+  if (json is! Map<String, Object?>) return null;
+  final expires = json['inviteExpiresAt'];
+  final expiresAt = _date(expires);
+  // A date that can't be read isn't "no code works": treating it so would
+  // turn off one that does.
+  if (expires != null && expiresAt == null) return null;
+  return GroupRunning(
+    inviteExpiresAt: expiresAt,
+    nextMemberId: switch (json['nextMemberId']) {
+      final String id => id,
+      _ => null,
+    },
+    tookOver: json['tookOver'] == true,
+  );
+}
+
+/// `{"code", "expiresAt"}` for [groupId], or `null` when it isn't that.
+GroupInvite? groupInviteFromJson(String groupId, Map<Object?, Object?> json) =>
+    switch ((json['code'], _date(json['expiresAt']))) {
+      (final String code, final expiresAt?) when code.isNotEmpty => GroupInvite(
+        groupId: groupId,
+        code: code,
+        expiresAt: expiresAt,
+      ),
+      _ => null,
+    };
+
+DateTime? _date(Object? json) =>
+    json is String ? DateTime.tryParse(json)?.toUtc() : null;
+
+/// Every one of [list] through [parse], or `null` when any isn't one.
+List<T>? _all<T extends Object>(
+  List<Object?> list,
+  T? Function(Object? json) parse,
+) {
+  final parsed = [for (final json in list) ?parse(json)];
+  return parsed.length == list.length ? parsed : null;
 }
 
 /// The failure an error answer means:
@@ -57,6 +162,7 @@ GroupsFailure groupsFailureForAnswer(
       },
     ),
     'group_not_found' => const GroupsNotInGroupFailure(),
+    'not_group_owner' => const GroupsNotRunnerFailure(),
     'groups_disabled' => const GroupsTurnedOffFailure(cause: 'groups_disabled'),
     'rate_limited' => GroupsRateLimitedFailure(retryAfter: answer.retryAfter),
     // A 429 with no code isn't Steady's own answer; it still means "later".

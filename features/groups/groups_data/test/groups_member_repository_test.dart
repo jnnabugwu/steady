@@ -38,11 +38,16 @@ class _Hosted implements GroupsMemberHarness {
       client: server,
       timeout: timeout,
     );
-    repository = HostedGroupsMemberRepository(client: client, store: store);
+    repository = HostedGroupsMemberRepository(
+      client: client,
+      store: store,
+      invites: invites,
+    );
   }
 
   final server = FakeGroupsServer();
   final store = MemoryGroupsCredentialsStore();
+  final invites = MemoryGroupInviteStore();
   late final SteadyProxyClient proxy;
   late final GroupsClient client;
   bool Function() consent = () => true;
@@ -239,6 +244,41 @@ void main() {
     });
   });
 
+  group('the invite codes', () {
+    final invite = GroupInvite(
+      groupId: 'group',
+      code: 'K7QM4XRD',
+      expiresAt: DateTime.utc(2027),
+    );
+
+    test('deleting the member forgets them; a delete that fails keeps '
+        'them', () async {
+      final h = _Hosted()..invites.kept = [invite];
+      await h.repository.createMember('Maya');
+      h.offline = true;
+      await h.repository.deleteMember();
+      expect(h.invites.kept, [invite]);
+      h.offline = false;
+      expect(failureOf(await h.repository.deleteMember()), isNull);
+      expect(h.invites.kept, isEmpty);
+      expect(h.store.stored, isNull);
+    });
+
+    test("ones that can't be forgotten keep the member too, so the delete "
+        'can be tried again', () async {
+      final h = _Hosted()..invites.kept = [invite];
+      await h.repository.createMember('Maya');
+      const failure = GroupsStorageFailure('locked');
+      h.invites.writeFailure = failure;
+      expect(failureOf(await h.repository.deleteMember()), failure);
+      expect(h.store.stored, isNotNull);
+      h.invites.writeFailure = null;
+      expect(failureOf(await h.repository.deleteMember()), isNull);
+      expect(h.invites.kept, isEmpty);
+      expect(h.store.stored, isNull);
+    });
+  });
+
   group('failures', () {
     Future<Failure?> failureFor(
       FutureOr<http.StreamedResponse> Function() answer, {
@@ -260,6 +300,7 @@ void main() {
         const GroupsLimitFailure(groupLimit: 3),
       ),
       (404, 'group_not_found', null, const GroupsNotInGroupFailure()),
+      (403, 'not_group_owner', null, const GroupsNotRunnerFailure()),
       (401, 'member_auth_failed', null, const GroupsNotAMemberFailure()),
       (503, 'groups_disabled', null, const GroupsTurnedOffFailure()),
       (422, 'invalid_name', null, const GroupsInvalidNameFailure()),

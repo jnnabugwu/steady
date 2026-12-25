@@ -251,13 +251,18 @@ steady/
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
 │   │                                # FoodCamera over the `camera` plugin)
 │   ├── groups/                     # iPhone only: Groups (#416), a few friends who see each other's
-│   │   │                            # stones. So far the foundation (#409): no way in from any screen
-│   │   ├── groups_domain/           # GroupsMemberRepository, GroupsConsent (copy, version) + its
+│   │   │                            # stones: the foundation (#409), start, join and invite (#410). No
+│   │   │                            # way in from any screen until its tab (#431)
+│   │   ├── groups_domain/           # GroupsMemberRepository, GroupsRepository, FriendGroup,
+│   │   │                            # MyGroups, GroupInvite, GroupsConsent (copy, version) + its
 │   │   │                            # repository, GroupsFailure; lib/testing.dart fakes
-│   │   ├── groups_data/             # GroupsClient, HostedGroupsMemberRepository, the member's
-│   │   │                            # secret in the Keychain (steady/groups_keychain, §8),
-│   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contract
-│   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule
+│   │   ├── groups_data/             # GroupsClient, HostedGroupsMemberRepository,
+│   │   │                            # HostedGroupsRepository, the member's secret and the invite
+│   │   │                            # codes in the Keychain (steady/groups_keychain, §8),
+│   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contracts
+│   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule;
+│   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
+│   │                                # GroupModule, GroupInviteModule and their controllers
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -552,7 +557,7 @@ copy:
 | `foodLogRepositoryProvider`, `foodEstimatorProvider`, `pendingEstimateRepositoryProvider`, `labelReaderProvider` (#239), `barcodeScannerProvider` and `productLookupProvider` (#238), `foodSearchProvider` (#285), `mealRepositoryProvider` (#367) and `foodLogSupportAvailableProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | Cheap; the pending-estimate file store owns the queue that serialises its writes, and support is a constant for the app's lifetime. |
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
-| `groupsSupportAvailableProvider`, `groupsMemberRepositoryProvider`, `groupsConsentRepositoryProvider` and `groupsConsentGivenProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | The member repository runs its changes one at a time, so two taps can't make two members; the consent is the one answer every groups request checks (§5, "Groups"). |
+| `groupsSupportAvailableProvider`, `groupsClientProvider`, `groupsMemberRepositoryProvider`, `groupsRepositoryProvider`, `groupsConsentRepositoryProvider` and `groupsConsentGivenProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | Each repository runs its changes one at a time, so two taps can't make two members, or two looks two invite codes; the consent is the one answer every groups request checks (§5, "Groups"). |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, Talk to Charles, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -1170,8 +1175,8 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
 
 **Groups (`/groups-consent`, #409).** `GroupsConsentRoute` (top-level, on the root navigator,
 redirects home where `groupsSupportAvailableProvider` is `false`) shows `GroupsConsentModule` and pops
-with `true` for "Agree and continue", `false` for "Not now". Nothing opens it yet: Start and Join
-(#410) will. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
+with `true` for "Agree and continue", `false` for "Not now". Start and Join open it before anything
+else. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
 `docs/groups_privacy_draft.md`: change them together, and **bump `GroupsConsent.currentVersion` when
 what's sent, kept or shown changes materially**.
 
@@ -1190,7 +1195,24 @@ what's sent, kept or shown changes materially**.
   confirms; "no such member" counts, since that's what a retry after a lost answer gets.
 - **`GroupsFailure`** is sealed, one per thing a screen says differently: offline, turned off, wrong
   or expired code, group full, at the group limit (the number is the server's), not in that group any
-  more, no longer a member at all, banned, name refused, too many tries, server, storage.
+  more, no longer a member at all, banned, name refused (theirs or the group's), too many tries, not
+  whoever runs the group, a working code that isn't on this iPhone, server, storage.
+- **The screens (#410)** are `/groups` (`GroupsRoute`: "Stack with friends", or the person's groups) and,
+  under it, `/groups/start`, `/groups/join`, `/groups/<id>` and `/groups/<id>/invite`, nested under
+  `HomeRoute` on the root navigator. **Nothing links to them until the Groups tab (#431)**, which hosts
+  `GroupsHomeModule`. Friends' stones are #411; managing and leaving are #412.
+- **Start and Join open in this order** (`GroupEntryGate`): consent, then their groups read again, then
+  the limit or a ban, and only then a form. The limit's number is always the server's.
+- **Trying again never makes a second member or group.** `StartGroupController` sends a name once, and
+  after an offline or server failure reads `myGroups` before it starts anything: `startGroup` isn't safe to
+  repeat. Join is. Text that can't be a code sends nothing.
+- **Opening the invite never turns off a working code.** The server sends a code once and keeps a hash, and
+  a new one replaces the old, so `HostedGroupsRepository.invite` keeps the current one in the Keychain
+  (§8) and shows it again while its expiry matches the server's. A working code that isn't on this iPhone
+  is `GroupsInviteElsewhereFailure`, and only "Make a new code" (`makeInvite`) replaces it.
+- Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
+  `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md). `steadyAppStoreUrl`
+  there is the link an invite is shared with.
 - Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
   build.
 
@@ -1465,7 +1487,8 @@ to `coach_consent.json`, a separate answer, device-only like it; missing or corr
 The member's random ID and secret are one synchronizable Keychain item (§8), never a file,
 `UserDefaults` or CloudKit: iCloud Keychain carries it to the person's other iPhones when it's on, and it
 survives deleting the app. A Keychain error is a failure, never "no member", which would make a second
-one. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
+one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
+them first. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
 skipped day is never sent.
 
 **Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
@@ -1714,7 +1737,8 @@ the scanner answers `cameraUnavailable`. The lookup itself is Dart, over HTTPS.
 **Groups' native code** (#409) is `app/ios/Runner/GroupsKeychainChannel.swift` on
 `steady/groups_keychain` (`read`, `write`, `delete`, each with an `account`), runner-adjacent like
 HealthKit: one generic password, synchronizable, readable after the first unlock. What the string means
-is Dart's (`KeychainGroupsCredentialsStore`). `app/integration_test/groups_keychain_test.dart` runs it
+is Dart's: the member (`KeychainGroupsCredentialsStore`, account `member`) and the invite codes
+(`KeychainGroupInviteStore`, account `invites`), both over `GroupsKeychainItem`. `app/integration_test/groups_keychain_test.dart` runs it
 against the real Keychain, on an item of its own.
 
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
@@ -1851,9 +1875,11 @@ and the profiles are regenerated (#148), so it signs.
   steady-backend#22's README: our reading of both, not recordings.
 - Groups are bound on iOS only, in the same block (#409): `groupsSupportAvailableProvider` to `true`,
   `groupsConsentRepositoryProvider` to `FileGroupsConsentRepository` on `groups_consent.json`
-  (`groupsConsentFile`), and `groupsMemberRepositoryProvider` to `HostedGroupsMemberRepository` over
-  `steadyProxyClientProvider`, `GroupsClient` and the Keychain, reading `isGroupsConsentGiven` of
-  `groupsConsentGivenProvider`. `groups_data`'s contract runs against it over a stand-in server written
+  (`groupsConsentFile`), `groupsClientProvider` (declared in `app/lib/providers.dart`) to the one
+  `GroupsClient` over `steadyProxyClientProvider`, reading `isGroupsConsentGiven` of
+  `groupsConsentGivenProvider`, and `groupsMemberRepositoryProvider` and `groupsRepositoryProvider` (#410)
+  to `HostedGroupsMemberRepository` and `HostedGroupsRepository` over that client and the Keychain.
+  `groups_data`'s contracts run against them over a stand-in server written
   from steady-backend's README: our reading of it, not recordings.
 - The workout week is bound on iOS only, in the same block (#291):
   `workoutsSupportAvailableProvider` to `true` and `workoutsRepositoryProvider` to

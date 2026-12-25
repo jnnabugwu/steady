@@ -199,3 +199,185 @@ final class GroupsConsentRepositoryProvider
 
 String _$groupsConsentRepositoryHash() =>
     r'ed2d4a501de6b25373c949317c478e8d6a9973dd';
+
+/// The person's groups: seeing them, starting, joining and inviting (#410).
+/// Bound on iOS only (`HostedGroupsRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+
+@ProviderFor(groupsRepository)
+final groupsRepositoryProvider = GroupsRepositoryProvider._();
+
+/// The person's groups: seeing them, starting, joining and inviting (#410).
+/// Bound on iOS only (`HostedGroupsRepository`); reading it anywhere else
+/// throws, so check [groupsSupportAvailable] first.
+///
+/// `keepAlive`: it runs its changes one at a time (D6).
+
+final class GroupsRepositoryProvider
+    extends
+        $FunctionalProvider<
+          GroupsRepository,
+          GroupsRepository,
+          GroupsRepository
+        >
+    with $Provider<GroupsRepository> {
+  /// The person's groups: seeing them, starting, joining and inviting (#410).
+  /// Bound on iOS only (`HostedGroupsRepository`); reading it anywhere else
+  /// throws, so check [groupsSupportAvailable] first.
+  ///
+  /// `keepAlive`: it runs its changes one at a time (D6).
+  GroupsRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupsRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  GroupsRepository create(Ref ref) {
+    return groupsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupsRepository>(value),
+    );
+  }
+}
+
+String _$groupsRepositoryHash() => r'a9aaf7a5057049c8d18cbc00c74be1ac7c33c6f8';
+
+/// Opens the system share sheet with an invite. Tests override it, so they
+/// never reach the plugin.
+///
+/// `keepAlive`: a constant (D6).
+
+@ProviderFor(groupInviteSharer)
+final groupInviteSharerProvider = GroupInviteSharerProvider._();
+
+/// Opens the system share sheet with an invite. Tests override it, so they
+/// never reach the plugin.
+///
+/// `keepAlive`: a constant (D6).
+
+final class GroupInviteSharerProvider
+    extends
+        $FunctionalProvider<
+          GroupInviteSharer,
+          GroupInviteSharer,
+          GroupInviteSharer
+        >
+    with $Provider<GroupInviteSharer> {
+  /// Opens the system share sheet with an invite. Tests override it, so they
+  /// never reach the plugin.
+  ///
+  /// `keepAlive`: a constant (D6).
+  GroupInviteSharerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupInviteSharerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupInviteSharerHash();
+
+  @$internal
+  @override
+  $ProviderElement<GroupInviteSharer> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  GroupInviteSharer create(Ref ref) {
+    return groupInviteSharer(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(GroupInviteSharer value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<GroupInviteSharer>(value),
+    );
+  }
+}
+
+String _$groupInviteSharerHash() => r'0f922185630a418592ba946a1333ec2f2ee0e4b9';
+
+/// The time now, which tests pin: how long an invite still works.
+///
+/// `keepAlive`: a constant (D6).
+
+@ProviderFor(groupsClock)
+final groupsClockProvider = GroupsClockProvider._();
+
+/// The time now, which tests pin: how long an invite still works.
+///
+/// `keepAlive`: a constant (D6).
+
+final class GroupsClockProvider
+    extends
+        $FunctionalProvider<
+          DateTime Function(),
+          DateTime Function(),
+          DateTime Function()
+        >
+    with $Provider<DateTime Function()> {
+  /// The time now, which tests pin: how long an invite still works.
+  ///
+  /// `keepAlive`: a constant (D6).
+  GroupsClockProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsClockProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsClockHash();
+
+  @$internal
+  @override
+  $ProviderElement<DateTime Function()> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  DateTime Function() create(Ref ref) {
+    return groupsClock(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime Function() value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime Function()>(value),
+    );
+  }
+}
+
+String _$groupsClockHash() => r'93f080c5d9c0f0326d800d44c489f686683826df';
