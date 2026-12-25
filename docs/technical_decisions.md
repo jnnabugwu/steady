@@ -7,6 +7,35 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Cravings: a choice of two breathing exercises (2026-12-24)
+
+**Decision:** The craving flow's 75-second guided imagery minute becomes a choice of two
+breathing exercises with Charles (#434): **In and out** (in 4 s, out 6 s, six breaths, 1:00) and
+**Box breathing** (in, hold, out, hold, 4 s each, six boxes, 1:36, shown as "1½ min"). Not now,
+Skip and Done early stay, and "Still want it?" follows as before. The rest of "Craving support:
+iPhone, guided, device-only" is unchanged.
+
+**The evidence, plainly:** picturing something else is what has the best evidence for easing a
+craving in the moment (`docs/research/craving_support.md` §2: moderate, from lab studies). That
+research doesn't cover paced breathing for food cravings. So both exercises keep one line of
+imagery, "Picture a calm place while you breathe." Nobody has tested the mix, and **the app makes
+no claim that it works**: no "this helps", in the flow or in the App Store text.
+
+**Details worth keeping:**
+
+- Both end on a whole breath, so the length comes from the steps. A round 1:30 would cut the last
+  box off.
+- In and out comes first and has no holds: "If holding your breath feels uncomfortable, pick In
+  and out."
+- `tookMinute` covers either exercise. **Which one isn't stored** or sent: nothing needs it.
+  Storing it would mean changing PRIVACY.md first.
+- Leaving the app pauses the exercise, and coming back carries on from there.
+- A light haptic marks each step, for eyes closed. There's no switch of its own: iOS's System
+  Haptics setting turns it off.
+- With Reduce Motion the circle keeps one size and the box lights a side at a time.
+
+---
+
 ## Groups: a few friends, a small server, no sign-up (2026-12-23)
 
 **Status: decided, not built or scheduled.** Tracking: #416. Mockups:

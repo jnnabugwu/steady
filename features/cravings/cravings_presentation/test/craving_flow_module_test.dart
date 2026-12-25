@@ -1,5 +1,6 @@
 import 'package:cravings_domain/cravings_domain.dart';
 import 'package:cravings_presentation/cravings_presentation.dart';
+import 'package:cravings_presentation/src/craving_breather.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +77,7 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('the full path with the minute, ending at "It passed"', (
+  testWidgets('the full path with a breather, ending at "It passed"', (
     tester,
   ) async {
     await pump(tester);
@@ -101,22 +102,22 @@ void main() {
     expectNoForbiddenCopy(tester);
     await tap(tester, 'cravingReasonsNext');
 
-    expect(find.text('Want to take a minute with it?'), findsOneWidget);
+    expect(find.text('Take a breather with Charles?'), findsOneWidget);
     expectNoForbiddenCopy(tester);
-    await tap(tester, 'cravingTakeMinute');
+    await tap(tester, 'cravingBreather_inAndOut');
 
-    expect(find.byType(CravingMinute), findsOneWidget);
-    expect(find.text(CravingMinute.prompts.first), findsOneWidget);
-    expect(find.text('1:15'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 16));
-    expect(find.text(CravingMinute.prompts[1]), findsOneWidget);
-    expect(find.text('0:59'), findsOneWidget);
+    expect(find.byType(CravingBreather), findsOneWidget);
+    expect(find.text(CravingBreather.pictureLine), findsOneWidget);
+    expect(find.text('Breathe in'), findsOneWidget);
+    expect(find.text('Breath 1 of 6 · 1:00 left'), findsOneWidget);
     expectNoForbiddenCopy(tester);
 
-    // It ends on its own.
-    await tester.pump(const Duration(seconds: 60));
+    // It ends on its own, on the minute.
+    await tester.pump(const Duration(milliseconds: 59900));
+    expect(find.text('Breath 6 of 6 · 0:01 left'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
-    expect(find.byType(CravingMinute), findsNothing);
+    expect(find.byType(CravingBreather), findsNothing);
     expect(find.text('Still want it?'), findsOneWidget);
     expect(find.text('How strong is it now?'), findsOneWidget);
 
@@ -156,13 +157,13 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Want to take a minute with it?'), findsNothing);
+    expect(find.text('Take a breather with Charles?'), findsNothing);
     expect(repository.events.single.outcome, CravingOutcome.hungry);
     await tap(tester, 'cravingDone');
     expect(finished, 1);
   });
 
-  testWidgets('"Not now" skips the minute', (tester) async {
+  testWidgets('"Not now" skips the breather', (tester) async {
     await pump(tester);
     await tap(tester, 'cravingIntensityBefore_2');
     await tap(tester, 'cravingReasonsNext');
@@ -172,10 +173,7 @@ void main() {
     await tap(tester, 'cravingOutcome_havingIt');
     await tester.pump();
 
-    expect(
-      find.text("That's okay. Log it when you're ready."),
-      findsOneWidget,
-    );
+    expect(find.text("That's okay. Log it when you're ready."), findsOneWidget);
     expect(repository.events.single.tookMinute, isFalse);
     expect(repository.events.single.reasons, isEmpty);
   });
@@ -193,12 +191,12 @@ void main() {
     );
   });
 
-  for (final key in ['cravingMinuteSkip', 'cravingMinuteDoneEarly']) {
-    testWidgets('$key ends the minute early', (tester) async {
+  for (final key in ['cravingBreatherSkip', 'cravingBreatherDoneEarly']) {
+    testWidgets('$key ends the breather early', (tester) async {
       await pump(tester);
       await tap(tester, 'cravingIntensityBefore_3');
       await tap(tester, 'cravingReasonsNext');
-      await tap(tester, 'cravingTakeMinute');
+      await tap(tester, 'cravingBreather_inAndOut');
       await tester.pump(const Duration(seconds: 5));
 
       await tap(tester, key);
@@ -273,9 +271,10 @@ void main() {
     semantics.dispose();
   });
 
-  group('the minute', () {
-    Future<void> openMinute(
-      WidgetTester tester, {
+  group('the breather', () {
+    Future<void> open(
+      WidgetTester tester,
+      BreathingExercise exercise, {
       bool disableAnimations = false,
       bool accessibleNavigation = false,
     }) async {
@@ -286,109 +285,279 @@ void main() {
       );
       await tap(tester, 'cravingIntensityBefore_3');
       await tap(tester, 'cravingReasonsNext');
-      await tap(tester, 'cravingTakeMinute');
+      await tap(tester, 'cravingBreather_${exercise.name}');
     }
 
-    double circleScale(WidgetTester tester) => tester
-        .widget<ScaleTransition>(
-          find.ancestor(
-            of: find.byKey(const Key('cravingMinuteCircle')),
-            matching: find.byType(ScaleTransition),
-          ),
-        )
-        .scale
-        .value;
+    CustomPainter shape(WidgetTester tester) => tester
+        .widget<CustomPaint>(find.byKey(const Key('cravingBreatherShape')))
+        .painter!;
+    double fullness(WidgetTester tester) =>
+        (shape(tester) as BreathCirclePainter).fullness;
+    ({double from, double to}) lit(WidgetTester tester) =>
+        (shape(tester) as BreathBoxPainter).lit;
 
-    testWidgets('the circle pulses slowly', (tester) async {
-      await openMinute(tester);
-      final first = circleScale(tester);
-      await tester.pump(const Duration(milliseconds: 2500));
-      expect(circleScale(tester), isNot(first));
-    });
+    String text(WidgetTester tester, String key) =>
+        tester.widget<Text>(find.byKey(Key(key))).data!;
 
-    testWidgets('with reduced motion the circle is still', (tester) async {
-      await openMinute(tester, disableAnimations: true);
-      final first = circleScale(tester);
-      await tester.pump(const Duration(milliseconds: 2500));
-      expect(circleScale(tester), first);
-      // The last prompt doesn't ask you to follow a still circle.
-      await tester.pump(const Duration(seconds: 61));
-      expect(find.text(CravingMinute.stillLastPrompt), findsOneWidget);
-    });
+    /// Records what's announced or sent on the platform channel.
+    List<Object?> listen(
+      WidgetTester tester,
+      Object? Function(Object? message) pick,
+    ) {
+      final heard = <Object?>[];
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
+          message,
+        ) async {
+          final picked = pick(message);
+          if (picked != null) heard.add(picked);
+          return null;
+        });
+      addTearDown(
+        () => messenger.setMockDecodedMessageHandler<Object?>(
+          SystemChannels.accessibility,
+          null,
+        ),
+      );
+      return heard;
+    }
 
-    testWidgets('the countdown reads a calm estimate, not every second', (
+    Object? announcement(Object? message) {
+      final map = message! as Map<Object?, Object?>;
+      if (map['type'] != 'announce') return null;
+      return (map['data']! as Map<Object?, Object?>)['message'];
+    }
+
+    testWidgets('the choice shows both, and the way out for held breath', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
-      await openMinute(tester);
-      expect(find.bySemanticsLabel('About 75 seconds left'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 7));
-      // 68 seconds left still reads as 75: it moves in 15-second steps.
-      expect(find.bySemanticsLabel('About 75 seconds left'), findsOneWidget);
+      await pump(tester);
+      await tap(tester, 'cravingIntensityBefore_3');
+      await tap(tester, 'cravingReasonsNext');
+      expect(
+        find.bySemanticsLabel('In and out. In for 4, out for 6. 1 min'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel(
+          'Box breathing. In, hold, out, hold, 4 each. 1½ min',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'If holding your breath feels uncomfortable, pick In and out.',
+        ),
+        findsOneWidget,
+      );
       semantics.dispose();
     });
 
-    testWidgets('with a screen reader on, prompts are announced sparingly', (
+    testWidgets('In and out: the words, the count and the time left', (
       tester,
     ) async {
-      final announced = <String>[];
-      tester.binding.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
-            message,
-          ) async {
-            final map = message! as Map<Object?, Object?>;
-            if (map['type'] == 'announce') {
-              announced.add(
-                (map['data']! as Map<Object?, Object?>)['message']! as String,
-              );
-            }
-            return null;
-          });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger
-            .setMockDecodedMessageHandler<Object?>(
-              SystemChannels.accessibility,
-              null,
-            ),
+      await open(tester, BreathingExercise.inAndOut);
+      expect(text(tester, 'cravingBreatherCount'), '4');
+      // 16 seconds in: two into the second breath out, as in the design.
+      await tester.pump(const Duration(seconds: 16));
+      expect(find.text('Breathe out'), findsOneWidget);
+      expect(text(tester, 'cravingBreatherCount'), '4');
+      expect(
+        text(tester, 'cravingBreatherProgress'),
+        'Breath 2 of 6 · 0:44 left',
       );
+    });
 
-      await openMinute(tester, accessibleNavigation: true);
-      await tester.pump(const Duration(seconds: 74));
+    testWidgets('Box breathing ends on its sixth box, at 1:36', (tester) async {
+      await open(tester, BreathingExercise.box);
+      await tester.pump(const Duration(seconds: 22));
+      expect(find.text('Hold'), findsOneWidget);
+      expect(text(tester, 'cravingBreatherCount'), '2');
+      expect(text(tester, 'cravingBreatherProgress'), 'Box 2 of 6 · 1:14 left');
+      await tester.pump(const Duration(milliseconds: 73900));
+      expect(text(tester, 'cravingBreatherProgress'), 'Box 6 of 6 · 0:01 left');
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump();
+      expect(find.text('Still want it?'), findsOneWidget);
+    });
 
-      expect(announced, [
-        CravingMinute.prompts[0],
-        CravingMinute.prompts[1],
-        CravingMinute.prompts[2],
-        // The fourth prompt arrives with 30 seconds left: one announcement.
-        '${CravingMinute.prompts[3]} About 30 seconds left.',
-        CravingMinute.prompts[4],
+    testWidgets('Box breathing still records only that one was taken', (
+      tester,
+    ) async {
+      await open(tester, BreathingExercise.box);
+      await tap(tester, 'cravingBreatherSkip');
+      await tap(tester, 'cravingOutcome_passed');
+      await tester.pump();
+      expect(repository.events.single.tookMinute, isTrue);
+    });
+
+    testWidgets('the circle fills on the way in and empties on the way out', (
+      tester,
+    ) async {
+      await open(tester, BreathingExercise.inAndOut);
+      expect(fullness(tester), 0);
+      await tester.pump(const Duration(seconds: 4));
+      expect(fullness(tester), 1);
+      await tester.pump(const Duration(seconds: 3));
+      expect(fullness(tester), closeTo(0.5, 0.01));
+    });
+
+    testWidgets('the dot goes along one side per step', (tester) async {
+      await open(tester, BreathingExercise.box);
+      expect(lit(tester).to, 0);
+      await tester.pump(const Duration(seconds: 4));
+      expect(lit(tester).to, 0.25);
+      await tester.pump(const Duration(seconds: 6));
+      expect(lit(tester).to, 0.625);
+      // The next box starts again.
+      await tester.pump(const Duration(seconds: 6));
+      expect(lit(tester).to, 0);
+    });
+
+    testWidgets('with reduced motion nothing moves, at the same pace', (
+      tester,
+    ) async {
+      await open(tester, BreathingExercise.inAndOut, disableAnimations: true);
+      final first = fullness(tester);
+      await tester.pump(const Duration(seconds: 3));
+      expect(fullness(tester), first);
+      expect(find.text('Breathe in'), findsOneWidget);
+      expect(text(tester, 'cravingBreatherCount'), '1');
+      await tester.pump(const Duration(seconds: 3));
+      expect(fullness(tester), first);
+      expect(find.text('Breathe out'), findsOneWidget);
+    });
+
+    testWidgets('with reduced motion the box lights one side at a time', (
+      tester,
+    ) async {
+      await open(tester, BreathingExercise.box, disableAnimations: true);
+      expect(lit(tester), (from: 0, to: 0.25));
+      await tester.pump(const Duration(seconds: 3));
+      expect(lit(tester), (from: 0, to: 0.25));
+      await tester.pump(const Duration(seconds: 1));
+      expect(lit(tester), (from: 0.25, to: 0.5));
+    });
+
+    testWidgets('leaving the app pauses it', (tester) async {
+      await open(tester, BreathingExercise.inAndOut);
+      await tester.pump(const Duration(seconds: 5));
+      const before = 'Breath 1 of 6 · 0:55 left';
+      expect(text(tester, 'cravingBreatherProgress'), before);
+
+      [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pump(const Duration(minutes: 10));
+      [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ].forEach(tester.binding.handleAppLifecycleStateChanged);
+      await tester.pump();
+      expect(text(tester, 'cravingBreatherProgress'), before);
+      await tester.pump(const Duration(seconds: 5));
+      expect(
+        text(tester, 'cravingBreatherProgress'),
+        'Breath 2 of 6 · 0:50 left',
+      );
+    });
+
+    testWidgets('a light tap marks each step', (tester) async {
+      final taps = <Object?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'HapticFeedback.vibrate') taps.add(call.arguments);
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await open(tester, BreathingExercise.inAndOut);
+      taps.clear();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(taps, [
+        'HapticFeedbackType.lightImpact',
+        'HapticFeedbackType.lightImpact',
+      ]);
+    });
+
+    testWidgets('a screen reader hears each step once, in a word or two', (
+      tester,
+    ) async {
+      final heard = listen(tester, announcement);
+      await open(tester, BreathingExercise.box, accessibleNavigation: true);
+      for (var i = 0; i < 17; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(heard, [
+        'Breathe in',
+        'Hold',
+        'Breathe out',
+        'Hold',
+        'Breathe in',
       ]);
     });
 
     testWidgets('without a screen reader nothing is announced', (tester) async {
-      final announced = <Object?>[];
-      tester.binding.defaultBinaryMessenger
-          .setMockDecodedMessageHandler<Object?>(SystemChannels.accessibility, (
-            message,
-          ) async {
-            announced.add(message);
-            return null;
-          });
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger
-            .setMockDecodedMessageHandler<Object?>(
-              SystemChannels.accessibility,
-              null,
-            ),
-      );
-      await openMinute(tester);
-      await tester.pump(const Duration(seconds: 40));
-      expect(
-        announced.whereType<Map<Object?, Object?>>().where(
-          (m) => m['type'] == 'announce',
-        ),
-        isEmpty,
-      );
+      final heard = listen(tester, announcement);
+      await open(tester, BreathingExercise.box);
+      for (var i = 0; i < 17; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(heard, isEmpty);
+    });
+
+    testWidgets('the time left reads as a calm estimate, not every second', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      await open(tester, BreathingExercise.inAndOut);
+      const label = 'Breath 1 of 6, about 60 seconds left';
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+      expect(find.bySemanticsLabel(label), findsOneWidget);
+      semantics.dispose();
+    });
+
+    for (final exercise in BreathingExercise.values) {
+      testWidgets('${exercise.name} fits a small iPhone at large text', (
+        tester,
+      ) async {
+        await open(tester, exercise);
+        tester.view.physicalSize = const Size(320, 568) * 3;
+        tester.platformDispatcher.textScaleFactorTestValue = 2;
+        addTearDown(tester.platformDispatcher.clearAllTestValues);
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        await tap(tester, 'cravingBreatherDoneEarly');
+        expect(find.text('Still want it?'), findsOneWidget);
+      });
+    }
+
+    testWidgets('the choice fits a small iPhone at large text', (tester) async {
+      await pump(tester);
+      await tap(tester, 'cravingIntensityBefore_3');
+      await tap(tester, 'cravingReasonsNext');
+      tester.view.physicalSize = const Size(320, 568) * 3;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearAllTestValues);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      await tester.ensureVisible(find.byKey(const Key('cravingNotNow')));
+      await tester.pump();
+      await tap(tester, 'cravingNotNow');
+      expect(find.text('Still want it?'), findsOneWidget);
     });
   });
 }

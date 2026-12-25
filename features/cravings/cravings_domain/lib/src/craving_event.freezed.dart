@@ -19,7 +19,8 @@ mixin _$CravingEvent {
  String get id;/// When the flow was opened. Drives the time-of-day summary.
  DateTime get startedAt;/// How strong it was at the start, 1 (mild) to 5 (strong).
  int get intensityBefore;/// What was behind it, if the person said. Empty is fine.
- Set<CravingReason> get reasons;/// Whether the person chose to take the guided minute.
+ Set<CravingReason> get reasons;/// Whether the person chose to take a breathing exercise (before 1.4.0,
+/// the guided minute). Which one isn't recorded.
  bool get tookMinute;/// How it ended.
  CravingOutcome get outcome;/// When the flow reached its outcome.
  DateTime? get endedAt;/// How strong it was at "Still want it?", 1 to 5, if rated. Always
@@ -246,7 +247,8 @@ class _CravingEvent implements CravingEvent {
   return EqualUnmodifiableSetView(_reasons);
 }
 
-/// Whether the person chose to take the guided minute.
+/// Whether the person chose to take a breathing exercise (before 1.4.0,
+/// the guided minute). Which one isn't recorded.
 @override final  bool tookMinute;
 /// How it ended.
 @override final  CravingOutcome outcome;

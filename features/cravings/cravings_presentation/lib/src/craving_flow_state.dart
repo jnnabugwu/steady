@@ -1,4 +1,5 @@
 import 'package:cravings_domain/cravings_domain.dart';
+import 'package:cravings_presentation/src/breathing_exercise.dart';
 import 'package:failures/failures.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -15,10 +16,10 @@ enum CravingStep {
   /// Hungry was picked: "eating something is a good call". The end.
   hungry,
 
-  /// "Want to take a minute with it?": offered, never imposed.
+  /// "Take a breather with Charles?": offered, never imposed.
   offer,
 
-  /// The guided imagery minute.
+  /// The breathing exercise they picked.
   minute,
 
   /// "Still want it?": the second rating and the outcome.
@@ -50,8 +51,12 @@ abstract class CravingFlowState with _$CravingFlowState {
     /// The reasons picked so far.
     @Default(<CravingReason>{}) Set<CravingReason> reasons,
 
-    /// Whether the guided minute was started.
+    /// Whether a breathing exercise was started, whichever one it was.
     @Default(false) bool tookMinute,
+
+    /// The breathing exercise picked. Only for showing it: which one isn't
+    /// part of the [event], so it's never stored.
+    BreathingExercise? exercise,
 
     /// The second rating, if given.
     int? intensityAfter,

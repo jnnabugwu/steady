@@ -265,6 +265,15 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 
 ---
 
+## 1.4.0 — Not released yet
+
+- **Cravings: a breathing exercise with Charles** (#434; not tried on a phone). "Take a minute"
+  is now a choice of In and out (1:00) or Box breathing (1:36). Which one is never stored, and
+  the app makes no claim that it works. Decision record: "Cravings: a choice of two breathing
+  exercises".
+
+---
+
 ## Later, not scheduled
 
 - **Today's food on the Lock Screen and in the Dynamic Island** (a Live Activity, #234):

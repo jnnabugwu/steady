@@ -371,10 +371,10 @@ device-only". Evidence and wording rules: `docs/research/craving_support.md` §4
       the iPhone (atomic writes, one operation at a time, a corrupt file is an `Err` and is
       never overwritten). Not SwiftData/CloudKit; never synced.
 - [x] `cravings_presentation`: `CravingFlowModule` (strength → reasons → hungry ending or the
-      offered 75-second guided imagery minute → "Still want it?" → a neutral ending),
+      offered breathing exercise, In and out or Box breathing (#434) → "Still want it?" → a neutral ending),
       `CravingHomeSection` (home's "Having a craving?" button and weekly line) and
       `CravingSettingsCard` (where the data lives, "Delete craving history" with a
-      confirmation, the ANAD helpline link). Reduced motion gives a still circle.
+      confirmation, the ANAD helpline link). Reduced motion gives a still circle or box.
 - [x] Wired on iOS only: `appProviderOverridesFor(isIOS: true)` binds the repository and
       turns the feature on; `/craving` (`CravingRoute`) redirects home on macOS.
 - [x] No notifications, scores, streaks, resisted counts, calories or praise anywhere in

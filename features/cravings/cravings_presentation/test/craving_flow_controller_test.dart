@@ -77,7 +77,7 @@ void main() {
     );
 
     // Nothing later in the flow can happen from here.
-    flow().startMinute();
+    flow().startMinute(BreathingExercise.inAndOut);
     await flow().chooseOutcome(CravingOutcome.passed);
     expect(state().step, CravingStep.hungry);
     expect(repository.saveCalls, hasLength(1));
@@ -113,7 +113,7 @@ void main() {
   test('taking the minute records it, however the minute ends', () async {
     flow().rateCraving(5);
     await flow().noteReasons();
-    flow().startMinute();
+    flow().startMinute(BreathingExercise.inAndOut);
     expect(state().step, CravingStep.minute);
 
     flow().endMinute();
@@ -163,7 +163,7 @@ void main() {
 
   test('steps out of order are ignored', () async {
     flow()
-      ..startMinute()
+      ..startMinute(BreathingExercise.inAndOut)
       ..endMinute()
       ..rateAgain(3);
     await flow().chooseOutcome(CravingOutcome.passed);

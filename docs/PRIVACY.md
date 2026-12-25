@@ -105,9 +105,10 @@ Where your answers go:
 
 On iPhone, when you use "Having a craving?", Steady records each finished check-in: when it
 started and ended, how strong the craving was (1 to 5) at the start and, if you said, at the
-end, what you said was behind it (for example bored or tired), whether you took the guided
-minute, and how it ended (having it, it passed, not sure, or hungry). It doesn't record what
-food it was, calories, your location or any notes.
+end, what you said was behind it (for example bored or tired), whether you took a
+breathing exercise (before version 1.4.0, the guided minute), and how it ended (having it, it
+passed, not sure, or hungry). It doesn't record which exercise you picked, what food it was,
+calories, your location or any notes.
 
 - Craving check-ins are stored **on that iPhone**, in the app's own storage. Steady doesn't
   put them in iCloud storage or sync them to your other devices, and the Mac app doesn't
