@@ -312,6 +312,7 @@ void main() {
               'weight': true,
               'promise': false,
               'dance': 'none',
+              'week': 'this',
             }),
       );
       expect(
@@ -336,6 +337,26 @@ void main() {
       );
       expect(
         AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          eaten: true,
+          health: true,
+          weight: false,
+          week: 'last',
+        ).properties['week'],
+        'last',
+      );
+      expect(
+        () => AnalyticsEvent.storyShared(
+          outcome: 'shared',
+          eaten: true,
+          health: true,
+          weight: false,
+          week: '2026-12-18',
+        ),
+        throwsA(isA<AssertionError>()),
+      );
+      expect(
+        AnalyticsEvent.storyShared(
           outcome: 'cancelled',
           eaten: false,
           health: false,
@@ -348,6 +369,7 @@ void main() {
           'weight': false,
           'promise': false,
           'dance': 'none',
+          'week': 'this',
         },
       );
       // Only a fixed label, never the app's own identifier.

@@ -16,6 +16,8 @@ library;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:health_sync_domain/health_sync_domain.dart';
+import 'package:metrics_presentation/src/weekly_recap.dart';
+import 'package:metrics_presentation/src/weight_detail.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -55,13 +57,15 @@ sealed class WeightChangeKnown extends WeeklyWeightChange {
 
   /// The span the change covers, for the card: `this week` when the weigh-in
   /// compared against is at most [weeklyWeightChangeThisWeekMaxDays] days
-  /// old, else its date, `since Nov 20`.
+  /// old, else its date, `since Nov 20`. Last week's picture says `Friday to
+  /// Friday` or the date ([recapWeightChange]).
   final String period;
 
-  /// One slot per day for the [weeklyWeightChangeDays] + 1 days from a week
-  /// ago to today, oldest first: that day's reading, or `null` for a day
-  /// without one. The first slot holds the reading compared against, even
-  /// when it was taken earlier than a week ago.
+  /// One slot per day, oldest first: that day's reading, or `null` for a day
+  /// without one. From [weeklyWeightChange], the [weeklyWeightChangeDays] + 1
+  /// days from a week ago to today, where the first slot holds the reading
+  /// compared against, even when it was taken earlier than a week ago. From
+  /// [recapWeightChange], the days between its two weigh-ins.
   final List<double?> readingsKg;
 }
 
@@ -137,6 +141,39 @@ WeeklyWeightChange weeklyWeightChange(
   final period = baseline.date.isBefore(oldestThisWeek)
       ? 'since ${_months[baseline.date.month - 1]} ${baseline.date.day}'
       : 'this week';
+  if (percent.abs() < weightSteadyBelowPercent) {
+    return WeightHoldingSteady(readingsKg: line, period: period);
+  }
+  return WeightChanged(percent: percent, readingsKg: line, period: period);
+}
+
+/// The recap's weight change on [today] as the shared picture shows it
+/// (#458): the very weigh-ins the recap compares ([recapWeight]), as a
+/// percentage. `Friday to Friday` when both are Fridays', else the date it
+/// starts from, `since Dec 19`. Unavailable with nothing to compare.
+WeeklyWeightChange recapWeightChange(
+  List<WeightReading> readings,
+  DateTime today,
+) {
+  final weight = recapWeight(readings, today);
+  final percent = weight == null ? null : recapWeightPercent(weight);
+  if (weight == null || percent == null) {
+    return const WeightChangeUnavailable();
+  }
+  final start = weight.from!.day;
+  final end = weight.to.day;
+  final byDay = {for (final r in readings) r.day: r.kg};
+  final line = [
+    for (
+      var day = start;
+      !day.isAfter(end);
+      day = DateTime(day.year, day.month, day.day + 1)
+    )
+      byDay[day],
+  ];
+  final period = weight.fromIsFriday && weight.toIsFriday
+      ? 'Friday to Friday'
+      : 'since ${_months[start.month - 1]} ${start.day}';
   if (percent.abs() < weightSteadyBelowPercent) {
     return WeightHoldingSteady(readingsKg: line, period: period);
   }

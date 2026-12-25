@@ -252,6 +252,9 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
   or CloudKit). Nothing to enter in App Store Connect.
 - **Checked 2026-12-23 (reminder answer, #396): no new answer.** `checkin_reminder_answered` (`on`,
   `from`) is a yes/no and a fixed label, Product Interaction already declared for Analytics.
+- **Checked 2026-12-25 (sharing last week, #458): no new answer.** `story_shared`'s `week` (`this` or
+  `last`) and the `shareLastWeekFromRecap` tap are fixed labels, Product Interaction already declared for
+  Analytics. No date, average or weight is sent.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 

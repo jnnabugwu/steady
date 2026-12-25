@@ -42,6 +42,7 @@ class WeeklyRecapPage extends ConsumerWidget {
     required this.onClosed,
     required this.onOpenMetric,
     required this.onLogWeight,
+    required this.onShareLastWeek,
     super.key,
   });
 
@@ -53,6 +54,10 @@ class WeeklyRecapPage extends ConsumerWidget {
 
   /// "Log today's weight" was tapped.
   final VoidCallback onLogWeight;
+
+  /// "Share last week" was tapped, with the recap's last day: the same call
+  /// Today's "Share last week" makes, so both open the same picture.
+  final ValueChanged<DateTime> onShareLastWeek;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -215,6 +220,23 @@ class WeeklyRecapPage extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+        ),
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: PrimaryButton(
+            key: const Key('recapShareLastWeek'),
+            onPressed: () => onShareLastWeek(week.end),
+            alignment: Alignment.center,
+            // Beside the words: `leading` would sit at the far edge.
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                Icon(LucideIcons.share, size: 16),
+                Flexible(child: Text('Share last week')),
+              ],
+            ),
           ),
         ),
       ],
