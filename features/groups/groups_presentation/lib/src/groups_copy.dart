@@ -109,15 +109,15 @@ abstract final class GroupsCopy {
   static const String shareFailed =
       "Couldn't open the share sheet. You can copy the code instead.";
 
-  /// What a friend receives: how to join with [invite], and where to get
-  /// Steady when [appStoreUrl] is known. No group or member name.
-  static String shareText(GroupInvite invite, DateTime now, Uri? appStoreUrl) {
-    final how =
-        "Join my group on Steady and see each other's stones through the "
-        'week. In Groups, tap "$haveCode" and enter ${invite.displayCode}.\n\n'
-        '${worksFor(invite.expiresAt, now)}';
-    return appStoreUrl == null ? how : '$how\n\nGet Steady: $appStoreUrl';
-  }
+  /// What a friend receives: the invite's [link], and its code for typing
+  /// in by hand. No group or member name, and no App Store link: the page
+  /// behind [link] has it for whoever doesn't have Steady, and one link
+  /// leaves no doubt which to tap.
+  static String shareText(GroupInvite invite, DateTime now, Uri link) =>
+      "Join my group on Steady and see each other's stones through the "
+      'week:\n$link\n\n'
+      'Or in Steady, open Groups, tap "$haveCode" and enter '
+      '${invite.displayCode}. ${worksFor(invite.expiresAt, now)}';
 
   /// A code works, but this iPhone doesn't have it: what a new one does.
   static const String replaceWarning =

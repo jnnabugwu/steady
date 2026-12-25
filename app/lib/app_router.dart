@@ -168,7 +168,8 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 /// the platform's initial route (e.g. `/checkin/2026-10-19`) wins, because
 /// `overridePlatformDefaultLocation` is left `false`.
 ///
-/// The only top-level `redirect` is [redirectMalformedCheckIn]. The iCloud
+/// The top-level `redirect`s are [redirectMalformedCheckIn] and
+/// [redirectGroupInvite]. The iCloud
 /// account status never redirects (CLAUDE.md §7: a banner, not a gate).
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
@@ -176,7 +177,8 @@ GoRouter router(Ref ref) {
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/',
     routes: $appRoutes,
-    redirect: (_, state) => redirectMalformedCheckIn(state.uri),
+    redirect: (_, state) =>
+        redirectGroupInvite(state.uri) ?? redirectMalformedCheckIn(state.uri),
   );
   ref.onDispose(router.dispose);
   return router;
@@ -1431,9 +1433,15 @@ class StartGroupRoute extends GoRouteData with $StartGroupRoute {
 }
 
 /// `/groups/join`: Join a group ([JoinGroupModule], #410). Then the group.
+/// An invite link opens it over whatever is showing ([openGroupInvite]), so
+/// Back returns there.
 class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
   /// Creates the route.
-  const JoinGroupRoute();
+  const JoinGroupRoute({this.$extra});
+
+  /// The code from an invite link ([openGroupInvite]). An extra, not a
+  /// parameter: a location is what gets logged.
+  final InvitedCode? $extra;
 
   /// Presents it over the shell, like [GroupsRoute].
   static final GlobalKey<NavigatorState> $parentNavigatorKey =
@@ -1441,14 +1449,40 @@ class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) => JoinGroupModule(
+    initialCode: $extra?.code,
     onJoined: (groupId) => GroupRoute(groupId: groupId).go(context),
     onConsentRequested: () => _askGroupsConsent(context),
-    onBack: () => const GroupsRoute().go(context),
+    onBack: () =>
+        context.canPop() ? context.pop() : const GroupsRoute().go(context),
     onSeeGroups: () => const GroupsRoute().go(context),
     contactEmail: groupsContactEmail,
     onEmailRequested: (code) => _emailAboutGroups(context, code),
   );
 }
+
+/// Opens Join over whatever is showing, with [code] in its field, or an
+/// empty field without one: an invite link was tapped (#413). Nothing is
+/// sent, and joining still takes the consent and a tap.
+///
+/// A sheet or dialog on top is closed, as if dismissed. The screen under it
+/// stays (onboarding, a meal half entered), and Back returns to it. If Join
+/// is already on top, only its code changes.
+void openGroupInvite(GoRouter router, String? code) {
+  _rootNavigatorKey.currentState?.popUntil((route) => route.settings is Page);
+  final location = const JoinGroupRoute().location;
+  final extra = code == null ? null : InvitedCode(code);
+  unawaited(
+    router.state.matchedLocation == location
+        ? router.replace<void>(location, extra: extra)
+        : router.push<void>(location, extra: extra),
+  );
+}
+
+/// An invite link that reaches the router itself, which only a launch
+/// straight into one could do: home, without its code. `SteadyApp` opens
+/// Join over it.
+String? redirectGroupInvite(Uri uri) =>
+    isGroupInviteLink(uri) ? const HomeRoute().location : null;
 
 /// `/groups/<groupId>`: one group ([GroupModule], #410). An ID they have no
 /// group for says they're no longer in it.
@@ -1495,7 +1529,7 @@ class GroupInviteRoute extends GoRouteData with $GroupInviteRoute {
     onConsentRequested: () => _askGroupsConsent(context),
     contactEmail: groupsContactEmail,
     onEmailRequested: (code) => _emailAboutGroups(context, code),
-    appStoreUrl: steadyAppStoreUrl,
+    linkFor: groupInviteLink,
   );
 }
 

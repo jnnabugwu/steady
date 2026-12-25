@@ -28,7 +28,7 @@ class GroupInviteModule extends ConsumerStatefulWidget {
     required this.onConsentRequested,
     required this.contactEmail,
     required this.onEmailRequested,
-    this.appStoreUrl,
+    required this.linkFor,
     super.key,
   });
 
@@ -47,8 +47,9 @@ class GroupInviteModule extends ConsumerStatefulWidget {
   /// Opens an email quoting the ban's code.
   final void Function(String? appealCode) onEmailRequested;
 
-  /// Steady on the App Store, for the friend who doesn't have it.
-  final Uri? appStoreUrl;
+  /// The link that opens Join with a code filled in (#413), shared with the
+  /// code. Gets `GroupInvite.displayCode`.
+  final Uri Function(String code) linkFor;
 
   @override
   ConsumerState<GroupInviteModule> createState() => _GroupInviteModuleState();
@@ -68,7 +69,7 @@ class _GroupInviteModuleState extends ConsumerState<GroupInviteModule> {
       GroupsCopy.shareText(
         invite,
         ref.read(groupsClockProvider)(),
-        widget.appStoreUrl,
+        widget.linkFor(invite.displayCode),
       ),
       origin: box == null ? null : box.localToGlobal(Offset.zero) & box.size,
     );

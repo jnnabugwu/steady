@@ -18,6 +18,7 @@ import 'package:coach_presentation/coach_presentation.dart'
         weeklyReadinessProvider;
 import 'package:daily_metrics_data/daily_metrics_data.dart';
 import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_presentation/food_log_presentation.dart'
     show
@@ -26,6 +27,8 @@ import 'package:food_log_presentation/food_log_presentation.dart'
         foodLogSupportAvailableProvider,
         pendingMealsProvider;
 import 'package:go_router/go_router.dart';
+import 'package:groups_presentation/groups_presentation.dart'
+    show groupsSupportAvailableProvider;
 import 'package:onboarding_presentation/onboarding_presentation.dart'
     show onboardingRepositoryProvider;
 import 'package:path_provider/path_provider.dart';
@@ -39,6 +42,7 @@ import 'package:steady/app_router.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
+import 'package:steady/groups_links.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
@@ -300,6 +304,13 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// Steady is on screen gets the in-app banner ([FoodEstimateReadyBanner]),
 /// laid over every screen at the top.
 ///
+/// It also opens Groups invite links (#413, `groups_links.dart`). iOS hands
+/// a universal link to Flutter once the first frame is up, whether it
+/// launched Steady or found it running, and this takes it before the router
+/// does, so the code in it is never part of a location. On a first launch it
+/// waits for the onboarding decision, so Join opens over onboarding and Back
+/// returns there. Where Groups aren't bound, a link goes home.
+///
 /// It also tracks screens for usage sharing (`screen_tracking.dart`): the
 /// router's top route on every navigation, and the app going to the
 /// background and coming back, so time on each screen and the screen the
@@ -313,10 +324,14 @@ class SteadyApp extends ConsumerStatefulWidget {
   ConsumerState<SteadyApp> createState() => _SteadyAppState();
 }
 
-class _SteadyAppState extends ConsumerState<SteadyApp> {
+class _SteadyAppState extends ConsumerState<SteadyApp>
+    with WidgetsBindingObserver {
   late final AppLifecycleListener _lifecycle;
   Timer? _midnight;
   OnboardingLaunchCheck? _onboardingCheck;
+
+  /// Done once this launch's onboarding decision has been acted on.
+  Future<void> _onboardingDecided = Future.value();
   StreamSubscription<void>? _reminderAnswers;
   StreamSubscription<void>? _workoutReminderAnswers;
   StreamSubscription<void>? _estimatesOpened;
@@ -328,6 +343,16 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
   @override
   void initState() {
     super.initState();
+    // Before the router's own observer, so invite links come here first.
+    WidgetsBinding.instance.addObserver(this);
+    final launched = Uri.tryParse(
+      WidgetsBinding.instance.platformDispatcher.defaultRouteName,
+    );
+    if (launched != null && isGroupInviteLink(launched)) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_openInvite(launched)),
+      );
+    }
     // keepAlive, so one read keeps it listening for the app's lifetime.
     ref.read(dailyMetricsRemoteRefreshProvider);
     _lifecycle = AppLifecycleListener(
@@ -373,6 +398,23 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     _router.routerDelegate.addListener(_trackScreen);
     // The first route is set by the first frame.
     WidgetsBinding.instance.addPostFrameCallback((_) => _trackScreen());
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(RouteInformation routeInformation) {
+    final link = routeInformation.uri;
+    if (!isGroupInviteLink(link)) return SynchronousFuture(false);
+    unawaited(_openInvite(link));
+    return SynchronousFuture(true);
+  }
+
+  Future<void> _openInvite(Uri link) async {
+    await _onboardingDecided;
+    if (!mounted) return;
+    if (!ref.read(groupsSupportAvailableProvider)) {
+      return _router.go(const HomeRoute().location);
+    }
+    openGroupInvite(_router, groupInviteCodeFrom(link));
   }
 
   /// Tells [_screens] which screen is on top: the top route's path
@@ -473,16 +515,21 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
     final check = _onboardingCheck = OnboardingLaunchCheck(
       ref.read(onboardingRepositoryProvider),
     );
+    final decided = Completer<void>();
+    _onboardingDecided = decided.future;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!await check.due || !mounted) return;
-      final router = ref.read(routerProvider);
-      // The person may have moved on while it was read: leave them there.
-      if (router.routerDelegate.currentConfiguration.isEmpty ||
-          router.state.matchedLocation != const HomeRoute().location) {
-        return;
-      }
-      router.go(const OnboardingRoute().location);
+      if (await check.due && mounted) _showOnboarding();
+      decided.complete();
     });
+  }
+
+  void _showOnboarding() {
+    // The person may have moved on while it was read: leave them there.
+    if (_router.routerDelegate.currentConfiguration.isEmpty ||
+        _router.state.matchedLocation != const HomeRoute().location) {
+      return;
+    }
+    _router.go(const OnboardingRoute().location);
   }
 
   /// Moves `checkInTodayProvider` to the new day if the date has changed,
@@ -524,6 +571,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _router.routerDelegate.removeListener(_trackScreen);
     _midnight?.cancel();
     _onboardingCheck?.cancel();
