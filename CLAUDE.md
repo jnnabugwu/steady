@@ -375,7 +375,7 @@ steady/
 
 **Before pushing code, run `scripts/test.sh --base origin/main` on the Mac** (decided
 2026-12-25). It tests the changed packages and everything that depends on them, goldens
-included; even every package takes under 3 minutes. Say in the PR what ran and what failed.
+included; even every package takes about 3 minutes. Say in the PR what ran and what failed.
 Never wave a failure through because `main` has it too: fix it first, or say so to Jordan.
 Docs-only changes don't need it. A cloud session runs on Linux, where goldens skip: say in the
 PR that they weren't compared.
