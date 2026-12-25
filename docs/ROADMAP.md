@@ -233,9 +233,7 @@ workout by hand".
 
 ## 1.3.8 — Not released yet
 
-On `main`. The version was cut (build 26) with the first part of the weekly promise (#417);
-the rest of the promise and the reminder card (#419 to #426) merged after it, so they need a
-later build.
+Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 
 - **My meals** (#367 to #371; not tried on a phone). Create a meal from saved foods, recent
   foods, a food search or by hand, then log it in one tap from the + sheet's chips or from
