@@ -251,18 +251,21 @@ steady/
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
 │   │                                # FoodCamera over the `camera` plugin)
 │   ├── groups/                     # iPhone only: Groups (#416), a few friends who see each other's
-│   │   │                            # stones: the foundation (#409), start, join and invite (#410), and
-│   │   │                            # its tab (#431)
+│   │   │                            # stones: the foundation (#409), start, join and invite (#410),
+│   │   │                            # its tab (#431), and the week and waves (#411)
 │   │   ├── groups_domain/           # GroupsMemberRepository, GroupsRepository, FriendGroup,
 │   │   │                            # MyGroups, GroupInvite, GroupsConsent (copy, version) + its
-│   │   │                            # repository, GroupsFailure; lib/testing.dart fakes
+│   │   │                            # repository, GroupsWeekRepository, GroupStone, GroupWave,
+│   │   │                            # GroupsWeekNotes + its store, GroupsFailure; lib/testing.dart fakes
 │   │   ├── groups_data/             # GroupsClient, HostedGroupsMemberRepository,
-│   │   │                            # HostedGroupsRepository, the member's secret and the invite
+│   │   │                            # HostedGroupsRepository, HostedGroupsWeekRepository,
+│   │   │                            # groups_week.json (device-only, §7), the member's secret and the invite
 │   │   │                            # codes in the Keychain (steady/groups_keychain, §8),
 │   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contracts
 │   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule;
 │   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
-│   │                                # GroupView, GroupInviteModule and their controllers
+│   │                                # GroupView, GroupWeekView, GroupInviteModule and their
+│   │                                # controllers; GroupsWeekSync, GroupWaveLine (Today)
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -558,6 +561,7 @@ copy:
 | `foodEstimateConsentRepositoryProvider` (`food_log_presentation`; bound on iOS only) | `keepAlive: true` | The file store owns the queue that serialises its writes. |
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `groupsSupportAvailableProvider`, `groupsClientProvider`, `groupsMemberRepositoryProvider`, `groupsRepositoryProvider`, `groupsConsentRepositoryProvider` and `groupsConsentGivenProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | Each repository runs its changes one at a time, so two taps can't make two members, or two looks two invite codes; the consent is the one answer every groups request checks (§5, "Groups"). |
+| `groupsWeekRepositoryProvider`, `groupsWeekNotesStoreProvider`, `groupsCheckInRepositoryProvider`, `groupsWeekSyncProvider`, `groupWavesProvider`, `sentWavesProvider` and `lastGroupWeeksProvider` (`groups_presentation`; the first three bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time, Today and the group share the waves, and the last loaded week outlives its screen, in memory only. `groupWeekProvider(groupId)` is an auto-dispose family. |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, Talk to Charles, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -1204,7 +1208,7 @@ what's sent, kept or shown changes materially**.
   group (`GroupView`) under them. It reads the groups again when the tab comes back up and on resume; a
   read that fails keeps them on screen. Anything that leads to a group goes to `GroupRoute`.
 - **Over the tab (#410):** `/groups/start` and `/groups/join` (pushed, so Back returns to the same group) and
-  `/groups/<id>/invite`, on the root navigator. Friends' stones are #411; managing and leaving are #412.
+  `/groups/<id>/invite`, on the root navigator. Managing and leaving are #412.
 - **Starting and joining send `today`**, the date where the person is: friends see their stones from then on.
 - **Start and Join open in this order** (`GroupEntryGate`): consent, then their groups read again, then
   the limit or a ban, and only then a form. The limit's number is always the server's.
@@ -1215,6 +1219,23 @@ what's sent, kept or shown changes materially**.
   a new one replaces the old, so `HostedGroupsRepository.invite` keeps the current one in the Keychain
   (§8) and shows it again while its expiry matches the server's. A working code that isn't on this iPhone
   is `GroupsInviteElsewhereFailure`, and only "Make a new code" (`makeInvite`) replaces it.
+- **Stones and waves (#411).** `GroupsWeekSync` runs at launch, on resume, after every check-in
+  (lock-screen answers too) and after starting or joining (`startGroupsWeekSync`,
+  `app/lib/groups_sync.dart`). It asks for their groups, which is also what the server counts as opening
+  Steady, so it runs in a week with no stones; then it sends the whole Friday to Thursday week. **A skipped
+  day can't be sent**: `GroupStone` has no value for it. It's left out like an unanswered one, which takes
+  its stone back. A failed send is dropped and the next run sends the week again; a check-in that can't be
+  read stops the run, since leaving it out would remove its stone. No day from before they joined goes: this
+  iPhone remembers the day it first saw them in each group, and on a new iPhone starts from the earliest
+  stone the group already shows of theirs.
+- **`GroupWeekView`** shows everyone as a `CairnWeek`, two across: the person first, then by when they
+  joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
+  with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
+  its time (`LastGroupWeeks`, never written down).
+- **Waves:** one a day to each friend. Received ones are read for today and yesterday (a friend's clock can
+  be behind) and shown only on the day this iPhone first read them. Today has one line, `GroupWaveLine`
+  (`TodayScreen.groupWave`), and only while there's a wave: it opens the group, and goes once that group was
+  on screen or at midnight. The Week tab has nothing about groups.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
   `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md). `steadyAppStoreUrl`
   there is the link an invite is shared with.
@@ -1493,7 +1514,10 @@ The member's random ID and secret are one synchronizable Keychain item (§8), ne
 `UserDefaults` or CloudKit: iCloud Keychain carries it to the person's other iPhones when it's on, and it
 survives deleting the app. A Keychain error is a failure, never "no member", which would make a second
 one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
-them first. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
+them first. `groups_week.json` (`FileGroupsWeekNotesStore`, #411) is what this iPhone remembers about their
+groups' weeks: the day it first saw them in each group, who they waved at and when, and which waves were
+noticed and opened. Random IDs and days only, never a name or a stone; device-only like the consent, in the
+person's own device backup, and cleared once they're in no group. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
 skipped day is never sent.
 
 **Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
@@ -1882,8 +1906,11 @@ and the profiles are regenerated (#148), so it signs.
   `groupsConsentRepositoryProvider` to `FileGroupsConsentRepository` on `groups_consent.json`
   (`groupsConsentFile`), `groupsClientProvider` (declared in `app/lib/providers.dart`) to the one
   `GroupsClient` over `steadyProxyClientProvider`, reading `isGroupsConsentGiven` of
-  `groupsConsentGivenProvider`, and `groupsMemberRepositoryProvider` and `groupsRepositoryProvider` (#410)
-  to `HostedGroupsMemberRepository` and `HostedGroupsRepository` over that client and the Keychain.
+  `groupsConsentGivenProvider`, and `groupsMemberRepositoryProvider`, `groupsRepositoryProvider` (#410) and
+  `groupsWeekRepositoryProvider` (#411) to `HostedGroupsMemberRepository`, `HostedGroupsRepository` and
+  `HostedGroupsWeekRepository` over that client and the Keychain; `groupsWeekNotesStoreProvider` to
+  `FileGroupsWeekNotesStore` on `groups_week.json` (`groupsWeekFile`), and `groupsCheckInRepositoryProvider`
+  to the shared store's check-ins. `groupsTodayProvider` is checkin's `checkInTodayProvider` in the shared list.
   `groups_data`'s contracts run against them over a stand-in server written
   from steady-backend's README: our reading of it, not recordings.
 - The workout week is bound on iOS only, in the same block (#291):

@@ -693,7 +693,11 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
       after reopening the invite.
 - [x] The Groups tab (#431): the person's groups along the top, Start and Join behind a +, and the picked
       group. Starting and joining send the person's own date.
-- [ ] The group's week, manage, links, notifications and usage events: #411 to #415.
+- [x] Stones and waves (#411): the week sent after each check-in, at launch and on resume, everyone's
+      stacks on the group, and the wave line on Today. Tested against stand-ins only.
+- [ ] Stones and waves between two physical iPhones, against the real server: a check-in changed to "Not
+      today" takes the stone away, and a wave shows on the other's Today.
+- [ ] Manage, links, notifications and usage events: #412 to #415.
 
 ## Feature: share cards
 
