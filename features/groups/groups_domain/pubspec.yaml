@@ -1,5 +1,5 @@
 name: groups_domain
-description: "Groups (iPhone): the member's own identity, the consent to what a group shares, and the typed failures."
+description: "Groups (iPhone): the member's own identity, their groups and invites, the consent to what a group shares, and the typed failures."
 version: 0.0.1
 homepage:
 publish_to: 'none'
@@ -13,10 +13,13 @@ dependencies:
     path: ../../../packages/shared/failures
   flutter:
     sdk: flutter
+  freezed_annotation: ^3.1.0
 
 dev_dependencies:
+  build_runner: ^2.17.1
   flutter_test:
     sdk: flutter
+  freezed: ^4.0.3
   very_good_analysis: ^11.0.0
 
 flutter:

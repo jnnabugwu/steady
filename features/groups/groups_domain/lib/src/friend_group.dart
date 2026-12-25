@@ -1,0 +1,115 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'friend_group.freezed.dart';
+
+/// The longest group name the server takes, in Unicode code points.
+const int groupNameMaxLength = 40;
+
+/// One person in a [FriendGroup].
+@freezed
+abstract class GroupMember with _$GroupMember {
+  /// Creates a member.
+  const factory GroupMember({
+    /// Their random member ID. Never shown, logged or recorded.
+    required String id,
+
+    /// The name they chose.
+    required String name,
+
+    /// Whether they run the group.
+    required bool runsGroup,
+  }) = _GroupMember;
+}
+
+/// What only whoever runs a [FriendGroup] is told about it.
+@freezed
+abstract class GroupRunning with _$GroupRunning {
+  /// Creates it.
+  const factory GroupRunning({
+    /// When the group's invite code stops working, or `null` with none that
+    /// works. The server never says the code itself again.
+    DateTime? inviteExpiresAt,
+
+    /// Who takes over if they go, or `null` for no choice.
+    String? nextMemberId,
+
+    /// Whether they took the group over and haven't been told yet.
+    @Default(false) bool tookOver,
+  }) = _GroupRunning;
+}
+
+/// A small private group of friends, as one of its members sees it.
+@freezed
+abstract class FriendGroup with _$FriendGroup {
+  /// Creates a group.
+  const factory FriendGroup({
+    /// Its random ID.
+    required String id,
+
+    /// Its name.
+    required String name,
+
+    /// Whether the person asking runs it.
+    required bool youRunIt,
+
+    /// How many months without opening Steady takes someone out.
+    required int inactiveMonths,
+
+    /// Everyone in it, longest-standing first.
+    required List<GroupMember> members,
+
+    /// Only when [youRunIt].
+    GroupRunning? running,
+  }) = _FriendGroup;
+}
+
+/// The groups the person is in, and how many they can be in.
+@freezed
+abstract class MyGroups with _$MyGroups {
+  /// Creates it. With no member yet, everything is empty.
+  const factory MyGroups({
+    /// Their groups, the first they joined first.
+    @Default(<FriendGroup>[]) List<FriendGroup> groups,
+
+    /// How many groups a person can be in, as the server said it; `null`
+    /// when it wasn't asked (no member yet). Never a number of the app's own.
+    int? groupLimit,
+
+    /// Their own member ID, or `null` when they have none.
+    String? memberId,
+  }) = _MyGroups;
+
+  const MyGroups._();
+
+  /// Whether they can't start or join another.
+  bool get atLimit => switch (groupLimit) {
+    final limit? => groups.length >= limit,
+    null => false,
+  };
+
+  /// The name they go by, the same in every group, or `null` when they're in
+  /// none (the server says it only as part of a group).
+  String? get myName {
+    for (final group in groups) {
+      for (final member in group.members) {
+        if (member.id == memberId) return member.name;
+      }
+    }
+    return null;
+  }
+
+  /// The group called [id], or `null` when they aren't in it.
+  FriendGroup? byId(String id) {
+    for (final group in groups) {
+      if (group.id == id) return group;
+    }
+    return null;
+  }
+
+  /// These with [group] in them: in its place if it was already there.
+  MyGroups withGroup(FriendGroup group) => copyWith(
+    groups: byId(group.id) == null
+        ? [...groups, group]
+        : [for (final g in groups) g.id == group.id ? group : g],
+  );
+}

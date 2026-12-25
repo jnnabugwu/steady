@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
+import 'package:groups_data/src/group_invite_store.dart';
 import 'package:groups_data/src/groups_client.dart';
 import 'package:groups_data/src/groups_credentials.dart';
 import 'package:groups_data/src/groups_wire.dart';
@@ -13,10 +14,18 @@ import 'package:groups_domain/groups_domain.dart';
 /// taps can't make two members.
 class HostedGroupsMemberRepository implements GroupsMemberRepository {
   /// Creates the repository.
-  HostedGroupsMemberRepository({required this._client, required this._store});
+  ///
+  /// `invites` are the group codes this iPhone keeps: deleting the member
+  /// forgets them too.
+  HostedGroupsMemberRepository({
+    required this._client,
+    required this._store,
+    required this._invites,
+  });
 
   final GroupsClient _client;
   final GroupsCredentialsStore _store;
+  final GroupInviteStore _invites;
 
   Future<void> _queue = Future<void>.value();
 
@@ -71,14 +80,21 @@ class HostedGroupsMemberRepository implements GroupsMemberRepository {
       case Err(:final failure):
         return Err(failure);
     }
-    if (stored == null) return const Ok(unit);
+    if (stored == null) return await _invites.clear();
     return switch (await _delete(stored)) {
       // "No such member" is what a delete whose answer got lost says the
       // second time: their data is gone either way.
-      Ok() || Err(failure: GroupsNotAMemberFailure()) => await _store.clear(),
+      Ok() || Err(failure: GroupsNotAMemberFailure()) => await _forget(),
       Err(:final failure) => Err(failure),
     };
   });
+
+  /// The codes first: if either can't be forgotten, the member is still here
+  /// and the delete can be tried again.
+  ResultFuture<Unit> _forget() async => switch (await _invites.clear()) {
+    Ok() => await _store.clear(),
+    Err(:final failure) => Err(failure),
+  };
 
   /// Runs [op] with a usable [name] and the stored member, once consent is
   /// given. Without it, not even the Keychain is read.

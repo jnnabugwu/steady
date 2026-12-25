@@ -1,7 +1,8 @@
 /// In-memory fakes of the groups repositories, for tests here and in
-/// `app/`. `groups_data` runs the shared contract against
-/// `InMemoryGroupsMemberRepository`.
+/// `app/`. `groups_data` runs the shared contracts against
+/// `InMemoryGroupsMemberRepository` and `InMemoryGroupsRepository`.
 library;
 
 export 'testing/in_memory_groups_consent_repository.dart';
 export 'testing/in_memory_groups_member_repository.dart';
+export 'testing/in_memory_groups_repository.dart';
