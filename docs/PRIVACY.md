@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 24 December 2026.
+Effective 25 December 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -76,7 +76,7 @@ Backup of the phone like any other app data. It isn't sent to the coach, to Anth
 server. If the evening reminder is on, the notification shows your promise, so it can appear on your
 lock screen. Your daily answer is saved as that day's check-in, like before. If usage sharing is on,
 saving a promise is one anonymous event that says only whether it's your first, last week's again, a new one
-or a change to this week's, never the words. In later versions the JSON data export includes them. Deleting the app removes them.
+or a change to this week's, never the words. The JSON data export includes them. Deleting the app removes them.
 
 ## Getting started
 
@@ -445,8 +445,8 @@ it's what your Mac shows. Steady:
   a short summary of each coach session, and a summary may mention a number the coach
   discussed.
 
-**Workouts (planned, not in any released version).** A workout week is decided but not built.
-When it ships, on iPhone and with your permission, Steady will also read your workouts from
+**Workouts.** From the version with the workout week, on iPhone and with your permission, Steady also
+reads your workouts from
 Apple Health (the type, start, duration and energy of each) to show which planned workouts
 happened this week. Same rules as above: read fresh each time, never saved by Steady, never put in
 iCloud storage, and Steady never writes a workout to Apple Health. What Steady does keep, **on
@@ -468,7 +468,7 @@ on Health in iCloud. That's Apple's storage, managed in the Health app and your 
 settings, not Steady's. You can turn off Steady's access at any time in the Health app or in
 Settings → Privacy & Security → Health. The Mac app doesn't use Apple Health.
 
-**Videos with Charles (in development, not in any released version).** On iPhone, Steady can
+**Videos with Charles.** From the version with these videos, on iPhone, Steady can
 film a video with its tortoise, Charles, dancing on the preview. It asks for the camera, and for
 the microphone for the video's sound (you can say no and film without it). The video is a
 temporary file on your iPhone, and so is the copy with Charles added to it (made on the phone for the share sheet); both are deleted when you close that screen. If you tap Save to Photos, iOS asks to let Steady add to your library (it can't see your other photos), and the saved copy is yours to keep or delete. You can also choose a video you already have, through the system picker, which needs no permission. **Steady never sends it
@@ -507,8 +507,8 @@ any time.
   from a saved or recent food in the + sheet, how you logged it (spoken, typed,
   photographed, added by hand, read from a label, scanned from a barcode, found by a search,
   saved food or recent food), how many items were saved, and whether you changed any item before saving
-  (never what you ate, its name, an amount, calories or any other nutrition number). Planned,
-  with the workout week and not in any released version: when you save a workout plan, how many
+  (never what you ate, its name, an amount, calories or any other nutrition number). From
+  the version with the workout week, also: when you save a workout plan, how many
   items it has and where you saved it from (first-run introduction, the short setup from Today,
   or editing later); whether you answered "Yes" or "Not today" for a planned workout (a yes/no that a planned workout was marked done, which the App Privacy label lists as Fitness for analytics, not linked to you); and
   whether each of the two workout reminders is on (yes or no, never a time); from the version with weekly promises, when you
@@ -517,7 +517,7 @@ any time.
   introduction, a type Health recorded, or something else) and whether you gave minutes (yes or no), never its name, the minutes
   or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, from the version with weekly promises, when you save one, whether it's a first one, last week's again, a new one or a change to this week's, never its words; and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
-  whether you copied or shared it, never what it says, its colour or a number on it; and, in development with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. From version 1.4.0, also: that you started a group, joined one (and whether an invite link
+  whether you copied or shared it, never what it says, its colour or a number on it; and, from the version with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. From version 1.4.0, also: that you started a group, joined one (and whether an invite link
   filled the code in), left one or waved at someone, never which group, who, a name, a code or an ID. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
@@ -571,7 +571,8 @@ the preview shows you the picture first, and you can turn any of them off before
 ## Your data, your control
 
 - **Export:** in Steady's Settings you can export your data as CSV or JSON. From version
-  1.2.0, on iPhone, the JSON file also has your saved foods and your meals (the CSV doesn't). It leaves
+  1.2.0, on iPhone, the JSON file also has your saved foods and your meals, and, from the version with weekly promises,
+  your promises (the CSV has none of these). It leaves
   out Groups: your stones are in it as your check-ins, and the names are other people's too. To ask
   for what the server has about you, email us.
 - **Delete:** deleting the app removes its data from that device. It doesn't delete Groups data on
