@@ -111,7 +111,7 @@ class FakeGroupsServer extends http.BaseClient {
       ),
       ('POST', GroupsWire.groupsPath) => asMember(
         request,
-        (id) => _named(body, max: groupNameMaxLength, (name) {
+        (id) => _named(body, max: groupNameMaxLength, withToday: true, (name) {
           if (_atLimit(id)) return _limit();
           final group = _newGroup(name)..members.add(id);
           if (loseNextStart) {
@@ -167,7 +167,8 @@ class FakeGroupsServer extends http.BaseClient {
   }
 
   http.StreamedResponse _join(Object? json, String id) {
-    if (json case {'code': final String typed} when json.length == 1) {
+    if (json case {'code': final String typed, 'today': final String today}
+        when json.length == 2 && _isDay(today)) {
       final code = typed.replaceAll(RegExp(r'[\s-]'), '').toUpperCase();
       final group = allGroups.where((g) => g.code == code).firstOrNull;
       if (group == null) return error(404, 'invite_invalid');
@@ -271,14 +272,23 @@ class FakeGroupsServer extends http.BaseClient {
         : error(401, 'member_auth_failed');
   }
 
+  // Optional on the server, but the app always sends it.
+  static bool _isDay(Object? day) =>
+      day is String && RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day);
+
   /// `{"name"}` and nothing else, as the server's strict schema has it.
+  /// [withToday] for a group's, which comes with the person's date.
   http.StreamedResponse _named(
     String body,
     http.StreamedResponse Function(String name) handle, {
     int max = groupsMemberNameMaxLength,
+    bool withToday = false,
   }) {
     final json = jsonDecode(body);
-    if (json is! Map || json.length != 1 || json['name'] is! String) {
+    if (json is! Map ||
+        json.length != (withToday ? 2 : 1) ||
+        (withToday && !_isDay(json['today'])) ||
+        json['name'] is! String) {
       return error(400, 'bad_request');
     }
     final name = (json['name'] as String).trim();

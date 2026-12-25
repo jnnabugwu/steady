@@ -251,8 +251,8 @@ steady/
 │   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
 │   │                                # FoodCamera over the `camera` plugin)
 │   ├── groups/                     # iPhone only: Groups (#416), a few friends who see each other's
-│   │   │                            # stones: the foundation (#409), start, join and invite (#410). No
-│   │   │                            # way in from any screen until its tab (#431)
+│   │   │                            # stones: the foundation (#409), start, join and invite (#410), and
+│   │   │                            # its tab (#431)
 │   │   ├── groups_domain/           # GroupsMemberRepository, GroupsRepository, FriendGroup,
 │   │   │                            # MyGroups, GroupInvite, GroupsConsent (copy, version) + its
 │   │   │                            # repository, GroupsFailure; lib/testing.dart fakes
@@ -262,7 +262,7 @@ steady/
 │   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contracts
 │   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule;
 │   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
-│   │                                # GroupModule, GroupInviteModule and their controllers
+│   │                                # GroupView, GroupInviteModule and their controllers
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -682,18 +682,19 @@ deep linking at all.
 
 **Tabs.** `AppShellRoute` is a typed `StatefulShellRoute` (`app/lib/app_router.dart`),
 laid out by `AppShell` (`app/lib/app_shell.dart`) with the floating `GlassTabBar` over
-its content. Three branches, each with its own navigation stack: Today
-(`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history) and Settings (`/settings`,
-`SettingsRoute`). **The coach has no tab (#433):** Talk to Charles (`/coach`, `CoachRoute`,
+its content. Four branches, each with its own navigation stack: Today
+(`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history), Groups (`/groups`,
+`GroupsRoute`, #431, below, "Groups") and Settings (`/settings`, `SettingsRoute`). **The coach has no tab (#433):** Talk to Charles (`/coach`, `CoachRoute`,
 iPhone only) is nested under `HomeRoute`, on the root navigator over the shell. The + sheet
 pushes it, so back returns to the tab the person was on, and a cold start has Today beneath
 it. `CoachRoute.redirect` sends `/coach` and everything under it home on the Mac, so no coach
-screen is ever built there. **On the iPhone the bar has two tabs (Today, Week) and a +
-beside it** (#229; Groups, #431, is to be the third): `visibleBranches(addSheet:)` drops Settings where
-the + sheet exists (`foodLogSupportAvailableProvider`), and `GlassTabBar.onAdd` draws the
+screen is ever built there. **On the iPhone the bar has three tabs (Today, Week, Groups) and a +
+beside it** (#229, #431): `visibleBranches(addSheet:, groups:)` drops Settings where
+the + sheet exists (`foodLogSupportAvailableProvider`) and Groups where they aren't bound
+(`groupsSupportAvailableProvider`, the Mac), and `GlassTabBar.onAdd` draws the
 round teal + the bar's height beside it (the bar narrows; `AppShell.bottomInset` is
 unchanged, since both sit on one line). **Settings keeps its branch, with no tab**: the
-gears in Today's and Week's headers go to `/settings`, no tab is lit there
+gears in Today's, Week's and Groups' headers go to `/settings`, no tab is lit there
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
@@ -1195,12 +1196,16 @@ what's sent, kept or shown changes materially**.
   confirms; "no such member" counts, since that's what a retry after a lost answer gets.
 - **`GroupsFailure`** is sealed, one per thing a screen says differently: offline, turned off, wrong
   or expired code, group full, at the group limit (the number is the server's), not in that group any
-  more, no longer a member at all, banned, name refused (theirs or the group's), too many tries, not
+  more, someone else gone from it, no longer a member at all, banned, name refused (theirs or the group's), too many tries, not
   whoever runs the group, a working code that isn't on this iPhone, server, storage.
-- **The screens (#410)** are `/groups` (`GroupsRoute`: "Stack with friends", or the person's groups) and,
-  under it, `/groups/start`, `/groups/join`, `/groups/<id>` and `/groups/<id>/invite`, nested under
-  `HomeRoute` on the root navigator. **Nothing links to them until the Groups tab (#431)**, which hosts
-  `GroupsHomeModule`. Friends' stones are #411; managing and leaving are #412.
+- **The Groups tab (#431)** is `/groups` (`GroupsRoute`) and `/groups/<id>` (`GroupRoute`), siblings with
+  one page key: the same `GroupsHomeModule`, changing in place. It shows "Stack with friends", or their
+  groups along the top (the first unless the route names one) with a + for Start and Join, and the picked
+  group (`GroupView`) under them. It reads the groups again when the tab comes back up and on resume; a
+  read that fails keeps them on screen. Anything that leads to a group goes to `GroupRoute`.
+- **Over the tab (#410):** `/groups/start` and `/groups/join` (pushed, so Back returns to the same group) and
+  `/groups/<id>/invite`, on the root navigator. Friends' stones are #411; managing and leaving are #412.
+- **Starting and joining send `today`**, the date where the person is: friends see their stones from then on.
 - **Start and Join open in this order** (`GroupEntryGate`): consent, then their groups read again, then
   the limit or a ban, and only then a form. The limit's number is always the server's.
 - **Trying again never makes a second member or group.** `StartGroupController` sends a name once, and

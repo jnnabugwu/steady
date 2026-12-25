@@ -14,6 +14,7 @@ import 'package:steady/groups_links.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
+import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
 
 /// `/groups` and the routes under it in the real app (#410).
 void main() {
@@ -102,8 +103,8 @@ void main() {
     });
   }
 
-  testWidgets('starting: consent, the names, the invite, then the group, with '
-      'Groups and Today beneath', (tester) async {
+  testWidgets('starting: consent, the names, the invite, then the group on '
+      'the tab', (tester) async {
     final container = await pumpApp(tester);
     await tapKey(tester, 'groupsStart');
     expect(location(container), '/groups-consent');
@@ -118,11 +119,105 @@ void main() {
     await tapKey(tester, 'groupInviteDone');
     expect(location(container), '/groups/group-1');
     expect(find.text("It's quiet in here"), findsOneWidget);
-    await tapKey(tester, 'groupsBack');
-    expect(location(container), '/groups');
     expect(find.text('Crew'), findsOneWidget);
-    await tapKey(tester, 'groupsBack');
-    expect(location(container), '/');
+  });
+
+  group('the tab (#431)', () {
+    final bar = find.byKey(const Key('appTabBar'));
+    List<String> tabs(WidgetTester tester) => [
+      for (final tab in tester.widget<GlassTabBar>(bar).items) tab.label,
+    ];
+    int? selected(WidgetTester tester) =>
+        tester.widget<GlassTabBar>(bar).selectedIndex;
+    Future<void> tapTab(WidgetTester tester, String label) async {
+      await tester.tap(find.descendant(of: bar, matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('no Groups tab where Groups are not bound (the Mac)', (
+      tester,
+    ) async {
+      await pumpApp(tester, coldStart: '/', bound: false);
+      expect(tabs(tester), ['Today', 'Week', 'Settings']);
+      await tapTab(tester, 'Settings');
+      expect(selected(tester), 2);
+    });
+
+    testWidgets('a cold start in no group: Stack with friends, on the third '
+        'tab, with nothing sent', (tester) async {
+      final container = await pumpApp(tester);
+      expect(tabs(tester), ['Today', 'Week', 'Groups', 'Settings']);
+      expect(selected(tester), 2);
+      expect(find.text('Stack with friends'), findsOneWidget);
+      expect(members.requests, 0);
+      await tapTab(tester, 'Today');
+      expect(location(container), '/');
+      await tapTab(tester, 'Groups');
+      expect(location(container), '/groups');
+      expect(
+        [for (final e in analytics.events) '${e.properties}'].join(),
+        contains('tabGroups'),
+      );
+    });
+
+    testWidgets('a cold start in one group shows it', (tester) async {
+      await inCrew();
+      await pumpApp(tester);
+      expect(find.byKey(const Key('groupsRow_0')), findsOneWidget);
+      expect(find.byKey(const Key('groupQuiet')), findsOneWidget);
+    });
+
+    testWidgets('three groups: one tap switches in place, the tab keeps the '
+        'pick, and Back from Start returns to it', (tester) async {
+      await inCrew();
+      for (final (name, friend) in [('Hikers', 'Sam'), ('Gym', 'Alex')]) {
+        await groups.joinGroup(groups.addFriendsGroup(name, people: [friend]));
+      }
+      final container = await pumpApp(tester);
+      await tapKey(tester, 'groupsRow_2');
+      expect(location(container), '/groups/group-3');
+      expect(find.text('Alex'), findsOneWidget);
+      expect(find.byType(GroupsHomeModule), findsOneWidget);
+      expect(selected(tester), 2);
+      await tapTab(tester, 'Week');
+      await tapTab(tester, 'Groups');
+      expect(find.text('Alex'), findsOneWidget);
+      await tapKey(tester, 'groupsAdd');
+      await tapKey(tester, 'groupsStart');
+      expect(find.text("You're in three groups"), findsOneWidget);
+      await tapKey(tester, 'groupsBack');
+      expect(location(container), '/groups/group-3');
+      expect(find.text('Alex'), findsOneWidget);
+    });
+
+    testWidgets('coming back to the tab reads the groups again', (
+      tester,
+    ) async {
+      final crew = await inCrew();
+      await pumpApp(tester);
+      await tapTab(tester, 'Today');
+      groups.friendJoins(crew.id, 'Sam');
+      await tapTab(tester, 'Groups');
+      expect(find.text('Sam'), findsOneWidget);
+    });
+
+    testWidgets('a cold start at a group picks it, and the gear opens '
+        'Settings', (tester) async {
+      await inCrew();
+      await groups.joinGroup(groups.addFriendsGroup('Hikers'));
+      final container = await pumpApp(tester, coldStart: '/groups/group-2');
+      expect(find.text('Sam'), findsOneWidget);
+      await tapKey(tester, 'groupsSettings');
+      expect(location(container), '/settings');
+    });
+
+    testWidgets('a cold start at Start goes back to the tab', (tester) async {
+      await inCrew();
+      final container = await pumpApp(tester, coldStart: '/groups/start');
+      await tapKey(tester, 'groupsBack');
+      expect(location(container), '/groups');
+      expect(bar.hitTestable(), findsOneWidget);
+    });
   });
 
   testWidgets('"Not now" to the consent comes back to Groups, with nothing '
@@ -168,8 +263,8 @@ void main() {
     await inCrew();
     final container = await pumpApp(tester, coldStart: '/groups/garbage');
     expect(find.text("You're no longer in this group."), findsOneWidget);
-    await tapKey(tester, 'groupSeeGroups');
-    expect(location(container), '/groups');
+    await tapKey(tester, 'groupsRow_0');
+    expect(location(container), '/groups/group-1');
   });
 
   testWidgets('at the limit, "See my groups" goes there', (tester) async {

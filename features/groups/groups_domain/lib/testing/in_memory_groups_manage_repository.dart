@@ -94,8 +94,9 @@ class InMemoryGroupsManageRepository implements GroupsManageRepository {
         final together = groups
             .inGroups(me)
             .any((group) => group.members.contains(memberId));
-        if (!together || memberId == me)
+        if (!together || memberId == me) {
           return const Err(GroupsMemberGoneFailure());
+        }
         reports.add((memberId, reason));
         return const Ok(unit);
       });

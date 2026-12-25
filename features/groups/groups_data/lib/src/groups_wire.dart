@@ -11,7 +11,7 @@ abstract final class GroupsWire {
   /// `PATCH {"name"}` or `DELETE`, with the member headers: `204`.
   static const String mePath = '/api/groups/members/me';
 
-  /// `GET`: `200 {"groupLimit", "groups"}`. `POST {"name"}`:
+  /// `GET`: `200 {"groupLimit", "groups"}`. `POST {"name", "today"}`:
   /// `201 {"group"}`.
   static const String groupsPath = '/api/groups';
 
@@ -19,7 +19,8 @@ abstract final class GroupsWire {
   /// off the group's earlier code.
   static const String invitePath = '/api/groups/invite';
 
-  /// `POST {"code"}`: `200 {"group"}`, also for a group they're already in.
+  /// `POST {"code", "today"}`: `200 {"group"}`, also for a group they're
+  /// already in.
   static const String joinPath = '/api/groups/join';
 
   /// The member's ID.
@@ -28,6 +29,11 @@ abstract final class GroupsWire {
   /// The member's secret.
   static const String memberSecretHeader = 'x-steady-member-secret';
 }
+
+/// The calendar day of [now] where the person is, as the server takes days.
+String groupsDay(DateTime now) =>
+    '${'${now.year}'.padLeft(4, '0')}-${'${now.month}'.padLeft(2, '0')}'
+    '-${'${now.day}'.padLeft(2, '0')}';
 
 /// `{"groupLimit", "groups"}` as [memberId] sees it, or `null` when it isn't
 /// that.
