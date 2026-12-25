@@ -17,6 +17,8 @@ export 'src/groups_consent.dart';
 export 'src/groups_failures.dart';
 export 'src/groups_manage_repository.dart';
 export 'src/groups_member_repository.dart';
+export 'src/groups_push_repository.dart';
 export 'src/groups_repository.dart';
 export 'src/groups_week_notes.dart';
 export 'src/groups_week_repository.dart';
+export 'src/wave_notifications.dart';

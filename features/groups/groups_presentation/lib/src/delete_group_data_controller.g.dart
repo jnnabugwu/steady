@@ -46,7 +46,7 @@ final class DeleteGroupDataControllerProvider
 }
 
 String _$deleteGroupDataControllerHash() =>
-    r'8406626dc89fd709b4ee57ca943f704d8af147c5';
+    r'8f737aa5ed33683bac6c5ba6dd11389b9bc0eb90';
 
 /// "Delete my group data" in Settings (#412): `true` once the server
 /// confirmed and this iPhone forgot the member, the codes and what it noted

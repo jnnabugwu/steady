@@ -566,6 +566,7 @@ copy:
 | `foodEstimateConsentGivenProvider` (the `FoodEstimateConsentGiven` AsyncNotifier, `food_log_presentation`) | `keepAlive: true` | The one consent answer every estimate checks (§5, "Food estimates"); a settled `true` for the current consent version is the only yes (`isFoodEstimateConsentGiven`). Its own answer, never the coach's. |
 | `groupsSupportAvailableProvider`, `groupsClientProvider`, `groupsMemberRepositoryProvider`, `groupsRepositoryProvider`, `groupsManageRepositoryProvider`, `groupsNoticesProvider` (which notices were read, in memory), `groupsConsentRepositoryProvider` and `groupsConsentGivenProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | Each repository runs its changes one at a time, so two taps can't make two members, or two looks two invite codes; the consent is the one answer every groups request checks (§5, "Groups"). |
 | `groupsWeekRepositoryProvider`, `groupsWeekNotesStoreProvider`, `groupsCheckInRepositoryProvider`, `groupsWeekSyncProvider`, `groupWavesProvider`, `sentWavesProvider` and `lastGroupWeeksProvider` (`groups_presentation`; the first three bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time, Today and the group share the waves, and the last loaded week outlives its screen, in memory only. `groupWeekProvider(groupId)` is an auto-dispose family. |
+| `waveNotificationsProvider`, `waveNotificationSettingsRepositoryProvider`, `groupsPushRepositoryProvider` and `waveNotificationsSyncProvider` (`groups_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped, like the reminder's: the channel holds the listener for taps, and the sync runs one at a time (#414). |
 | `subscriptionRepositoryProvider` and `subscriptionSupportAvailableProvider` (`subscription_presentation`; bound on iOS only) | `keepAlive: true` | The repository owns RevenueCat's one-time setup; support is a constant for the app's lifetime. |
 | `subscriptionStatusControllerProvider` (`subscription_presentation`) | `keepAlive: true` | App-scoped, like the consent answer: the paywall, Talk to Charles, the nudge's way in and Settings all read it; `SteadyApp` re-reads it on every resume. A failed purchase or restore returns its `Result` and leaves the state as it was. |
 | `reminderSyncProvider`, `reminderSchedulerProvider` and the reminder's other providers (`reminder_presentation`; bound on iOS only) | `keepAlive: true` | App-scoped: the sync runs one at a time and the scheduler holds the channel's listener for answers. |
@@ -1260,6 +1261,14 @@ what's sent, kept or shown changes materially**.
   has "Delete my group data", which needs no consent and works while Groups are off; afterwards the consent
   is taken back, so joining again asks again. The rules are word for word from
   `docs/technical_decisions.md`; a test compares them.
+- **Wave notifications (#414)** are the only ones a server sends. `WaveNotificationsSync` keeps this
+  iPhone's push token on the server only while the switch is on, iOS allows notifications, the consent is
+  current and they're in a group; it runs at launch, on resume and after a start or join, says nothing when
+  it fails and tries again next time. A new way to leave a group or delete the member invalidates
+  `myGroupsProvider` or calls `syncWaveNotifications()`, so the iPhone forgets the token too. Steady's own
+  screen (`/wave-notifications`) comes once, after the first invite's Done or the first join, and not at all
+  where iOS already allows notifications. The switch is `WaveNotificationsSettings`; a tap goes through
+  `openWavedGroup`. **Never log the token.**
 - Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
   build.
 
@@ -1541,6 +1550,9 @@ groups' weeks: the day it first saw them in each group, who they waved at and wh
 noticed and opened. Random IDs and days only, never a name or a stone; device-only like the consent, in the
 person's own device backup, and cleared once they're in no group or delete their group data. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
 skipped day is never sent.
+`FileWaveNotificationSettingsRepository` keeps `wave_notifications.json` (`{"version": 1, "on",
+"sentToken"?}`, #414) next to the consent, device-only too: the switch (missing reads as on, unreadable as
+off) and the push token the server may have, kept so it can be taken off after a failure.
 
 **Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
 `onboarding.json` (whether onboarding is done, the screen to resume from, and the About me
@@ -1792,6 +1804,13 @@ is Dart's: the member (`KeychainGroupsCredentialsStore`, account `member`) and t
 (`KeychainGroupInviteStore`, account `invites`), both over `GroupsKeychainItem`. `app/integration_test/groups_keychain_test.dart` runs it
 against the real Keychain, on an item of its own.
 
+**Wave notifications' native code** (#414) is `app/ios/Runner/WaveNotificationChannel.swift` on
+`steady/wave_notifications`: the shared notification permission, the push token (through `AppDelegate`'s
+registration callbacks, which call `super` first so plugins still get it), and taps, kept in `UserDefaults`
+until Dart takes them. `sandbox` or `production` comes from the signed `aps-environment` in the provisioning
+profile, never the build mode. Its delegate is installed last and handles only `steady.wave`; its category
+is registered with the others in `SteadyNotificationCategories`.
+
 **The coach's only native code is the App Attest client** (#150) **and the subscription's
 signed transaction** (#182, `steady/coach_subscription` in `AppDelegate.swift`, next to
 `steady/install`: the verified, unrevoked `Transaction.currentEntitlements` entry for the
@@ -1934,6 +1953,9 @@ and the profiles are regenerated (#148), so it signs.
   `HostedGroupsWeekRepository` over that client and the Keychain; `groupsWeekNotesStoreProvider` to
   `FileGroupsWeekNotesStore` on `groups_week.json` (`groupsWeekFile`), and `groupsCheckInRepositoryProvider`
   to the shared store's check-ins. `groupsTodayProvider` is checkin's `checkInTodayProvider` in the shared list.
+  Wave notifications (#414): `waveNotificationsProvider` (`null` unbound) to
+  `MethodChannelWaveNotifications`, `waveNotificationSettingsRepositoryProvider` to the file store on
+  `wave_notifications.json` and `groupsPushRepositoryProvider` to `HostedGroupsPushRepository`.
   `groups_data`'s contracts run against them over a stand-in server written
   from steady-backend's README: our reading of it, not recordings.
 - The workout week is bound on iOS only, in the same block (#291):

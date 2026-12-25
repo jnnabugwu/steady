@@ -427,6 +427,15 @@ Future<File> groupsConsentFile() async {
   return File('${support.path}/groups_consent.json');
 }
 
+/// The device-only wave notifications file (#414): `wave_notifications.json`,
+/// next to `groups_consent.json`. The switch, and the push token Steady's
+/// server may have. Never synced; in the person's own device backup. Looked
+/// up on first use.
+Future<File> waveNotificationsFile() async {
+  final support = await getApplicationSupportDirectory();
+  return File('${support.path}/wave_notifications.json');
+}
+
 /// The device-only file of meals waiting for their estimate (#200, #231):
 /// `pending_estimates.json` in the application support directory, next to
 /// `onboarding.json`. A meal's time, kind, text, locale and estimate, never
@@ -752,6 +761,23 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         client: ref.watch(groupsClientProvider),
         store: KeychainGroupsCredentialsStore(),
         invites: KeychainGroupInviteStore(),
+      ),
+    ),
+    // Wave notifications (#414): iOS's side over
+    // `steady/wave_notifications`, the switch in a device-only file, and the
+    // token sent as that member.
+    waveNotificationsProvider.overrideWith(
+      (ref) => MethodChannelWaveNotifications(),
+    ),
+    waveNotificationSettingsRepositoryProvider.overrideWith(
+      (ref) => FileWaveNotificationSettingsRepository.locatedBy(
+        waveNotificationsFile,
+      ),
+    ),
+    groupsPushRepositoryProvider.overrideWith(
+      (ref) => HostedGroupsPushRepository(
+        client: ref.watch(groupsClientProvider),
+        store: KeychainGroupsCredentialsStore(),
       ),
     ),
     pendingEstimateRepositoryProvider.overrideWith(

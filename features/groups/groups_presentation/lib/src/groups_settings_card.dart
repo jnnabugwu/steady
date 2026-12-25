@@ -21,7 +21,7 @@ class GroupsSettingsCard extends ConsumerWidget {
   const GroupsSettingsCard({this.children = const [], super.key});
 
   /// Other Groups settings, between what's kept and deleting it: the wave
-  /// notifications switch (#414).
+  /// notifications switch (#414). Each brings its own space above it.
   final List<Widget> children;
 
   Future<void> _delete(BuildContext context, WidgetRef ref) async {
@@ -71,10 +71,7 @@ class GroupsSettingsCard extends ConsumerWidget {
               const SizedBox(height: 8),
               Text(line, style: SteadyType.body),
             ],
-            for (final child in children) ...[
-              const SizedBox(height: 16),
-              child,
-            ],
+            ...children,
             const SizedBox(height: 16),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:failures/failures.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/groups_consent_controller.dart';
 import 'package:groups_presentation/src/groups_notices_controller.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
+import 'package:groups_presentation/src/wave_notifications_sync.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'delete_group_data_controller.g.dart';
@@ -48,6 +51,12 @@ class DeleteGroupDataController extends _$DeleteGroupDataController {
           await ref.read(groupsWeekNotesStoreProvider).clear();
           if (!ref.mounted) return;
           ref.invalidate(myGroupsProvider);
+          // The push token went with the member: forget it here too (#414).
+          unawaited(
+            ref
+                .read(waveNotificationsSyncProvider.notifier)
+                .syncWaveNotifications(),
+          );
           state = const AsyncData(true);
       }
     } finally {
