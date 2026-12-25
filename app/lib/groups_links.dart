@@ -8,10 +8,7 @@ const String groupsContactEmail = 'jordannnabugwu@gmail.com';
 /// An email to [groupsContactEmail] that quotes [appealCode], the short code
 /// that finds the ban, when there is one.
 Uri groupsAppealEmail(String? appealCode) {
-  final subject = [
-    'Steady Groups',
-    if (appealCode != null) appealCode,
-  ].join(': ');
+  final subject = ['Steady Groups', ?appealCode].join(': ');
   return Uri(
     scheme: 'mailto',
     path: groupsContactEmail,
@@ -25,4 +22,4 @@ Uri groupsAppealEmail(String? appealCode) {
 /// **Not filled in yet:** its address isn't written down anywhere in this
 /// repository. Until it is, an invite is shared without a link. Set it
 /// (`https://apps.apple.com/app/id<number>`) before Groups is released.
-const Uri? steadyAppStoreUrl = null;
+Uri? get steadyAppStoreUrl => null;

@@ -10,8 +10,9 @@ import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Every [GroupsFailure] a screen can be handed. [expectListed] is a switch
-/// over the sealed class, so a new one doesn't compile until it's here.
+/// Every [GroupsFailure] a screen can be handed. [expectEveryFailureListed]
+/// switches over the sealed class, so a new one doesn't compile until it's
+/// here.
 const List<GroupsFailure> everyGroupsFailure = [
   GroupsConsentNotGivenFailure(),
   GroupsOfflineFailure(),

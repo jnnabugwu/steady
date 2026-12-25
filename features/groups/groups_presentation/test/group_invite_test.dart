@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/groups_presentation.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'helpers/groups_harness.dart';
 
