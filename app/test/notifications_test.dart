@@ -283,6 +283,21 @@ void main() {
     ]);
   });
 
+  testWidgets("a wave says what came with it: the line, or that it's a "
+      'sticker (#471)', (tester) async {
+    final (:sam, :me) = await inCrew();
+    weeks.friendWaves(
+      from: sam,
+      to: me,
+      day: DateTime(2026, 12, 22),
+      extra: WaveSticker.highFive,
+    );
+    await pump(tester, page());
+    expect(find.text('Sent you a sticker · Crew'), findsOneWidget);
+    expect(GroupsWeekCopy.sentYou(WaveLine.rootingForYou), '“Rooting for you”');
+    expect(GroupsWeekCopy.sentYou(null), isNull);
+  });
+
   testWidgets('an announcement Today already showed is never new', (
     tester,
   ) async {

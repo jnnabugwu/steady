@@ -1295,7 +1295,8 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   or none, never typed. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
   words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
   and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
-  first read it (`ReceivedWave.noticedOn`); the notification center (§5) lists it that day and the next, and
+  first read it (`ReceivedWave.noticedOn`), with what came with it under it (#471: `WaveExtraView`, the
+  line, or the sticker, `WaveSticker`, drawn by the `CharlesSticker` of the same name); the notification center (§5) lists it that day and the next, with the line's words or "Sent you a sticker", and
   its "Wave back" sends a plain wave. Today has only the bell. The Week tab has nothing about groups.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
   `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md).

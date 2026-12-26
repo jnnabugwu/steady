@@ -7,8 +7,11 @@ sealed class WaveExtra {
   /// The one called [id], or `null` when there's none or this version of
   /// Steady doesn't know it: the wave then shows as a plain one.
   static WaveExtra? fromId(Object? id) {
-    for (final line in WaveLine.values) {
-      if (line.id == id) return line;
+    for (final extra in const <WaveExtra>[
+      ...WaveLine.values,
+      ...WaveSticker.values,
+    ]) {
+      if (extra.id == id) return extra;
     }
     return null;
   }
@@ -49,4 +52,98 @@ enum WaveLine implements WaveExtra {
 
   /// What it says.
   final String words;
+}
+
+/// Charles's stickers a wave can carry (#472). `ui_kit`'s `CharlesSticker`
+/// draws the one with the same name. The ids are steady-backend's
+/// (`src/groups/wave-extras.ts`): a new one goes there first, and is never
+/// changed or reused.
+enum WaveSticker implements WaveExtra {
+  // Better together: everyone in a group has these.
+
+  /// "Stargazing".
+  stargazing('sticker.stargazing'),
+
+  /// "Room for two".
+  roomForTwo('sticker.room-for-two'),
+
+  /// "High five".
+  highFive('sticker.high-five'),
+
+  /// "Gym buddies".
+  gymBuddies('sticker.gym-buddies'),
+
+  /// "Run with me".
+  runWithMe('sticker.run-with-me'),
+
+  /// "Building together".
+  buildingTogether('sticker.building-together'),
+
+  /// "Hop on".
+  hopOn('sticker.hop-on'),
+
+  /// "The whole crew".
+  wholeCrew('sticker.whole-crew'),
+
+  /// "Cozy for two".
+  cozyForTwo('sticker.cozy-for-two'),
+
+  /// "Dance with me".
+  danceWithMe('sticker.dance-with-me'),
+
+  // Unlocked, one every seven stones, in this order (#474).
+
+  /// "Hi there".
+  hiThere('sticker.hi-there'),
+
+  /// "Gym time".
+  gymTime('sticker.gym-time'),
+
+  /// "Cat nap".
+  catNap('sticker.cat-nap'),
+
+  /// "Thank you".
+  thankYou('sticker.thank-you'),
+
+  /// "Going for a run".
+  goingForARun('sticker.going-for-a-run'),
+
+  /// "Sending a hug".
+  sendingAHug('sticker.sending-a-hug'),
+
+  /// "Water break".
+  waterBreak('sticker.water-break'),
+
+  /// "Here for you".
+  hereForYou('sticker.here-for-you'),
+
+  /// "Stretch it out".
+  stretchItOut('sticker.stretch-it-out'),
+
+  /// "Swim day".
+  swimDay('sticker.swim-day'),
+
+  // Once, for the first week with a stone every day.
+
+  /// "Full cairn".
+  fullCairn('sticker.full-cairn');
+
+  WaveSticker(this.id);
+
+  @override
+  final String id;
+
+  /// The ones everyone in a group has from the start.
+  static const List<WaveSticker> betterTogether = [
+    stargazing,
+    roomForTwo,
+    highFive,
+    gymBuddies,
+    runWithMe,
+    buildingTogether,
+    hopOn,
+    wholeCrew,
+    cozyForTwo,
+    danceWithMe,
+  ];
 }

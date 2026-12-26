@@ -202,7 +202,13 @@ void main() {
 
   test('something this version does not know, or not even an ID, is a plain '
       'wave', () {
-    for (final extra in ['sticker.high-five', 'line.from-later', '', 3, null]) {
+    for (final extra in [
+      'sticker.from-later',
+      'line.from-later',
+      '',
+      3,
+      null,
+    ]) {
       final waves = groupWavesFromJson({
         'waves': [
           {

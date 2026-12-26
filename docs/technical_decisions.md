@@ -386,8 +386,8 @@ go against what people on 1.4.0 agreed to.
 
 ## Groups: a line or a sticker with a wave (2026-12-26)
 
-**Status: decided. The server (steady-backend#46) and sending a line (#470) are built; showing what arrived
-(#471) and the stickers (#472 to #474) aren't.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
+**Status: decided. The server (steady-backend#46), sending a line (#470), showing what arrived (#471) and
+the drawings (#472) are built; picking a sticker (#473) and unlocking them (#474) aren't.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
 
 **Why it came up.** Jordan asked what a chat in Groups would look like. A chat means reading, moderating
 and storing what people write to each other, and it turns a calm place into one more inbox. What
