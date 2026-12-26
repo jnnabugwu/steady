@@ -6,7 +6,7 @@ import 'package:groups_domain/groups_domain.dart';
 /// calendar days, `yyyy-MM-dd`. IDs go in the body, never the URL; the one
 /// thing in a URL here is a day.
 abstract final class GroupsWeekWire {
-  /// `PUT {"start", "days"}`: `204`.
+  /// `PUT {"start", "days", "wholeWeek"}`: `204`.
   static const String stonesPath = '/api/groups/stones';
 
   /// `POST {"groupId", "start"}`: `200 {"start", "members"}`.
@@ -34,6 +34,10 @@ DateTime? groupDayFromWire(Object? json) {
 
 /// The body that replaces a week. Only the two kinds of stone there are can
 /// be in it.
+///
+/// `wholeWeek` tells the server the person agreed that friends see the whole
+/// week they join in ([GroupsConsent], version 2). It's always there: nothing
+/// is sent without the current consent.
 Map<String, Object?> stoneWeekToJson(StoneWeek week) => {
   'start': groupsDay(week.start),
   'days': {
@@ -43,6 +47,7 @@ Map<String, Object?> stoneWeekToJson(StoneWeek week) => {
         GroupStone.partial => 'partial',
       },
   },
+  'wholeWeek': true,
 };
 
 /// `{"start", "members"}`, or `null` when it isn't that.

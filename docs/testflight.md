@@ -278,6 +278,8 @@ none is used for tracking.
 - **Checked 2026-12-24 (#415): the usage events need no new answer.** `group_created`, `group_joined`
   (`with`: link or code), `group_left` and `wave_sent` are fixed names and one fixed label, Product
   Interaction already declared for Analytics, and carry no name, code or ID.
+- **Checked 2026-12-26 (the whole week you join in, #477): no new answer.** Stones from the days before
+  someone joined are the same data for the same reason, and nothing else is sent.
 - **Checked 2026-12-26 (#469): a line or sticker with a wave needs no new answer.** It's part of the
   wave, which Other User Content already covers (Linked, App Functionality). It comes from a fixed list,
   so there's still no free text. Which stickers someone has unlocked stays on the iPhone. If a usage

@@ -30,7 +30,8 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
   /// Member ID to their stones, on every day.
   final Map<String, Map<DateTime, GroupStone>> stones = {};
 
-  /// When someone joined a group. Not said, their stones aren't cut off.
+  /// When someone joined a group: no week from before that one shows. Not
+  /// said, their stones aren't cut off.
   final Map<({String groupId, String memberId}), DateTime> joinedOn = {};
 
   final Set<({String from, String to, DateTime day})> _waves = {};
@@ -82,9 +83,7 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
                       in (stones[id] ?? const <DateTime, GroupStone>{}).entries)
                     if (!day.isBefore(start) &&
                         day.isBefore(end) &&
-                        !day.isBefore(
-                          joinedOn[(groupId: groupId, memberId: id)] ?? start,
-                        ))
+                        !day.isBefore(_shownFrom(groupId, id) ?? start))
                       day: stone,
                 },
               ),
@@ -121,6 +120,13 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
             ),
     ]),
   );
+
+  /// The Friday of the week [id] joined in.
+  DateTime? _shownFrom(String groupId, String id) =>
+      switch (joinedOn[(groupId: groupId, memberId: id)]) {
+        final day? => _plus(day, -((day.weekday - DateTime.friday) % 7)),
+        null => null,
+      };
 
   List<String> _shared(String me, String other) => [
     for (final id in groups.groupsOf(me))

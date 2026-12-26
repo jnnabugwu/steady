@@ -10,10 +10,11 @@ import 'package:groups_domain/groups_domain.dart';
 /// `groups_week.json`:
 ///
 /// ```json
-/// {"version": 1, "joinedOn": {"<group>": "2026-12-20"},
-///  "wavedOn": {"<member>": "2026-12-24"},
+/// {"version": 1, "wavedOn": {"<member>": "2026-12-24"},
 ///  "noticed": {"<member>": {"day", "noticedOn", "opened"}}}
 /// ```
+///
+/// 1.4.0 also kept `joinedOn`, which is ignored and goes with the next write.
 ///
 /// Random IDs and days only: **no name and no stone is ever written.**
 /// Device-only like `groups_consent.json` (CLAUDE.md §7), never synced, in
@@ -87,12 +88,10 @@ class FileGroupsWeekNotesStore implements GroupsWeekNotesStore {
     try {
       if (jsonDecode(utf8.decode(bytes)) case {
         'version': 1,
-        'joinedOn': final Map<String, Object?> joinedOn,
         'wavedOn': final Map<String, Object?> wavedOn,
         'noticed': final Map<String, Object?> noticed,
       }) {
         return GroupsWeekNotes(
-          joinedOn: _days(joinedOn),
           wavedOn: _days(wavedOn),
           noticed: {
             for (final MapEntry(:key, :value) in noticed.entries)
@@ -126,7 +125,6 @@ class FileGroupsWeekNotesStore implements GroupsWeekNotesStore {
 
   static Map<String, Object?> _encode(GroupsWeekNotes notes) => {
     'version': 1,
-    'joinedOn': notes.joinedOn.map((k, v) => MapEntry(k, groupsDay(v))),
     'wavedOn': notes.wavedOn.map((k, v) => MapEntry(k, groupsDay(v))),
     'noticed': notes.noticed.map(
       (k, v) => MapEntry(k, {

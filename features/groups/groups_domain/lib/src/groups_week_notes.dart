@@ -27,10 +27,6 @@ abstract class NoticedWave with _$NoticedWave {
 abstract class GroupsWeekNotes with _$GroupsWeekNotes {
   /// Creates it.
   const factory GroupsWeekNotes({
-    /// Group ID to the first day whose stone may be sent for it: the day the
-    /// person joined, as far as this iPhone knows.
-    @Default(<String, DateTime>{}) Map<String, DateTime> joinedOn,
-
     /// Member ID to the last day the person waved at them from here. The
     /// server never says which waves someone sent.
     @Default(<String, DateTime>{}) Map<String, DateTime> wavedOn,

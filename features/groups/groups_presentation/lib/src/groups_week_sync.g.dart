@@ -22,7 +22,8 @@ part of 'groups_week_sync.dart';
 /// - **A skipped day can't be sent**: a [StoneWeek] has no way to say it. It
 ///   is left out like an unanswered one, which also takes back a stone that
 ///   was sent before the day was changed.
-/// - **No day from before they joined** ([_joinedOn]).
+/// - **The whole week, whenever they joined** (#477). The server shows a
+///   group no week from before the one they joined in.
 /// - **Silent.** A failure is dropped, and the next run sends the same whole
 ///   week, so there's no queue of things to send. A check-in that can't be
 ///   read stops the run: sending without it would take its stone away.
@@ -48,7 +49,8 @@ final groupsWeekSyncProvider = GroupsWeekSyncProvider._();
 /// - **A skipped day can't be sent**: a [StoneWeek] has no way to say it. It
 ///   is left out like an unanswered one, which also takes back a stone that
 ///   was sent before the day was changed.
-/// - **No day from before they joined** ([_joinedOn]).
+/// - **The whole week, whenever they joined** (#477). The server shows a
+///   group no week from before the one they joined in.
 /// - **Silent.** A failure is dropped, and the next run sends the same whole
 ///   week, so there's no queue of things to send. A check-in that can't be
 ///   read stops the run: sending without it would take its stone away.
@@ -72,7 +74,8 @@ final class GroupsWeekSyncProvider
   /// - **A skipped day can't be sent**: a [StoneWeek] has no way to say it. It
   ///   is left out like an unanswered one, which also takes back a stone that
   ///   was sent before the day was changed.
-  /// - **No day from before they joined** ([_joinedOn]).
+  /// - **The whole week, whenever they joined** (#477). The server shows a
+  ///   group no week from before the one they joined in.
   /// - **Silent.** A failure is dropped, and the next run sends the same whole
   ///   week, so there's no queue of things to send. A check-in that can't be
   ///   read stops the run: sending without it would take its stone away.
@@ -107,7 +110,7 @@ final class GroupsWeekSyncProvider
   }
 }
 
-String _$groupsWeekSyncHash() => r'97524b42ab6f5f29511c3c5afb09a7031610a9e6';
+String _$groupsWeekSyncHash() => r'1141b0e8576f1d7246b9ff7f52e342273b9e38cc';
 
 /// Keeps the person's groups up to date with their stones (#411). The app
 /// runs it at launch, on every return to Steady, after every check-in
@@ -123,7 +126,8 @@ String _$groupsWeekSyncHash() => r'97524b42ab6f5f29511c3c5afb09a7031610a9e6';
 /// - **A skipped day can't be sent**: a [StoneWeek] has no way to say it. It
 ///   is left out like an unanswered one, which also takes back a stone that
 ///   was sent before the day was changed.
-/// - **No day from before they joined** ([_joinedOn]).
+/// - **The whole week, whenever they joined** (#477). The server shows a
+///   group no week from before the one they joined in.
 /// - **Silent.** A failure is dropped, and the next run sends the same whole
 ///   week, so there's no queue of things to send. A check-in that can't be
 ///   read stops the run: sending without it would take its stone away.

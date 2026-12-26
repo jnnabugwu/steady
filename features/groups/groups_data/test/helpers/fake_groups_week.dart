@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import 'fake_groups_server.dart';
 
 /// The stones and waves endpoints for a [FakeGroupsServer], written from
-/// steady-backend's README ("Stones, waves and reports", its PR #44). Our
+/// steady-backend's README ("Stones, waves and reports", its PR #48). Our
 /// reading of the contract, not recorded answers.
 class FakeGroupsWeek {
   FakeGroupsWeek(this.server) {
@@ -26,6 +26,9 @@ class FakeGroupsWeek {
   /// Member ID to `yyyy-MM-dd` to `logged` or `partial`.
   final Map<String, Map<String, String>> stones = {};
   final Map<(String groupId, String memberId), String> joinedOn = {};
+
+  /// Who has sent `wholeWeek`. Everyone else shows from the day they joined.
+  final Set<String> wholeWeek = {};
   final Set<(String from, String to, String day)> waves = {};
 
   static final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -36,7 +39,8 @@ class FakeGroupsWeek {
           'start': final String start,
           'days': final Map<String, Object?> days,
         }
-        when json.length == 2) {
+        when json.length == 2 ||
+            (json.length == 3 && json['wholeWeek'] == true)) {
       final week = _daysFrom(start);
       if (week == null ||
           days.entries.any(
@@ -49,6 +53,7 @@ class FakeGroupsWeek {
       if (_groupsOf(id).isEmpty) {
         return FakeGroupsServer.error(404, 'group_not_found');
       }
+      if (json.length == 3) wholeWeek.add(id);
       (stones[id] ??= {})
         ..removeWhere((day, _) => week.contains(day))
         ..addAll(days.cast());
@@ -73,7 +78,7 @@ class FakeGroupsWeek {
               'name': server.names[member] ?? '',
               'days': {
                 for (final day in week)
-                  if (day.compareTo(joinedOn[(groupId, member)] ?? '') >= 0)
+                  if (day.compareTo(_shownFrom(groupId, member)) >= 0)
                     day: ?stones[member]?[day],
               },
             },
@@ -111,6 +116,19 @@ class FakeGroupsWeek {
             },
       ],
     });
+  }
+
+  String _shownFrom(String groupId, String member) {
+    final joined = joinedOn[(groupId, member)];
+    if (joined == null || !wholeWeek.contains(member)) return joined ?? '';
+    final day = groupDayFromWire(joined)!;
+    return groupsDay(
+      DateTime(
+        day.year,
+        day.month,
+        day.day - (day.weekday - DateTime.friday) % 7,
+      ),
+    );
   }
 
   Iterable<FakeGroup> _groupsOf(String id) =>

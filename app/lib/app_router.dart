@@ -1472,14 +1472,12 @@ Page<void> _groupsPage(BuildContext context, {String? groupId}) =>
       ),
     );
 
-/// The group they just started or joined gets today's stone at once, if
-/// there is one (#411), and this iPhone remembers the day they joined.
-void _sendStonesTo(BuildContext context, String groupId) => startGroupsWeekSync(
+/// A group they just started or joined gets their week at once (#411, #477).
+void _sendWeekToGroups(BuildContext context) => startGroupsWeekSync(
   ProviderScope.containerOf(
     context,
     listen: false,
   ).read(groupsWeekSyncProvider.notifier),
-  joined: groupId,
 );
 
 /// Leaves Start or Join: back to where they were opened from, or the Groups
@@ -1565,7 +1563,7 @@ class StartGroupRoute extends GoRouteData with $StartGroupRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) => StartGroupModule(
     onStarted: (groupId) {
-      _sendStonesTo(context, groupId);
+      _sendWeekToGroups(context);
       _enteredAGroup(context);
       GroupInviteRoute(groupId: groupId).go(context);
     },
@@ -1595,7 +1593,7 @@ class JoinGroupRoute extends GoRouteData with $JoinGroupRoute {
   Widget build(BuildContext context, GoRouterState state) => JoinGroupModule(
     initialCode: $extra?.code,
     onJoined: (groupId) {
-      _sendStonesTo(context, groupId);
+      _sendWeekToGroups(context);
       _enteredAGroup(context);
       unawaited(
         _afterWaveQuestion(

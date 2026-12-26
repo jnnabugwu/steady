@@ -159,7 +159,7 @@ applies to you.
   includes a scrambled form of the IP address they come from.
 
 **What stays on your iPhone:** that you agreed, whether wave notifications are on and the address the
-server has for them, the day you first saw each group, and which days you waved or were waved at,
+server has for them, and which days you waved or were waved at,
 with random IDs and no names. It's kept like craving check-ins: not in iCloud storage, not synced, and
 included in an iCloud Backup of the phone. Your member ID, its secret and the invite codes of groups
 you run are in the Keychain (and iCloud Keychain, if you use it), which stays when you delete the app.
@@ -171,9 +171,11 @@ send it with a wave.
 **What's never sent to a group:** calories, food, weight, steps, workouts, cravings, coach
 conversations and the words of your promise. Steady doesn't read your contacts.
 
-**Who can see it:** people in your groups see your name and your stones from the day you joined,
-and you see theirs. Someone you wave at sees that you did, and the line or sticker you sent with it.
-Nobody else in the group sees either. The developer can see what's on the server, and looks only to handle a report, fix a problem or answer you. It isn't sold, used for
+**Who can see it:** people in your groups see your name and your stones, and you see theirs. The week you
+join a group shows from its Friday, even the days before you joined; no earlier week does. Someone you
+wave at sees that you did, and the line or sticker you sent with it. Nobody else in the group sees
+either. The developer can see what's on the
+server, and looks only to handle a report, fix a problem or answer you. It isn't sold, used for
 advertising, or sent to the coach or Anthropic.
 
 **Invite links** open a page on the developer's website, jnnabugwu.dev, if Steady isn't installed. The

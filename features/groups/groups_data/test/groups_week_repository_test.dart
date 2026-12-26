@@ -26,11 +26,14 @@ class _Hosted implements GroupsWeekHarness {
   );
 
   @override
-  void setStones(String memberId, Map<DateTime, GroupStone> stones) =>
-      server.stones[memberId] = {
-        for (final MapEntry(:key, :value) in stones.entries)
-          groupsDay(key): value.name,
-      };
+  void setStones(String memberId, Map<DateTime, GroupStone> stones) {
+    server.wholeWeek.add(memberId);
+    server.stones[memberId] = {
+      for (final MapEntry(:key, :value) in stones.entries)
+        groupsDay(key): value.name,
+    };
+  }
+
   @override
   void setJoined(String groupId, String memberId, DateTime day) =>
       server.joinedOn[(groupId, memberId)] = groupsDay(day);
@@ -118,6 +121,7 @@ void main() {
           {
             'start': '2026-12-18',
             'days': {'2026-12-18': 'logged', '2026-12-20': 'partial'},
+            'wholeWeek': true,
           },
         ),
         ('POST', '/api/groups/week', {'groupId': crew, 'start': '2026-12-18'}),
