@@ -34,10 +34,22 @@ abstract final class GroupsWeekCopy {
   };
 
   /// Under the sheet's title. Nothing has to be picked.
-  static String addALine(String name) =>
-      'Add a line if you like. Only $name sees it.';
+  static String addSomething(String name) =>
+      'Add a line or a sticker if you like. Only $name sees it.';
 
-  /// Sends the wave, with or without a line.
+  /// The sheet's two tabs.
+  static const String lines = 'Lines';
+
+  /// The other tab.
+  static const String stickers = 'Stickers';
+
+  /// The stickers they've unlocked, which is only there once there's one.
+  static const String yours = 'Yours';
+
+  /// The two-tortoise ones, which everyone in a group has.
+  static const String betterTogether = 'Better together';
+
+  /// Sends the wave, with or without something.
   static const String sendWave = 'Send wave';
 
   /// Read while it's sent.

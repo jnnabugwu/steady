@@ -38,3 +38,4 @@ export 'src/wave_notifications_copy.dart';
 export 'src/wave_notifications_module.dart';
 export 'src/wave_notifications_sync.dart';
 export 'src/wave_sheet.dart';
+export 'src/your_stickers.dart';

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
+import 'package:flutter/painting.dart' show Rect, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/groups_presentation.dart';
@@ -209,6 +210,129 @@ void main() {
     expect(find.text('Waved'), findsOneWidget);
     expect(s.weeks.sentWith(from: await me(), to: sam, day: day(4)), isNull);
   });
+
+  testWidgets('the Stickers tab has the ten Better together ones, and one '
+      'goes with the wave; nothing about any other (#473)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+    expect(find.byType(CharlesStickerArt), findsNothing);
+    await tapKey(tester, 'waveTab_stickers');
+    expect(find.text('Better together'), findsOneWidget);
+    expect(find.text('Yours'), findsNothing);
+    expect(
+      tester
+          .widgetList<CharlesStickerArt>(find.byType(CharlesStickerArt))
+          .map((art) => art.sticker.name),
+      WaveSticker.betterTogether.map((sticker) => sticker.name),
+    );
+    await tapKey(tester, 'waveSticker_danceWithMe');
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('Dance with me sticker'))
+          .flagsCollection
+          .isSelected
+          .toBoolOrNull(),
+      isTrue,
+    );
+    await tapKey(tester, 'waveSheetSend');
+    expect(
+      find.bySemanticsLabel('You waved at Sam today: Dance with me sticker'),
+      findsOneWidget,
+    );
+    expect(
+      s.weeks.sentWith(from: await me(), to: friend(crew, 'Sam'), day: day(4)),
+      WaveSticker.danceWithMe,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a line or a sticker, never both, and never one that is off '
+      'screen', (tester) async {
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+    await tapKey(tester, 'waveLine_thankYou');
+    await tapKey(tester, 'waveTab_stickers');
+    await tapKey(tester, 'waveSheetSend');
+    expect(
+      s.weeks.sentWith(from: await me(), to: friend(crew, 'Sam'), day: day(4)),
+      isNull,
+    );
+    expect(find.text('Waved'), findsOneWidget);
+  });
+
+  testWidgets("the ones they've unlocked are first, three across", (
+    tester,
+  ) async {
+    s.yours = const [
+      WaveSticker.catNap,
+      WaveSticker.gymTime,
+      WaveSticker.hiThere,
+      WaveSticker.fullCairn,
+    ];
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+    await tapKey(tester, 'waveTab_stickers');
+    Rect at(WaveSticker sticker) =>
+        tester.getRect(byKey('waveSticker_${sticker.name}'));
+    expect(at(WaveSticker.hiThere).top, at(WaveSticker.catNap).top);
+    expect(
+      at(WaveSticker.fullCairn).top,
+      greaterThan(at(WaveSticker.catNap).bottom),
+    );
+    expect(
+      tester.getTopLeft(find.text('Better together')).dy,
+      greaterThan(at(WaveSticker.fullCairn).bottom),
+    );
+    expect(
+      at(WaveSticker.stargazing).width,
+      greaterThan(at(WaveSticker.catNap).width * 1.3),
+    );
+  });
+
+  for (final (size, textScale) in [
+    (const Size(390, 844), 1.0),
+    (const Size(320, 568), 1.0),
+    (const Size(320, 568), 2.0),
+    (const Size(375, 667), 3.0),
+  ]) {
+    testWidgets('Send wave stays in place while the stickers scroll: '
+        '${size.width.toInt()} wide, text at $textScale', (tester) async {
+      final crew = await crewWith(['Alexandria the long name']);
+      final id = friend(crew, 'Alexandria the long name');
+      await s.pump(tester, s.home(), textScale: textScale);
+      tester.view.physicalSize = size * 3;
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'groupWave_$id');
+      await tapKey(tester, 'waveTab_stickers');
+      final send = tester.getRect(byKey('waveSheetSend'));
+      expect(send.bottom, lessThan(size.height));
+      await tapKey(tester, 'waveSticker_danceWithMe');
+      expect(tester.getRect(byKey('waveSheetSend')), send);
+      expect(
+        tester.getRect(byKey('waveSticker_danceWithMe')).bottom,
+        lessThanOrEqualTo(send.top),
+      );
+      expect(tester.takeException(), isNull);
+      // A problem fits too.
+      s.weeks.failNext = const GroupsOfflineFailure();
+      await tapKey(tester, 'waveSheetSend');
+      expect(
+        tester.getTopLeft(byKey('groupWaveProblem')).dy,
+        inInclusiveRange(0, size.height),
+      );
+      expect(
+        tester.getRect(byKey('waveSheetSend')).bottom,
+        lessThan(size.height),
+      );
+      await tapKey(tester, 'waveSheetSend');
+      expect(byKey('waveSheet'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets("while it's sent, the sheet stays and nothing in it answers", (
     tester,

@@ -1291,8 +1291,10 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
   with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
   its time (`LastGroupWeeks`, never written down).
-- **Waves:** one a day to each friend. Wave opens `showWaveSheet` (#470): one of eight set lines (`WaveLine`)
-  or none, never typed. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
+- **Waves:** one a day to each friend. Wave opens `showWaveSheet` (#470, #473): one of eight set lines (`WaveLine`)
+  or one sticker (`WaveSticker`: "Yours", `yourStickersProvider`, then the ten Better together ones everyone
+  has), never both, or nothing, never typed. Changing tabs unpicks, since a wave can't be taken back. A locked
+  sticker is never shown, counted or hinted at. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
   words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
   and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
   first read it (`ReceivedWave.noticedOn`), with what came with it under it (#471: `WaveExtraView`, the
