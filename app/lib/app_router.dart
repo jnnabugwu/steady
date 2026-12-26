@@ -2690,6 +2690,8 @@ void _openNotification(BuildContext context, SteadyNotification notification) {
           unawaited(_openAddSheet(context));
         case AnnouncementDestination.groups:
           const GroupsRoute().go(context);
+        case AnnouncementDestination.groupsConsent:
+          unawaited(_askGroupsConsent(context));
         // It's about something on Today.
         case null:
           const HomeRoute().go(context);

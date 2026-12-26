@@ -417,7 +417,7 @@ class _WaveBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final waved = sent?.waved.contains(memberId) ?? false;
+    final waved = sent?.waved.containsKey(memberId) ?? false;
     final ready = sent != null && !waved && !sent!.sending.contains(memberId);
     final onPressed = ready ? this.onPressed : null;
     final key = Key('waveBack_$memberId');
