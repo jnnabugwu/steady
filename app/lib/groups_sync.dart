@@ -7,19 +7,18 @@ import 'dart:developer' as developer;
 import 'package:groups_presentation/groups_presentation.dart';
 
 /// Runs [sync] without waiting: at launch, on every return to Steady, after
-/// every check-in, and with [joined] after they start or join that group.
+/// every check-in, and after they start or join a group.
 /// Does nothing where Groups aren't bound, without consent and for someone
 /// in no group (`GroupsWeekSync`).
 ///
 /// Failures are dropped inside it. An unexpected throw is logged by its type
 /// alone: its message could hold an ID.
-void startGroupsWeekSync(GroupsWeekSync sync, {String? joined}) => unawaited(
-  (joined == null ? sync.syncGroupsWeek() : sync.groupJoined(joined))
-      .then<void>(
-        (_) {},
-        onError: (Object error) => developer.log(
-          'Groups week sync failed: ${error.runtimeType}',
-          name: 'steady',
-        ),
-      ),
+void startGroupsWeekSync(GroupsWeekSync sync) => unawaited(
+  sync.syncGroupsWeek().then<void>(
+    (_) {},
+    onError: (Object error) => developer.log(
+      'Groups week sync failed: ${error.runtimeType}',
+      name: 'steady',
+    ),
+  ),
 );

@@ -1263,9 +1263,10 @@ what's sent, kept or shown changes materially**.
   Steady, so it runs in a week with no stones; then it sends the whole Friday to Thursday week. **A skipped
   day can't be sent**: `GroupStone` has no value for it. It's left out like an unanswered one, which takes
   its stone back. A failed send is dropped and the next run sends the week again; a check-in that can't be
-  read stops the run, since leaving it out would remove its stone. No day from before they joined goes: this
-  iPhone remembers the day it first saw them in each group, and on a new iPhone starts from the earliest
-  stone the group already shows of theirs.
+  read stops the run, since leaving it out would remove its stone. It goes whole
+  whenever they joined, with `wholeWeek: true` (#477): friends see it from the Friday of the week they
+  joined, and the server shows no earlier week. Until it has had that field from someone, it shows them
+  from the day they joined, which is what consent version 1 (1.4.0) said.
 - **`GroupWeekView`** shows everyone as a `CairnWeek`, two across: the person first, then by when they
   joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
   with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
@@ -1585,7 +1586,7 @@ survives deleting the app. A Keychain error is a failure, never "no member", whi
 one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
 them first, and turning a code off, removing someone, leaving or losing the group forgets that group's (#412).
 `groups_week.json` (`FileGroupsWeekNotesStore`, #411) is what this iPhone remembers about their
-groups' weeks: the day it first saw them in each group, who they waved at and when, and which waves were
+groups' weeks: who they waved at and when, and which waves were
 noticed and opened. Random IDs and days only, never a name or a stone; device-only like the consent, in the
 person's own device backup, and cleared once they're in no group or delete their group data. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
 skipped day is never sent.

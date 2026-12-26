@@ -259,15 +259,21 @@ void main() {
       expect(weeks.sent, hasLength(2));
     });
 
-    testWidgets('without consent, no stone is sent', (tester) async {
-      await inCrew();
-      consent.agreed = null;
-      final before = members.requests;
-      await pumpApp(tester, coldStart: '/');
-      await resume(tester);
-      expect(members.requests, before);
-      expect(weeks.calls, isEmpty);
-    });
+    for (final (name, agreed) in [
+      ('without consent', null),
+      // Steady 1.4.0's: "from the day you join" (#477).
+      ('having agreed to the earlier wording', 1),
+    ]) {
+      testWidgets('$name, no stone is sent', (tester) async {
+        await inCrew();
+        consent.agreed = agreed;
+        final before = members.requests;
+        await pumpApp(tester, coldStart: '/');
+        await resume(tester);
+        expect(members.requests, before);
+        expect(weeks.calls, isEmpty);
+      });
+    }
 
     testWidgets('starting a group sends the week to it', (tester) async {
       consent.agreed = GroupsConsent.currentVersion;
@@ -281,7 +287,6 @@ void main() {
       await tester.pump();
       await tapKey(tester, 'startGroupCreate');
       expect(weeks.sent, isNotEmpty);
-      expect(notes.notes.joinedOn.keys, ['group-1']);
     });
 
     testWidgets("a friend's wave is one line on Today; it opens that group, "

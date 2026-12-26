@@ -278,6 +278,8 @@ none is used for tracking.
 - **Checked 2026-12-24 (#415): the usage events need no new answer.** `group_created`, `group_joined`
   (`with`: link or code), `group_left` and `wave_sent` are fixed names and one fixed label, Product
   Interaction already declared for Analytics, and carry no name, code or ID.
+- **Checked 2026-12-26 (the whole week you join in, #477): no new answer.** Stones from the days before
+  someone joined are the same data for the same reason, and nothing else is sent.
 - The label is per data type, so Health, User ID, Device ID and Other User Content will read "Linked
   to you" for the coach and food estimates too, though they aren't linked. Declaring them "not linked"
   because only one feature links them would be under-declaring.
