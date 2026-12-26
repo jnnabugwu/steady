@@ -142,7 +142,7 @@ void main() {
       repository.onGetRange = (_, _) => completer.future;
 
       await pumpInScope(tester);
-      expect(find.text('Steady'), findsOneWidget);
+      expect(find.text('Week'), findsOneWidget);
       // Nothing for the first 300 ms.
       expect(find.byType(SteadyProgressBar), findsNothing);
       await tester.pump(SteadyLoading.delay);
