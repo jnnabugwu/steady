@@ -13,9 +13,10 @@ import 'package:failures/failures.dart';
 ///
 /// Version 2 (1.4.1, #477): friends see the whole week someone joins in.
 /// Version 1 said "from the day you join".
+/// Version 3 (#469): a wave can carry a line or a sticker.
 abstract final class GroupsConsent {
   /// The version of the text below. Agreement is stored as this number.
-  static const int currentVersion = 2;
+  static const int currentVersion = 3;
 
   /// The screen's title.
   static const String title = 'What your group sees';
@@ -27,7 +28,7 @@ abstract final class GroupsConsent {
   static const List<String> shared = [
     'The name you choose',
     _stones,
-    'Waves you send',
+    'Only to the friend you wave at: your wave, and its line or sticker',
   ];
 
   static const String _stones =
@@ -57,8 +58,9 @@ abstract final class GroupsConsent {
 
   /// What the server keeps. Also in Settings → Groups.
   static const String keeps =
-      'It keeps your name, a random ID, your groups, stones and waves, the '
-      'days you first and last used Groups, and any reports about a name.';
+      'It keeps your name, a random ID, your groups and stones, your waves '
+      'and the line or sticker sent with each, the days you first and last '
+      'used Groups, and any reports about a name.';
 
   /// For how long. Also in Settings → Groups.
   static const String howLong =
@@ -75,9 +77,9 @@ abstract final class GroupsConsent {
   /// is.
   static const String waves =
       'If your iPhone allows notifications, Steady tells you when a friend '
-      'waves, at most once a day. They come through Apple, so the server also '
-      "keeps your iPhone's notification address and time zone. They're on "
-      'unless you turn them off in Settings → Groups.';
+      'waves and shows their line, at most once a day. They come through '
+      "Apple, so the server also keeps your iPhone's notification address and "
+      "time zone. They're on unless you turn them off in Settings → Groups.";
 
   /// The link to Steady's privacy policy.
   static const String privacyPolicy = 'Privacy policy';

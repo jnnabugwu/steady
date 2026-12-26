@@ -25,6 +25,17 @@ void main() {
     expect(GroupsConsent.waves, contains('time zone'));
   });
 
+  test('says a wave can carry a line or sticker, who sees it, and that the '
+      'server keeps it', () {
+    final shared = GroupsConsent.shared.join('\n');
+    expect(
+      shared,
+      contains('Only to the friend you wave at: your wave, and its line or'),
+    );
+    expect(GroupsConsent.keeps, contains('the line or sticker sent with each'));
+    expect(GroupsConsent.waves, contains('shows their line'));
+  });
+
   test('says what never goes to a group, a skipped day included', () {
     final never = GroupsConsent.neverShared.join('\n').toLowerCase();
     for (final kind in [

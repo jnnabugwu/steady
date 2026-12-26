@@ -280,6 +280,10 @@ none is used for tracking.
   Interaction already declared for Analytics, and carry no name, code or ID.
 - **Checked 2026-12-26 (the whole week you join in, #477): no new answer.** Stones from the days before
   someone joined are the same data for the same reason, and nothing else is sent.
+- **Checked 2026-12-26 (#469): a line or sticker with a wave needs no new answer.** It's part of the
+  wave, which Other User Content already covers (Linked, App Functionality). It comes from a fixed list,
+  so there's still no free text. Which stickers someone has unlocked stays on the iPhone. If a usage
+  event ever said *which* line or sticker, this would need checking again.
 - The label is per data type, so Health, User ID, Device ID and Other User Content will read "Linked
   to you" for the coach and food estimates too, though they aren't linked. Declaring them "not linked"
   because only one feature links them would be under-declaring.

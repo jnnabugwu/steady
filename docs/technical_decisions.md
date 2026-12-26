@@ -104,6 +104,8 @@ each other going, not communities of strangers, and is willing to run a backend 
    food, steps, weight, workouts, cravings, coach chats and the promise's text never go to a group.
 3. **No scores.** No ranking, streaks, totals per person or "missed". The one way to respond is a
    wave: one per person per day, however many groups two people share. No chat, photos or comments.
+   (From 2026-12-26 a wave can carry one line or sticker from a fixed list: "Groups: a line or a
+   sticker with a wave".)
 4. **An identity, but no sign-up.** The first time someone creates or joins a group they choose a
    name, and the server makes a random member ID and a 256-bit secret. The secret is kept in the
    Keychain, synced through iCloud Keychain when the person has it on, and sent with each group
@@ -358,6 +360,57 @@ go against what people on 1.4.0 agreed to.
    groups are coming soon.
 4. **App Review gets a code to a standing group** of made-up names (`docs/testflight.md` §5), since a
    reviewer alone would only see their own stones.
+
+---
+
+## Groups: a line or a sticker with a wave (2026-12-26)
+
+**Status: decided, not built.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
+
+**Why it came up.** Jordan asked what a chat in Groups would look like. A chat means reading, moderating
+and storing what people write to each other, and it turns a calm place into one more inbox. What
+friends want to say here is short and kind, so they pick it instead of typing it.
+
+**Decision:**
+
+1. **A wave can carry one line or one sticker from a fixed list, or nothing.** This changes "No chat,
+   photos or comments" in "Groups: a few friends, a small server, no sign-up". There's still no free
+   text, no photos and no replies in a thread, and still one wave a day to each person.
+2. **Only the person waved at sees it.** The rest of the group sees neither the wave nor what came
+   with it. The notification shows the line, or "Sent you a sticker".
+3. **The server keeps an ID, never text**, with the wave, and deletes them together after 8 weeks.
+   An app that doesn't know an ID shows a plain wave.
+4. **Stickers are Charles.** Ten Better together ones are there for everyone in a group from the start.
+   The others are unlocked.
+5. **One sticker every seven stones, however long they take.** Partial days count the same as full ones.
+   Gaps never set anything back, and unlocked stickers are kept for good.
+6. **Stones count from the day someone first used Groups**, since stickers reward doing this together.
+   It also stops a long-time user unlocking everything at once. The server already keeps that day
+   (`members.created_on`) and it outlasts leaving a group, so a new iPhone gets the same stickers.
+7. **A week with a stone every day doesn't earn double.** The first one brings Full cairn, once, on top
+   of the regular sticker. Doubling would make a partial day feel like a loss, which is a streak by
+   another name.
+8. **Locked stickers are never shown or counted.** No progress bar, no "two more to go", no
+   notification.
+9. **Everyone in a group is asked to agree again** (`GroupsConsent.currentVersion` 3), because the
+   server keeps something new. Version 2 is "the whole week you join in" (#477). If both reach people in the
+   same release, they're asked once.
+
+**Consequences:**
+
+- **Until someone agrees again, Groups pauses for them.** No stones are sent, so friends see gaps, and
+  wave notifications stop. After agreeing, the next check-in or return to Steady sends the whole
+  current week; days from an earlier week that weren't sent stay empty. Someone who never agrees stops
+  counting as opening Steady, so after the group's 1 to 3 months they're taken out of it.
+- **Today only the Groups tab asks**, with "Groups are off until you agree to what's shared." That reads
+  oddly to someone already in a group, and they may not open the tab for days. Before this ships, it
+  should say that what's shared has changed, and Today should say so once (#470).
+- **The new consent has to reach people with the feature**, not in an earlier release: it describes
+  something they'd look for and not find.
+- **The App Privacy answers don't change** (`docs/testflight.md` §6). The App Review notes in §5 do, when
+  this ships: they say what people can send each other.
+- **The server doesn't check that a sticker was unlocked.** It doesn't know, and nothing is lost if
+  someone gets around it.
 
 ---
 
