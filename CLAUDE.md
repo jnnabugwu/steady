@@ -270,7 +270,7 @@ steady/
 │   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
 │   │                                # GroupView, GroupWeekView, GroupInviteModule, ManageGroupModule,
 │   │                                # GroupRulesModule, GroupsNoticesView, GroupsSettingsCard and their
-│   │                                # controllers; GroupsWeekSync, GroupWaveLine (Today)
+│   │                                # controllers; GroupsWeekSync
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
 │   │                                # writes DailyMetric rows straight to SwiftData
 │   │   ├── pdf_import_domain/
@@ -752,7 +752,8 @@ checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_l
 day's protein, carbs and fat from Apple Health, every source, as labelled chips under its title;
 `macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
-greeting and a gear that goes to Settings (`settingsButton_header`). The Cal
+greeting, a bell to the notification center (iPhone only, below) and a gear that goes to Settings
+(`settingsButton_header`). The Cal
 AI PDF import is in Settings → "Cal AI import" (`CalAiImportCard`, #370), not on Today, Week or the + sheet.
 **One Health prompt, never two:** `todayHealthPromptProvider(day)`
 (`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
@@ -834,6 +835,23 @@ the taps are `shareLastWeek` (Today) and `shareLastWeekFromRecap`.
 is left out, since half a day pulls an average down, so there are no tiles on a Friday. The weight row's change starts
 at last Friday's weigh-in, or the closest (`weightRowFigures`), like the recap's. `MetricsHistoryModule.today` is the
 app's today.
+
+**The notification center (#480), iPhone only.** `NotificationBell` (`TodayScreen.notifications`, beside
+the gear; Today only, always there, in a group or not) opens `NotificationsRoute` (`/notifications`,
+top-level on the root navigator; home where `notificationsSupportAvailableProvider` is `false`). Both are
+in the app layer (`app/lib/notifications.dart`, `notifications_page.dart`), since no feature may see
+another's.
+- **What happened, never what to do.** Waves, what the Groups tab says about their groups
+  (`groupNoticesFor`, one source for both), estimates ready to check, the recap while it's open, and
+  announcements Today already showed. Check-in, workout, reminder and Health prompts never go in.
+- **It keeps no history.** `steadyNotifications` works each item out from what its feature already knows,
+  and it leaves when that does. Something new to list is a new `SteadyNotification` with a stable `id`
+  that holds no name.
+- **The mark is a small tan stone** (`GlassIconButton.marked`): never a number, never red, so it isn't
+  taken for iOS's badge. It shows while something listed wasn't seen; opening the screen marks everything
+  on it seen. A wave already seen in its group and an announcement are never new.
+- **In no group, it invites them to start one** (`NotificationsCopy.invite`), which is also its empty
+  state. Groups that couldn't be read are not taken for none.
 
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
 workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)
@@ -1272,9 +1290,9 @@ what's sent, kept or shown changes materially**.
   with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
   its time (`LastGroupWeeks`, never written down).
 - **Waves:** one a day to each friend. Received ones are read for today and yesterday (a friend's clock can
-  be behind) and shown only on the day this iPhone first read them. Today has one line, `GroupWaveLine`
-  (`TodayScreen.groupWave`), and only while there's a wave: it opens the group, and goes once that group was
-  on screen or at midnight. The Week tab has nothing about groups.
+  be behind). The group's week shows one only on the day this iPhone first read it
+  (`ReceivedWave.noticedOn`); the notification center (§5) lists it that day and the next. Today has only the
+  bell. The Week tab has nothing about groups.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
   `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md).
 - **Invite links (#413)** are `https://jnnabugwu.dev/steady/join#K7QM-4XRD` (`groupInviteLink`,
@@ -1706,6 +1724,11 @@ written to Apple Health and not in the JSON export. Decided 2026-12-14: Fitness 
 Analytics (not linked, not tracking) in the App Privacy answers; Jordan entered it in App Store
 Connect on 2026-12-19 (`docs/testflight.md` §6). Decision record:
 `docs/technical_decisions.md`, "A workout week".
+
+**Which notifications were seen is device-only too** (#480). `FileNotificationsSeenStore`
+(`app/lib/notifications.dart`) keeps `notifications_seen.json` (`{"version": 1, "seen": [id]}`, the last
+200) next to `announcements.json`: ids made of random IDs and days, never a name or a number. Missing or
+unreadable reads as nothing seen. The notifications themselves are never stored.
 
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to

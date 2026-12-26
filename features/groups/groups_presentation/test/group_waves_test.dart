@@ -57,18 +57,33 @@ void main() {
     expect(shown().single.isToday, isTrue);
   });
 
-  test('a wave shows on the day it was noticed, and not the next', () async {
+  test('a wave is listed on the day it was noticed and the next, then gone '
+      '(#480)', () async {
+    void midnight(int day) {
+      s.now = DateTime(2026, 12, day, 0, 1);
+      s.container.invalidate(groupsTodayProvider);
+    }
+
     wave('Sam', today);
     await waves().refreshWaves();
-    expect(shown(), hasLength(1));
-    s.now = DateTime(2026, 12, 23, 0, 1);
-    s.container.invalidate(groupsTodayProvider);
-    expect(shown(), isEmpty);
-    await waves().refreshWaves();
-    expect(shown(), isEmpty, reason: 'noticed yesterday');
+    expect(shown().single.isToday, isTrue);
+    midnight(23);
+    // Before and after a read.
+    for (final refresh in [false, true]) {
+      if (refresh) await waves().refreshWaves();
+      expect(shown().single.isToday, isFalse);
+      expect(shown().single.noticedOn, today);
+    }
+    await waves().openWavesIn(crew.id);
     wave('Sam', DateTime(2026, 12, 23));
     await waves().refreshWaves();
     expect(shown().single.opened, isFalse, reason: 'a new wave');
+    midnight(24);
+    expect(shown(), hasLength(1));
+    midnight(25);
+    expect(shown(), isEmpty);
+    await waves().refreshWaves();
+    expect(shown(), isEmpty);
   });
 
   test("an opened group's wave is still opened after a relaunch; another "

@@ -91,6 +91,58 @@ abstract class _$CurrentAnnouncement extends $AsyncNotifier<Announcement?> {
   }
 }
 
+/// The announcements for this person that were already shown on Today, in
+/// the app's order: the notification center keeps them readable (#480).
+/// None when either can't be read.
+
+@ProviderFor(seenAnnouncements)
+final seenAnnouncementsProvider = SeenAnnouncementsProvider._();
+
+/// The announcements for this person that were already shown on Today, in
+/// the app's order: the notification center keeps them readable (#480).
+/// None when either can't be read.
+
+final class SeenAnnouncementsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Announcement>>,
+          List<Announcement>,
+          FutureOr<List<Announcement>>
+        >
+    with
+        $FutureModifier<List<Announcement>>,
+        $FutureProvider<List<Announcement>> {
+  /// The announcements for this person that were already shown on Today, in
+  /// the app's order: the notification center keeps them readable (#480).
+  /// None when either can't be read.
+  SeenAnnouncementsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'seenAnnouncementsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$seenAnnouncementsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Announcement>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Announcement>> create(Ref ref) {
+    return seenAnnouncements(ref);
+  }
+}
+
+String _$seenAnnouncementsHash() => r'497784d3f552a0e099d981e03d4b1530a291289d';
+
 /// Announcements dismissed or opened this session, so one whose seen
 /// record couldn't be written doesn't come back when the candidates are
 /// read again (on resume, after onboarding, after a reminder change).

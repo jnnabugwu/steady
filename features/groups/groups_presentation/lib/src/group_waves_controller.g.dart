@@ -8,51 +8,51 @@ part of 'group_waves_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// The waves shown today, one per friend.
+/// The waves noticed today and yesterday, one per friend.
 ///
 /// The server keeps a wave under the day it was where the friend is, so
 /// today's and yesterday's are both read: a friend whose clock is behind can
-/// wave now and still be on yesterday. A wave is shown on the one day this
-/// iPhone first reads about it, so yesterday's aren't shown a second time,
-/// and it goes at midnight. Names stay in memory; which waves were noticed
-/// and opened is kept on this iPhone ([GroupsWeekNotes]), so an opened one
-/// doesn't come back after a relaunch.
+/// wave now and still be on yesterday. The notification center lists a wave
+/// on the day this iPhone first reads about it and the day after (#480); the
+/// group's week only on the first ([ReceivedWave.noticedOn]). Names stay in
+/// memory; which waves were noticed and opened is kept on this iPhone
+/// ([GroupsWeekNotes]), so an opened one isn't new again after a relaunch.
 ///
 /// Empty until [refreshWaves], and always without consent.
 ///
-/// `keepAlive`: Today and the group's week share it.
+/// `keepAlive`: the notification center and the group's week share it.
 
 @ProviderFor(GroupWaves)
 final groupWavesProvider = GroupWavesProvider._();
 
-/// The waves shown today, one per friend.
+/// The waves noticed today and yesterday, one per friend.
 ///
 /// The server keeps a wave under the day it was where the friend is, so
 /// today's and yesterday's are both read: a friend whose clock is behind can
-/// wave now and still be on yesterday. A wave is shown on the one day this
-/// iPhone first reads about it, so yesterday's aren't shown a second time,
-/// and it goes at midnight. Names stay in memory; which waves were noticed
-/// and opened is kept on this iPhone ([GroupsWeekNotes]), so an opened one
-/// doesn't come back after a relaunch.
+/// wave now and still be on yesterday. The notification center lists a wave
+/// on the day this iPhone first reads about it and the day after (#480); the
+/// group's week only on the first ([ReceivedWave.noticedOn]). Names stay in
+/// memory; which waves were noticed and opened is kept on this iPhone
+/// ([GroupsWeekNotes]), so an opened one isn't new again after a relaunch.
 ///
 /// Empty until [refreshWaves], and always without consent.
 ///
-/// `keepAlive`: Today and the group's week share it.
+/// `keepAlive`: the notification center and the group's week share it.
 final class GroupWavesProvider
     extends $NotifierProvider<GroupWaves, List<ReceivedWave>> {
-  /// The waves shown today, one per friend.
+  /// The waves noticed today and yesterday, one per friend.
   ///
   /// The server keeps a wave under the day it was where the friend is, so
   /// today's and yesterday's are both read: a friend whose clock is behind can
-  /// wave now and still be on yesterday. A wave is shown on the one day this
-  /// iPhone first reads about it, so yesterday's aren't shown a second time,
-  /// and it goes at midnight. Names stay in memory; which waves were noticed
-  /// and opened is kept on this iPhone ([GroupsWeekNotes]), so an opened one
-  /// doesn't come back after a relaunch.
+  /// wave now and still be on yesterday. The notification center lists a wave
+  /// on the day this iPhone first reads about it and the day after (#480); the
+  /// group's week only on the first ([ReceivedWave.noticedOn]). Names stay in
+  /// memory; which waves were noticed and opened is kept on this iPhone
+  /// ([GroupsWeekNotes]), so an opened one isn't new again after a relaunch.
   ///
   /// Empty until [refreshWaves], and always without consent.
   ///
-  /// `keepAlive`: Today and the group's week share it.
+  /// `keepAlive`: the notification center and the group's week share it.
   GroupWavesProvider._()
     : super(
         from: null,
@@ -80,21 +80,21 @@ final class GroupWavesProvider
   }
 }
 
-String _$groupWavesHash() => r'e359358f79ce247fee90995027746b7810ccc5ad';
+String _$groupWavesHash() => r'04b343ca30d66cf89fdf25678934106538251ea6';
 
-/// The waves shown today, one per friend.
+/// The waves noticed today and yesterday, one per friend.
 ///
 /// The server keeps a wave under the day it was where the friend is, so
 /// today's and yesterday's are both read: a friend whose clock is behind can
-/// wave now and still be on yesterday. A wave is shown on the one day this
-/// iPhone first reads about it, so yesterday's aren't shown a second time,
-/// and it goes at midnight. Names stay in memory; which waves were noticed
-/// and opened is kept on this iPhone ([GroupsWeekNotes]), so an opened one
-/// doesn't come back after a relaunch.
+/// wave now and still be on yesterday. The notification center lists a wave
+/// on the day this iPhone first reads about it and the day after (#480); the
+/// group's week only on the first ([ReceivedWave.noticedOn]). Names stay in
+/// memory; which waves were noticed and opened is kept on this iPhone
+/// ([GroupsWeekNotes]), so an opened one isn't new again after a relaunch.
 ///
 /// Empty until [refreshWaves], and always without consent.
 ///
-/// `keepAlive`: Today and the group's week share it.
+/// `keepAlive`: the notification center and the group's week share it.
 
 abstract class _$GroupWaves extends $Notifier<List<ReceivedWave>> {
   List<ReceivedWave> build();

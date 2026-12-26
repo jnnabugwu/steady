@@ -64,50 +64,41 @@ class _GroupsNoticesViewState extends ConsumerState<GroupsNoticesView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final left in mine.leftGroups)
-          if (!told.leftTold.contains(left.id))
-            _Notice(
-              key: Key('groupsNoticeLeft_${left.id}'),
-              title: left.name,
-              text: GroupsManageCopy.leftForBeingAway(left.inactiveMonths),
-              onPressed: () => notices.leftNoticeRead(left.id),
+        for (final notice in groupNoticesFor(mine, told))
+          switch (notice) {
+            GroupNotice(kind: GroupNoticeKind.left, :final groupId!) => _Notice(
+              key: Key('groupsNoticeLeft_$groupId'),
+              title: notice.groupName,
+              text: notice.text,
+              onPressed: () => notices.leftNoticeRead(groupId),
             ),
-        for (final MapEntry(key: id, value: name) in told.gone.entries)
-          _Notice(
-            key: Key('groupsNoticeGone_$id'),
-            title: name,
-            text: const GroupsNotInGroupFailure().message,
-            onPressed: () => notices.goneNoticeRead(id),
-          ),
-        if (mine.nameReset)
-          _Notice(
-            key: const Key('groupsNoticeNameReset'),
-            text: GroupsManageCopy.nameReset,
-            action: GroupsManageCopy.chooseName,
-            // In no group, the next one they start or join asks for a name.
-            onPressed: switch (mine.groups.firstOrNull) {
-              final group? => () => widget.onManageRequested(group.id),
-              null => null,
-            },
-          ),
-        for (final group in mine.groups)
-          if (group.running case final running?) ...[
-            if (running.tookOver && !told.tookOverTold.contains(group.id))
+            GroupNotice(kind: GroupNoticeKind.gone, :final groupId!) => _Notice(
+              key: Key('groupsNoticeGone_$groupId'),
+              title: notice.groupName,
+              text: notice.text,
+              onPressed: () => notices.goneNoticeRead(groupId),
+            ),
+            GroupNotice(kind: GroupNoticeKind.tookOver, :final groupId!) =>
               _Notice(
-                key: Key('groupsNoticeTookOver_${group.id}'),
-                title: group.name,
-                text: GroupsManageCopy.tookOver,
-                onPressed: () => notices.tookOverNoticeRead(group.id),
+                key: Key('groupsNoticeTookOver_$groupId'),
+                title: notice.groupName,
+                text: notice.text,
+                onPressed: () => notices.tookOverNoticeRead(groupId),
               ),
-            if (running.nameReset)
-              _Notice(
-                key: Key('groupsNoticeGroupReset_${group.id}'),
-                title: group.name,
-                text: GroupsManageCopy.groupNameReset,
-                action: GroupsManageCopy.chooseName,
-                onPressed: () => widget.onManageRequested(group.id),
-              ),
-          ],
+            // A changed name: theirs, or the group's.
+            GroupNotice(:final groupId, :final groupName) => _Notice(
+              key: groupName == null
+                  ? const Key('groupsNoticeNameReset')
+                  : Key('groupsNoticeGroupReset_$groupId'),
+              title: groupName,
+              text: notice.text,
+              action: GroupsManageCopy.chooseName,
+              // In no group, the next one they start or join asks for a name.
+              onPressed: groupId == null
+                  ? null
+                  : () => widget.onManageRequested(groupId),
+            ),
+          },
       ],
     );
   }

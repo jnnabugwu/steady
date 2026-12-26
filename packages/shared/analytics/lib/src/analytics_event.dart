@@ -87,6 +87,9 @@ enum AnalyticsScreen {
   /// `/recap`, last week's recap (#455; never its numbers or the promise).
   weeklyRecap,
 
+  /// `/notifications`, the notification center (#480; never what's in it).
+  notifications,
+
   /// `/week`, the Week tab.
   week,
 
@@ -249,6 +252,16 @@ enum AnalyticsButton {
 
   /// Today's header gear, to Settings.
   todaySettings,
+
+  /// Today's header bell, to the notification center (#480).
+  openNotifications,
+
+  /// A row in the notification center, opening what it's about (#480). Never
+  /// which one.
+  openNotification,
+
+  /// The notification center's way to the Groups tab (#480).
+  notificationsGroups,
 
   /// Week's header gear, to Settings.
   weekSettings,

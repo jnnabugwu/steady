@@ -116,12 +116,18 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
     final last = ref.watch(
       lastGroupWeeksProvider.select((weeks) => weeks[_groupId]),
     );
+    final today = ref.watch(groupsTodayProvider);
     final waves = {
       for (final received in ref.watch(groupWavesProvider))
-        if (received.wave.groupIds.contains(_groupId))
+        // Yesterday's stay in the notification center, not here.
+        if (received.noticedOn == today &&
+            received.wave.groupIds.contains(_groupId))
           received.wave.memberId: received,
     };
-    if ((_onScreen ?? true) && waves.values.any((w) => !w.opened)) {
+    final unopened = ref
+        .watch(groupWavesProvider)
+        .any((w) => !w.opened && w.wave.groupIds.contains(_groupId));
+    if ((_onScreen ?? true) && unopened) {
       _afterFrame(
         () => unawaited(
           ref.read(groupWavesProvider.notifier).openWavesIn(_groupId),
@@ -161,7 +167,7 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
                   _People(
                     week: shown.week,
                     memberId: widget.memberId,
-                    today: ref.watch(groupsTodayProvider),
+                    today: today,
                     waves: waves,
                     sent: ref.watch(sentWavesProvider).value,
                     onWave: (id) => unawaited(_wave(id)),

@@ -157,7 +157,7 @@ applies to you.
   includes a scrambled form of the IP address they come from.
 
 **What stays on your iPhone:** that you agreed, whether wave notifications are on and the address the
-server has for them, and which days you waved or were waved at,
+server has for them, which days you waved or were waved at, and which notifications you've seen,
 with random IDs and no names. It's kept like craving check-ins: not in iCloud storage, not synced, and
 included in an iCloud Backup of the phone. Your member ID, its secret and the invite codes of groups
 you run are in the Keychain (and iCloud Keychain, if you use it), which stays when you delete the app.
@@ -493,8 +493,8 @@ any time.
   whether Apple Health returned any steps and any calories eaten logged by another app in
   the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
-  in the background (the screen's name, such as "Today", "Week" or "Weekly recap", never what's on it); which buttons you tap, by a fixed
-  name such as "Talk now", "Talk to Charles", "Weekly recap" (on Today or the Week tab), "Share last week" (on Today or the recap) or the Week tab; which screens of the first-run introduction you
+  in the background (the screen's name, such as "Today", "Week", "Notifications" or "Weekly recap", never what's on it); which buttons you tap, by a fixed
+  name such as "Talk now", "Talk to Charles", "Weekly recap" (on Today or the Week tab), the bell and that a notification was opened (never which one), "Share last week" (on Today or the recap) or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
   screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its
   permission screen, with where you opened them from (such as Today or Settings); and, when a coach conversation ends, how many

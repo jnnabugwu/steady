@@ -255,6 +255,9 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **Checked 2026-12-25 (sharing last week, #458): no new answer.** `story_shared`'s `week` (`this` or
   `last`) and the `shareLastWeekFromRecap` tap are fixed labels, Product Interaction already declared for
   Analytics. No date, average or weight is sent.
+- **Checked 2026-12-26 (the notification center, #480): no new answer.** The `notifications` screen and the
+  `openNotifications`, `openNotification` and `notificationsGroups` taps are fixed labels, Product
+  Interaction already declared for Analytics. Never which notification, or who it was about.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 

@@ -14,6 +14,7 @@ import 'package:groups_presentation/groups_presentation.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/groups_links.dart';
 import 'package:steady/main.dart';
+import 'package:steady/notifications.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
 import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
@@ -52,6 +53,7 @@ void main() {
       overrides: [
         ...appProviderOverridesFor(isIOS: false),
         if (bound) ...[
+          notificationsSupportAvailableProvider.overrideWithValue(true),
           groupsSupportAvailableProvider.overrideWithValue(true),
           groupsConsentRepositoryProvider.overrideWithValue(consent),
           groupsMemberRepositoryProvider.overrideWithValue(members),
@@ -104,6 +106,7 @@ void main() {
   }
 
   for (final path in [
+    '/notifications',
     '/groups',
     '/groups/start',
     '/groups/join',
@@ -289,37 +292,42 @@ void main() {
       expect(weeks.sent, isNotEmpty);
     });
 
-    testWidgets("a friend's wave is one line on Today; it opens that group, "
-        'and does not come back', (tester) async {
+    testWidgets("a friend's wave marks the bell; its row opens that group, "
+        'and it is not new again (#480)', (tester) async {
       await inCrew();
       await groups.joinGroup(groups.addFriendsGroup('Hikers'));
       final mine = (await groups.myGroups() as Ok<MyGroups>).value;
       final sam = mine.byId('group-2')!.members.first;
       final container = await pumpApp(tester, coldStart: '/');
-      final line = find.byKey(const Key('groupWaveLine'));
-      expect(line, findsNothing);
+      final mark = find.byKey(const Key('glassIconButtonMark'));
+      expect(mark, findsNothing);
       weeks.friendWaves(
         from: sam.id,
         to: mine.memberId!,
         day: container.read(groupsTodayProvider),
       );
       await resume(tester);
-      expect(line, findsOneWidget);
-      expect(find.text('Sam waved at you'), findsOneWidget);
-      await tapKey(tester, 'groupWaveLine');
+      expect(mark, findsOneWidget);
+      expect(find.textContaining('waved at you'), findsNothing);
+      await tapKey(tester, 'notificationBell');
+      expect(location(container), '/notifications');
+      expect(find.text('Hikers'), findsOneWidget);
+      await tester.tap(find.text('Sam waved at you today'));
+      await tester.pumpAndSettle();
       expect(location(container), '/groups/group-2');
-      expect(find.text('Sam waved at you today'), findsOneWidget);
       container.read(routerProvider).go('/');
       await tester.pumpAndSettle();
-      expect(line, findsNothing);
       await resume(tester);
-      expect(line, findsNothing);
+      expect(mark, findsNothing);
+      expect(
+        analytics.events.map((e) => e.properties['button']),
+        containsAll(['openNotifications', 'openNotification']),
+      );
     });
 
-    testWidgets('no line where Groups are not bound (the Mac)', (tester) async {
+    testWidgets('no bell where it is not bound (the Mac)', (tester) async {
       await pumpApp(tester, coldStart: '/', bound: false);
-      await resume(tester);
-      expect(find.byKey(const Key('groupWaveLine')), findsNothing);
+      expect(find.byKey(const Key('notificationBell')), findsNothing);
     });
   });
 
