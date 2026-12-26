@@ -102,6 +102,8 @@ void main() {
 
     expect(repository.parseCalls, [pdfBytes]);
     expect(find.text('2 days found'), findsOneWidget);
+    // No stray line under the last day (the accordion's own divider).
+    expect(tester.getSize(find.byType(Divider)).height, 0);
     expect(find.text('Sun, Aug 16 2026 – Mon, Aug 17 2026'), findsOneWidget);
     expect(find.text('Mon, Aug 17 2026'), findsOneWidget);
     expect(find.text('2,150 kcal · 2 entries'), findsOneWidget);
