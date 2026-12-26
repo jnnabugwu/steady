@@ -27,13 +27,10 @@ void main() {
   Future<String> me() async =>
       (await s.members.memberId() as Ok<String?>).value!;
 
-  /// Someone who has been in [name] since before this week.
+  /// Someone in [name].
   Future<FriendGroup> inGroup([String name = 'Crew']) async {
     if (s.members.names.isEmpty) await s.member();
     final group = await s.started(name);
-    s.notes.notes = s.notes.notes.copyWith(
-      joinedOn: {...s.notes.notes.joinedOn, group.id: DateTime(2026, 12)},
-    );
     s.weeks.calls.clear();
     s.groups.calls.clear();
     return group;
@@ -102,7 +99,7 @@ void main() {
   test('in no group, only the groups are asked for, and what was '
       'remembered goes', () async {
     await s.member();
-    s.notes.notes = GroupsWeekNotes(joinedOn: {'old': friday});
+    s.notes.notes = GroupsWeekNotes(wavedOn: {'old': friday});
     await sync.syncGroupsWeek();
     expect(s.groups.calls, ['list']);
     expect(s.weeks.calls, isEmpty);
@@ -117,85 +114,21 @@ void main() {
     expect(s.weeks.sent.single.stones, isEmpty);
   });
 
-  group('the day they joined', () {
-    test("is today for a group they just joined: earlier days aren't "
-        'sent', () async {
-      await s.member();
-      for (var i = 0; i <= 4; i++) {
-        s.checkIns.days[day(i)] = CheckInStatus.logged;
-      }
-      final crew = await s.started();
-      await sync.groupJoined(crew.id);
-      expect(s.weeks.sent.single.stones, {tuesday: GroupStone.logged});
-      // The next day, today's and the day they joined.
-      s
-        ..now = DateTime(2026, 12, 23, 9)
-        ..checkIns.days[day(5)] = CheckInStatus.partial;
-      s.container.invalidate(groupsTodayProvider);
-      await sync.syncGroupsWeek();
-      expect(s.weeks.sent.last.stones, {
-        tuesday: GroupStone.logged,
-        day(5): GroupStone.partial,
-      });
-    });
-
-    test('on a new iPhone, is the earliest stone the group already '
-        'shows', () async {
-      await s.member();
-      final crew = await s.started();
-      s.weeks.stones[await me()] = {day(1): GroupStone.logged};
-      for (var i = 0; i <= 4; i++) {
-        s.checkIns.days[day(i)] = CheckInStatus.logged;
-      }
-      await sync.syncGroupsWeek();
-      expect(s.weeks.sent.single.stones.keys, [
-        for (var i = 1; i <= 4; i++) day(i),
-      ]);
-      expect(s.notes.notes.joinedOn, {crew.id: day(1)});
-    });
-
-    test('is the earliest of their groups; leaving that one forgets '
-        'it', () async {
-      final old = await inGroup();
-      for (var i = 0; i <= 4; i++) {
-        s.checkIns.days[day(i)] = CheckInStatus.logged;
-      }
-      final next = await s.started('Hikers');
-      await sync.groupJoined(next.id);
-      expect(s.weeks.sent.last.stones, hasLength(5));
-      expect(s.notes.notes.joinedOn[next.id], isNot(friday));
-
-      s.groups.takeOut(old.id, await me());
-      // The server deletes nothing of theirs while they're in another.
-      s.notes.notes = s.notes.notes.copyWith(
-        joinedOn: {...s.notes.notes.joinedOn, next.id: tuesday},
-      );
-      await sync.syncGroupsWeek();
-      expect(s.weeks.sent.last.stones, {tuesday: GroupStone.logged});
-      expect(s.notes.notes.joinedOn.keys, [next.id]);
-    });
-
-    test('is found again for a group they left and rejoined', () async {
-      final crew = await inGroup();
-      s.checkIns.days.addAll({
-        friday: CheckInStatus.logged,
-        tuesday: CheckInStatus.logged,
-      });
-      await sync.groupJoined(crew.id);
-      expect(s.weeks.sent.single.stones, {tuesday: GroupStone.logged});
-    });
-
-    test("can't be told: nothing is sent, and the next run "
-        'tries again', () async {
-      await s.member();
-      await s.started();
-      s.checkIns.days[tuesday] = CheckInStatus.logged;
-      s.weeks.failNext = const GroupsOfflineFailure();
-      await sync.syncGroupsWeek();
-      expect(s.weeks.sent, isEmpty);
-      await sync.syncGroupsWeek();
-      expect(s.weeks.sent, hasLength(1));
-    });
+  test('a group joined today gets the whole week, and none before '
+      'it (#477)', () async {
+    await s.member();
+    for (var i = -7; i <= 4; i++) {
+      s.checkIns.days[day(i)] = CheckInStatus.logged;
+    }
+    s.checkIns.days[day(1)] = CheckInStatus.skipped;
+    final crew = await s.started();
+    s.weeks.joinedOn[(groupId: crew.id, memberId: await me())] = tuesday;
+    await sync.syncGroupsWeek();
+    final whole = {
+      for (final i in [0, 2, 3, 4]) day(i): GroupStone.logged,
+    };
+    expect(s.weeks.sent.single, StoneWeek(start: friday, stones: whole));
+    expect(await friendsSee(crew.id), whole);
   });
 
   test("a check-in that can't be read stops the week: it would lose its "

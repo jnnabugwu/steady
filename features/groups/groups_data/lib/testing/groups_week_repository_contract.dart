@@ -158,8 +158,8 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
       });
     });
 
-    test('everyone is there, as they joined, with their stones from the day '
-        'they joined', () async {
+    test('everyone is there, as they joined, with the whole week they '
+        'joined in and none before it', () async {
       final me = await member();
       final crew = await joined('Crew', people: ['Sam', 'Alex']);
       final sam = crew.members[0].id;
@@ -174,7 +174,12 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
       expect(week.start, friday);
       expect(week.people.map((p) => p.name), ['Sam', 'Alex', 'Maya']);
       expect(week.startingWith(me).map((p) => p.name), ['Maya', 'Sam', 'Alex']);
-      expect(week.people[0].stones, {sunday: GroupStone.partial});
+      expect(week.people[0].stones, {
+        friday: GroupStone.logged,
+        sunday: GroupStone.partial,
+      });
+      final before = ok(await repository.week(crew.id, DateTime(2026, 12, 11)));
+      expect(before.people[0].stones, isEmpty);
       expect(week.people[1].stones, isEmpty);
     });
 

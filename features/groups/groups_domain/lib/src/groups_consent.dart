@@ -10,9 +10,12 @@ import 'package:failures/failures.dart';
 /// **Bump [currentVersion] when what's sent, kept or shown to others
 /// changes materially.** Everyone who agreed to an earlier version is then
 /// asked again. A wording fix doesn't need a bump.
+///
+/// Version 2 (1.4.1, #477): friends see the whole week someone joins in.
+/// Version 1 said "from the day you join".
 abstract final class GroupsConsent {
   /// The version of the text below. Agreement is stored as this number.
-  static const int currentVersion = 1;
+  static const int currentVersion = 2;
 
   /// The screen's title.
   static const String title = 'What your group sees';
@@ -23,9 +26,13 @@ abstract final class GroupsConsent {
   /// What the people in a group see.
   static const List<String> shared = [
     'The name you choose',
-    'Your stones from the day you join: full or partial, day by day',
+    _stones,
     'Waves you send',
   ];
+
+  static const String _stones =
+      'Your stones, full or partial, day by day. The week you join shows from '
+      'its Friday, even the days before you joined';
 
   /// The heading over [neverShared].
   static const String neverSharedTitle = 'Never shared';

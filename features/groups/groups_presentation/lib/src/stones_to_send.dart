@@ -10,17 +10,13 @@ GroupStone? groupStoneFor(CheckInStatus? status) => switch (status) {
   CheckInStatus.skipped || null => null,
 };
 
-/// The days of [today]'s Friday to Thursday week that may be sent: up to
-/// today, and none from before [joinedOn].
-List<DateTime> daysToSend({
-  required DateTime today,
-  required DateTime joinedOn,
-}) {
+/// The days of [today]'s Friday to Thursday week, up to today.
+List<DateTime> daysToSend(DateTime today) {
   final start = weekStartFor(today);
   return [
     for (var i = 0; i < 7; i++)
       if (DateTime(start.year, start.month, start.day + i) case final day
-          when !day.isAfter(today) && !day.isBefore(joinedOn))
+          when !day.isAfter(today))
         day,
   ];
 }

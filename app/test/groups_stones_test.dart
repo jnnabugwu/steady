@@ -88,10 +88,6 @@ void main() {
     addTearDown(app.dispose);
     await app.read(groupsConsentGivenProvider.future);
     await app.read(groupsConsentGivenProvider.notifier).giveGroupsConsent();
-    // They joined on Monday.
-    await app
-        .read(groupsWeekNotesStoreProvider)
-        .update((notes) => notes.copyWith(joinedOn: {_crew: monday}));
   });
 
   /// Checks in as the screens do, and waits for the week it sends.
@@ -124,6 +120,7 @@ void main() {
     final stones = server.received.where((r) => r.startsWith('PUT')).toList();
     expect(stones, hasLength(greaterThanOrEqualTo(3)));
     expect(stones.join(), isNot(contains('2026-12-21')));
+    expect(stones, everyElement(contains('"wholeWeek":true')));
     expect(server.received.join().toLowerCase(), isNot(contains('skip')));
   });
 

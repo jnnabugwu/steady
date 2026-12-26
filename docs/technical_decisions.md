@@ -121,7 +121,8 @@ each other going, not communities of strangers, and is willing to run a backend 
    twice is harmless, so there's no offline queue. Friends' weeks load when the screen opens.
    Nothing from a group is written back to the shared store.
 8. **Its own consent, before anything is sent**, versioned like the coach's and separate from it.
-9. **Data has an end.** Friends see someone's stones only from the day they joined. Stones and
+9. **Data has an end.** Friends see someone's stones from the Friday of the week they joined
+   (changed 2026-12-26, #477; first planned from the day itself). Stones and
    waves are deleted after 8 weeks, and a member with no requests for 6 months is deleted.
    Leaving hides your stones from that group at once; leaving your last group deletes them.
    "Delete my group data" in Settings removes the member and everything they sent.
@@ -229,7 +230,7 @@ friends, a small server, no sign-up".
 
 > **Group rules**
 > - Up to 8 people, by invite only.
-> - Friends see your stones from the day you joined, and nothing else about your day.
+> - Friends see your stones, from the Friday of the week you joined, and nothing else about your day.
 > - A skipped day is never sent.
 > - You can wave at each person once a day.
 > - If you don't open Steady for 2 months, you leave the group. You can rejoin with an invite.
@@ -315,6 +316,27 @@ friends, a small server, no sign-up".
 - **Apple's DeviceCheck for bans.** Marks the phone itself without saying whose it is, so it survives
   an erase. More to build; the next step if bans get evaded.
 - **Asking for an email address.** It would let us reach people, and it's the sign-up Groups avoids.
+
+---
+
+## Groups: friends see the whole week you join in (2026-12-26)
+
+**Decision (#477, 1.4.1):** a group sees someone's whole Friday to Thursday week from the moment they
+join, including the days before. It used to start on the day they joined.
+
+**Why:** an earlier day without its stone looks the same as a day with no check-in, so in someone's
+first week the group saw a different stack from the one on their own Today.
+
+- **No earlier week ever shows.** The server cuts at that week's Friday, since it can hold older stones
+  sent for another group.
+- **A skipped day still isn't sent.** It's the one way the group's stack differs from their own.
+- **The consent is asked again** (version 2), because version 1 said "from the day you join". The app
+  sends `wholeWeek: true` with each week, and until the server has had that from someone, it keeps
+  showing them from the day they joined. So nobody on 1.4.0 shows more than they agreed to.
+- **This iPhone no longer remembers when it first saw each group.** Only the old rule needed it.
+
+**Alternative considered:** the server showing the whole week for everyone at once. Simpler, but it would
+go against what people on 1.4.0 agreed to.
 
 ---
 

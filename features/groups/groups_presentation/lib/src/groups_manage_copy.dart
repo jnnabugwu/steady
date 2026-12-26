@@ -189,8 +189,8 @@ abstract final class GroupsManageCopy {
   ];
 
   static const String _friendsSee =
-      'Friends see your stones from the day you joined, and nothing else about '
-      'your day.';
+      'Friends see your stones, from the Friday of the week you joined, and '
+      'nothing else about your day.';
 
   static String _away(int inactiveMonths) =>
       "If you don't open Steady for ${months(inactiveMonths)}, you leave "

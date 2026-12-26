@@ -22,7 +22,6 @@ void main() {
 
   final day = DateTime(2026, 12, 24);
   final notes = GroupsWeekNotes(
-    joinedOn: {'crew': DateTime(2026, 12, 20)},
     wavedOn: {'sam': day},
     noticed: {
       'alex': NoticedWave(
@@ -42,6 +41,20 @@ void main() {
     expect(await open().clear(), isA<Ok<Unit>>());
     expect(await open().clear(), isA<Ok<Unit>>());
     expect(await open().read(), _holds(const GroupsWeekNotes()));
+  });
+
+  test("what 1.4.0 kept is read, and the day they joined isn't kept any "
+      'more', () async {
+    file.parent.createSync();
+    file.writeAsStringSync(
+      '{"version":1,"joinedOn":{"crew":"2026-12-20"},'
+      '"wavedOn":{"sam":"2026-12-24"},"noticed":{}}',
+    );
+    expect(await open().read(), _holds(GroupsWeekNotes(wavedOn: {'sam': day})));
+    await open().update(
+      (n) => n.copyWith(wavedOn: {...n.wavedOn, 'alex': day}),
+    );
+    expect(file.readAsStringSync(), isNot(contains('joinedOn')));
   });
 
   test('changes made at once both land', () async {

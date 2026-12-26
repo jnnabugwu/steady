@@ -25,7 +25,8 @@ part 'groups_week_sync.g.dart';
 /// - **A skipped day can't be sent**: a [StoneWeek] has no way to say it. It
 ///   is left out like an unanswered one, which also takes back a stone that
 ///   was sent before the day was changed.
-/// - **No day from before they joined** ([_joinedOn]).
+/// - **The whole week, whenever they joined** (#477). The server shows a
+///   group no week from before the one they joined in.
 /// - **Silent.** A failure is dropped, and the next run sends the same whole
 ///   week, so there's no queue of things to send. A check-in that can't be
 ///   read stops the run: sending without it would take its stone away.
@@ -37,19 +38,9 @@ part 'groups_week_sync.g.dart';
 class GroupsWeekSync extends _$GroupsWeekSync {
   Future<void>? _running;
   Future<void>? _next;
-  final Set<String> _justJoined = {};
 
   @override
   void build() {}
-
-  /// Domain event: GroupJoined.
-  ///
-  /// The person just started or joined [groupId]. Anything remembered about
-  /// when they joined it before no longer counts.
-  Future<void> groupJoined(String groupId) {
-    _justJoined.add(groupId);
-    return syncGroupsWeek();
-  }
 
   /// Domain event: GroupsWeekSynced.
   Future<void> syncGroupsWeek() {
@@ -85,7 +76,7 @@ class GroupsWeekSync extends _$GroupsWeekSync {
       await ref.read(groupsWeekNotesStoreProvider).clear();
       return;
     }
-    await _sendWeek(mine);
+    await _sendWeek();
     if (!ref.mounted) return;
     // An open group's week is read again, after the person's own stones are
     // in it.
@@ -93,14 +84,12 @@ class GroupsWeekSync extends _$GroupsWeekSync {
     await ref.read(groupWavesProvider.notifier).refreshWaves();
   }
 
-  Future<void> _sendWeek(MyGroups mine) async {
+  Future<void> _sendWeek() async {
     final repository = ref.read(groupsWeekRepositoryProvider);
     final checkIns = ref.read(groupsCheckInRepositoryProvider);
     final today = ref.read(groupsTodayProvider);
-    final joinedOn = await _joinedOn(mine, today);
-    if (joinedOn == null) return;
     final stones = <DateTime, GroupStone>{};
-    for (final day in daysToSend(today: today, joinedOn: joinedOn)) {
+    for (final day in daysToSend(today)) {
       switch (await checkIns.getStatus(day)) {
         case Ok(:final value):
           if (groupStoneFor(value) case final stone?) stones[day] = stone;
@@ -114,53 +103,5 @@ class GroupsWeekSync extends _$GroupsWeekSync {
     if (sent case Err(failure: GroupsNotInGroupFailure()) when ref.mounted) {
       ref.invalidate(myGroupsProvider);
     }
-  }
-
-  /// The first day whose stone may be sent: the earliest day the person
-  /// joined any group they're in now, or `null` when it can't be told yet.
-  /// The server hides the days before each later group by itself.
-  ///
-  /// The server doesn't say when someone joined, so this iPhone remembers
-  /// the day it first saw them in each group: today, right after they start
-  /// or join one. On an iPhone that wasn't there (a new one, or Steady
-  /// reinstalled), the server may already have stones of theirs this week.
-  /// It only shows the ones since they joined, so the earliest is a day they
-  /// were in, and starting from there never takes one of them away.
-  Future<DateTime?> _joinedOn(MyGroups mine, DateTime today) async {
-    final store = ref.read(groupsWeekNotesStoreProvider);
-    final repository = ref.read(groupsWeekRepositoryProvider);
-    final fresh = {..._justJoined};
-    final Map<String, DateTime> known;
-    switch (await store.read()) {
-      case Ok(:final value):
-        known = value.joinedOn;
-      case Err():
-        return null;
-    }
-    final joined = <String, DateTime>{};
-    for (final group in mine.groups) {
-      if (known[group.id] case final day? when !fresh.contains(group.id)) {
-        joined[group.id] = day;
-        continue;
-      }
-      switch (await repository.week(group.id, weekStartFor(today))) {
-        case Ok(:final value):
-          joined[group.id] = [
-            today,
-            ...?value.byId(mine.memberId)?.stones.keys,
-          ].reduce((a, b) => a.isBefore(b) ? a : b);
-        case Err(failure: GroupsNotInGroupFailure()):
-          if (ref.mounted) ref.invalidate(myGroupsProvider);
-          return null;
-        case Err():
-          return null;
-      }
-    }
-    if (await store.update((notes) => notes.copyWith(joinedOn: joined))
-        case Err()) {
-      return null;
-    }
-    _justJoined.removeAll(fresh);
-    return joined.values.reduce((a, b) => a.isBefore(b) ? a : b);
   }
 }
