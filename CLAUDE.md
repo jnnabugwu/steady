@@ -1368,6 +1368,13 @@ first stone lands on its back), and screen 10 sets the tortoise beside the cairn
 header's small `OnboardingCairn` stays on screens 1–9; screen 10's header keeps only its
 height, since the full cairn is in the body.
 
+**Charles's stickers (#472)** are `CharlesSticker` and `CharlesStickerArt` (`ui_kit`, `src/stickers/`): all
+60 that were designed, drawn from the mascot's shapes with no image files or fonts. `StickerPen` draws each
+twice, first fat and white for the die-cut edge. Add one by adding its enum value and its function in
+`sticker_art.dart`, from the parts in `sticker_parts.dart`. The first 26 (Better together, ten to unlock,
+Full cairn, the cozy pack) are the ones #473 to #475 use; the rest wait for later packs, and nothing
+in the app offers them. Not the paused photo stickers (`app/lib/stickers.dart`).
+
 **He stands on the check-in card** (`CheckInTortoise`, checkin_presentation), on Today and the
 check-in screen, and does one 3-second Shimmy after each saved check-in, the same for logged,
 partial and skipped. With Reduce Motion on he stays still.
