@@ -74,6 +74,22 @@ class GroupsConsentGiven extends _$GroupsConsentGiven {
   }
 }
 
+/// Whether they agreed to an earlier version of what's shared, and not yet
+/// to this one ([GroupsConsent.isOutdated]): their groups are paused, and the
+/// Groups tab says what changed instead of that Groups are off (#470).
+@riverpod
+Future<bool> groupsConsentOutdated(Ref ref) async {
+  final given = await readGroupsConsent(
+    ref.watch(groupsConsentGivenProvider.future),
+  );
+  if (given || !ref.mounted) return false;
+  final repository = ref.read(groupsConsentRepositoryProvider);
+  return switch (await repository?.readAgreedVersion()) {
+    Ok(:final value) => GroupsConsent.isOutdated(value),
+    _ => false,
+  };
+}
+
 /// Whether [consent] (`groupsConsentGivenProvider`'s state) lets a request
 /// send anything: only a settled `true`. Loading (including a withdrawal
 /// being written) and an error are both "no".

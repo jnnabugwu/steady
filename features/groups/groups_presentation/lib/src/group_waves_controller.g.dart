@@ -163,7 +163,7 @@ final class SentWavesProvider
   SentWaves create() => SentWaves();
 }
 
-String _$sentWavesHash() => r'99fb9ab8cbac31c27836b2dfc12d4dccdcddecfa';
+String _$sentWavesHash() => r'2c838271bda10cc4228d59225bb3f1c92226e5d4';
 
 /// Waving at friends, once a day each, whatever groups they share.
 ///

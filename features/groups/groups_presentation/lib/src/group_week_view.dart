@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:failures/failures.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groups_domain/groups_domain.dart';
@@ -11,6 +10,7 @@ import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
+import 'package:groups_presentation/src/wave_sheet.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -43,9 +43,6 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
   /// turns its tickers off.
   bool? _onScreen;
 
-  /// Why the last wave wasn't sent.
-  Failure? _waveFailure;
-
   String get _groupId => widget.group.id;
 
   @override
@@ -65,12 +62,11 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
   @override
   void didUpdateWidget(GroupWeekView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.group.id != widget.group.id) {
-      _waveFailure = null;
-    } else if (!setEquals(
-      {for (final member in oldWidget.group.members) member.id},
-      {for (final member in widget.group.members) member.id},
-    )) {
+    if (oldWidget.group.id == widget.group.id &&
+        !setEquals(
+          {for (final member in oldWidget.group.members) member.id},
+          {for (final member in widget.group.members) member.id},
+        )) {
       // Someone joined or left since the week was read.
       _afterFrame(_readAgain);
     }
@@ -87,20 +83,6 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
   void _readAgain() {
     ref.invalidate(groupWeekProvider(_groupId));
     _readWaves();
-  }
-
-  Future<void> _wave(String memberId) async {
-    setState(() => _waveFailure = null);
-    final result = await ref.read(sentWavesProvider.notifier).waveAt(memberId);
-    if (!mounted) return;
-    if (result case Err(:final failure)) {
-      if (failure is GroupsMemberGoneFailure ||
-          !canShowLastGroupWeek(failure)) {
-        ref.invalidate(myGroupsProvider);
-        _readAgain();
-      }
-      setState(() => _waveFailure = failure);
-    }
   }
 
   @override
@@ -164,14 +146,15 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
                     today: ref.watch(groupsTodayProvider),
                     waves: waves,
                     sent: ref.watch(sentWavesProvider).value,
-                    onWave: (id) => unawaited(_wave(id)),
-                  ),
-                  if (_waveFailure case final failure?)
-                    GroupsProblem(
-                      failure,
-                      key: const Key('groupWaveProblem'),
-                      onConsentRequested: null,
+                    onWave: (person) => unawaited(
+                      showWaveSheet(
+                        context,
+                        groupId: _groupId,
+                        memberId: person.memberId,
+                        name: person.name,
+                      ),
                     ),
+                  ),
                   const Text(
                     GroupsWeekCopy.whatAStoneMeans,
                     key: Key('groupWeekMeaning'),
@@ -201,7 +184,7 @@ class _People extends StatelessWidget {
   final DateTime today;
   final Map<String, ReceivedWave> waves;
   final WavesSent? sent;
-  final void Function(String memberId) onWave;
+  final void Function(PersonWeek person) onWave;
 
   static const double _gap = 12;
 
@@ -218,7 +201,7 @@ class _People extends StatelessWidget {
           today: today,
           received: waves[person.memberId],
           sent: sent,
-          onWave: () => onWave(person.memberId),
+          onWave: () => onWave(person),
         ),
     ];
     final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
@@ -348,15 +331,15 @@ class _PersonCard extends StatelessWidget {
 
   Widget _button() {
     final id = person.memberId;
-    final waved = sent?.waved.contains(id) ?? false;
-    final ready = sent != null && !waved && !sent!.sending.contains(id);
+    if (sent?.waved case final waved? when waved.containsKey(id)) {
+      return _Waved(name: person.name, extra: waved[id]);
+    }
+    final ready = sent != null && !sent!.sending.contains(id);
     final onPressed = ready ? onWave : null;
     return Semantics(
       button: true,
       enabled: ready,
-      label: waved
-          ? GroupsWeekCopy.wavedAt(person.name)
-          : GroupsWeekCopy.waveAt(person.name),
+      label: GroupsWeekCopy.waveAt(person.name),
       onTap: onPressed,
       excludeSemantics: true,
       child: ConstrainedBox(
@@ -364,9 +347,45 @@ class _PersonCard extends StatelessWidget {
         child: OutlineButton(
           key: Key('groupWave_$id'),
           onPressed: onPressed,
-          child: Center(
-            child: Text(waved ? GroupsWeekCopy.waved : GroupsWeekCopy.wave),
-          ),
+          child: const Center(child: Text(GroupsWeekCopy.wave)),
+        ),
+      ),
+    );
+  }
+}
+
+/// In Wave's place once they've waved at [name] today, with what they sent.
+class _Waved extends StatelessWidget {
+  const _Waved({required this.name, required this.extra});
+
+  final String name;
+  final WaveExtra? extra;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = switch (extra) {
+      final WaveLine line => line,
+      null => null,
+    };
+    return Semantics(
+      label: GroupsWeekCopy.wavedAt(name, line: line),
+      excludeSemantics: true,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          spacing: 2,
+          children: [
+            const Text(GroupsWeekCopy.waved, style: SteadyType.body),
+            if (line != null)
+              Text(
+                GroupsWeekCopy.quoted(line),
+                textAlign: TextAlign.center,
+                style: SteadyType.body.copyWith(
+                  color: SteadyColors.textPrimary,
+                ),
+              ),
+          ],
         ),
       ),
     );

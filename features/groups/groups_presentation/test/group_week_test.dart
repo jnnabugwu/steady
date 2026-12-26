@@ -129,6 +129,10 @@ void main() {
       tester,
       'groupWave_${friend(crew, 'Alexandria the long name')}',
     );
+    expect(tester.takeException(), isNull);
+    await tapKey(tester, 'waveLine_hopeTodaysGood');
+    await tapKey(tester, 'waveSheetSend');
+    expect(tester.takeException(), isNull);
     expect(find.text('Waved'), findsOneWidget);
   });
 
@@ -139,13 +143,92 @@ void main() {
     final wave = 'groupWave_${friend(crew, 'Sam')}';
     await s.pump(tester, s.home());
     expect(tester.getSize(byKey(wave)).height, greaterThanOrEqualTo(44));
+    await tapKey(tester, wave);
+    expect(find.text('Wave at Sam'), findsOneWidget);
+    await tapKey(tester, 'waveSheetSend');
+    expect(byKey('waveSheet'), findsNothing);
+    expect(find.text('Waved'), findsOneWidget);
+    expect(byKey(wave), findsNothing);
+    expect(s.weeks.calls.where((c) => c == 'wave'), hasLength(1));
+    expect(
+      s.weeks.sentWith(from: await me(), to: friend(crew, 'Sam'), day: day(4)),
+      isNull,
+    );
+  });
+
+  testWidgets('the sheet has every line, and one goes with the wave', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+    for (final line in WaveLine.values) {
+      expect(find.text(line.words), findsOneWidget);
+      expect(
+        tester.getSize(byKey('waveLine_${line.name}')).height,
+        greaterThanOrEqualTo(44),
+      );
+    }
+    bool selected(WaveLine line) => tester
+        .getSemantics(find.bySemanticsLabel(line.words))
+        .flagsCollection
+        .isSelected
+        .toBoolOrNull()!;
+    // One at a time, and VoiceOver says which.
+    await tapKey(tester, 'waveLine_thankYou');
+    await tapKey(tester, 'waveLine_rootingForYou');
+    expect(selected(WaveLine.rootingForYou), isTrue);
+    expect(selected(WaveLine.thankYou), isFalse);
+    await tapKey(tester, 'waveSheetSend');
+    expect(find.text('“Rooting for you”'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('You waved at Sam today: Rooting for you'),
+      findsOneWidget,
+    );
+    expect(
+      s.weeks.sentWith(from: await me(), to: friend(crew, 'Sam'), day: day(4)),
+      WaveLine.rootingForYou,
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('tapping a picked line unpicks it; closing sends nothing', (
+    tester,
+  ) async {
+    final crew = await crewWith(['Sam']);
+    final sam = friend(crew, 'Sam');
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_$sam');
+    await tapKey(tester, 'waveLine_thankYou');
+    await tapKey(tester, 'waveSheetClose');
+    expect(byKey('waveSheet'), findsNothing);
+    expect(s.weeks.calls, isNot(contains('wave')));
+    await tapKey(tester, 'groupWave_$sam');
+    await tapKey(tester, 'waveLine_thankYou');
+    await tapKey(tester, 'waveLine_thankYou');
+    await tapKey(tester, 'waveSheetSend');
+    expect(find.text('Waved'), findsOneWidget);
+    expect(s.weeks.sentWith(from: await me(), to: sam, day: day(4)), isNull);
+  });
+
+  testWidgets("while it's sent, the sheet stays and nothing in it answers", (
+    tester,
+  ) async {
+    final crew = await crewWith(['Sam']);
+    await s.pump(tester, s.home());
+    await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
     s.weeks.holdWaves = Completer<void>();
-    await tapKey(tester, wave);
-    await tapKey(tester, wave);
+    await tester.tap(byKey('waveSheetSend'));
+    await tester.pump();
+    expect(enabled(tester, 'waveSheetSend'), isFalse);
+    // Outside the sheet, which otherwise closes it.
+    await tester.tapAt(const Offset(195, 20));
+    await tester.pump(const Duration(seconds: 1));
+    expect(byKey('waveSheet'), findsOneWidget);
     s.weeks.holdWaves!.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Waved'), findsOneWidget);
-    await tapKey(tester, wave);
+    expect(byKey('waveSheet'), findsNothing);
     expect(s.weeks.calls.where((c) => c == 'wave'), hasLength(1));
   });
 
@@ -217,8 +300,20 @@ void main() {
         await s.pump(tester, s.home());
         s.weeks.failNext = failure;
         await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
+        await tapKey(tester, 'waveLine_thankYou');
+        await tapKey(tester, 'waveSheetSend');
+        // It stays open, with the pick, and sends when tried again.
         expect(byKey('groupWaveProblem'), findsOneWidget);
-        expect(find.text('Wave'), findsOneWidget);
+        await tapKey(tester, 'waveSheetSend');
+        expect(byKey('waveSheet'), findsNothing);
+        expect(
+          s.weeks.sentWith(
+            from: await me(),
+            to: friend(crew, 'Sam'),
+            day: day(4),
+          ),
+          WaveLine.thankYou,
+        );
       });
     }
   });

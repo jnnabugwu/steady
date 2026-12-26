@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_data/groups_data.dart';
+import 'package:groups_domain/groups_domain.dart' show GroupsConsent;
 import 'package:health_sync_data/health_sync_data.dart';
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_presentation/onboarding_presentation.dart';
@@ -146,6 +147,52 @@ void main() {
     expect(
       await container.read(announcementCandidatesProvider.future),
       isNot(contains(groupsAnnouncement)),
+    );
+  });
+
+  test('someone in Groups who agreed to an earlier version is told first '
+      'what changed, until they agree again', () async {
+    final container = await ios();
+    final consent = File('${support.path}/groups_consent.json')
+      ..writeAsStringSync(
+        jsonEncode({'version': GroupsConsent.currentVersion - 1}),
+      );
+    expect(await container.read(announcementCandidatesProvider.future), [
+      groupsChangedAnnouncement,
+      foodLogAnnouncement,
+    ]);
+    consent.writeAsStringSync(
+      jsonEncode({'version': GroupsConsent.currentVersion}),
+    );
+    container.invalidate(announcementCandidatesProvider);
+    expect(await container.read(announcementCandidatesProvider.future), [
+      foodLogAnnouncement,
+    ]);
+  });
+
+  test('an earlier agreement with no member left says nothing about '
+      'it', () async {
+    member = null;
+    final container = await ios();
+    File('${support.path}/groups_consent.json').writeAsStringSync(
+      jsonEncode({'version': GroupsConsent.currentVersion - 1}),
+    );
+    expect(
+      await container.read(announcementCandidatesProvider.future),
+      isNot(contains(groupsChangedAnnouncement)),
+    );
+  });
+
+  test("what changed opens the consent, and the id is this version's", () {
+    expect(
+      openAnnouncement(groupsChangedAnnouncement),
+      AnnouncementDestination.groupsConsent,
+    );
+    // Changing the version means a new id and new words, here and in
+    // GroupsConsent.changed.
+    expect(
+      (GroupsConsent.currentVersion, groupsChangedAnnouncement.id),
+      (3, '2026-12-groups-shared'),
     );
   });
 

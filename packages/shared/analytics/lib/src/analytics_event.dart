@@ -215,6 +215,18 @@ enum GroupJoinedWith {
   code,
 }
 
+/// What a wave carried, for [AnalyticsEvent.waveSent]. Never which one.
+enum WaveSentWith {
+  /// Just the wave.
+  nothing,
+
+  /// One of the set lines (#470).
+  line,
+
+  /// One of Charles's stickers (#473).
+  sticker,
+}
+
 /// How a week's promise was saved, for [AnalyticsEvent.promiseSaved].
 enum PromiseSave {
   /// The first one, or the first after a week without one.
@@ -884,8 +896,10 @@ final class AnalyticsEvent {
   /// deleting their group data, isn't recorded.
   factory AnalyticsEvent.groupLeft() => const AnalyticsEvent._('group_left');
 
-  /// A wave was sent (#415). Never at whom, or in which group.
-  factory AnalyticsEvent.waveSent() => const AnalyticsEvent._('wave_sent');
+  /// A wave was sent (#415), and what it [carried]. Never at whom, in which
+  /// group, or which line or sticker.
+  factory AnalyticsEvent.waveSent({required WaveSentWith carried}) =>
+      AnalyticsEvent._('wave_sent', {'with': carried.name});
 
   /// The check-in reminder was answered (#396): whether it's [on] now, and
   /// [from] where. A "no" from iOS is off. Never the time.

@@ -365,7 +365,8 @@ go against what people on 1.4.0 agreed to.
 
 ## Groups: a line or a sticker with a wave (2026-12-26)
 
-**Status: decided, not built.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
+**Status: decided. The server (steady-backend#46) and sending a line (#470) are built; showing what arrived
+(#471) and the stickers (#472 to #474) aren't.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
 
 **Why it came up.** Jordan asked what a chat in Groups would look like. A chat means reading, moderating
 and storing what people write to each other, and it turns a calm place into one more inbox. What
@@ -402,9 +403,9 @@ friends want to say here is short and kind, so they pick it instead of typing it
   wave notifications stop. After agreeing, the next check-in or return to Steady sends the whole
   current week; days from an earlier week that weren't sent stay empty. Someone who never agrees stops
   counting as opening Steady, so after the group's 1 to 3 months they're taken out of it.
-- **Today only the Groups tab asks**, with "Groups are off until you agree to what's shared." That reads
-  oddly to someone already in a group, and they may not open the tab for days. Before this ships, it
-  should say that what's shared has changed, and Today should say so once (#470).
+- **Someone who agreed before is told what changed** (#470), not that Groups are off: the Groups tab says
+  it until they agree (`GroupsConsent.changed`), and Today says it once (`groupsChangedAnnouncement`).
+  Agreeing sends their week at once.
 - **The new consent has to reach people with the feature**, not in an earlier release: it describes
   something they'd look for and not find.
 - **The App Privacy answers don't change** (`docs/testflight.md` §6). The App Review notes in §5 do, when
