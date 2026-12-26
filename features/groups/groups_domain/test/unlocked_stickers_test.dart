@@ -38,6 +38,24 @@ void main() {
     );
   });
 
+  test('the cozy pack comes after the first ten, the same way', () {
+    final ten = earned(days([for (var i = 0; i < 76; i++) i * 2]));
+    expect(ten, WaveSticker.unlockOrder.take(10));
+    final next = earned(days([for (var i = 0; i < 77; i++) i * 2]));
+    expect(next, [...ten, WaveSticker.cozy]);
+    // Someone who had everything there was gets it as a new one.
+    final had = UnlockedStickers(unlocked: [...ten, WaveSticker.fullCairn]);
+    expect(had.hasEverything, isFalse);
+    expect(had.withEarned(next).toShow, [WaveSticker.cozy]);
+    expect(WaveSticker.unlockOrder.skip(10).map((sticker) => sticker.id), [
+      'sticker.cozy',
+      'sticker.snow-day',
+      'sticker.blanket-day',
+      'sticker.tea-time',
+      'sticker.campfire',
+    ]);
+  });
+
   test('Full cairn: a stone every day, Friday to Thursday, once', () {
     expect(earned(days(Iterable.generate(6))), isEmpty);
     expect(earned(days(Iterable.generate(7))), [
@@ -118,6 +136,6 @@ void main() {
       ...WaveSticker.unlockOrder,
       WaveSticker.fullCairn,
     }, WaveSticker.values.toSet());
-    expect(WaveSticker.unlockOrder, hasLength(10));
+    expect(WaveSticker.unlockOrder, hasLength(15));
   });
 }

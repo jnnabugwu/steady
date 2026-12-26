@@ -23,6 +23,8 @@ import 'package:checkin_presentation/checkin_presentation.dart'
         promiseRepositoryProvider,
         promiseSupportAvailableProvider;
 import 'package:failures/failures.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
 import 'package:food_log_presentation/food_log_presentation.dart'
     show foodLogRepositoryProvider, foodLogSupportAvailableProvider;
 import 'package:groups_domain/groups_domain.dart' show GroupsConsent;
@@ -30,6 +32,7 @@ import 'package:groups_presentation/groups_presentation.dart'
     show
         groupsConsentRepositoryProvider,
         groupsMemberRepositoryProvider,
+        groupsNoticesProvider,
         groupsSupportAvailableProvider;
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_domain/onboarding_domain.dart';
@@ -76,6 +79,17 @@ const groupsChangedAnnouncement = Announcement(
   actionLabel: "See what's shared",
 );
 
+/// The cozy pack (#475), said by Charles to people in a group. It has no
+/// button: the stickers come by themselves, and nothing counts down to them.
+const cozyPackAnnouncement = Announcement(
+  id: '2026-12-cozy-pack',
+  title: 'Something cozy',
+  body:
+      'Every seven stones bring a sticker to send with a wave, however long '
+      'they take. Five cozy ones now come after the others.',
+  signedBy: 'Charles',
+);
+
 /// The weekly promise (#400), said by Charles: what a stone means once
 /// there's a promise (until then Today asks how the day went). It has no
 /// button of its own, since the week card right above it has "Make a
@@ -109,6 +123,15 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   final groupsConsent = groups == null
       ? null
       : ref.read(groupsConsentRepositoryProvider);
+  // Watched: it's known once the launch's read of their groups is back, so
+  // this asks the server for nothing.
+  final inAGroup =
+      groups != null &&
+      ref.watch(
+        groupsNoticesProvider.select(
+          (notices) => notices.mine?.groups.isNotEmpty ?? false,
+        ),
+      );
   final week = weekStartFor(ref.read(checkInClockProvider)().toLocal());
   final foodLog = ref.read(foodLogSupportAvailableProvider)
       ? ref.read(foodLogRepositoryProvider)
@@ -129,6 +152,7 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
       if (await groupsConsent?.readAgreedVersion() case Ok(:final value)
           when GroupsConsent.isOutdated(value))
         groupsChangedAnnouncement,
+    if (inAGroup) cozyPackAnnouncement,
     // For people who have never been in a group. Read from this iPhone's
     // Keychain: nothing is sent.
     if (member case Ok(value: null)) groupsAnnouncement,
