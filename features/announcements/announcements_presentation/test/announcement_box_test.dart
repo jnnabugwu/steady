@@ -138,4 +138,31 @@ void main() {
     await pump(tester, candidates: const [first]);
     expect(tester.takeException(), isNull);
   });
+
+  group('seenAnnouncements (#480)', () {
+    ProviderContainer container(List<Announcement> candidates) {
+      final container = ProviderContainer(
+        overrides: [
+          announcementCandidatesProvider.overrideWith((ref) => candidates),
+          announcementRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    test('only the ones already shown', () async {
+      repository.seenIds.add('second');
+      expect(
+        await container([first, second]).read(seenAnnouncementsProvider.future),
+        [second],
+      );
+    });
+
+    test('with no candidates, the store is never read', () async {
+      final none = ProviderContainer();
+      addTearDown(none.dispose);
+      expect(await none.read(seenAnnouncementsProvider.future), isEmpty);
+    });
+  });
 }

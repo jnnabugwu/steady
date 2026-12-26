@@ -63,6 +63,28 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('marked: a stone on it, the same size', (tester) async {
+      Future<void> pump({required bool marked}) => tester.pumpWidget(
+        harness(
+          GlassIconButton(
+            icon: LucideIcons.bell,
+            semanticLabel: 'Notifications',
+            marked: marked,
+            onPressed: () {},
+          ),
+        ),
+      );
+      final mark = find.byKey(const Key('glassIconButtonMark'));
+      await pump(marked: false);
+      expect(mark, findsNothing);
+      await pump(marked: true);
+      expect(mark, findsOneWidget);
+      expect(
+        tester.getSize(find.byType(GlassIconButton)),
+        const Size.square(44),
+      );
+    });
   });
 
   group('GlassIconButton golden', skip: goldenSkip, () {

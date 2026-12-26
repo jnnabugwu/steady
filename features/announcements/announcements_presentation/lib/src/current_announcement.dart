@@ -64,6 +64,33 @@ class CurrentAnnouncement extends _$CurrentAnnouncement {
   }
 }
 
+/// The announcements for this person that were already shown on Today, in
+/// the app's order: the notification center keeps them readable (#480).
+/// None when either can't be read.
+@riverpod
+Future<List<Announcement>> seenAnnouncements(Ref ref) async {
+  final thisSession = ref.watch(announcementsSeenThisSessionProvider);
+  final List<Announcement> candidates;
+  try {
+    candidates = await ref.watch(announcementCandidatesProvider.future);
+  } on Object {
+    return const [];
+  }
+  if (candidates.isEmpty || !ref.mounted) return const [];
+  final stored = switch (await ref
+      .read(announcementRepositoryProvider)
+      .seen()) {
+    Ok(:final value) => value,
+    Err() => const <String>{},
+  };
+  return [
+    for (final announcement in candidates)
+      if (stored.contains(announcement.id) ||
+          thisSession.contains(announcement.id))
+        announcement,
+  ];
+}
+
 /// Announcements dismissed or opened this session, so one whose seen
 /// record couldn't be written doesn't come back when the candidates are
 /// read again (on resume, after onboarding, after a reminder change).

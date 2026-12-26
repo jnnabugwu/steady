@@ -15,6 +15,7 @@ class ReceivedWave {
   const ReceivedWave({
     required this.wave,
     required this.isToday,
+    required this.noticedOn,
     required this.opened,
   });
 
@@ -25,8 +26,12 @@ class ReceivedWave {
   /// friend is, and nobody can say which day it was here.
   final bool isToday;
 
-  /// Whether the person has seen it in a group since: Today stops showing
-  /// it, the group's week still does.
+  /// The day it was here when this iPhone first read about it. The group's
+  /// week shows it on that day only; the notification center the day after
+  /// too.
+  final DateTime noticedOn;
+
+  /// Whether the person has seen it in a group since: it's no longer new.
   final bool opened;
 
   @override
@@ -34,44 +39,56 @@ class ReceivedWave {
       other is ReceivedWave &&
       other.wave == wave &&
       other.isToday == isToday &&
+      other.noticedOn == noticedOn &&
       other.opened == opened;
 
   @override
-  int get hashCode => Object.hash(wave, isToday, opened);
+  int get hashCode => Object.hash(wave, isToday, noticedOn, opened);
 }
 
-/// The waves shown today, one per friend.
+/// The waves noticed today and yesterday, one per friend.
 ///
 /// The server keeps a wave under the day it was where the friend is, so
 /// today's and yesterday's are both read: a friend whose clock is behind can
-/// wave now and still be on yesterday. A wave is shown on the one day this
-/// iPhone first reads about it, so yesterday's aren't shown a second time,
-/// and it goes at midnight. Names stay in memory; which waves were noticed
-/// and opened is kept on this iPhone ([GroupsWeekNotes]), so an opened one
-/// doesn't come back after a relaunch.
+/// wave now and still be on yesterday. The notification center lists a wave
+/// on the day this iPhone first reads about it and the day after (#480); the
+/// group's week only on the first ([ReceivedWave.noticedOn]). Names stay in
+/// memory; which waves were noticed and opened is kept on this iPhone
+/// ([GroupsWeekNotes]), so an opened one isn't new again after a relaunch.
 ///
 /// Empty until [refreshWaves], and always without consent.
 ///
-/// `keepAlive`: Today and the group's week share it.
+/// `keepAlive`: the notification center and the group's week share it.
 @Riverpod(keepAlive: true)
 class GroupWaves extends _$GroupWaves {
   /// The groups opened since the last refresh began, so one that ends after
-  /// the group was opened doesn't bring its line back.
+  /// the group was opened doesn't make its waves new again.
   final Set<String> _opened = {};
   Future<void>? _reading;
 
   @override
   List<ReceivedWave> build() {
-    ref
-      ..watch(groupsTodayProvider)
-      // Listened to, not watched: the answer only finishing loading must not
-      // throw away waves that were just read.
-      ..listen(groupsConsentGivenProvider, (_, consent) {
-        if (!consent.isLoading && !isGroupsConsentGiven(consent)) {
-          forgetWaves();
-        }
-      });
-    return const [];
+    final today = ref.watch(groupsTodayProvider);
+    // Listened to, not watched: the answer only finishing loading must not
+    // throw away waves that were just read.
+    ref.listen(groupsConsentGivenProvider, (_, consent) {
+      if (!consent.isLoading && !isGroupsConsentGiven(consent)) {
+        forgetWaves();
+      }
+    });
+    // A new day keeps what's still listed, without waiting for a read.
+    final yesterday = _dayBefore(today);
+    return [
+      for (final received in stateOrNull ?? const <ReceivedWave>[])
+        if (!received.wave.day.isBefore(yesterday) &&
+            !received.noticedOn.isBefore(yesterday))
+          ReceivedWave(
+            wave: received.wave,
+            isToday: received.wave.day == today,
+            noticedOn: received.noticedOn,
+            opened: received.opened,
+          ),
+    ];
   }
 
   /// Domain event: WavesRefreshed.
@@ -89,7 +106,7 @@ class GroupWaves extends _$GroupWaves {
     );
     if (!agreed || !ref.mounted) return;
     final repository = ref.read(groupsWeekRepositoryProvider);
-    final yesterday = DateTime(today.year, today.month, today.day - 1);
+    final yesterday = _dayBefore(today);
     final latest = <String, GroupWave>{};
     // Today's last, so it wins over the same friend's yesterday.
     for (final day in [yesterday, today]) {
@@ -127,10 +144,11 @@ class GroupWaves extends _$GroupWaves {
       state = [
         for (final wave in latest.values)
           if (noticed[wave.memberId] case final note?
-              when note.day == wave.day && note.noticedOn == today)
+              when note.day == wave.day && !note.noticedOn.isBefore(yesterday))
             ReceivedWave(
               wave: wave,
               isToday: wave.day == today,
+              noticedOn: note.noticedOn,
               opened: note.opened || wave.groupIds.any(_opened.contains),
             ),
       ];
@@ -139,8 +157,8 @@ class GroupWaves extends _$GroupWaves {
 
   /// Domain event: GroupWavesOpened.
   ///
-  /// The person has [groupId]'s week on screen: its waves leave Today, for
-  /// good.
+  /// The person has [groupId]'s week on screen: its waves aren't new any
+  /// more, for good.
   Future<void> openWavesIn(String groupId) async {
     _opened.add(groupId);
     final waves = [
@@ -155,12 +173,13 @@ class GroupWaves extends _$GroupWaves {
           ReceivedWave(
             wave: received.wave,
             isToday: received.isToday,
+            noticedOn: received.noticedOn,
             opened: true,
           )
         else
           received,
     ];
-    // Best effort: at worst the line is back after a relaunch today.
+    // Best effort: at worst they're new again after a relaunch.
     await ref
         .read(groupsWeekNotesStoreProvider)
         .update((notes) => _open(notes, waves, {groupId}));
@@ -171,6 +190,9 @@ class GroupWaves extends _$GroupWaves {
   void forgetWaves() {
     if (state.isNotEmpty) state = const [];
   }
+
+  static DateTime _dayBefore(DateTime day) =>
+      DateTime(day.year, day.month, day.day - 1);
 
   static GroupsWeekNotes _open(
     GroupsWeekNotes notes,

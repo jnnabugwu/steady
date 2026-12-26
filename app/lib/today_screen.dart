@@ -5,13 +5,13 @@
 /// `*_presentation` package, and no feature imports another's (CLAUDE.md
 /// §2–3, §5). Top to bottom:
 ///
-/// 1. The header: today's date in teal and a gear [GlassIconButton] that
-///    opens Settings. The time-of-day greeting is Charles's, on the week
-///    card. The Cal AI PDF import is in Settings (#370).
+/// 1. The header: today's date in teal, a bell to the notification center
+///    ([TodayScreen.notifications], #480, iPhone only) and a gear
+///    [GlassIconButton] that opens Settings. The time-of-day greeting is
+///    Charles's, on the week card. The Cal AI PDF import is in Settings
+///    (#370).
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
-/// 2b. A friend's wave, groups' `GroupWaveLine` (#411), iPhone only: one
-///    line, only until its group is opened or the day ends.
 /// 3. This week and tonight's check-in: checkin's [TodayWeekCard], where
 ///    Charles asks and tonight's stone is the check-in button, with Apple
 ///    Health's calories eaten passed in on the iPhone (other apps' win over
@@ -58,8 +58,6 @@ import 'package:cravings_presentation/cravings_presentation.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
-import 'package:groups_presentation/groups_presentation.dart'
-    show groupWaveLineShows;
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart';
@@ -103,7 +101,7 @@ class TodayScreen extends ConsumerWidget {
     this.foodLog,
     this.workoutSetup,
     this.workouts,
-    this.groupWave,
+    this.notifications,
     this.weeklyRecap,
     super.key,
   });
@@ -153,10 +151,10 @@ class TodayScreen extends ConsumerWidget {
   /// week.
   final Widget Function(DateTime day)? workouts;
 
-  /// A friend's wave (#411), above the week card, or `null` for none. The
-  /// router passes groups' `GroupWaveLine`; it's left out while nobody has
-  /// waved, and it's the only thing about Groups on Today.
-  final Widget? groupWave;
+  /// The bell to the notification center (#480), beside the header's gear,
+  /// or `null` for none. The router passes `NotificationBell`, which renders
+  /// nothing on the Mac.
+  final Widget? notifications;
 
   /// The way into last week's recap (#456), below the cairn in the week card,
   /// or `null` for none. The router passes [WeeklyRecapPill]; it's left out
@@ -233,7 +231,6 @@ class TodayScreen extends ConsumerWidget {
     final healthPrompt = ref.watch(todayHealthPromptProvider(today));
     final showCalAi = healthPrompt == TodayHealthPrompt.calAiCard;
     final showHealthNudge = healthPrompt == TodayHealthPrompt.reconnectHealth;
-    final showGroupWave = groupWave != null && groupWaveLineShows(ref);
     final showRecap = weeklyRecap != null && weeklyRecapPillShows(ref);
     final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
@@ -278,6 +275,7 @@ class TodayScreen extends ConsumerWidget {
                     children: [
                       _Header(
                         now: now,
+                        notifications: notifications,
                         onSettingsRequested: onSettingsRequested,
                       ),
                       // Carries its own padding; takes no space when hidden.
@@ -288,7 +286,6 @@ class TodayScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: 12,
                           children: [
-                            if (showGroupWave) groupWave!,
                             TodayWeekCard(
                               date: today,
                               greeting: greetingFor(now),
@@ -472,11 +469,16 @@ class _RenderReportHeight extends RenderProxyBox {
 }
 
 /// The artboard's header: the date in teal over the greeting, and the round
-/// glass gear that opens Settings.
+/// glass bell and gear that open the notification center and Settings.
 class _Header extends StatelessWidget {
-  const _Header({required this.now, required this.onSettingsRequested});
+  const _Header({
+    required this.now,
+    required this.notifications,
+    required this.onSettingsRequested,
+  });
 
   final DateTime now;
+  final Widget? notifications;
   final void Function() onSettingsRequested;
 
   @override
@@ -499,6 +501,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          ?notifications,
           GlassIconButton(
             key: const Key('settingsButton_header'),
             icon: LucideIcons.settings,

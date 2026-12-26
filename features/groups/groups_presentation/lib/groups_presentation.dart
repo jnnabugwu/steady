@@ -12,7 +12,6 @@ export 'src/group_invite_module.dart';
 export 'src/group_invite_sharer.dart';
 export 'src/group_rules_module.dart';
 export 'src/group_view.dart';
-export 'src/group_wave_line.dart';
 export 'src/group_waves_controller.dart';
 export 'src/group_week_controller.dart';
 export 'src/group_week_view.dart';

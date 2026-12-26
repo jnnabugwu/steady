@@ -1,11 +1,9 @@
 import 'dart:async';
 
 import 'package:failures/failures.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/groups_presentation.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/groups_harness.dart';
@@ -234,54 +232,24 @@ void main() {
     expect(find.byType(CairnWeek), findsNothing);
   });
 
-  group("Today's line", () {
-    Widget line() => Consumer(
-      builder: (_, ref, _) => Column(
-        children: [
-          if (groupWaveLineShows(ref))
-            GroupWaveLine(onOpen: (id) => s.calls.add('open $id')),
-        ],
-      ),
-    );
-
-    testWidgets('nothing until someone waves, then who, and it opens that '
-        'group', (tester) async {
-      final crew = await crewWith(['Sam', 'Alex', 'Jo']);
-      await s.pump(tester, line());
-      final waves = s.container.read(groupWavesProvider.notifier);
-      await waves.refreshWaves();
-      await tester.pumpAndSettle();
-      expect(byKey('groupWaveLine'), findsNothing);
-      for (final (name, text) in [
-        ('Sam', 'Sam waved at you'),
-        ('Alex', 'Sam and Alex waved at you'),
-        ('Jo', 'Sam and 2 others waved at you'),
-      ]) {
-        s.weeks.friendWaves(
-          from: friend(crew, name),
-          to: await me(),
-          day: day(4),
-        );
-        await waves.refreshWaves();
-        await tester.pumpAndSettle();
-        expect(find.text(text), findsOneWidget);
-      }
-      expect(
-        tester.getSize(byKey('groupWaveLine')).height,
-        greaterThanOrEqualTo(44),
-      );
-      await tapKey(tester, 'groupWaveLine');
-      expect(s.calls, ['open ${crew.id}']);
-      await waves.openWavesIn(crew.id);
-      await tester.pumpAndSettle();
-      expect(byKey('groupWaveLine'), findsNothing);
-    });
+  testWidgets("yesterday's wave stays in the notification center, and opening "
+      'the group still opens it (#480)', (tester) async {
+    final crew = await crewWith(['Sam']);
+    s.weeks.friendWaves(from: friend(crew, 'Sam'), to: await me(), day: day(4));
+    final waves = s.container.read(groupWavesProvider.notifier);
+    await waves.refreshWaves();
+    s.now = s.now.add(const Duration(days: 1));
+    s.container.invalidate(groupsTodayProvider);
+    expect(s.container.read(groupWavesProvider).single.opened, isFalse);
+    await s.pump(tester, s.home(groupId: crew.id));
+    expect(find.textContaining('waved at you'), findsNothing);
+    expect(s.container.read(groupWavesProvider).single.opened, isTrue);
   });
 
   test('the words blame nobody and count nothing', () {
     final words = [
       GroupsWeekCopy.whatAStoneMeans,
-      GroupsWeekCopy.waveLine(['Sam']),
+      GroupsWeekCopy.waveBack,
       GroupsWeekCopy.wavedAtYou('Sam', today: true),
       GroupsWeekCopy.loading,
     ].join(' ').toLowerCase();

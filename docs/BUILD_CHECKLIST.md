@@ -700,9 +700,10 @@ Decision record: `docs/technical_decisions.md`, "Sharing is share cards, not liv
 - [ ] A link from Messages opens Join on a physical iPhone with Steady open, closed and not installed,
       once the website's page is deployed.
 - [x] Stones and waves (#411): the week sent after each check-in, at launch and on resume, everyone's
-      stacks on the group, and the wave line on Today. Tested against stand-ins only.
+      stacks on the group, and waves (in the notification center since #480). Tested against stand-ins only.
 - [ ] Stones and waves between two physical iPhones, against the real server: a check-in changed to "Not
-      today" takes the stone away, and a wave shows on the other's Today.
+      today" takes the stone away, and a wave marks the other's bell.
+- [x] The notification center (#480): the bell on Today, its screen and what was seen. Not tried on a phone.
 - [x] Wave notifications (#414): the token, the question, the switch and the tap, checked on a simulator.
 - [ ] A real wave between two physical iPhones on TestFlight, once the server has its push key.
 - [x] Usage events, PRIVACY.md, the export decision and the announcement (#415).

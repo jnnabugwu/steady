@@ -7,6 +7,27 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## A notification center, for what happened (2026-12-26)
+
+**Decision:** Today has a bell beside the gear, and waves moved into it (#480). It replaces the wave line
+that sat above the week card.
+
+- **What happened, never what to do.** Waves, changes to their groups, an estimate that's ready, the recap,
+  past announcements. A prompt to check in or work out would make the bell a nag.
+- **Everyone on the iPhone has it, all the time,** in a group or not. In no group it says what a group is
+  good for and leads to Groups.
+- **The mark is a stone, not a badge.** No number and no red: nothing to clear, and Apple asks apps not to
+  copy its badge.
+- **No history is kept.** Each item comes from what its feature already knows. Only which ones were seen is
+  written down, on the iPhone, with random IDs and days.
+- **A wave stays through the next day** here, so one from the evening isn't gone by morning. The group
+  itself still shows it on one day.
+
+**Considered:** the bell on every tab (Today is where people land), and showing it only once there's
+something in it (it couldn't invite anyone, and it would move the header around).
+
+---
+
 ## Last week's picture is the recap's (2026-12-25)
 
 **Decision:** "Share last week" on Today and on the weekly recap (#458) open the same Story screen and

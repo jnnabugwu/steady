@@ -3,6 +3,7 @@ import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/group_waves_controller.dart';
 import 'package:groups_presentation/src/group_week_controller.dart';
 import 'package:groups_presentation/src/groups_consent_controller.dart';
+import 'package:groups_presentation/src/groups_notices_controller.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
 import 'package:groups_presentation/src/stones_to_send.dart';
@@ -71,6 +72,8 @@ class GroupsWeekSync extends _$GroupsWeekSync {
         return;
     }
     if (!ref.mounted) return;
+    // What the notification center says about their groups (#480).
+    ref.read(groupsNoticesProvider.notifier).groupsRead(mine);
     if (mine.groups.isEmpty) {
       ref.read(groupWavesProvider.notifier).forgetWaves();
       await ref.read(groupsWeekNotesStoreProvider).clear();

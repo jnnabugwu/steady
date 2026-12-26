@@ -1,6 +1,6 @@
 import 'package:groups_domain/groups_domain.dart';
 
-/// The words of a group's week, waves and Today's wave line (#411). "Stones",
+/// The words of a group's week, and waves (#411). "Stones",
 /// never what they're about, and a day without one is only "no stone":
 /// nobody is told why, and nothing counts anyone's.
 abstract final class GroupsWeekCopy {
@@ -18,6 +18,9 @@ abstract final class GroupsWeekCopy {
   /// The same button, for the rest of the day.
   static const String waved = 'Waved';
 
+  /// The button beside a friend's wave in the notification center (#480).
+  static const String waveBack = 'Wave back';
+
   /// The button as screen readers say it.
   static String waveAt(String name) => 'Wave at $name';
 
@@ -28,14 +31,6 @@ abstract final class GroupsWeekCopy {
   /// yesterday where they are.
   static String wavedAtYou(String name, {required bool today}) =>
       today ? '$name waved at you today' : '$name waved at you';
-
-  /// Today's one line.
-  static String waveLine(List<String> names) => switch (names) {
-    [final one] => '$one waved at you',
-    [final one, final two] => '$one and $two waved at you',
-    [final one, ...final rest] => '$one and ${rest.length} others waved at you',
-    [] => '',
-  };
 
   /// Over a week that couldn't be read again.
   static String lastLoaded(DateTime at, {required bool use24Hour}) {

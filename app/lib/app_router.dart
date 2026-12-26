@@ -114,8 +114,9 @@ import 'package:go_router/go_router.dart';
 import 'package:groups_presentation/groups_presentation.dart'
     show
         GroupInviteModule,
+        GroupNotice,
+        GroupNoticeKind,
         GroupRulesModule,
-        GroupWaveLine,
         GroupsConsentModule,
         GroupsHomeModule,
         GroupsSettingsCard,
@@ -145,6 +146,8 @@ import 'package:steady/developer_card.dart';
 import 'package:steady/groups_links.dart';
 import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
+import 'package:steady/notifications.dart';
+import 'package:steady/notifications_page.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/onboarding_promise.dart';
 import 'package:steady/onboarding_workouts.dart';
@@ -606,9 +609,13 @@ class HomeRoute extends GoRouteData with $HomeRoute {
               .requestHealthAccess(),
         );
       },
-      // "Maya waved at you" (#411): opens that group on the Groups tab.
-      groupWave: GroupWaveLine(
-        onOpen: (groupId) => GroupRoute(groupId: groupId).go(context),
+      // The notification center's bell (#480): friends' waves and the rest
+      // of what happened. Nothing where it isn't bound (the Mac).
+      notifications: NotificationBell(
+        onPressed: () {
+          _tapped(context, AnalyticsButton.openNotifications);
+          unawaited(const NotificationsRoute().push<void>(context));
+        },
       ),
       // Renders nothing on the Mac, and nothing on the iPhone unless the
       // weekly check-in is ready (check-in data only, #81).
@@ -1639,9 +1646,9 @@ void openGroupInvite(GoRouter router, String? code) {
 String? redirectGroupInvite(Uri uri) =>
     isGroupInviteLink(uri) ? const HomeRoute().location : null;
 
-/// `/groups/<groupId>`: the Groups tab with that group picked. Where Today's
-/// wave line and a wave notification lead. An ID they have no group for says
-/// they're no longer in it.
+/// `/groups/<groupId>`: the Groups tab with that group picked. Where a wave in
+/// the notification center and a wave's push lead. An ID they have no group
+/// for says they're no longer in it.
 class GroupRoute extends GoRouteData with $GroupRoute {
   /// Creates the route for [groupId].
   const GroupRoute({required this.groupId});
@@ -2544,6 +2551,13 @@ class MetricDetailRoute extends GoRouteData with $MetricDetailRoute {
 /// The recap's pill on Today or the Week tab (#456): [button] says which.
 void _openWeeklyRecap(BuildContext context, AnalyticsButton button) {
   _tapped(context, button);
+  final container = ProviderScope.containerOf(context, listen: false);
+  // Opened from its pill, it isn't new in the notification center either.
+  unawaited(
+    container.read(notificationsSeenProvider.notifier).markNotificationsSeen({
+      RecapNotification(recapWeek(container.read(checkInTodayProvider))).id,
+    }),
+  );
   unawaited(const WeeklyRecapRoute().push<void>(context));
 }
 
@@ -2596,6 +2610,79 @@ class WeeklyRecapRoute extends GoRouteData with $WeeklyRecapRoute {
       );
     },
   );
+}
+
+/// `/notifications`: the notification center ([NotificationsPage], #480),
+/// iPhone only, from Today's bell. Goes home where it isn't bound (the Mac).
+///
+/// Top-level, so it's on the root navigator over the tab bar. A row about a
+/// group goes to the Groups tab; the others open over this and come back.
+@TypedGoRoute<NotificationsRoute>(path: '/notifications')
+class NotificationsRoute extends GoRouteData with $NotificationsRoute {
+  /// Creates the route.
+  const NotificationsRoute();
+
+  @override
+  String? redirect(BuildContext context, GoRouterState state) =>
+      ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(notificationsSupportAvailableProvider)
+      ? null
+      : const HomeRoute().location;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => NotificationsPage(
+    onClosed: () =>
+        context.canPop() ? context.pop() : const HomeRoute().go(context),
+    onGroupsRequested: () {
+      _tapped(context, AnalyticsButton.notificationsGroups);
+      const GroupsRoute().go(context);
+    },
+    onOpen: (notification) {
+      _tapped(context, AnalyticsButton.openNotification);
+      _openNotification(context, notification);
+    },
+  );
+}
+
+void _openNotification(BuildContext context, SteadyNotification notification) {
+  switch (notification) {
+    case WaveNotification(:final received):
+      switch (received.wave.groupIds.firstOrNull) {
+        case final id?:
+          GroupRoute(groupId: id).go(context);
+        case null:
+          const GroupsRoute().go(context);
+      }
+    case GroupNoticeNotification(:final notice):
+      switch (notice) {
+        case GroupNotice(
+          kind: GroupNoticeKind.nameReset || GroupNoticeKind.groupNameReset,
+          :final groupId?,
+        ):
+          ManageGroupRoute(groupId: groupId).go(context);
+        case GroupNotice(kind: GroupNoticeKind.tookOver, :final groupId?):
+          GroupRoute(groupId: groupId).go(context);
+        // The tab says it too, with its OK.
+        case _:
+          const GroupsRoute().go(context);
+      }
+    case MealReadyNotification(:final mealId):
+      unawaited(FoodReviewRoute(mealId: mealId).push<void>(context));
+    case RecapNotification():
+      unawaited(const WeeklyRecapRoute().push<void>(context));
+    case AnnouncementNotification(:final announcement):
+      switch (openAnnouncement(announcement)) {
+        case AnnouncementDestination.addSheet:
+          unawaited(_openAddSheet(context));
+        case AnnouncementDestination.groups:
+          const GroupsRoute().go(context);
+        // It's about something on Today.
+        case null:
+          const HomeRoute().go(context);
+      }
+  }
 }
 
 /// `/import`: the Cal AI PDF import flow.

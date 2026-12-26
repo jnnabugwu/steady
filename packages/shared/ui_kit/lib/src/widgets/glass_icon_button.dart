@@ -19,6 +19,7 @@ class GlassIconButton extends StatelessWidget {
     required this.icon,
     required this.semanticLabel,
     required this.onPressed,
+    this.marked = false,
     super.key,
   });
 
@@ -33,6 +34,12 @@ class GlassIconButton extends StatelessWidget {
 
   /// Called on tap. Null disables the button.
   final VoidCallback? onPressed;
+
+  /// Whether a small tan stone sits on the icon: there's something new
+  /// behind it (the notification center's bell, #480). Never a number and
+  /// never red, so it isn't taken for iOS's own badge. Colour says nothing to
+  /// a screen reader: say it in [semanticLabel] too.
+  final bool marked;
 
   @override
   Widget build(BuildContext context) {
@@ -66,14 +73,42 @@ class GlassIconButton extends StatelessWidget {
               radius: size / 2,
               color: SteadyColors.glassBorder,
             ),
-            child: Center(
-              child: Icon(
-                icon,
-                size: 20,
-                color: enabled
-                    ? SteadyColors.textPrimary
-                    : SteadyColors.textDisabled,
-              ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: enabled
+                      ? SteadyColors.textPrimary
+                      : SteadyColors.textDisabled,
+                ),
+                if (marked)
+                  Positioned(
+                    top: 8,
+                    right: 6,
+                    child: Transform.rotate(
+                      angle: -0.14,
+                      child: const SizedBox(
+                        key: Key('glassIconButtonMark'),
+                        width: 16,
+                        height: 11,
+                        child: DecoratedBox(
+                          decoration: ShapeDecoration(
+                            color: SteadyColors.caloriesEaten,
+                            shape: OvalBorder(
+                              side: BorderSide(
+                                color: SteadyColors.bgCard,
+                                width: 2,
+                                strokeAlign: BorderSide.strokeAlignOutside,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

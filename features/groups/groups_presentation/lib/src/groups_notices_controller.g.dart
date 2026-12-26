@@ -71,7 +71,7 @@ final class GroupsNoticesProvider
   }
 }
 
-String _$groupsNoticesHash() => r'73c044fdd6d44709284c28394d26e52e667295ca';
+String _$groupsNoticesHash() => r'ab1b1397fa74661b71ad95186789b478d951ddfe';
 
 /// Which of the notices about their groups the person has read (#412).
 ///

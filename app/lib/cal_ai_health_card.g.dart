@@ -257,7 +257,7 @@ final class TodayHealthPromptProvider
   }
 }
 
-String _$todayHealthPromptHash() => r'ccb5a82e96fc24d24d9eaf58ec0248be465db48f';
+String _$todayHealthPromptHash() => r'89eceb8450492abb0766d9c4e7bed002edf9beb5';
 
 /// Which Health prompt Today shows for the Health window ending on [day]
 /// (local midnight): at most one, so the Cal AI card and the tiles' pill

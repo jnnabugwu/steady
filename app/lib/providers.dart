@@ -180,6 +180,7 @@ import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/groups_sync.dart';
+import 'package:steady/notifications.dart';
 import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/usage_sharing.dart';
@@ -618,6 +619,8 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
         startGroupsWeekSync(ref.read(groupsWeekSyncProvider.notifier));
       },
     ),
+    // The notification center (#480). `main.dart` binds its file.
+    notificationsSupportAvailableProvider.overrideWithValue(true),
     // Announcements on Today (`announcements.dart`): the list and its
     // rules, and the device-only seen record.
     announcementCandidatesProvider.overrideWith(steadyAnnouncements),

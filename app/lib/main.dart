@@ -50,6 +50,7 @@ import 'package:steady/groups_links.dart';
 import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/health_nudge.dart';
+import 'package:steady/notifications.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/pdfium.dart';
 import 'package:steady/providers.dart';
@@ -94,6 +95,9 @@ Future<void> main() async {
       ),
       healthNudgeSnoozeStoreProvider.overrideWithValue(
         FileCalAiCardSnoozeStore(healthNudgeSnoozeFile),
+      ),
+      notificationsSeenStoreProvider.overrideWithValue(
+        FileNotificationsSeenStore(notificationsSeenFile),
       ),
       if (postHog != null) postHogAnalyticsProvider.overrideWithValue(postHog),
     ],
