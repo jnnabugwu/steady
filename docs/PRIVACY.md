@@ -148,6 +148,8 @@ applies to you.
 - your stones: for each day, whether your check-in was full or partial. **A skipped day is never
   sent**, so it looks the same as a day you didn't answer;
 - who waved at whom, and on which day;
+- from the version of Steady where a wave can carry one, the line or sticker sent with it. You pick it
+  from a fixed list: there's nothing to type;
 - the days you first and last used Groups;
 - if wave notifications are on, the address Apple gives your iPhone for notifications (a push
   token), whether that's a test version of Steady, your time zone, so they're quiet at night, and the
@@ -162,12 +164,16 @@ with random IDs and no names. It's kept like craving check-ins: not in iCloud st
 included in an iCloud Backup of the phone. Your member ID, its secret and the invite codes of groups
 you run are in the Keychain (and iCloud Keychain, if you use it), which stays when you delete the app.
 
+**Stickers you unlock:** your iPhone works out which ones you have from your check-ins and the day you
+first used Groups. That list stays on your iPhone. The server learns about a sticker only when you
+send it with a wave.
+
 **What's never sent to a group:** calories, food, weight, steps, workouts, cravings, coach
 conversations and the words of your promise. Steady doesn't read your contacts.
 
 **Who can see it:** people in your groups see your name and your stones from the day you joined,
-and you see theirs. Someone you wave at sees that you did. The developer can see what's on the
-server, and looks only to handle a report, fix a problem or answer you. It isn't sold, used for
+and you see theirs. Someone you wave at sees that you did, and the line or sticker you sent with it.
+Nobody else in the group sees either. The developer can see what's on the server, and looks only to handle a report, fix a problem or answer you. It isn't sold, used for
 advertising, or sent to the coach or Anthropic.
 
 **Invite links** open a page on the developer's website, jnnabugwu.dev, if Steady isn't installed. The
@@ -177,13 +183,13 @@ has no analytics. Like any website, it's sent your IP address.
 **Who stores it:** [Neon](https://neon.com/privacy-policy) hosts the database in the United States.
 Steady's server runs on [Vercel](https://vercel.com/legal/privacy-policy), and the daily counts are
 kept with [Upstash](https://upstash.com/trust/privacy.pdf). Wave notifications go through Apple,
-with the name of the person who waved and nothing about anyone's week. When someone sends a report, an
-email service ([Resend](https://resend.com/legal/privacy-policy)) tells the developer, with the
+with the name of the person who waved, the line they sent or that they sent a sticker, and nothing
+about anyone's week. When someone sends a report, an email service ([Resend](https://resend.com/legal/privacy-policy)) tells the developer, with the
 report's ID and reason and no name.
 
 **How long it's kept:**
 
-- Stones and waves are deleted after 8 weeks.
+- Stones and waves are deleted after 8 weeks, a wave's line or sticker with it.
 - Leaving a group hides your stones from it at once. Leaving your last group deletes your stones and
   waves.
 - If you don't open Steady for a while (1, 2 or 3 months, chosen by whoever runs the group), you're
