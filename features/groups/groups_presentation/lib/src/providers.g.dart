@@ -574,6 +574,124 @@ final class GroupsWeekNotesStoreProvider
 String _$groupsWeekNotesStoreHash() =>
     r'32b949fdd7e899f9122ed8a6c6d86fb18d47e715';
 
+/// The stickers they've unlocked (#474). Bound on iOS only, to the
+/// device-only file `stickers.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+
+@ProviderFor(unlockedStickersStore)
+final unlockedStickersStoreProvider = UnlockedStickersStoreProvider._();
+
+/// The stickers they've unlocked (#474). Bound on iOS only, to the
+/// device-only file `stickers.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+
+final class UnlockedStickersStoreProvider
+    extends
+        $FunctionalProvider<
+          UnlockedStickersStore,
+          UnlockedStickersStore,
+          UnlockedStickersStore
+        >
+    with $Provider<UnlockedStickersStore> {
+  /// The stickers they've unlocked (#474). Bound on iOS only, to the
+  /// device-only file `stickers.json`.
+  ///
+  /// `keepAlive`: the file store owns the queue that serialises its writes.
+  UnlockedStickersStoreProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'unlockedStickersStoreProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$unlockedStickersStoreHash();
+
+  @$internal
+  @override
+  $ProviderElement<UnlockedStickersStore> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  UnlockedStickersStore create(Ref ref) {
+    return unlockedStickersStore(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(UnlockedStickersStore value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<UnlockedStickersStore>(value),
+    );
+  }
+}
+
+String _$unlockedStickersStoreHash() =>
+    r'bacccef1e564d08f76579aada3d9855a42e1c3c7';
+
+/// Reads those days in one go, for the stickers they bring (#474). The app
+/// binds it to the shared store.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+@ProviderFor(stoneDaysReader)
+final stoneDaysReaderProvider = StoneDaysReaderProvider._();
+
+/// Reads those days in one go, for the stickers they bring (#474). The app
+/// binds it to the shared store.
+///
+/// `keepAlive`: cheap and stateless (D6).
+
+final class StoneDaysReaderProvider
+    extends
+        $FunctionalProvider<StoneDaysReader, StoneDaysReader, StoneDaysReader>
+    with $Provider<StoneDaysReader> {
+  /// Reads those days in one go, for the stickers they bring (#474). The app
+  /// binds it to the shared store.
+  ///
+  /// `keepAlive`: cheap and stateless (D6).
+  StoneDaysReaderProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'stoneDaysReaderProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$stoneDaysReaderHash();
+
+  @$internal
+  @override
+  $ProviderElement<StoneDaysReader> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  StoneDaysReader create(Ref ref) {
+    return stoneDaysReader(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(StoneDaysReader value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<StoneDaysReader>(value),
+    );
+  }
+}
+
+String _$stoneDaysReaderHash() => r'4fc33a6ba652706e3255bf90ea077667e64f4369';
+
 /// The person's own check-ins, read to send their week. Bound on iOS only,
 /// to the shared store's (CLAUDE.md §9).
 ///

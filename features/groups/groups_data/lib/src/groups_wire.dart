@@ -1,3 +1,4 @@
+import 'package:groups_data/src/groups_week_wire.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:steady_proxy/steady_proxy.dart';
 
@@ -53,6 +54,7 @@ MyGroups? myGroupsFromJson(
         memberId: memberId,
         nameReset: json['nameReset'] == true,
         leftGroups: _leftGroups(json['leftGroups']),
+        memberSince: groupDayFromWire(json['memberSince']),
       );
     }
   }

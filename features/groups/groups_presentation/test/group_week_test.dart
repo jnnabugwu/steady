@@ -266,12 +266,14 @@ void main() {
   testWidgets("the ones they've unlocked are first, three across", (
     tester,
   ) async {
-    s.yours = const [
-      WaveSticker.catNap,
-      WaveSticker.gymTime,
-      WaveSticker.hiThere,
-      WaveSticker.fullCairn,
-    ];
+    s.stickers.kept = const UnlockedStickers(
+      unlocked: [
+        WaveSticker.fullCairn,
+        WaveSticker.hiThere,
+        WaveSticker.gymTime,
+        WaveSticker.catNap,
+      ],
+    );
     final crew = await crewWith(['Sam']);
     await s.pump(tester, s.home());
     await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');

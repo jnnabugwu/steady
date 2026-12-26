@@ -1294,7 +1294,15 @@ both need new words, and the announcement a new id. Agreeing sends their week at
 - **Waves:** one a day to each friend. Wave opens `showWaveSheet` (#470, #473): one of eight set lines (`WaveLine`)
   or one sticker (`WaveSticker`: "Yours", `yourStickersProvider`, then the ten Better together ones everyone
   has), never both, or nothing, never typed. Changing tabs unpicks, since a wave can't be taken back. A locked
-  sticker is never shown, counted or hinted at. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
+  sticker is never shown, counted or hinted at.
+- **Unlocking (#474).** One sticker every seven stones (full and partial alike, gaps set nothing back) from
+  the day before `MyGroups.memberSince`, in `WaveSticker.unlockOrder`, and Full cairn once for the first
+  Friday to Thursday week with a stone every day: `stickersEarned` (`groups_domain`, pure). `StickerUnlocks`
+  works it out in each `GroupsWeekSync` run, so only for someone in a group, and keeps it for good in
+  `stickers.json` (device-only, §7); deleting group data forgets it. `NewStickers` (`app/lib/new_stickers.dart`)
+  wraps Today and shows `NewStickersSheet` once, after the stone and the shimmy (`stoneLandingProvider`),
+  never after "Not today". "Choose a friend" opens a group, where the wave sheet starts on the new one
+  (`stickerToSendProvider`). A new pack goes at the end of `unlockOrder`, its IDs on the server first. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
   words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
   and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
   first read it (`ReceivedWave.noticedOn`), with what came with it under it (#471: `WaveExtraView`, the
@@ -1328,7 +1336,7 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   where iOS already allows notifications. The switch is `WaveNotificationsSettings`; a tap goes through
   `openWavedGroup`. **Never log the token.**
 - **Usage events (#415)** are `group_created`, `group_joined` (`with`: link or code; not for a group
-  they were already in), `group_left` (their own choice only) and `wave_sent` (`with`: nothing, line or sticker), recorded by the
+  they were already in), `sticker_unlocked` (nothing with it), `group_left` (their own choice only) and `wave_sent` (`with`: nothing, line or sticker), recorded by the
   controllers when the server says yes. Never a name, code or ID, of anyone or any group.
 - **Not in the data export**, group names included: names are other people's too, and the person's own
   stones are already in it as check-ins (`docs/technical_decisions.md`, "Groups: usage events, the
@@ -1617,6 +1625,8 @@ The member's random ID and secret are one synchronizable Keychain item (§8), ne
 survives deleting the app. A Keychain error is a failure, never "no member", which would make a second
 one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
 them first, and turning a code off, removing someone, leaving or losing the group forgets that group's (#412).
+`stickers.json` (`FileUnlockedStickersStore`, #474) is the IDs of the stickers they've unlocked and which are
+still to be shown: device-only like it, kept when they leave a group and deleted with their group data.
 `groups_week.json` (`FileGroupsWeekNotesStore`, #411) is what this iPhone remembers about their
 groups' weeks: who they waved at, when and with which line, and which waves were
 noticed and opened. Random IDs, days and line IDs only, never a name or a stone; device-only like the consent, in the

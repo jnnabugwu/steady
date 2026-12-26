@@ -146,6 +146,18 @@ void main() {
     expect(server.received, isEmpty);
   });
 
+  test("the seventh stone since the server's day brings a sticker, kept in "
+      'stickers.json (#474)', () async {
+    for (var day = 14; day < 22; day++) {
+      await checkIn(DateTime(2026, 12, day), CheckInStatus.partial);
+    }
+    // The 14th is from before Groups; the 15th counts (a US evening).
+    await app.read(groupsWeekSyncProvider.notifier).syncGroupsWeek();
+    final kept = File('${support.path}/stickers.json').readAsStringSync();
+    expect(kept, contains('"unlocked":["sticker.hi-there"]'));
+    expect(server.received.join(), isNot(contains('sticker')));
+  });
+
   test("groups_week.json has IDs and days, never a friend's name or a "
       'stone', () async {
     server.waves = [
@@ -206,6 +218,7 @@ class _Server {
       case ('GET', '/api/groups'):
         json = {
           'groupLimit': 3,
+          'memberSince': '2026-12-16',
           'groups': [
             {
               'groupId': _crew,

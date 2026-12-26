@@ -7,6 +7,7 @@ library;
 
 export 'src/file_groups_consent_repository.dart';
 export 'src/file_groups_week_notes_store.dart';
+export 'src/file_unlocked_stickers_store.dart';
 export 'src/file_wave_notification_settings_repository.dart';
 export 'src/group_invite_store.dart';
 export 'src/groups_client.dart';

@@ -103,6 +103,7 @@ class TodayScreen extends ConsumerWidget {
     this.workouts,
     this.notifications,
     this.weeklyRecap,
+    this.onCheckInCompleted,
     super.key,
   });
 
@@ -150,6 +151,9 @@ class TodayScreen extends ConsumerWidget {
   /// week isn't bound (the Mac) and until there's a plan or a workout this
   /// week.
   final Widget Function(DateTime day)? workouts;
+
+  /// Tonight's check-in was saved, whatever the answer.
+  final VoidCallback? onCheckInCompleted;
 
   /// The bell to the notification center (#480), beside the header's gear,
   /// or `null` for none. The router passes `NotificationBell`, which renders
@@ -295,6 +299,7 @@ class TodayScreen extends ConsumerWidget {
                               liveCaloriesEaten: healthCaloriesEaten,
                               addedCaloriesEaten: steadyCaloriesEaten,
                               recap: showRecap ? weeklyRecap : null,
+                              onCheckInCompleted: onCheckInCompleted,
                               offerPromiseReminder: offerReminder,
                               onPromiseReminderRequested: () => unawaited(
                                 ref

@@ -29,6 +29,7 @@ export 'src/join_group_module.dart';
 export 'src/manage_group_controller.dart';
 export 'src/manage_group_module.dart';
 export 'src/my_groups_controller.dart';
+export 'src/new_stickers_sheet.dart';
 export 'src/providers.dart';
 export 'src/start_group_module.dart';
 export 'src/stones_to_send.dart';

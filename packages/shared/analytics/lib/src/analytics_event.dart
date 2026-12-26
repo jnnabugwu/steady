@@ -914,6 +914,11 @@ final class AnalyticsEvent {
   factory AnalyticsEvent.waveSent({required WaveSentWith carried}) =>
       AnalyticsEvent._('wave_sent', {'with': carried.name});
 
+  /// A sticker was unlocked (#474). Never which one, how many they have or
+  /// the stones it took.
+  factory AnalyticsEvent.stickerUnlocked() =>
+      const AnalyticsEvent._('sticker_unlocked');
+
   /// The check-in reminder was answered (#396): whether it's [on] now, and
   /// [from] where. A "no" from iOS is off. Never the time.
   factory AnalyticsEvent.checkInReminderAnswered({

@@ -387,7 +387,7 @@ go against what people on 1.4.0 agreed to.
 ## Groups: a line or a sticker with a wave (2026-12-26)
 
 **Status: decided. The server (steady-backend#46), sending a line (#470), showing what arrived (#471),
-the drawings (#472) and picking a sticker (#473) are built; unlocking them (#474) isn't.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
+the drawings (#472), picking a sticker (#473) and unlocking them (#474) are built.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
 
 **Why it came up.** Jordan asked what a chat in Groups would look like. A chat means reading, moderating
 and storing what people write to each other, and it turns a calm place into one more inbox. What
@@ -431,6 +431,10 @@ friends want to say here is short and kind, so they pick it instead of typing it
   something they'd look for and not find.
 - **The App Privacy answers don't change** (`docs/testflight.md` §6). The App Review notes in §5 do, when
   this ships: they say what people can send each other.
+- **The day before the server's counts too** (#474). Its day is UTC's, so an evening start in the US is
+  already the next one there. At most that's one stone early for someone else.
+- **A new iPhone gets the stickers without the sheet.** With nothing on this iPhone, two or more regular
+  ones at once are what an earlier iPhone had, so they're just there. One is shown.
 - **The server doesn't check that a sticker was unlocked.** It doesn't know, and nothing is lost if
   someone gets around it.
 

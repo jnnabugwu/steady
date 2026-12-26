@@ -106,8 +106,9 @@ class GroupsScreens {
   final List<String> shared = [];
   bool shareWorks = true;
 
-  /// The stickers they've unlocked, newest first.
-  List<WaveSticker> yours = const [];
+  /// The stickers they've unlocked (#474).
+  final InMemoryUnlockedStickersStore stickers =
+      InMemoryUnlockedStickersStore();
 
   /// What they answer on the consent screen, which this stands in for.
   bool agrees = true;
@@ -229,7 +230,19 @@ class GroupsScreens {
       groupsWeekNotesStoreProvider.overrideWithValue(notes),
       groupsCheckInRepositoryProvider.overrideWithValue(checkIns),
       groupsClockProvider.overrideWithValue(() => now),
-      yourStickersProvider.overrideWithValue(yours),
+      unlockedStickersStoreProvider.overrideWithValue(stickers),
+      stoneDaysReaderProvider.overrideWithValue(
+        (from, to) async => checkIns.unreadable.isEmpty
+            ? Ok({
+                for (final MapEntry(key: day, value: status)
+                    in checkIns.days.entries)
+                  if (status != CheckInStatus.skipped &&
+                      !day.isBefore(from) &&
+                      !day.isAfter(to))
+                    day,
+              })
+            : const Err(UnknownFailure('no')),
+      ),
       groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
         shared.add(text);
         return shareWorks ? const Ok(unit) : const Err(UnknownFailure('no'));
@@ -315,3 +328,19 @@ Future<void> type(WidgetTester tester, String key, String text) async {
 /// Whether the button under [key] answers.
 bool enabled(WidgetTester tester, String key) =>
     tester.widget<GroupsButton>(byKey(key)).onPressed != null;
+
+/// A button to open something under test (`open`).
+class GroupsButtonForTest extends StatelessWidget {
+  const GroupsButtonForTest({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: GroupsButton.primary(
+      'Open',
+      key: const Key('open'),
+      onPressed: onPressed,
+    ),
+  );
+}

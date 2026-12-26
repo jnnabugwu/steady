@@ -1,4 +1,5 @@
 import 'package:checkin_domain/checkin_domain.dart';
+import 'package:failures/failures.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_presentation/src/group_invite_sharer.dart';
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
@@ -79,6 +80,29 @@ GroupsWeekRepository groupsWeekRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 GroupsWeekNotesStore groupsWeekNotesStore(Ref ref) =>
     throw UnimplementedError('Override groupsWeekNotesStoreProvider in app/');
+
+/// The stickers they've unlocked (#474). Bound on iOS only, to the
+/// device-only file `stickers.json`.
+///
+/// `keepAlive`: the file store owns the queue that serialises its writes.
+@Riverpod(keepAlive: true)
+UnlockedStickersStore unlockedStickersStore(Ref ref) =>
+    throw UnimplementedError('Override unlockedStickersStoreProvider in app/');
+
+/// The days from [from] to [to] with a stone: a full or a partial check-in,
+/// as local midnights.
+typedef StoneDaysReader = ResultFuture<Set<DateTime>> Function(
+  DateTime from,
+  DateTime to,
+);
+
+/// Reads those days in one go, for the stickers they bring (#474). The app
+/// binds it to the shared store.
+///
+/// `keepAlive`: cheap and stateless (D6).
+@Riverpod(keepAlive: true)
+StoneDaysReader stoneDaysReader(Ref ref) =>
+    throw UnimplementedError('Override stoneDaysReaderProvider in app/');
 
 /// The person's own check-ins, read to send their week. Bound on iOS only,
 /// to the shared store's (CLAUDE.md §9).
