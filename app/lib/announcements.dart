@@ -25,8 +25,12 @@ import 'package:checkin_presentation/checkin_presentation.dart'
 import 'package:failures/failures.dart';
 import 'package:food_log_presentation/food_log_presentation.dart'
     show foodLogRepositoryProvider, foodLogSupportAvailableProvider;
+import 'package:groups_domain/groups_domain.dart' show GroupsConsent;
 import 'package:groups_presentation/groups_presentation.dart'
-    show groupsMemberRepositoryProvider, groupsSupportAvailableProvider;
+    show
+        groupsConsentRepositoryProvider,
+        groupsMemberRepositoryProvider,
+        groupsSupportAvailableProvider;
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart'
@@ -59,6 +63,19 @@ const groupsAnnouncement = Announcement(
   signedBy: 'Charles',
 );
 
+/// What a group sees has changed (#470): for someone in Groups who agreed to
+/// an earlier version, whose groups are paused until they agree again. Its
+/// words are [GroupsConsent.changed]'s, shorter, and a later version of the
+/// consent needs a new id, so everyone it pauses is told.
+const groupsChangedAnnouncement = Announcement(
+  id: '2026-12-groups-shared',
+  title: 'What your group sees has changed',
+  body:
+      'Friends now see the whole week you join in, and a wave can carry a '
+      'line or a sticker. Nothing goes to your group until you agree.',
+  actionLabel: "See what's shared",
+);
+
 /// The weekly promise (#400), said by Charles: what a stone means once
 /// there's a promise (until then Today asks how the day went). It has no
 /// button of its own, since the week card right above it has "Make a
@@ -89,6 +106,9 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
   final groups = ref.read(groupsSupportAvailableProvider)
       ? ref.read(groupsMemberRepositoryProvider)
       : null;
+  final groupsConsent = groups == null
+      ? null
+      : ref.read(groupsConsentRepositoryProvider);
   final week = weekStartFor(ref.read(checkInClockProvider)().toLocal());
   final foodLog = ref.read(foodLogSupportAvailableProvider)
       ? ref.read(foodLogRepositoryProvider)
@@ -102,11 +122,16 @@ Future<List<Announcement>> steadyAnnouncements(Ref ref) async {
     };
     if (!done) return const [];
   }
+  final member = await groups?.memberId();
   return [
+    // For people whose groups are paused until they agree again.
+    if (member case Ok(value: _?))
+      if (await groupsConsent?.readAgreedVersion() case Ok(:final value)
+          when GroupsConsent.isOutdated(value))
+        groupsChangedAnnouncement,
     // For people who have never been in a group. Read from this iPhone's
     // Keychain: nothing is sent.
-    if (groups != null)
-      if (await groups.memberId() case Ok(value: null)) groupsAnnouncement,
+    if (member case Ok(value: null)) groupsAnnouncement,
     // For people with no promise this week.
     if (promises != null)
       if (await promises.promiseFor(week) case Ok(value: null))
@@ -126,6 +151,9 @@ enum AnnouncementDestination {
 
   /// The Groups tab, where a group is started or joined.
   groups,
+
+  /// What Groups shares, to agree to again.
+  groupsConsent,
 }
 
 /// Where [announcement]'s button goes, or `null` for one with no button or
@@ -137,5 +165,7 @@ AnnouncementDestination? openAnnouncement(Announcement announcement) =>
         AnnouncementDestination.addSheet,
       _ when announcement.id == groupsAnnouncement.id =>
         AnnouncementDestination.groups,
+      _ when announcement.id == groupsChangedAnnouncement.id =>
+        AnnouncementDestination.groupsConsent,
       _ => null,
     };

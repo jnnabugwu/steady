@@ -210,9 +210,9 @@ class GroupWaves extends _$GroupWaves {
   );
 }
 
-/// The person's own waves today: who they've waved at, and who a wave is on
-/// its way to.
-typedef WavesSent = ({Set<String> waved, Set<String> sending});
+/// The person's own waves today: who they've waved at, with what they picked
+/// (`null` for a plain wave), and who a wave is on its way to.
+typedef WavesSent = ({Map<String, WaveExtra?> waved, Set<String> sending});
 
 /// Waving at friends, once a day each, whatever groups they share.
 ///
@@ -232,10 +232,10 @@ class SentWaves extends _$SentWaves {
       waved: switch (notes) {
         Ok(:final value) => {
           for (final MapEntry(:key, value: day) in value.wavedOn.entries)
-            if (day == today) key,
+            if (day == today) key: value.wavedWith[key],
         },
         // Waving again does no harm.
-        Err() => const <String>{},
+        Err() => const <String, WaveExtra?>{},
       },
       sending: const <String>{},
     );
@@ -243,12 +243,14 @@ class SentWaves extends _$SentWaves {
 
   /// Domain event: WaveSent.
   ///
-  /// Waves at [memberId]. `null` when it wasn't sent because one is on its
+  /// Waves at [memberId], with [extra] if they picked something.
+  ///
+  /// `null` when it wasn't sent because one is on its
   /// way or was sent today.
-  Future<Result<Unit>?> waveAt(String memberId) async {
+  Future<Result<Unit>?> waveAt(String memberId, {WaveExtra? extra}) async {
     final now = state.value;
     if (now == null ||
-        now.waved.contains(memberId) ||
+        now.waved.containsKey(memberId) ||
         now.sending.contains(memberId)) {
       return null;
     }
@@ -258,15 +260,27 @@ class SentWaves extends _$SentWaves {
     _set((s) => (waved: s.waved, sending: {...s.sending, memberId}));
     final result = await ref
         .read(groupsWeekRepositoryProvider)
-        .wave(memberId, today);
+        .wave(memberId, today, extra: extra);
     if (result is Ok) {
-      analytics.record(AnalyticsEvent.waveSent());
+      analytics.record(
+        AnalyticsEvent.waveSent(
+          carried: switch (extra) {
+            null => WaveSentWith.nothing,
+            WaveLine() => WaveSentWith.line,
+          },
+        ),
+      );
       await store.update(
         (notes) => notes.copyWith(
           wavedOn: {
             for (final MapEntry(:key, :value) in notes.wavedOn.entries)
               if (value == today) key: value,
             memberId: today,
+          },
+          wavedWith: {
+            for (final MapEntry(:key, :value) in notes.wavedWith.entries)
+              if (key != memberId && notes.wavedOn[key] == today) key: value,
+            memberId: ?extra,
           },
         ),
       );
@@ -276,7 +290,7 @@ class SentWaves extends _$SentWaves {
     final waved = result is Ok && ref.read(groupsTodayProvider) == today;
     _set(
       (s) => (
-        waved: {...s.waved, if (waved) memberId},
+        waved: {...s.waved, if (waved) memberId: extra},
         sending: {...s.sending}..remove(memberId),
       ),
     );

@@ -11,12 +11,15 @@ import 'package:groups_domain/groups_domain.dart';
 ///
 /// ```json
 /// {"version": 1, "wavedOn": {"<member>": "2026-12-24"},
+///  "wavedWith": {"<member>": "line.thank-you"},
 ///  "noticed": {"<member>": {"day", "noticedOn", "opened"}}}
 /// ```
 ///
+/// `wavedWith` (#470) is absent in a file from before it.
+///
 /// 1.4.0 also kept `joinedOn`, which is ignored and goes with the next write.
 ///
-/// Random IDs and days only: **no name and no stone is ever written.**
+/// Random IDs, days and what was picked only: **no name and no stone is ever written.**
 /// Device-only like `groups_consent.json` (CLAUDE.md §7), never synced, in
 /// the person's own iOS device backup.
 ///
@@ -86,13 +89,22 @@ class FileGroupsWeekNotesStore implements GroupsWeekNotesStore {
       return const GroupsWeekNotes();
     }
     try {
-      if (jsonDecode(utf8.decode(bytes)) case {
-        'version': 1,
-        'wavedOn': final Map<String, Object?> wavedOn,
-        'noticed': final Map<String, Object?> noticed,
-      }) {
+      if (jsonDecode(utf8.decode(bytes))
+          case {
+                'version': 1,
+                'wavedOn': final Map<String, Object?> wavedOn,
+                'noticed': final Map<String, Object?> noticed,
+              } &&
+              final json) {
         return GroupsWeekNotes(
           wavedOn: _days(wavedOn),
+          wavedWith: switch (json['wavedWith']) {
+            final Map<String, Object?> extras => {
+              for (final MapEntry(:key, :value) in extras.entries)
+                key: ?WaveExtra.fromId(value),
+            },
+            _ => const {},
+          },
           noticed: {
             for (final MapEntry(:key, :value) in noticed.entries)
               if (value case {
@@ -126,6 +138,7 @@ class FileGroupsWeekNotesStore implements GroupsWeekNotesStore {
   static Map<String, Object?> _encode(GroupsWeekNotes notes) => {
     'version': 1,
     'wavedOn': notes.wavedOn.map((k, v) => MapEntry(k, groupsDay(v))),
+    'wavedWith': notes.wavedWith.map((k, v) => MapEntry(k, v.id)),
     'noticed': notes.noticed.map(
       (k, v) => MapEntry(k, {
         'day': groupsDay(v.day),

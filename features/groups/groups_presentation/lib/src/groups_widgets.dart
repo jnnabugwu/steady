@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/groups_consent_controller.dart';
 import 'package:groups_presentation/src/groups_copy.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -159,7 +161,10 @@ class GroupsMessage extends StatelessWidget {
 
 /// What went wrong, read out as it appears, with a button under it when
 /// there's something to do about it.
-class GroupsProblem extends StatelessWidget {
+///
+/// Without consent, someone who agreed to an earlier version is told what
+/// changed (#470).
+class GroupsProblem extends ConsumerWidget {
   /// Creates it for [error], the state of a provider that failed.
   ///
   /// [onTryAgain] is `null` where the screen's own button tries again.
@@ -181,8 +186,14 @@ class GroupsProblem extends StatelessWidget {
   final VoidCallback? onTryAgain;
 
   @override
-  Widget build(BuildContext context) {
-    final (label, key, action) = error is GroupsConsentNotGivenFailure
+  Widget build(BuildContext context, WidgetRef ref) {
+    final noConsent = error is GroupsConsentNotGivenFailure;
+    final outdated = noConsent
+        ? ref.watch(groupsConsentOutdatedProvider)
+        : const AsyncData(false);
+    // A moment, so one message isn't read out over the other.
+    if (outdated.isLoading) return const SizedBox.shrink();
+    final (label, key, action) = noConsent
         ? (GroupsCopy.seeShared, 'groupsSeeShared', onConsentRequested)
         : (GroupsCopy.tryAgain, 'groupsTryAgain', onTryAgain);
     return Column(
@@ -190,7 +201,9 @@ class GroupsProblem extends StatelessWidget {
       spacing: 12,
       children: [
         GroupsFieldProblem(
-          GroupsCopy.problem(error),
+          outdated.value ?? false
+              ? GroupsConsent.changed
+              : GroupsCopy.problem(error),
           key: const Key('groupsProblem'),
         ),
         if (action != null)

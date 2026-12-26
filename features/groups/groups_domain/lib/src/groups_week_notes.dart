@@ -1,6 +1,7 @@
 import 'package:failures/failures.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:groups_domain/src/groups_failures.dart';
+import 'package:groups_domain/src/wave_extra.dart';
 
 part 'groups_week_notes.freezed.dart';
 
@@ -21,8 +22,8 @@ abstract class NoticedWave with _$NoticedWave {
   }) = _NoticedWave;
 }
 
-/// What this iPhone remembers about the group's week, by random ID and day:
-/// never a name or a stone.
+/// What this iPhone remembers about the group's week, by random ID and day,
+/// with what they picked to send: never a name or a stone.
 @freezed
 abstract class GroupsWeekNotes with _$GroupsWeekNotes {
   /// Creates it.
@@ -30,6 +31,9 @@ abstract class GroupsWeekNotes with _$GroupsWeekNotes {
     /// Member ID to the last day the person waved at them from here. The
     /// server never says which waves someone sent.
     @Default(<String, DateTime>{}) Map<String, DateTime> wavedOn,
+
+    /// Member ID to what that wave carried. Nobody in it: a plain wave.
+    @Default(<String, WaveExtra>{}) Map<String, WaveExtra> wavedWith,
 
     /// Member ID to the last wave noticed from them.
     @Default(<String, NoticedWave>{}) Map<String, NoticedWave> noticed,

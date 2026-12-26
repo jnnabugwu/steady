@@ -32,12 +32,13 @@ class HostedGroupsWeekRepository implements GroupsWeekRepository {
   );
 
   @override
-  ResultFuture<Unit> wave(String memberId, DateTime day) => _send(
-    'POST',
-    GroupsWeekWire.wavesPath,
-    json: {'memberId': memberId, 'day': groupsDay(day)},
-    parse: (_) => unit,
-  );
+  ResultFuture<Unit> wave(String memberId, DateTime day, {WaveExtra? extra}) =>
+      _send(
+        'POST',
+        GroupsWeekWire.wavesPath,
+        json: {'memberId': memberId, 'day': groupsDay(day), 'with': ?extra?.id},
+        parse: (_) => unit,
+      );
 
   @override
   ResultFuture<List<GroupWave>> waves(DateTime day) => _send(
