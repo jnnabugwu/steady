@@ -635,6 +635,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
               unawaited(_openAddSheet(context));
             case AnnouncementDestination.groups:
               const GroupsRoute().go(context);
+            case AnnouncementDestination.groupsConsent:
+              unawaited(_askGroupsConsent(context));
             case null:
               break;
           }
@@ -1440,8 +1442,18 @@ String? _homeWhereNoGroups(BuildContext context) =>
     : const HomeRoute().location;
 
 /// Shows the Groups consent screen and answers whether they agreed.
-Future<bool> _askGroupsConsent(BuildContext context) async =>
-    await const GroupsConsentRoute().push<bool>(context) ?? false;
+///
+/// A yes sends their week at once: for someone already in a group who agreed
+/// again (#470), it has been paused. Today has nothing left to tell them.
+Future<bool> _askGroupsConsent(BuildContext context) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final agreed = await const GroupsConsentRoute().push<bool>(context) ?? false;
+  if (agreed) {
+    container.invalidate(announcementCandidatesProvider);
+    startGroupsWeekSync(container.read(groupsWeekSyncProvider.notifier));
+  }
+  return agreed;
+}
 
 /// Opens an email about a ban, quoting [appealCode]. The address is on the
 /// screen too, for anyone without a mail app.

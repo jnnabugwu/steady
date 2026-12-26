@@ -80,6 +80,20 @@ void main() {
     expect(s.analytics.events, [AnalyticsEvent.groupLeft()]);
   });
 
+  test('a wave with a line: that it had one, never which', () async {
+    addTearDown(s.container.dispose);
+    await s.member();
+    await s.groups.joinGroup(s.groups.addFriendsGroup('Hikers'));
+    final sam = s.members.names.entries.firstWhere((e) => e.value == 'Sam').key;
+    await s.container.read(sentWavesProvider.future);
+    await s.container
+        .read(sentWavesProvider.notifier)
+        .waveAt(sam, extra: WaveLine.thankYou);
+    expect(s.analytics.events, [
+      AnalyticsEvent.waveSent(carried: WaveSentWith.line),
+    ]);
+  });
+
   test('a wave, only one that was sent', () async {
     addTearDown(s.container.dispose);
     await s.member();
@@ -92,6 +106,8 @@ void main() {
     expect(s.analytics.events, isEmpty);
     expect(await waves.waveAt(sam), isA<Ok<Unit>>());
     expect(await waves.waveAt(sam), isNull);
-    expect(s.analytics.events, [AnalyticsEvent.waveSent()]);
+    expect(s.analytics.events, [
+      AnalyticsEvent.waveSent(carried: WaveSentWith.nothing),
+    ]);
   });
 }

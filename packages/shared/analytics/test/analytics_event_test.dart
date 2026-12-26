@@ -451,8 +451,11 @@ void main() {
       expect(AnalyticsEvent.groupCreated().properties, isEmpty);
       expect(AnalyticsEvent.groupLeft().name, 'group_left');
       expect(AnalyticsEvent.groupLeft().properties, isEmpty);
-      expect(AnalyticsEvent.waveSent().name, 'wave_sent');
-      expect(AnalyticsEvent.waveSent().properties, isEmpty);
+      for (final carried in WaveSentWith.values) {
+        final wave = AnalyticsEvent.waveSent(carried: carried);
+        expect(wave.name, 'wave_sent');
+        expect(wave.properties, {'with': carried.name});
+      }
       for (final how in GroupJoinedWith.values) {
         final joined = AnalyticsEvent.groupJoined(how: how);
         expect(joined.name, 'group_joined');
