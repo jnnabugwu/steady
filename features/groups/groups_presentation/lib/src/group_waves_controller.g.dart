@@ -80,7 +80,7 @@ final class GroupWavesProvider
   }
 }
 
-String _$groupWavesHash() => r'04b343ca30d66cf89fdf25678934106538251ea6';
+String _$groupWavesHash() => r'6803364bedb017512c0a85ad4485834c9034cb60';
 
 /// The waves noticed today and yesterday, one per friend.
 ///
@@ -163,7 +163,7 @@ final class SentWavesProvider
   SentWaves create() => SentWaves();
 }
 
-String _$sentWavesHash() => r'2c838271bda10cc4228d59225bb3f1c92226e5d4';
+String _$sentWavesHash() => r'898fd5209f4faf53f71d3a205afadf55c0eb02ea';
 
 /// Waving at friends, once a day each, whatever groups they share.
 ///
