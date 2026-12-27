@@ -401,6 +401,17 @@ Single-hue, no red/yellow/green (deliberate, per §1 non-goals).
 | Partial | `#3E605C` |
 | Skipped | `#212827` |
 
+### Boulders
+
+A day in a cairn is a grey boulder (#491). Its size says how it went: Partly is smaller, "Not today"
+smaller and darker. The ladder above is for small dots.
+
+| Boulder | Dark | Light |
+| --- | --- | --- |
+| A day | `#8B9494` | `#8B9494` |
+| Tonight, answered | `#A7B3B0` | `#8FA09C` |
+| Not today | `#555E5D` | `#B3BCB9` |
+
 ### Typography
 
 Font: Apple's system font, SF Pro (native iOS/macOS feel), named explicitly in `ui_kit`: SF Pro Display (`CupertinoSystemDisplay`) for the 34px screen title, SF Pro Text (`CupertinoSystemText`) for everything else, falling back to `-apple-system, 'SF Pro Text', system-ui`. Not shadcn's default Geist.

@@ -13,18 +13,15 @@ Widget _host(Widget child, {bool disableAnimations = false}) => ShadcnApp(
 );
 
 /// The stones drawn, bottom of the stack first.
-List<CairnStone> _stones(WidgetTester tester) => tester
-    .widgetList<CairnStone>(find.byType(CairnStone))
-    .toList()
-    .reversed
-    .toList();
+List<CairnStone> _stones(WidgetTester tester) =>
+    tester.widgetList<CairnStone>(find.byType(CairnStone)).toList();
 
 /// The opacity of the drop wrapper around the topmost drawn stone.
 double _topStoneOpacity(WidgetTester tester) {
   final fade = tester.widget<FadeTransition>(
     find
         .ancestor(
-          of: find.byType(CairnStone).first,
+          of: find.byType(CairnStone).last,
           matching: find.byType(FadeTransition),
         )
         .first,
@@ -56,8 +53,13 @@ void main() {
         LoggingStatus.logged,
         null,
       ]);
-      // CairnWeek's widths for the first slots.
-      expect(_stones(tester).map((s) => s.width), [100, 90, 84, 88]);
+      // A skipped step's is dimmer, never smaller.
+      final boulders = tester
+          .widgetList<Boulder>(find.byType(Boulder))
+          .toList();
+      expect(boulders[1].width, OnboardingCairn.shapes[1].width);
+      expect(boulders[1].color, SteadyColors.boulderQuiet);
+      expect(boulders[2].color, SteadyColors.boulder);
       // The empty slot still takes its height.
       expect(
         tester.getSize(find.byType(OnboardingCairn)).height,

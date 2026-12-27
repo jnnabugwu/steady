@@ -4,7 +4,7 @@ import 'package:ui_kit/ui_kit.dart';
 /// The three states a stone or a cell can be in. None is red or "missed":
 /// an empty day is dim, never a warning.
 enum WorkoutMark {
-  /// Health recorded a workout: solid [SteadyColors.workout].
+  /// Health recorded a workout: a grey [Boulder], like the cairn's (#491).
   recorded,
 
   /// The person said yes (Health doesn't have it): a dashed outline.
@@ -52,40 +52,36 @@ class DashedOutlinePainter extends CustomPainter {
       old.color != color || old.radius != radius;
 }
 
-/// One stone on Today's card: a pill, solid / dashed / dim.
+/// One stone on Today's card: a boulder, a dashed outline, or a dim place.
 class WorkoutStone extends StatelessWidget {
-  /// Creates a stone.
-  const WorkoutStone({required this.mark, super.key});
+  /// Creates a stone. [seed] picks the boulder's shape.
+  const WorkoutStone({required this.mark, this.seed = 0, super.key});
+
+  /// [Boulder.seed].
+  final int seed;
 
   /// Which state it shows.
   final WorkoutMark mark;
 
   @override
   Widget build(BuildContext context) {
-    const width = 30.0;
-    const height = 14.0;
+    const width = 28.0;
+    const height = 19.0;
     return switch (mark) {
-      WorkoutMark.recorded => DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.steadyColors.workout,
-          borderRadius: const BorderRadius.all(Radius.circular(height / 2)),
-        ),
-        child: const SizedBox(width: width, height: height),
+      WorkoutMark.recorded => Boulder(
+        seed: seed,
+        width: width,
+        height: height,
+        color: context.steadyColors.boulder,
       ),
-      WorkoutMark.saidYes => CustomPaint(
-        painter: DashedOutlinePainter(
-          color: context.steadyColors.workout,
-          radius: height / 2,
-        ),
-        child: const SizedBox(width: width, height: height),
+      WorkoutMark.saidYes => Boulder.outline(
+        seed: seed,
+        width: width,
+        height: height,
+        color: context.steadyColors.workout,
+        dash: 3,
       ),
-      WorkoutMark.empty => DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.steadyColors.statusSkipped,
-          borderRadius: const BorderRadius.all(Radius.circular(height / 2)),
-        ),
-        child: const SizedBox(width: width, height: height),
-      ),
+      WorkoutMark.empty => const CairnStone.slot(width: width, height: height),
     };
   }
 }
@@ -98,11 +94,15 @@ class WorkoutCell extends StatelessWidget {
     required this.mark,
     this.planned = false,
     this.count = 1,
+    this.seed = 0,
     super.key,
   });
 
+  /// [Boulder.seed].
+  final int seed;
+
   /// How many workouts the day holds. From 2, the number is drawn inside
-  /// the pill (#312); 0 or 1 draws the pill alone.
+  /// the stone (#312); 0 or 1 draws the stone alone.
   final int count;
 
   /// What the day holds.
@@ -115,7 +115,7 @@ class WorkoutCell extends StatelessWidget {
   Widget build(BuildContext context) {
     const radius = SteadyRadii.sm;
     final many = count > 1 && mark != WorkoutMark.empty;
-    final inset = EdgeInsets.symmetric(horizontal: 5, vertical: many ? 6 : 9);
+    final inset = EdgeInsets.symmetric(horizontal: 5, vertical: many ? 5 : 8);
     Widget number(Color color) => Center(
       child: Text(
         '$count',
@@ -130,14 +130,19 @@ class WorkoutCell extends StatelessWidget {
     final pill = switch (mark) {
       WorkoutMark.recorded => Padding(
         padding: inset,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: context.steadyColors.workout,
-            borderRadius: const BorderRadius.all(
-              Radius.circular(SteadyRadii.sm),
-            ),
+        child: LayoutBuilder(
+          builder: (context, room) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Boulder(
+                seed: seed,
+                width: room.maxWidth,
+                height: room.maxHeight,
+                color: context.steadyColors.boulder,
+              ),
+              if (many) number(context.steadyColors.onBoulder),
+            ],
           ),
-          child: many ? number(context.steadyColors.bgScreen) : null,
         ),
       ),
       WorkoutMark.saidYes => Padding(
