@@ -430,7 +430,7 @@ class _ExerciseIcon extends StatelessWidget {
             height: 35,
             decoration: BoxDecoration(
               color: SteadyColors.steps.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(9),
+              borderRadius: BorderRadius.circular(SteadyRadii.sm),
               border: Border.all(color: SteadyColors.steps, width: 3),
             ),
           ),

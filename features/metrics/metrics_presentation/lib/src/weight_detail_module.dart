@@ -399,7 +399,7 @@ class _WeightChart extends StatelessWidget {
                             color: SteadyColors.glassControlBorder,
                           ),
                           borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(8),
+                            top: Radius.circular(SteadyRadii.sm),
                           ),
                         ),
                       ),

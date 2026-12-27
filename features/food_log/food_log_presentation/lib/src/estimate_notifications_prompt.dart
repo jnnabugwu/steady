@@ -4,6 +4,7 @@ import 'package:failures/failures.dart';
 import 'package:food_log_domain/food_log_domain.dart';
 import 'package:food_log_presentation/src/food_log_copy.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// On the first background estimate (#231), asks once whether Steady may
 /// say when an estimate is ready while it isn't on screen: a line saying
@@ -36,7 +37,7 @@ Future<EstimateNotificationPermission?> askEstimateNotificationsOnce(
   final go = await showOverlay<bool>(
     context,
     const DialogConfiguration(),
-    builder: (context) => AlertDialog(
+    builder: (context) => SteadyAlertDialog(
       key: const Key('foodNotifyPrompt'),
       title: const Text(FoodLogCopy.notifyTitle),
       content: const Text(FoodLogCopy.notifyBody),

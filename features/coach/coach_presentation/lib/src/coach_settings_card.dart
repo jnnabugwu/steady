@@ -40,7 +40,7 @@ class CoachSettingsCard extends ConsumerWidget {
     final confirmed = await showOverlay<bool>(
       context,
       const DialogConfiguration(),
-      builder: (context) => AlertDialog(
+      builder: (context) => SteadyAlertDialog(
         title: const Text('Delete your conversations?'),
         content: const Text(
           'This removes every conversation with Charles, and its summary, on '

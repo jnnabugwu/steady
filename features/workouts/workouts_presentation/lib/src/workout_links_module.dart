@@ -56,7 +56,7 @@ class _WorkoutLinksModuleState extends ConsumerState<WorkoutLinksModule> {
     final pick = await showOverlay<_Pick>(
       context,
       const DialogConfiguration(),
-      builder: (context) => AlertDialog(
+      builder: (context) => SteadyAlertDialog(
         title: Text(WorkoutCopy.countsTowardTitle(workoutTypeName(type))),
         content: Column(
           mainAxisSize: MainAxisSize.min,

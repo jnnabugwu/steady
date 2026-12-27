@@ -418,19 +418,24 @@ text-transform.
 
 ### Shape
 
+Every corner is 4, 8, 16 or 32 (#490).
+
 | Token (`SteadyRadii`) | Radius | Use |
 | --- | --- | --- |
-| `card` | 28px | Glass cards (Pass 01: 18) |
-| `tile` | 22px | Metric tiles |
-| `option` | 20px | Check-in option buttons |
-| `pill` | 22px | Pill buttons (a full pill at 44px tall) and chips |
+| `xs`, `sm`, `md`, `lg` | 4, 8, 16, 32 | The scale. The names below point at it |
+| `card` | 32px | Glass cards and dialogs |
+| `tile` | 16px | Metric tiles and other boxes inside a card |
+| `option` | 16px | Check-in option buttons |
+| `textArea` | 16px | Text fields with several lines |
+| `pill` | 32px | Buttons and chips (a full pill up to 64px tall) |
 | `tabBar` | 32px | Floating tab bar (64px tall) |
-| `chatBubble` | `18px 18px 18px 6px` incoming, mirrored outgoing | Unchanged |
-| `indicator` | 5px | Status dots, legend swatches. Unchanged |
+| `chatBubble` | `16px 16px 16px 8px` incoming, mirrored outgoing | |
+| `indicator` | 4px | Legend swatches |
 
-`steadyTheme` sets shadcn's radius multiplier to `22/12`, so `radiusMd` (every shadcn button
-and text field) equals `pill`. Surfaces with their own radius, like `SteadyCard`, pass the token
-explicitly. The reasoning is in the Pass 02 decision record.
+A corner inside another corner is a step smaller. Circles, and shapes drawn by hand (stones,
+Charles), aren't on the scale. `app/test/corner_scale_test.dart` fails on a corner written as a
+number in a screen. How shadcn's own corners fit is in `docs/technical_decisions.md`, "Corners
+are 4, 8, 16 or 32".
 
 **Status:** Pass 02 tokens implemented in `ui_kit`. The screens are rebuilt to the Pass 02
 layouts in follow-up tickets.

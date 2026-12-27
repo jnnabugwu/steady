@@ -535,7 +535,9 @@ class CairnLegend extends StatelessWidget {
                   DecoratedBox(
                     decoration: BoxDecoration(
                       color: color,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(
+                        SteadyRadii.indicator,
+                      ),
                       border: Border.all(
                         color: const Color.fromRGBO(255, 255, 255, 0.12),
                       ),
@@ -574,7 +576,9 @@ class CairnLegend extends StatelessWidget {
                 DecoratedBox(
                   decoration: BoxDecoration(
                     color: SteadyColors.caloriesEaten,
-                    borderRadius: BorderRadius.all(Radius.circular(4)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(SteadyRadii.indicator),
+                    ),
                   ),
                   child: SizedBox(width: 16, height: 7),
                 ),

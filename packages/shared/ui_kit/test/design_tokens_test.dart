@@ -60,8 +60,65 @@ void main() {
     );
   });
 
-  test("steadyTheme's radius multiplier makes shadcn buttons pills", () {
-    expect(steadyTheme.radiusMd, closeTo(SteadyRadii.pill, 1e-9));
+  test('corners are 4, 8, 16 or 32 (#490)', () {
+    expect(
+      [SteadyRadii.xs, SteadyRadii.sm, SteadyRadii.md, SteadyRadii.lg],
+      [4, 8, 16, 32],
+    );
+  });
+
+  testWidgets("on an iPhone shadcn's own corners land on the scale, and a "
+      '44px button is a pill', (tester) async {
+    late ThemeData theme;
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: steadyTheme,
+        home: Builder(
+          builder: (context) {
+            theme = Theme.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(theme.radiusXs, closeTo(SteadyRadii.sm, 1e-9));
+    expect(theme.radiusSm, closeTo(SteadyRadii.md, 1e-9));
+    expect(theme.radiusLg, closeTo(SteadyRadii.lg, 1e-9));
+    expect(theme.radiusMd, greaterThanOrEqualTo(44 / 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a dialog has card corners, and its buttons keep the '
+      "app's", (tester) async {
+    late double outside;
+    late double inTitle;
+    late double inAction;
+    late double inFlexible;
+    Widget probe(void Function(double) read) => Builder(
+      builder: (context) {
+        read(Theme.of(context).radius);
+        return const SizedBox(width: 20, height: 20);
+      },
+    );
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: steadyTheme,
+        home: Column(
+          children: [
+            probe((r) => outside = r),
+            SteadyAlertDialog(
+              title: probe((r) => inTitle = r),
+              actions: [
+                probe((r) => inAction = r),
+                Flexible(child: probe((r) => inFlexible = r)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    final surface = tester.widget<ModalContainer>(find.byType(ModalContainer));
+    expect(surface.borderRadius, BorderRadius.circular(SteadyRadii.card));
+    expect([inTitle, inAction, inFlexible], everyElement(outside));
   });
 
   testWidgets('SteadyCard renders its child', (tester) async {

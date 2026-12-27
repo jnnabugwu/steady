@@ -38,7 +38,7 @@ class _SavedFoodsSettingsCardState
     final confirmed = await showOverlay<bool>(
       context,
       const DialogConfiguration(),
-      builder: (context) => AlertDialog(
+      builder: (context) => SteadyAlertDialog(
         title: const Text(FoodLogCopy.deleteSavedFoodsTitle),
         content: const Text(FoodLogCopy.deleteSavedFoodsBody),
         actions: [

@@ -408,6 +408,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         key: const Key('foodPhotoNote'),
         controller: _note,
         placeholder: const Text(FoodLogCopy.photoNoteHint),
+        borderRadius: BorderRadius.circular(SteadyRadii.textArea),
         maxLines: 3,
         maxLength: foodEstimateMaxTextChars,
         maxLengthEnforcement: MaxLengthEnforcement.enforced,
@@ -462,7 +463,7 @@ class _ModeChip extends StatelessWidget {
       key: const Key('foodPhotoMode'),
       decoration: BoxDecoration(
         color: SteadyColors.coachCardFill,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(SteadyRadii.pill),
         border: Border.all(color: SteadyColors.coachCardBorder),
       ),
       child: const Padding(

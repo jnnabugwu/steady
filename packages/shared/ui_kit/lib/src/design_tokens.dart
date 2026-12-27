@@ -367,46 +367,65 @@ abstract final class SteadyType {
   static const TextStyle label = eyebrow;
 }
 
-/// Corner-radius scale from §10 (Pass 02).
+/// Corner sizes (#490): every corner is [xs], [sm], [md] or [lg], so 4, 8,
+/// 16 or 32. The names below say which one a surface uses.
+///
+/// Never write a corner as a number in a screen: `app/test/corner_scale_test.dart`
+/// fails on one. A corner inside another corner is a step smaller, so a
+/// [tile] sits inside a [card]. Circles, and shapes drawn by hand (stones,
+/// Charles), aren't on the scale.
 abstract final class SteadyRadii {
-  /// Glass cards: 28px.
-  static const card = 28.0;
+  /// 4px: small marks, chart bars and check boxes.
+  static const xs = 4.0;
 
-  /// Metric tiles (the three-across grid): 22px.
-  static const tile = 22.0;
+  /// 8px: small labels and cells.
+  static const sm = 8.0;
 
-  /// Check-in option buttons: 20px.
-  static const option = 20.0;
+  /// 16px: tiles and boxes inside a card.
+  static const md = 16.0;
 
-  /// Pill buttons and chips: 22px, a full pill at the 44px button height.
-  /// Shorter widgets clamp to a full pill too.
-  static const pill = 22.0;
+  /// 32px: cards, and the ends of anything up to 64px tall.
+  static const lg = 32.0;
 
-  /// Floating tab bar: 32px (64px tall, so a full pill).
-  static const tabBar = 32.0;
+  /// Glass cards and dialogs.
+  static const double card = lg;
 
-  /// Chat bubbles: asymmetric radius for a tail effect, CSS
-  /// `18px 18px 18px 6px` (incoming, the coach's, aligned left). CSS lists
-  /// corners top-left, top-right, bottom-right, bottom-left, so the small
-  /// corner is the bottom left, on the side the bubble hangs from.
-  /// Unchanged from Pass 01.
+  /// Metric tiles (the three-across grid) and other boxes inside a card.
+  static const double tile = md;
+
+  /// Check-in option buttons.
+  static const double option = md;
+
+  /// Text fields that take several lines. One-line fields are pills.
+  static const double textArea = md;
+
+  /// Pill buttons and chips: a full pill up to 64px tall.
+  static const double pill = lg;
+
+  /// Floating tab bar (64px tall, so a full pill).
+  static const double tabBar = lg;
+
+  /// Small marks (legend swatches).
+  static const double indicator = xs;
+
+  /// Chat bubbles: the small corner is the bottom left, on the side an
+  /// incoming bubble (the coach's, aligned left) hangs from.
   static const chatBubble = BorderRadius.only(
-    topLeft: Radius.circular(18),
-    topRight: Radius.circular(18),
-    bottomRight: Radius.circular(18),
-    bottomLeft: Radius.circular(6),
+    topLeft: Radius.circular(md),
+    topRight: Radius.circular(md),
+    bottomRight: Radius.circular(md),
+    bottomLeft: Radius.circular(sm),
   );
 
   /// [chatBubble] mirrored, for outgoing messages (the person's, aligned
-  /// right): CSS `18px 18px 6px 18px`, the small corner bottom right.
+  /// right): the small corner is the bottom right.
   static const chatBubbleMirrored = BorderRadius.only(
-    topLeft: Radius.circular(18),
-    topRight: Radius.circular(18),
-    bottomRight: Radius.circular(6),
-    bottomLeft: Radius.circular(18),
+    topLeft: Radius.circular(md),
+    topRight: Radius.circular(md),
+    bottomRight: Radius.circular(sm),
+    bottomLeft: Radius.circular(md),
   );
-
-  /// Small indicators (status dots, legend swatches): 5px. Unchanged from
-  /// Pass 01.
-  static const indicator = 5.0;
 }
+
+/// How wide a status dot is: 5px. A size, not a corner.
+const steadyDotSize = 5.0;

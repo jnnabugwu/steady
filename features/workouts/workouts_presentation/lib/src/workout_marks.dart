@@ -113,7 +113,7 @@ class WorkoutCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const radius = 10.0;
+    const radius = SteadyRadii.sm;
     final many = count > 1 && mark != WorkoutMark.empty;
     final inset = EdgeInsets.symmetric(horizontal: 5, vertical: many ? 6 : 9);
     Widget number(Color color) => Center(
@@ -133,7 +133,7 @@ class WorkoutCell extends StatelessWidget {
         child: DecoratedBox(
           decoration: const BoxDecoration(
             color: SteadyColors.workout,
-            borderRadius: BorderRadius.all(Radius.circular(8)),
+            borderRadius: BorderRadius.all(Radius.circular(SteadyRadii.sm)),
           ),
           child: many ? number(SteadyColors.bgScreen) : null,
         ),
@@ -143,7 +143,7 @@ class WorkoutCell extends StatelessWidget {
         child: CustomPaint(
           painter: const DashedOutlinePainter(
             color: SteadyColors.workout,
-            radius: 8,
+            radius: SteadyRadii.sm,
           ),
           child: many ? number(SteadyColors.workout) : null,
         ),

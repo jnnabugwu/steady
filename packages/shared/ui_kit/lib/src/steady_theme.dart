@@ -40,22 +40,15 @@ const steadyTheme = ThemeData(
   ),
   // shadcn_flutter's `radius` is a multiplier, not a px value. In 0.0.55:
   // radiusXs = r*4, Sm = r*8, Md = r*12, Lg = r*16, Xl = r*20, Xxl = r*24.
-  // Buttons (Primary/Outline/Ghost) and text fields use radiusMd; Card and
-  // OutlinedContainer default to radiusXl, AlertDialog to radiusXxl, Select
-  // popups to radiusLg, checkboxes to radiusSm.
   //
-  // No single multiplier hits every Pass 02 radius (option 20, pill 22,
-  // card 28, tab bar 32 aren't one scale), so this picks the component the
-  // feature screens use most, the button: r = 22/12 makes radiusMd ==
-  // SteadyRadii.pill, so every shadcn button is a full pill (44px buttons
-  // exactly, the 38px default size clamped). The rest follow: Lg 29.3, Xl
-  // 36.7, Xxl 44 (round, like iOS 26's alerts and menus), Sm 14.7.
-  //
-  // Surfaces with their own Pass 02 radius pass the SteadyRadii token
-  // explicitly (SteadyCard passes SteadyRadii.card); no feature uses a bare
-  // shadcn Card. Pass 01's 1.125 assumed cards read radiusLg; they read
-  // radiusXl.
-  radius: SteadyRadii.pill / 12,
+  // On a phone ShadcnApp multiplies it by 1.25 (AdaptiveScaling.mobile), so
+  // this is divided by that to end at 2 there. 2 puts Xs, Sm and Lg on the
+  // corner scale (8, 16 and 32). Buttons and text fields read Md, 24, which
+  // is a full pill up to 48px tall, so a 44px button looks the same as one
+  // at SteadyRadii.pill. What would show an off-scale corner sets its own: a
+  // text field with several lines passes SteadyRadii.textArea, and a dialog
+  // (Xxl) is a SteadyAlertDialog.
+  radius: SteadyRadii.lg / 16 / 1.25,
   typography: Typography.geist(
     sans: TextStyle(
       fontFamily: SteadyType.fontFamily,

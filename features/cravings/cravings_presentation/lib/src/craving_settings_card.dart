@@ -37,7 +37,7 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
     final confirmed = await showOverlay<bool>(
       context,
       const DialogConfiguration(),
-      builder: (context) => AlertDialog(
+      builder: (context) => SteadyAlertDialog(
         title: const Text('Delete craving history?'),
         content: const Text(
           'This removes every craving check-in on this iPhone. It can’t be '

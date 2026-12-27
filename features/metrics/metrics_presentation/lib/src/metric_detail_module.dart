@@ -335,7 +335,7 @@ class _MetricChart extends StatelessWidget {
     final top = peak == 0 ? 1.0 : peak * 1.1;
     double px(num v) => math.max(2, height * v / top);
     final week = range == MetricRange.week;
-    final radius = week ? 8.0 : 3.0;
+    final radius = week ? SteadyRadii.sm : SteadyRadii.xs;
     final gap = week ? 10.0 : 3.0;
 
     Widget bar(int i) {
@@ -346,7 +346,7 @@ class _MetricChart extends StatelessWidget {
             height: 6,
             decoration: BoxDecoration(
               border: Border.all(color: SteadyColors.glassControlBorder),
-              borderRadius: BorderRadius.circular(radius / 2),
+              borderRadius: BorderRadius.circular(SteadyRadii.xs),
             ),
           ),
         );
@@ -362,7 +362,7 @@ class _MetricChart extends StatelessWidget {
           height: 6,
           decoration: BoxDecoration(
             color: SteadyColors.glassControlBorder,
-            borderRadius: BorderRadius.circular(radius / 2),
+            borderRadius: BorderRadius.circular(SteadyRadii.xs),
           ),
         );
       } else if (metric == MetricKind.burned) {
@@ -384,7 +384,7 @@ class _MetricChart extends StatelessWidget {
               decoration: BoxDecoration(
                 color: dimmed,
                 borderRadius: BorderRadius.vertical(
-                  bottom: Radius.circular(math.min(radius, 4)),
+                  bottom: Radius.circular(SteadyRadii.xs),
                 ),
               ),
             ),
@@ -397,7 +397,7 @@ class _MetricChart extends StatelessWidget {
             color: color,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(radius),
-              bottom: Radius.circular(math.min(radius, 4)),
+              bottom: Radius.circular(SteadyRadii.xs),
             ),
           ),
         );
@@ -471,7 +471,7 @@ class _MetricChart extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: SteadyColors.bgScreen,
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(SteadyRadii.sm),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
@@ -630,7 +630,7 @@ class _WeekByWeek extends StatelessWidget {
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
                         color: SteadyColors.glassControlFill,
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(SteadyRadii.xs),
                       ),
                       child: FractionallySizedBox(
                         widthFactor: w.average == null || top == 0
@@ -639,7 +639,7 @@ class _WeekByWeek extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             color: color,
-                            borderRadius: BorderRadius.circular(4),
+                            borderRadius: BorderRadius.circular(SteadyRadii.xs),
                           ),
                         ),
                       ),

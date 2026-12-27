@@ -141,7 +141,7 @@ class StickerArt extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
           color: SteadyColors.bgCard.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(SteadyRadii.tile),
           border: Border.all(color: ink.color, width: 2),
         ),
         child: Text(

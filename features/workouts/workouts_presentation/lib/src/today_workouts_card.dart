@@ -330,10 +330,7 @@ class _AlsoChip extends StatelessWidget {
                 color: SteadyColors.workout,
                 shape: BoxShape.circle,
               ),
-              child: SizedBox(
-                width: SteadyRadii.indicator,
-                height: SteadyRadii.indicator,
-              ),
+              child: SizedBox(width: steadyDotSize, height: steadyDotSize),
             ),
             Flexible(
               child: Text(
@@ -375,12 +372,9 @@ class _LoggedChip extends StatelessWidget {
             const CustomPaint(
               painter: DashedOutlinePainter(
                 color: SteadyColors.workoutDimmed,
-                radius: 5,
+                radius: SteadyRadii.pill,
               ),
-              child: SizedBox(
-                width: SteadyRadii.indicator,
-                height: SteadyRadii.indicator,
-              ),
+              child: SizedBox(width: steadyDotSize, height: steadyDotSize),
             ),
             Flexible(
               child: Text(

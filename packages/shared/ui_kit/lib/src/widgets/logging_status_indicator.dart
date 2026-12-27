@@ -32,10 +32,7 @@ class LoggingStatusIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(color: status.color, shape: BoxShape.circle),
-      child: const SizedBox(
-        width: SteadyRadii.indicator,
-        height: SteadyRadii.indicator,
-      ),
+      child: const SizedBox(width: steadyDotSize, height: steadyDotSize),
     );
   }
 }

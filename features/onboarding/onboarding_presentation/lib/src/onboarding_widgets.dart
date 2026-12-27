@@ -330,8 +330,8 @@ class _Mark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final radius = multiSelect
-        ? BorderRadius.circular(6)
-        : BorderRadius.circular(11);
+        ? BorderRadius.circular(SteadyRadii.xs)
+        : BorderRadius.circular(SteadyRadii.pill);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: selected ? SteadyColors.accentTeal : null,
@@ -661,6 +661,7 @@ class AboutMeNoteField extends StatelessWidget {
       enabled: enabled,
       onChanged: onChanged,
       placeholder: const Text(OnboardingCopy.notePlaceholder),
+      borderRadius: BorderRadius.circular(SteadyRadii.textArea),
       minLines: 2,
       maxLines: 4,
       inputFormatters: const [AboutMeNoteLimitFormatter()],

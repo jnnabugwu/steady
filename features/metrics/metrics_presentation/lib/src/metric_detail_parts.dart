@@ -60,7 +60,7 @@ class RangeSwitch extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: SteadyColors.bgChip,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(SteadyRadii.pill),
         border: Border.all(color: SteadyColors.borderSubtle),
       ),
       child: Padding(
