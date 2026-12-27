@@ -421,7 +421,7 @@ Future<T?> showGroupsSheet<T>(BuildContext context, Widget sheet) =>
       context: context,
       barrierDismissible: true,
       barrierLabel: 'Close',
-      barrierColor: const Color(0x99000000),
+      barrierColor: context.steadyColors.sheetScrim,
       transitionDuration: const Duration(milliseconds: 220),
       pageBuilder: (context, _, _) {
         final padding = MediaQuery.paddingOf(context);

@@ -125,7 +125,7 @@ class _WorkoutLoggedBannerState extends ConsumerState<WorkoutLoggedBanner> {
           color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.tile),
           border: Border.all(color: context.steadyColors.glassBorder),
-          boxShadow: const [GlassTabBar.shadow],
+          boxShadow: [GlassTabBar.shadow(context)],
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),

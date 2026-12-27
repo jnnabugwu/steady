@@ -74,9 +74,9 @@ class GlassTabBar extends StatelessWidget {
   static const double blurSigma = 28;
 
   /// The bar's drop shadow, painted outside the pill only.
-  static const shadow = BoxShadow(
-    color: Color.fromRGBO(0, 0, 0, 0.45),
-    offset: Offset(0, 12),
+  static BoxShadow shadow(BuildContext context) => BoxShadow(
+    color: context.steadyColors.shadow,
+    offset: const Offset(0, 12),
     blurRadius: 32,
   );
 
@@ -131,9 +131,9 @@ class GlassTabBar extends StatelessWidget {
       explicitChildNodes: true,
       label: semanticLabel,
       child: CustomPaint(
-        painter: const OuterShadowPainter(
+        painter: OuterShadowPainter(
           radius: SteadyRadii.tabBar,
-          shadow: shadow,
+          shadow: shadow(context),
         ),
         foregroundPainter: GlassHighlightPainter(
           radius: SteadyRadii.tabBar,
@@ -202,9 +202,9 @@ class _GlassAddButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-          painter: const OuterShadowPainter(
+          painter: OuterShadowPainter(
             radius: size / 2,
-            shadow: GlassTabBar.shadow,
+            shadow: GlassTabBar.shadow(context),
           ),
           child: Clickable(
             key: const Key('glassTabBarAdd'),
@@ -220,7 +220,7 @@ class _GlassAddButton extends StatelessWidget {
               child: Icon(
                 LucideIcons.plus,
                 size: 28,
-                color: context.steadyColors.bgBase,
+                color: context.steadyColors.onAccent,
               ),
             ),
           ),

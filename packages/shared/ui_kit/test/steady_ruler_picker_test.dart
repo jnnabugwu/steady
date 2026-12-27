@@ -203,9 +203,9 @@ void main() {
         await tester.pumpAndSettle();
         await expectLater(
           find.byKey(goldenKey),
-          matchesGoldenFile('goldens/steady_ruler_picker.png'),
+          matchesGoldenFile(goldenPath('steady_ruler_picker')),
         );
-      });
+      }, variant: goldenLooks);
     });
   });
 }

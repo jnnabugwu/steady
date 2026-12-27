@@ -260,8 +260,8 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/onboarding_cairn.png'),
+        matchesGoldenFile(goldenPath('onboarding_cairn')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

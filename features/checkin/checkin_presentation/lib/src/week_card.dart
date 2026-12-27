@@ -52,7 +52,10 @@ class WeekCard extends StatelessWidget {
   final bool showNumbers;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SteadyAlwaysDark(child: Builder(builder: _card));
+
+  Widget _card(BuildContext context) {
     final first = data.days.first.date;
     final last = data.days.last.date;
     final cairnDays = [
@@ -83,8 +86,8 @@ class WeekCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     colors: [
-                      context.steadyColors.accentTealTint(0.20),
-                      context.steadyColors.accentTealTint(0),
+                      context.steadyColors.glow,
+                      context.steadyColors.glow.withValues(alpha: 0),
                     ],
                   ),
                 ),

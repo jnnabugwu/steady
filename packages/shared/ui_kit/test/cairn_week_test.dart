@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+import 'helpers/harness.dart';
+
 const _fridayWeek = [
   ('F', 'Friday'),
   ('S', 'Saturday'),
@@ -454,15 +456,13 @@ void main() {
         : 'Goldens are generated on and compared against macOS only.',
     () {
       // The artboard's card: the cairn and its legend inside a glass card.
-      Widget card(List<CairnDay> days) => ShadcnApp(
-        theme: steadyTheme,
-        home: ColoredBox(
-          color: SteadyColors.bgScreen,
-          child: Center(
-            child: RepaintBoundary(
-              key: const ValueKey('golden'),
-              child: ColoredBox(
-                color: SteadyColors.bgScreen,
+      Widget card(List<CairnDay> days) => goldenApp(
+        Center(
+          child: RepaintBoundary(
+            key: const ValueKey('golden'),
+            child: Builder(
+              builder: (context) => ColoredBox(
+                color: context.steadyColors.bgScreen,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: SizedBox(
@@ -492,17 +492,17 @@ void main() {
         await tester.pumpWidget(card(_artboardWeek(LoggingStatus.logged)));
         await expectLater(
           find.byKey(const ValueKey('golden')),
-          matchesGoldenFile('goldens/cairn_week_full.png'),
+          matchesGoldenFile(goldenPath('cairn_week_full')),
         );
-      });
+      }, variant: goldenLooks);
 
       testWidgets('artboard, today not checked in yet', (tester) async {
         await tester.pumpWidget(card(_artboardWeek()));
         await expectLater(
           find.byKey(const ValueKey('golden')),
-          matchesGoldenFile('goldens/cairn_week_pending_today.png'),
+          matchesGoldenFile(goldenPath('cairn_week_pending_today')),
         );
-      });
+      }, variant: goldenLooks);
 
       testWidgets('mid-week, Monday not checked in yet', (tester) async {
         final days = _week([
@@ -517,17 +517,17 @@ void main() {
         await tester.pumpWidget(card(days));
         await expectLater(
           find.byKey(const ValueKey('golden')),
-          matchesGoldenFile('goldens/cairn_week_mid_week.png'),
+          matchesGoldenFile(goldenPath('cairn_week_mid_week')),
         );
-      });
+      }, variant: goldenLooks);
 
       testWidgets('with calories eaten beside the stones', (tester) async {
         await tester.pumpWidget(card(_caloriesWeek()));
         await expectLater(
           find.byKey(const ValueKey('golden')),
-          matchesGoldenFile('goldens/cairn_week_calories.png'),
+          matchesGoldenFile(goldenPath('cairn_week_calories')),
         );
-      });
+      }, variant: goldenLooks);
     },
   );
 }

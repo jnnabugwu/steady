@@ -373,7 +373,7 @@ class _StonePainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, radius);
     switch (status) {
       case null when slot:
-        canvas.drawRRect(rrect, Paint()..color = colors.glassFill);
+        canvas.drawRRect(rrect, Paint()..color = colors.placeholder);
       case LoggingStatus.logged:
         canvas.drawRRect(rrect, Paint()..color = colors.statusLogged);
       case LoggingStatus.partial:
@@ -387,7 +387,7 @@ class _StonePainter extends CustomPainter {
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 1
-              ..color = const Color.fromRGBO(255, 255, 255, 0.14),
+              ..color = colors.overlayTint(0.14),
           );
       case null:
         _paintDashed(canvas, rrect.deflate(_dashWidth / 2));
@@ -555,7 +555,7 @@ class CairnLegend extends StatelessWidget {
                         SteadyRadii.indicator,
                       ),
                       border: Border.all(
-                        color: const Color.fromRGBO(255, 255, 255, 0.12),
+                        color: context.steadyColors.overlayTint(0.12),
                       ),
                     ),
                     child: const SizedBox(width: 16, height: 7),

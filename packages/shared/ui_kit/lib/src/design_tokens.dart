@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 
 /// Colour tokens from `docs/steady_product_overview.md` §10 (Pass 02,
-/// "Native Glass"). Dark-mode only: the spec defines no light variant.
+/// "Native Glass"): the dark palette, and the colours drawings keep in light
+/// and dark. Screens read `context.steadyColors` instead (#488).
 ///
 /// Pass 02 keeps Pass 01's palette (backgrounds, teal, the metric colours,
 /// the status ladder) and adds translucent glass surfaces. The one palette
@@ -148,6 +149,27 @@ abstract final class SteadyColors {
 
   /// Skipped.
   static const statusSkipped = Color(0xFF212827);
+
+  // What light and dark each need their own of (#488).
+
+  /// Behind a dialog: [bgBase] at 0.80.
+  static const scrim = Color(0xCC060807);
+
+  /// Behind a sheet from the bottom: black at 0.60.
+  static const sheetScrim = Color(0x99000000);
+
+  /// Faint lines and fills are a tint of this.
+  static const overlay = Color(0xFFFFFFFF);
+
+  /// Under the tab bar, sheets and banners: black at 0.45.
+  static const shadow = Color.fromRGBO(0, 0, 0, 0.45);
+
+  /// Text and buttons that delete something. Not a status: the ladder above
+  /// has no red. 5.4:1 on [bgCard].
+  static const destructive = Color(0xFFCB7A7A);
+
+  /// The glow at the top of Today: the teal tint at 0.20.
+  static const glow = Color.fromRGBO(109, 168, 160, 0.20);
 
   // Mascot (#176): the tortoise that carries the cairn ("Cairn carrier").
   // Its shell is [accentTeal] and its stones are the icon's three

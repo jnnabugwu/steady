@@ -62,7 +62,7 @@ class StickerSheet extends StatelessWidget {
     return ModalBackdrop(
       theme: ModalBackdropTheme(
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        barrierColor: context.steadyColors.bgBase.withValues(alpha: 0.8),
+        barrierColor: context.steadyColors.scrim,
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
@@ -224,31 +224,33 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
           onLongPress: ready ? () => unawaited(_share(kind)) : null,
           child: Semantics(
             label: 'Sticker preview. Tap to copy, hold to share.',
-            child: Container(
-              key: const Key('stickerPreview'),
-              height: 200,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: const Color(0xFF2A302F),
-                borderRadius: BorderRadius.circular(SteadyRadii.tile),
-              ),
-              child: week == null || kind == null || !drawn
-                  ? Text(
-                      kind == StickerKind.heSays ? 'Type what he says' : '',
-                      style: context.steadyType.body,
-                    )
-                  : FittedBox(
-                      child: RepaintBoundary(
-                        key: _artKey,
-                        child: StickerArt(
-                          key: const Key('stickerArt'),
-                          kind: kind,
-                          week: week,
-                          ink: _ink,
-                          line: _line.text,
+            child: SteadyAlwaysDark(
+              child: Container(
+                key: const Key('stickerPreview'),
+                height: 200,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2A302F),
+                  borderRadius: BorderRadius.circular(SteadyRadii.tile),
+                ),
+                child: week == null || kind == null || !drawn
+                    ? Text(
+                        kind == StickerKind.heSays ? 'Type what he says' : '',
+                        style: const SteadyTextStyles(SteadyPalette.dark).body,
+                      )
+                    : FittedBox(
+                        child: RepaintBoundary(
+                          key: _artKey,
+                          child: StickerArt(
+                            key: const Key('stickerArt'),
+                            kind: kind,
+                            week: week,
+                            ink: _ink,
+                            line: _line.text,
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
           ),
         ),
@@ -290,7 +292,7 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
                       border: Border.all(
                         color: ink == _ink
                             ? context.steadyColors.textPrimary
-                            : const Color(0x33FFFFFF),
+                            : context.steadyColors.overlayTint(0.2),
                         width: ink == _ink ? 3 : 1,
                       ),
                     ),
@@ -355,7 +357,7 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
         border: Border.all(
           color: selected
               ? context.steadyColors.accentTeal
-              : const Color(0x33FFFFFF),
+              : context.steadyColors.overlayTint(0.2),
         ),
       ),
       child: Text(kind.title, style: context.steadyType.body),

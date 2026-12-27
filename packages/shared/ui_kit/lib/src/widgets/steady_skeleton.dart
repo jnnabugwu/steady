@@ -18,7 +18,7 @@ import 'package:ui_kit/src/widgets/glass_card.dart';
 /// - [SteadySkeleton.card]: a `GlassCard` holding a title and [lines]
 ///   text lines, or any blocks given as its [child].
 ///
-/// Blocks are [SteadyColors.glassFill] with a slow shimmer, one sweep
+/// Blocks are [SteadyPalette.placeholder] with a slow shimmer, one sweep
 /// every [SteadyShimmer.period]. Blocks under the same [SteadyShimmer]
 /// sweep together, as one band across that area; a block or card with no
 /// [SteadyShimmer] above it brings its own. With Reduce Motion on
@@ -433,7 +433,7 @@ class _RenderSkeletonBlock extends RenderBox {
             Radius.circular(math.min(_radius, size.shortestSide / 2)),
           );
     final canvas = context.canvas
-      ..drawRRect(shape, Paint()..color = _colors.glassFill);
+      ..drawRRect(shape, Paint()..color = _colors.placeholder);
 
     final band = _bandRect(offset);
     if (band == null) return;
@@ -442,9 +442,9 @@ class _RenderSkeletonBlock extends RenderBox {
       Paint()
         ..shader = LinearGradient(
           colors: [
-            const Color(0x00FFFFFF),
-            _colors.glassHighlight,
-            const Color(0x00FFFFFF),
+            _colors.shimmer.withValues(alpha: 0),
+            _colors.shimmer,
+            _colors.shimmer.withValues(alpha: 0),
           ],
         ).createShader(band),
     );

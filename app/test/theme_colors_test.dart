@@ -15,6 +15,12 @@ const _fixed = {
   'packages/shared/ui_kit/lib/src/widgets/steady_tortoise.dart',
 };
 
+/// The sticker preview's own backdrop, and a mask only its alpha counts in.
+const _literals = {
+  'app/lib/sticker_sheet.dart',
+  'packages/shared/ui_kit/lib/src/widgets/steady_ruler_picker.dart',
+};
+
 void main() {
   test("screens read the theme's colors, never a fixed one (#488)", () {
     // Tests run from the package, one level under the repository.
@@ -23,6 +29,10 @@ void main() {
     final fixed = RegExp(
       r'\bSteadyColors\.(?!mascot|sticker)\w+|'
       r'\bSteadyType\.(headline|cardTitle|metricValue|body|eyebrow|label)\b',
+    );
+    // A see-through white or black shows only on dark or only on light.
+    final literal = RegExp(
+      r'\bColor\(0x(?!00)|\bColor\.from|\bColors\.(?!transparent)',
     );
     final found = <String>[];
     var read = 0;
@@ -40,7 +50,10 @@ void main() {
         read++;
         for (final (i, line) in file.readAsLinesSync().indexed) {
           if (line.trimLeft().startsWith('//')) continue;
-          if (fixed.hasMatch(line)) found.add('$path:${i + 1}');
+          if (fixed.hasMatch(line) ||
+              !_literals.contains(path) && literal.hasMatch(line)) {
+            found.add('$path:${i + 1}');
+          }
         }
       }
     }

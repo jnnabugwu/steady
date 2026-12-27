@@ -2338,6 +2338,28 @@ values.
 
 ---
 
+## Light and dark are two palettes, and pictures stay dark (2026-12-27)
+
+**Decision:** every color a screen uses has a dark and a light value (#488). The light ones come from
+the "in the light" mockups: white cards on a pale ground, ink where dark mode has faint white, deeper
+metric colors, and one teal for text and buttons with white on it. The check-in stones run the other
+way in light: the quieter the day, the paler the stone.
+
+**Nobody sees light yet.** The app stays dark until #489 adds the change at 6 PM and the switch in
+Settings, so half of the redesign can't reach the App Store by itself.
+
+**Pictures people share stay dark** whatever the app is showing: the Story card, the week card, and
+the camera for Dance with Charles. A shared picture looks the same whoever made it and whenever.
+Charles, the cartoons and the stickers keep their own colors in both.
+
+**Contrast is a test, not a promise.** Text is held to 4.5:1 on every surface it sits on, in both. That
+found one failure in the dark colors people have now: the red of "Delete" was about 3.9:1 on a card, so
+it's lighter (#B05C5C to #CB7A7A).
+
+**Two shadcn buttons needed help in light.** It draws a disabled primary button in the muted text color,
+which looked ready to tap, and a delete button as white on half-strength red, which couldn't be read.
+`SteadyAppearance` themes both, in light only.
+
 ## Corners are 4, 8, 16 or 32 (2026-12-26)
 
 **Decision:** every corner in the app is one of four sizes, `SteadyRadii.xs` to `lg` (#490). Cards

@@ -32,11 +32,13 @@ class StatusOptionTile extends StatelessWidget {
   static const double height = 72;
 
   /// Unselected fill, rgba(255,255,255,0.03), from the A2 artboard.
-  static const unselectedFill = Color.fromRGBO(255, 255, 255, 0.03);
+  static Color unselectedFill(BuildContext context) =>
+      context.steadyColors.overlayTint(0.03);
 
   /// The 1px ring around the swatch, rgba(255,255,255,0.16), which keeps
   /// the near-black "skipped" swatch visible.
-  static const swatchRing = Color.fromRGBO(255, 255, 255, 0.16);
+  static Color swatchRing(BuildContext context) =>
+      context.steadyColors.overlayTint(0.16);
 
   /// Which status this option logs; picks the swatch colour.
   final LoggingStatus status;
@@ -76,7 +78,7 @@ class StatusOptionTile extends StatelessWidget {
             BoxDecoration(
               color: selected
                   ? context.steadyColors.accentTealTint(0.16)
-                  : unselectedFill,
+                  : unselectedFill(context),
               borderRadius: BorderRadius.circular(SteadyRadii.option),
               border: Border.all(
                 color: selected
@@ -94,8 +96,8 @@ class StatusOptionTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: swatch,
                   borderRadius: BorderRadius.circular(SteadyRadii.indicator),
-                  boxShadow: const [
-                    BoxShadow(color: swatchRing, spreadRadius: 1),
+                  boxShadow: [
+                    BoxShadow(color: swatchRing(context), spreadRadius: 1),
                   ],
                 ),
                 child: const SizedBox(width: 22, height: 9),

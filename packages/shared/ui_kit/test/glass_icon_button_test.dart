@@ -112,8 +112,8 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/glass_icon_button.png'),
+        matchesGoldenFile(goldenPath('glass_icon_button')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

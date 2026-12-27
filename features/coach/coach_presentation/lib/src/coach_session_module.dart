@@ -455,7 +455,7 @@ class _TopicRow extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: topic == current
                       ? context.steadyColors.accentTealTint(0.16)
-                      : StatusOptionTile.unselectedFill,
+                      : StatusOptionTile.unselectedFill(context),
                   borderRadius: BorderRadius.circular(SteadyRadii.pill),
                   border: Border.all(
                     color: topic == current
@@ -862,7 +862,7 @@ class _Composer extends StatelessWidget {
                         child: Icon(
                           replying ? LucideIcons.square : LucideIcons.arrowUp,
                           size: replying ? 14 : 20,
-                          color: context.steadyColors.bgBase,
+                          color: context.steadyColors.onAccent,
                         ),
                       ),
                     ),

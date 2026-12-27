@@ -298,7 +298,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                     Container(
                       height: 1,
                       margin: const EdgeInsets.symmetric(vertical: 8),
-                      color: const Color.fromRGBO(255, 255, 255, 0.10),
+                      color: context.steadyColors.overlayTint(0.10),
                     ),
                   ],
                   Text(
@@ -437,7 +437,7 @@ class _Count extends StatelessWidget {
         decoration: BoxDecoration(
           color: tinted
               ? context.steadyColors.accentTealTint(0.14)
-              : const Color.fromRGBO(255, 255, 255, 0.06),
+              : context.steadyColors.overlayTint(0.06),
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Padding(

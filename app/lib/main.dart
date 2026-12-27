@@ -639,9 +639,13 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
 
   @override
   Widget build(BuildContext context) {
+    final brightness = ref.watch(appBrightnessProvider);
     return ShadcnApp.router(
       title: 'Steady',
-      theme: steadyTheme,
+      theme: brightness == Brightness.light ? steadyLightTheme : steadyTheme,
+      // Around every dialog and sheet too, not only the pages.
+      surfaceBuilder: (context, child) =>
+          SteadyAppearance(brightness: brightness, child: child),
       routerConfig: ref.watch(routerProvider),
       // An estimate that came back while Steady is on screen (#231): the
       // banner over every screen, at the top. Renders nothing otherwise.

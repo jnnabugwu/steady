@@ -32,22 +32,47 @@ Widget harness(Widget child) => ShadcnApp(
   ),
 );
 
+/// Runs a golden test once in the dark look and once in the light one (#488).
+/// Pass as `variant:`, draw with [goldenFrame] or [goldenApp], and name the
+/// picture with [goldenPath].
+final goldenLooks = ValueVariant<Brightness>({
+  Brightness.dark,
+  Brightness.light,
+});
+
+/// [name]'s saved picture for the look being tested.
+String goldenPath(String name) => goldenLooks.currentValue == Brightness.light
+    ? 'goldens/${name}_light.png'
+    : 'goldens/$name.png';
+
+/// An app in the look being tested.
+Widget goldenApp(Widget home) {
+  final look = goldenLooks.currentValue ?? Brightness.dark;
+  return ShadcnApp(
+    theme: look == Brightness.light ? steadyLightTheme : steadyTheme,
+    surfaceBuilder: (context, child) =>
+        SteadyAppearance(brightness: look, child: child),
+    home: home,
+  );
+}
+
 /// A fixed-size, screen-coloured frame for a golden, keyed [goldenKey].
 Widget goldenFrame({
   required Widget child,
   required Size size,
   EdgeInsets padding = const EdgeInsets.all(16),
-}) => ShadcnApp(
-  theme: steadyTheme,
-  home: Align(
+}) => goldenApp(
+  Align(
     alignment: Alignment.topLeft,
     child: RepaintBoundary(
       key: goldenKey,
       child: SizedBox.fromSize(
         size: size,
-        child: ColoredBox(
-          color: SteadyColors.bgScreen,
-          child: Padding(padding: padding, child: child),
+        child: Builder(
+          builder: (context) => ColoredBox(
+            color: context.steadyColors.bgScreen,
+            child: Padding(padding: padding, child: child),
+          ),
         ),
       ),
     ),

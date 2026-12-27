@@ -91,7 +91,7 @@ class _PromiseEditorState extends State<_PromiseEditor> {
     // Opaque behind and under the card: the Today screen must not show
     // through the words.
     return Container(
-      color: context.steadyColors.bgBase.withValues(alpha: 0.85),
+      color: context.steadyColors.scrim,
       padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + keyboard),
       child: Center(
         child: ConstrainedBox(
@@ -101,9 +101,7 @@ class _PromiseEditorState extends State<_PromiseEditor> {
             decoration: BoxDecoration(
               color: context.steadyColors.bgCard,
               borderRadius: BorderRadius.circular(SteadyRadii.tile),
-              border: Border.all(
-                color: const Color.fromRGBO(255, 255, 255, 0.10),
-              ),
+              border: Border.all(color: context.steadyColors.overlayTint(0.10)),
             ),
             child: SingleChildScrollView(
               child: Column(

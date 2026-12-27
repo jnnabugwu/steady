@@ -113,9 +113,9 @@ class _BannerSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       borderRadius: BorderRadius.all(Radius.circular(SteadyRadii.card)),
-      boxShadow: [GlassTabBar.shadow],
+      boxShadow: [GlassTabBar.shadow(context)],
     ),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(SteadyRadii.card),

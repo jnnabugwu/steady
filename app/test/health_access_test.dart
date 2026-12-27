@@ -603,7 +603,7 @@ void main() {
         tester.pumpWidget(
           ProviderScope(
             overrides: overrides,
-            child: const ShadcnApp(
+            child: ShadcnApp(
               theme: steadyTheme,
               home: Scaffold(child: AppleHealthCard()),
             ),

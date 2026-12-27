@@ -132,7 +132,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [pdfImportRepositoryProvider.overrideWithValue(repository)],
-        child: const ShadcnApp(
+        child: ShadcnApp(
           theme: steadyTheme,
           home: Scaffold(child: SampleDataCard()),
         ),

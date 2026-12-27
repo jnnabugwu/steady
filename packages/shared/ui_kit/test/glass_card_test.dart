@@ -67,8 +67,8 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/glass_card.png'),
+        matchesGoldenFile(goldenPath('glass_card')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

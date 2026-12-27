@@ -68,7 +68,7 @@ void main() {
 
       await tester.pumpWidget(tile(selected: false, onPressed: () {}));
       final off = surface(tester);
-      expect(off.color, StatusOptionTile.unselectedFill);
+      expect(off.color, SteadyColors.overlay.withValues(alpha: 0.03));
       expect((off.border! as Border).top.color, SteadyColors.glassBorder);
     });
 
@@ -142,8 +142,8 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/status_option_tile.png'),
+        matchesGoldenFile(goldenPath('status_option_tile')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

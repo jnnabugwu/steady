@@ -397,8 +397,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/steady_loading.png'),
+        matchesGoldenFile(goldenPath('steady_loading')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

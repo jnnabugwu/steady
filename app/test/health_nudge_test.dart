@@ -228,7 +228,7 @@ void main() {
             ...appProviderOverridesFor(isIOS: false),
             healthKitRepositoryProvider.overrideWithValue(health),
           ],
-          child: const ShadcnApp(
+          child: ShadcnApp(
             theme: steadyTheme,
             home: Scaffold(
               child: SingleChildScrollView(child: AppleHealthCard()),
