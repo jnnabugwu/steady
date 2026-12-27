@@ -106,6 +106,9 @@ class GroupsScreens {
   final List<String> shared = [];
   bool shareWorks = true;
 
+  /// The stickers they've unlocked, newest first.
+  List<WaveSticker> yours = const [];
+
   /// What they answer on the consent screen, which this stands in for.
   bool agrees = true;
 
@@ -226,6 +229,7 @@ class GroupsScreens {
       groupsWeekNotesStoreProvider.overrideWithValue(notes),
       groupsCheckInRepositoryProvider.overrideWithValue(checkIns),
       groupsClockProvider.overrideWithValue(() => now),
+      yourStickersProvider.overrideWithValue(yours),
       groupInviteSharerProvider.overrideWithValue((text, {origin}) async {
         shared.add(text);
         return shareWorks ? const Ok(unit) : const Err(UnknownFailure('no'));

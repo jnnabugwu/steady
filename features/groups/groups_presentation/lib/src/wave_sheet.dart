@@ -8,14 +8,19 @@ import 'package:groups_presentation/src/group_week_controller.dart';
 import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
+import 'package:groups_presentation/src/wave_extra_view.dart';
+import 'package:groups_presentation/src/your_stickers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// "Wave at Theo" (#470): a wave, with one of the set lines if they like.
+/// "Wave at Theo" (#470, #473): a wave, with one of the set lines or one of
+/// Charles's stickers if they like.
 ///
-/// Nothing is typed. One line at most, and tapping it again unpicks it. The
-/// sheet closes once the wave is sent; when it isn't, it says why and keeps
-/// the pick, so "Send wave" tries again.
+/// Nothing is typed. One thing at most, and tapping it again unpicks it, as
+/// changing tabs does: a wave goes once a day, so it never carries something
+/// that isn't on screen. Stickers they haven't unlocked are never shown,
+/// counted or hinted at. The sheet closes once the wave is sent; when it
+/// isn't, it says why and keeps the pick, so "Send wave" tries again.
 class WaveSheet extends ConsumerStatefulWidget {
   /// Creates the sheet, for the friend [memberId] called [name].
   const WaveSheet({
@@ -38,8 +43,11 @@ class WaveSheet extends ConsumerStatefulWidget {
   ConsumerState<WaveSheet> createState() => _WaveSheetState();
 }
 
+enum _Tab { lines, stickers }
+
 class _WaveSheetState extends ConsumerState<WaveSheet> {
-  WaveLine? _picked;
+  _Tab _tab = _Tab.lines;
+  WaveExtra? _picked;
   bool _sending = false;
   Failure? _failure;
 
@@ -83,68 +91,64 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
         border: Border.all(color: SteadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
-      // Scrolls when it's taller than the screen, with large text.
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-        child: SteadyLoading(
-          loading: _sending,
-          label: GroupsWeekCopy.sendingWave,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+      child: SteadyLoading(
+        loading: _sending,
+        label: GroupsWeekCopy.sendingWave,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // With large text only Send wave stays put.
+            if (!_large) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                child: _heading(),
+              ),
+              const SizedBox(height: 14),
+            ],
+            Flexible(
+              child: SingleChildScrollView(
+                // Each tab from its top, and a problem that's up there.
+                key: ValueKey((_tab, _large && _failure != null)),
+                padding: EdgeInsets.fromLTRB(18, _large ? 14 : 0, 18, 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_large) ...[
+                      ..._problem(),
+                      _heading(),
+                      const SizedBox(height: 14),
+                    ],
+                    ...switch (_tab) {
+                      _Tab.lines => [_lines()],
+                      _Tab.stickers => _stickers(),
+                    },
+                    const SizedBox(height: 14),
+                    const Text(
+                      GroupsWeekCopy.oneADay,
+                      style: SteadyType.body,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        GroupsWeekCopy.waveAt(widget.name),
-                        style: SteadyType.cardTitle,
-                      ),
-                    ),
-                  ),
-                  Semantics(
-                    label: 'Close',
-                    button: true,
-                    excludeSemantics: true,
-                    onTap: _sending ? null : _close,
-                    child: IconButton.ghost(
-                      key: const Key('waveSheetClose'),
-                      icon: const Icon(LucideIcons.x),
-                      onPressed: _sending ? null : _close,
-                    ),
+                  if (!_large) ..._problem(),
+                  GroupsButton.primary(
+                    GroupsWeekCopy.sendWave,
+                    key: const Key('waveSheetSend'),
+                    onPressed: _sending ? null : _send,
                   ),
                 ],
               ),
-              Text(
-                GroupsWeekCopy.addALine(widget.name),
-                style: SteadyType.body,
-              ),
-              const SizedBox(height: 16),
-              _lines(context),
-              const SizedBox(height: 18),
-              if (_failure case final failure?) ...[
-                GroupsProblem(
-                  failure,
-                  key: const Key('groupWaveProblem'),
-                  onConsentRequested: null,
-                ),
-                const SizedBox(height: 12),
-              ],
-              GroupsButton.primary(
-                GroupsWeekCopy.sendWave,
-                key: const Key('waveSheetSend'),
-                onPressed: _sending ? null : _send,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                GroupsWeekCopy.oneADay,
-                style: SteadyType.body,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
@@ -152,58 +156,250 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
 
   void _close() => Navigator.of(context).maybePop();
 
-  /// Two across; one across with large text.
-  Widget _lines(BuildContext context) {
-    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
-    final across = large ? 1 : 2;
-    final lines = [
-      for (final line in WaveLine.values)
-        _LineTile(
-          key: Key('waveLine_${line.name}'),
-          line: line,
-          picked: line == _picked,
-          onPressed: _sending
-              ? null
-              : () => setState(() => _picked = line == _picked ? null : line),
-        ),
-    ];
-    return Column(
-      spacing: 10,
-      children: [
-        for (var i = 0; i < lines.length; i += across)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                for (final line in lines.skip(i).take(across))
-                  Expanded(child: line),
-              ],
+  bool get _large => MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
+
+  /// Why it wasn't sent.
+  List<Widget> _problem() => [
+    if (_failure case final failure?) ...[
+      GroupsProblem(
+        failure,
+        key: const Key('groupWaveProblem'),
+        onConsentRequested: null,
+      ),
+      const SizedBox(height: 12),
+    ],
+  ];
+
+  /// Whose wave it is, Close, and the tabs.
+  Widget _heading() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                GroupsWeekCopy.waveAt(widget.name),
+                style: SteadyType.cardTitle,
+              ),
             ),
           ),
+          Semantics(
+            label: 'Close',
+            button: true,
+            excludeSemantics: true,
+            onTap: _sending ? null : _close,
+            child: IconButton.ghost(
+              key: const Key('waveSheetClose'),
+              icon: const Icon(LucideIcons.x),
+              onPressed: _sending ? null : _close,
+            ),
+          ),
+        ],
+      ),
+      Text(GroupsWeekCopy.addSomething(widget.name), style: SteadyType.body),
+      const SizedBox(height: 14),
+      DecoratedBox(
+        decoration: BoxDecoration(
+          color: SteadyColors.bgScreen,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              for (final tab in _Tab.values)
+                Expanded(
+                  child: _TabButton(
+                    key: Key('waveTab_${tab.name}'),
+                    switch (tab) {
+                      _Tab.lines => GroupsWeekCopy.lines,
+                      _Tab.stickers => GroupsWeekCopy.stickers,
+                    },
+                    selected: tab == _tab,
+                    onPressed: _sending || tab == _tab
+                        ? null
+                        : () => setState(() {
+                            _tab = tab;
+                            _picked = null;
+                          }),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  );
+
+  VoidCallback? _pick(WaveExtra extra) => _sending
+      ? null
+      : () => setState(() => _picked = extra == _picked ? null : extra);
+
+  /// Two across; one across with large text.
+  Widget _lines() => _Grid(
+    across: _large ? 1 : 2,
+    children: [
+      for (final line in WaveLine.values)
+        _Tile(
+          key: Key('waveLine_${line.name}'),
+          label: line.words,
+          picked: line == _picked,
+          onPressed: _pick(line),
+          child: Text(
+            line.words,
+            textAlign: TextAlign.center,
+            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          ),
+        ),
+    ],
+  );
+
+  /// The ones they've unlocked, three across, then Better together, larger:
+  /// two tortoises are hard to read small.
+  List<Widget> _stickers() {
+    final yours = ref.watch(yourStickersProvider);
+    return [
+      if (yours.isNotEmpty) ...[
+        const _SectionTitle(GroupsWeekCopy.yours),
+        _stickerGrid(yours, across: 3),
+        const SizedBox(height: 18),
       ],
-    );
+      const _SectionTitle(GroupsWeekCopy.betterTogether),
+      _stickerGrid(WaveSticker.betterTogether, across: 2),
+    ];
   }
+
+  Widget _stickerGrid(List<WaveSticker> stickers, {required int across}) =>
+      _Grid(
+        across: across,
+        children: [
+          for (final sticker in stickers)
+            _Tile(
+              key: Key('waveSticker_${sticker.name}'),
+              label: '${sticker.art.label} sticker',
+              picked: sticker == _picked,
+              onPressed: _pick(sticker),
+              child: LayoutBuilder(
+                builder: (context, box) =>
+                    CharlesStickerArt(sticker.art, width: box.maxWidth),
+              ),
+            ),
+        ],
+      );
 }
 
-class _LineTile extends StatelessWidget {
-  const _LineTile({
-    required this.line,
-    required this.picked,
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Semantics(
+      header: true,
+      child: Text(
+        text,
+        style: SteadyType.body.copyWith(fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+}
+
+/// Rows of [across], each as tall as its tallest.
+class _Grid extends StatelessWidget {
+  const _Grid({required this.across, required this.children});
+
+  final int across;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    spacing: 10,
+    children: [
+      for (var i = 0; i < children.length; i += across)
+        Row(
+          spacing: 10,
+          children: [
+            for (var j = i; j < i + across; j++)
+              Expanded(
+                child: j < children.length
+                    ? children[j]
+                    : const SizedBox.shrink(),
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+class _TabButton extends StatelessWidget {
+  const _TabButton(
+    this.text, {
+    required this.selected,
     required this.onPressed,
     super.key,
   });
 
-  final WaveLine line;
+  final String text;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: text,
+    onTap: onPressed,
+    excludeSemantics: true,
+    child: Clickable(
+      onPressed: onPressed,
+      mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: selected ? SteadyColors.glassControlBorder : null,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Center(
+            child: Text(
+              text,
+              textAlign: TextAlign.center,
+              style: SteadyType.body.copyWith(
+                fontWeight: FontWeight.w600,
+                color: selected ? SteadyColors.textPrimary : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({
+    required this.label,
+    required this.picked,
+    required this.onPressed,
+    required this.child,
+    super.key,
+  });
+
+  final String label;
   final bool picked;
   final VoidCallback? onPressed;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
     enabled: onPressed != null,
     selected: picked,
-    label: line.words,
+    label: label,
     onTap: onPressed,
     excludeSemantics: true,
     child: Clickable(
@@ -226,13 +422,7 @@ class _LineTile extends StatelessWidget {
           child: Center(
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-              child: Text(
-                line.words,
-                textAlign: TextAlign.center,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
-                ),
-              ),
+              child: child,
             ),
           ),
         ),
