@@ -26,6 +26,8 @@ enum GlassCardTint {
 /// cards stays cheap; the floating `GlassTabBar` is the one surface that
 /// blurs (issue #64's performance note).
 ///
+/// Inside a [SteadyFlatSections] it draws no card at all.
+///
 /// `SteadyCard` forwards here with its own 16px default padding, so
 /// existing callers keep their layout.
 class GlassCard extends StatelessWidget {
@@ -49,6 +51,7 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (SteadyFlatSections.of(context)) return child;
     final (fill, border) = switch (tint) {
       GlassCardTint.glass => (
         context.steadyColors.glassFill,
@@ -84,4 +87,25 @@ class GlassCard extends StatelessWidget {
       GlassCardTint.coach => card,
     };
   }
+}
+
+/// Under this, a [GlassCard] is only its child: no fill, border or padding.
+/// Today, Week and Groups have no cards (#492): what a feature draws in a
+/// card elsewhere is a plain section there, and the screen spaces them.
+class SteadyFlatSections extends InheritedWidget {
+  /// Makes every [GlassCard] in [child] flat.
+  const SteadyFlatSections({required super.child, super.key});
+
+  /// The space between two sections.
+  static const spacing = 32.0;
+
+  /// The space between a section and the screen's edge.
+  static const margin = 24.0;
+
+  /// Whether cards in [context] are flat.
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SteadyFlatSections>() != null;
+
+  @override
+  bool updateShouldNotify(SteadyFlatSections oldWidget) => false;
 }

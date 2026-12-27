@@ -167,22 +167,6 @@ void main() {
     ]);
   });
 
-  testWidgets('"Share last week" opens last week, and says so', (tester) async {
-    final last = WeekPromise(
-      weekStart: DateTime(2026, 11, 27),
-      text: 'Walk after dinner',
-    );
-    await pumpApp(tester, healthKit: health(), promises: [last]);
-    await tester.ensureVisible(find.byKey(const Key('promiseShareLastWeek')));
-    await tester.tap(find.byKey(const Key('promiseShareLastWeek')));
-    await tester.pumpAndSettle();
-
-    expect(inStory(find.textContaining('Walk after dinner')), findsOneWidget);
-    expect(postHog.sent('button_tapped'), [
-      {'button': 'shareLastWeek'},
-    ]);
-  });
-
   const switches = [
     'storyEatenSwitch',
     'storyHealthSwitch',
@@ -282,25 +266,6 @@ void main() {
       await openStory(tester);
 
       expect(find.byKey(const Key('storyPromiseSwitch')), findsNothing);
-    });
-
-    testWidgets("Today shares last week's, named as that week", (tester) async {
-      await pumpApp(
-        tester,
-        promises: [
-          WeekPromise(weekStart: DateTime(2026, 11, 27), text: 'Water first'),
-        ],
-      );
-      final button = find.byKey(const Key('promiseShareLastWeek'));
-      await tester.ensureVisible(button);
-      await tester.tap(button);
-      await tester.pumpAndSettle();
-
-      expect(
-        inStory(find.textContaining('WEEK OF FRI, NOV 27')),
-        findsOneWidget,
-      );
-      expect(inStory(find.textContaining('THIS WEEK')), findsNothing);
     });
   });
 

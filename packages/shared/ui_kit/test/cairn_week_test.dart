@@ -105,7 +105,7 @@ double _stoneOpacity(WidgetTester tester, int fromBottom) {
 }
 
 void main() {
-  _todayButtonTests();
+  _placeTests();
   group('CairnWeek', () {
     testWidgets('draws one stone per day, first day at the bottom', (
       tester,
@@ -596,52 +596,7 @@ void main() {
   );
 }
 
-void _todayButtonTests() {
-  group('CairnWeek today button', () {
-    Future<void> pump(WidgetTester tester, Widget child) => tester.pumpWidget(
-      ShadcnApp(
-        theme: steadyTheme,
-        home: Center(child: child),
-      ),
-    );
-
-    testWidgets('no button unless onTodayPressed is given', (tester) async {
-      await pump(tester, CairnWeek(days: _artboardWeek()));
-      expect(find.byKey(const Key('cairnTodayButton')), findsNothing);
-    });
-
-    testWidgets("tapping today's stone calls onTodayPressed", (tester) async {
-      var taps = 0;
-      await pump(
-        tester,
-        CairnWeek(days: _artboardWeek(), onTodayPressed: () => taps++),
-      );
-      await tester.tap(find.byKey(const Key('cairnTodayButton')));
-      expect(taps, 1);
-      expect(
-        tester.getSemantics(find.byKey(const Key('cairnTodayButton'))),
-        isSemantics(label: 'Check in for tonight', isButton: true),
-      );
-    });
-
-    testWidgets("the button covers today's stone, inside the stack", (
-      tester,
-    ) async {
-      await pump(
-        tester,
-        CairnWeek(days: _artboardWeek(), onTodayPressed: () {}),
-      );
-      final stack = tester.getRect(find.byType(CairnWeek));
-      final button = tester.getRect(find.byKey(const Key('cairnTodayButton')));
-      final stone = tester.getRect(_stoneAt(6));
-      expect(button.height, greaterThanOrEqualTo(44));
-      expect(button.top, lessThanOrEqualTo(stone.top));
-      expect(button.bottom, greaterThanOrEqualTo(stone.bottom));
-      expect(button.top, greaterThanOrEqualTo(stack.top));
-      expect(button.bottom, lessThanOrEqualTo(stack.bottom));
-    });
-  });
-
+void _placeTests() {
   group("quietGaps (a friend's week)", () {
     testWidgets('a day with no status is a faint slot, today too; a day to '
         'come is nothing', (tester) async {
@@ -678,19 +633,36 @@ void _todayButtonTests() {
     });
   });
 
-  group('CairnLegend compact', () {
-    testWidgets('lists only Not today (and Eaten when there are calories)', (
+  group('in a landscape (#492)', () {
+    testWidgets('no letters or calories, and as tall as its scale', (
       tester,
     ) async {
       await tester.pumpWidget(
-        ShadcnApp(
-          theme: steadyTheme,
-          home: CairnLegend(days: _artboardWeek(), compact: true),
+        _host(
+          CairnWeek(
+            days: _caloriesWeek(),
+            width: 160,
+            letters: false,
+            scale: const Size(1.4, 1.8),
+          ),
         ),
       );
-      expect(find.text('Not today'), findsOneWidget);
-      expect(find.text('Went well'), findsNothing);
-      expect(find.text('Partly'), findsNothing);
+      expect(find.byType(Text), findsNothing);
+      final stack = tester.getRect(find.byType(CairnWeek));
+      expect(stack.width, 160);
+      expect(stack.height, closeTo(CairnWeek.stackHeight * 1.8, .01));
+      final stones = [
+        for (var i = 0; i < _stones(tester).length; i++)
+          tester.getRect(_stoneAt(i)),
+      ];
+      expect(stones.first.bottom, closeTo(stack.bottom, .01));
+      for (final (i, stone) in stones.indexed.skip(1)) {
+        expect(
+          stone.bottom,
+          greaterThanOrEqualTo(stones[i - 1].top),
+          reason: 'stone $i rests on the one below',
+        );
+      }
     });
   });
 }

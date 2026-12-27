@@ -285,10 +285,15 @@ void main() {
     semantics.dispose();
   });
 
-  group('the pill', () {
-    final pill = find.byKey(const Key('weeklyRecapPill'));
+  // The Week tab's pill, and Today's small stack in the distance.
+  group('the way in', () {
+    final weekPill = find.byKey(const Key('weeklyRecapPill'));
+    final lastWeek = find.byKey(const Key('todayLastWeek'));
 
-    for (final (tab, location) in [('Today', '/'), ('Week', '/week')]) {
+    for (final (tab, location, pill) in [
+      ('Today', '/', lastWeek),
+      ('Week', '/week', weekPill),
+    ]) {
       for (final (name, now, shows) in [
         ('Thursday', DateTime(2026, 12, 24, 23, 59), false),
         ('Friday', DateTime(2026, 12, 25), true),
@@ -318,7 +323,7 @@ void main() {
           location: location,
           analytics: analytics,
         );
-        expect(find.text('Dec 18 – 24'), findsOneWidget);
+        if (tab == 'Week') expect(find.text('Dec 18 – 24'), findsOneWidget);
         expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
 
         await tester.tap(pill);
@@ -341,25 +346,6 @@ void main() {
       });
     }
 
-    testWidgets('sits between the cairn and Share, which stay put', (
-      tester,
-    ) async {
-      await pumpApp(tester, healthKit: health(), location: '/');
-      final top = tester.getRect(pill).top;
-      expect(
-        top,
-        greaterThan(
-          tester.getRect(find.byKey(const Key('checkInCairn'))).bottom,
-        ),
-      );
-      expect(
-        tester.getRect(pill).bottom,
-        lessThan(
-          tester.getRect(find.byKey(const Key('cairnWeekShareButton'))).top,
-        ),
-      );
-    });
-
     testWidgets('the dates sit at the right, and it fits at large text', (
       tester,
     ) async {
@@ -372,24 +358,24 @@ void main() {
         textScale: 0.8,
       );
       final gap =
-          tester.getRect(pill).right -
+          tester.getRect(weekPill).right -
           tester.getRect(find.text('Dec 18 – 24')).right;
       expect(gap, lessThan(60));
 
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(pill).height, greaterThan(52));
+      expect(tester.getSize(weekPill).height, greaterThan(52));
     });
 
-    testWidgets('nothing last week, no pill', (tester) async {
+    testWidgets('nothing last week, nothing to open', (tester) async {
       await pumpApp(
         tester,
         healthKit: health([day(25, steps: 100)]),
         location: '/',
         checkIns: false,
       );
-      expect(pill, findsNothing);
+      expect(lastWeek, findsNothing);
     });
 
     testWidgets('goes at midnight on Saturday with the app open', (
@@ -402,21 +388,19 @@ void main() {
         location: '/',
         clock: () => now,
       );
-      expect(pill, findsOneWidget);
+      expect(lastWeek, findsOneWidget);
 
       now = DateTime(2026, 12, 27);
       container.read(checkInTodayProvider.notifier).refreshToday();
       await tester.pumpAndSettle();
-      expect(pill, findsNothing);
+      expect(lastWeek, findsNothing);
     });
 
-    testWidgets('VoiceOver reads one button with the dates', (tester) async {
+    testWidgets('VoiceOver reads one button', (tester) async {
       final semantics = tester.ensureSemantics();
       await pumpApp(tester, healthKit: health(), location: '/');
       expect(
-        tester.getSemantics(
-          find.bySemanticsLabel('Weekly recap, Fri, Dec 18 – Thu, Dec 24'),
-        ),
+        tester.getSemantics(find.bySemanticsLabel('Last week, open the recap')),
         isSemantics(isButton: true, hasTapAction: true),
       );
       semantics.dispose();

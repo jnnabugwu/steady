@@ -115,7 +115,8 @@ void main() {
     ProviderContainer container,
     String label,
   ) async {
-    await tapKey(tester, 'cairnTodayButton');
+    await tester.ensureVisible(find.text(label).last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text(label).last);
     await tester.pump();
     // The Mac's list, which this runs on, doesn't send the week by itself.

@@ -488,7 +488,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
               .stoneSaved(
                 takes: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : TodayWeekCard.shimmy,
+                    : TodayCheckIn.shimmy,
               );
         },
         onSettingsRequested: () {
@@ -504,19 +504,7 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           unawaited(_craving(context, container));
         },
         onShareWeekRequested: (day) {
-          // Today's card also shares the week before, on a new week (#406).
-          final thisWeek = weekCardStart(
-            ProviderScope.containerOf(
-              context,
-              listen: false,
-            ).read(checkInTodayProvider),
-          );
-          _tapped(
-            context,
-            day.isBefore(thisWeek)
-                ? AnalyticsButton.shareLastWeek
-                : AnalyticsButton.shareStory,
-          );
+          _tapped(context, AnalyticsButton.shareStory);
           unawaited(
             showStoryShareDialog(
               context,
@@ -529,10 +517,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
           );
         },
         // Last week's recap (#456), on Friday and Saturday.
-        weeklyRecap: WeeklyRecapPill(
-          onPressed: () =>
-              _openWeeklyRecap(context, AnalyticsButton.recapFromToday),
-        ),
+        onWeeklyRecapRequested: () =>
+            _openWeeklyRecap(context, AnalyticsButton.recapFromToday),
         onLogWeightRequested: () =>
             unawaited(const LogWeightRoute().push<void>(context)),
         onOpenMetric: (metric) => _openMetric(context, metric),

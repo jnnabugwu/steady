@@ -340,11 +340,8 @@ enum AnalyticsButton {
   /// Settings' "About me" row.
   aboutMe,
 
-  /// The Share button on Today's week card (the Story share card).
+  /// "Share this week" on Today (the Story share card).
   shareStory,
-
-  /// "Share last week" beside last week's promise, on a new week (#406).
-  shareLastWeek,
 
   /// "Share last week" at the bottom of the weekly recap (#458).
   shareLastWeekFromRecap,

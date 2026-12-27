@@ -51,6 +51,8 @@ class SteadyPalette {
     required this.boulderTonight,
     required this.boulderQuiet,
     required this.onBoulder,
+    required this.sky,
+    required this.hill,
     required this.workout,
     required this.workoutDimmed,
     required this.onAccent,
@@ -105,6 +107,8 @@ class SteadyPalette {
     boulderTonight: SteadyColors.boulderTonight,
     boulderQuiet: SteadyColors.boulderQuiet,
     onBoulder: SteadyColors.onBoulder,
+    sky: SteadyColors.sky,
+    hill: SteadyColors.hill,
     workout: SteadyColors.workout,
     workoutDimmed: SteadyColors.workoutDimmed,
     onAccent: SteadyColors.bgBase,
@@ -163,6 +167,8 @@ class SteadyPalette {
     boulderTonight: Color(0xFF8FA09C),
     boulderQuiet: Color(0xFFB3BCB9),
     onBoulder: SteadyColors.onBoulder,
+    sky: Color(0xFFDCE8E6),
+    hill: Color(0xFFC2D2CB),
     workout: Color(0xFF586840),
     workoutDimmed: Color(0x73586840),
     onAccent: Color(0xFFFFFFFF),
@@ -221,6 +227,8 @@ class SteadyPalette {
       boulderTonight: mix(a.boulderTonight, b.boulderTonight),
       boulderQuiet: mix(a.boulderQuiet, b.boulderQuiet),
       onBoulder: mix(a.onBoulder, b.onBoulder),
+      sky: mix(a.sky, b.sky),
+      hill: mix(a.hill, b.hill),
       workout: mix(a.workout, b.workout),
       workoutDimmed: mix(a.workoutDimmed, b.workoutDimmed),
       onAccent: mix(a.onAccent, b.onAccent),
@@ -363,6 +371,12 @@ class SteadyPalette {
 
   /// [SteadyColors.onBoulder].
   final Color onBoulder;
+
+  /// [SteadyColors.sky].
+  final Color sky;
+
+  /// [SteadyColors.hill].
+  final Color hill;
 
   /// [SteadyColors.workout].
   final Color workout;

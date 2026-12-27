@@ -71,9 +71,7 @@ class TodayWorkoutsCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SteadySkeleton.line(width: 140, height: 10),
-            SizedBox(height: 10),
-            SteadySkeleton.line(width: 120, height: 18),
+            SteadySkeleton.line(width: 160, height: 18),
             SizedBox(height: 16),
             SteadySkeleton.line(height: 14),
             SizedBox(height: 14),
@@ -101,7 +99,6 @@ class _Card extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final window = state.week.window;
     final dismissed = ref.watch(
       workoutQuestionDismissalsProvider.select((m) => m[state.day] ?? {}),
     );
@@ -117,37 +114,18 @@ class _Card extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  'This week · ${formatShortDate(window.first)} – '
-                          '${formatShortDate(window.last)}'
-                      .toUpperCase(),
-                  style: context.steadyType.eyebrow,
-                ),
+          SteadySectionTitle(
+            'Workouts this week',
+            trailing: switch (onOpenPlan) {
+              final open? => SteadyLink(
+                'Plan',
+                key: const Key('todayWorkoutsPlanLink'),
+                atEnd: true,
+                onPressed: open,
               ),
-              if (onOpenPlan != null)
-                GestureDetector(
-                  key: const Key('todayWorkoutsPlanLink'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onOpenPlan,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 12, bottom: 8),
-                    child: Text(
-                      'Plan',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: context.steadyColors.accentTealHover,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+              null => null,
+            },
           ),
-          Text('Workouts', style: context.steadyType.cardTitle),
           if (state.hasPlan)
             for (final item in state.week.items) ...[
               const SizedBox(height: 16),

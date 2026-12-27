@@ -5,7 +5,6 @@ import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:health_sync_data/health_sync_data.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -32,14 +31,11 @@ void main() {
   Future<ProviderContainer> pumpApp(
     WidgetTester tester, {
     Future<void> Function(ProviderContainer)? seed,
-    HealthKitRepository? health,
   }) async {
     final container = ProviderContainer(
       overrides: [
         ...appProviderOverrides,
         checkInClockProvider.overrideWithValue(() => clock),
-        if (health != null)
-          healthKitRepositoryProvider.overrideWithValue(health),
       ],
     );
     addTearDown(container.dispose);
@@ -50,50 +46,6 @@ void main() {
     await tester.pumpAndSettle();
     return container;
   }
-
-  group('greetingFor', () {
-    test('follows the time of day', () {
-      String at(int hour) => greetingFor(DateTime(2026, 10, 22, hour));
-      expect(at(5), 'Good morning');
-      expect(at(11), 'Good morning');
-      expect(at(12), 'Good afternoon');
-      expect(at(16), 'Good afternoon');
-      expect(at(17), 'Good evening');
-      expect(at(23), 'Good evening');
-      expect(at(2), 'Good evening');
-    });
-  });
-
-  testWidgets("on an iPhone the cairn shows Health's calories eaten, "
-      "winning over an import's", (tester) async {
-    await pumpApp(
-      tester,
-      seed: (container) async {
-        await container
-            .read(dailyMetricRepositoryProvider)
-            .upsert(DateTime(2026, 10, 20), caloriesEaten: 2100);
-        await container
-            .read(dailyMetricRepositoryProvider)
-            .upsert(DateTime(2026, 10, 21), caloriesEaten: 1900);
-      },
-      health: InMemoryHealthKitRepository(
-        status: HealthAuthorizationStatus.requested,
-        days: [
-          HealthDayTotals(
-            date: DateTime(2026, 10, 21),
-            caloriesEatenOther: 1650,
-          ),
-        ],
-      ),
-    );
-    final cairn = tester.widget<CairnWeek>(
-      find.byKey(const Key('checkInCairn')),
-    );
-    // Fri Oct 16 → Thu Oct 22: the 20th imported, the 21st Health's.
-    expect(cairn.days.map((d) => d.caloriesEaten), [
-      null, null, null, null, 2100, 1650, null, //
-    ]);
-  });
 
   group('macrosEatenOn (#232)', () {
     final day = DateTime(2026, 12, 9, 14, 30);
@@ -155,25 +107,23 @@ void main() {
 
       expect(find.byType(TodayScreen), findsOneWidget);
       expect(find.text('Thursday, Oct 22'), findsOneWidget);
-      expect(find.text('Good evening!'), findsOneWidget);
       expect(find.byKey(const Key('settingsButton_header')), findsOneWidget);
       expect(find.byKey(const Key('importButton_header')), findsNothing);
 
-      // One card for the week and tonight's check-in (Charles asks, the
-      // stone is the button), then today's metrics. No second check-in card.
+      // One scene for the week and tonight's check-in, then the day's
+      // numbers. No cards.
       expect(find.byType(CheckInCard), findsNothing);
       expect(find.byType(CairnWeekCard), findsNothing);
-      expect(find.byType(TodayWeekCard), findsOneWidget);
-      expect(find.byKey(const Key('charlesAsk')), findsOneWidget);
-      expect(find.byKey(const Key('cairnTodayButton')), findsOneWidget);
-      expect(find.byType(StatusOptionTile), findsNothing);
-      expect(find.text('1 of 1 day went well'), findsOneWidget);
+      expect(find.byType(Card), findsNothing);
+      expect(find.byType(TodayCheckIn), findsOneWidget);
+      expect(find.byKey(const Key('todayQuote')), findsOneWidget);
+      expect(find.byKey(const Key('checkInButton_logged')), findsOneWidget);
       expect(find.byType(TodayMetricTiles), findsOneWidget);
       expect(
         tester
-            .widget<MetricTile>(find.byKey(const Key('todayTile_eaten')))
+            .widget<SteadyRow>(find.byKey(const Key('todayTile_eaten')))
             .value,
-        '1,840',
+        '1,840 cal',
       );
       // No Health in tests (the Mac's case): eaten only.
       expect(find.byKey(const Key('todayTile_steps')), findsNothing);
@@ -189,15 +139,11 @@ void main() {
       tester,
     ) async {
       final container = await pumpApp(tester);
-      expect(find.text('No days checked in yet'), findsOneWidget);
-
-      // The picker opens from tonight's stone, and closes on a pick.
-      await tester.tap(find.byKey(const Key('cairnTodayButton')));
+      final partly = find.byKey(const Key('checkInButton_partial'));
+      await tester.ensureVisible(partly);
+      await tester.tap(partly);
       await tester.pumpAndSettle();
-      expect(find.byType(StatusOptionTile), findsNWidgets(3));
-      await tester.tap(find.byKey(const Key('checkInButton_partial')));
-      await tester.pumpAndSettle();
-      expect(find.byType(StatusOptionTile), findsNothing);
+      expect(partly, findsNothing);
 
       final stored = await container
           .read(dailyMetricRepositoryProvider)
@@ -206,10 +152,7 @@ void main() {
         (stored as Ok<DailyMetric?>).value?.loggingStatus,
         LoggingStatus.partial,
       );
-      expect(find.text('Thanks, that’s tonight’s stone.'), findsOneWidget);
-      // Never "0 of 1 day went well".
-      expect(find.text('1 day checked in'), findsOneWidget);
-      expect(find.text('1 partly', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('todayAnswered')), findsOneWidget);
     });
 
     testWidgets('left open across midnight, it moves to the new day', (
@@ -219,7 +162,7 @@ void main() {
       await pumpApp(tester);
       expect(find.text('Thursday, Oct 22'), findsOneWidget);
       expect(
-        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
+        tester.widget<TodayCheckIn>(find.byType(TodayCheckIn)).date,
         today,
       );
 
@@ -231,7 +174,7 @@ void main() {
       final friday = DateTime(2026, 10, 23);
       expect(find.text('Friday, Oct 23'), findsOneWidget);
       expect(
-        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
+        tester.widget<TodayCheckIn>(find.byType(TodayCheckIn)).date,
         friday,
       );
       expect(
@@ -239,7 +182,7 @@ void main() {
         friday,
       );
       // Friday starts a new Friday-Thursday week.
-      expect(find.text('No days checked in yet'), findsOneWidget);
+      expect(find.byKey(const Key('todayNewWeek')), findsOneWidget);
     });
 
     testWidgets('returning to the foreground on a later day moves to it', (
@@ -254,9 +197,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Saturday, Oct 24'), findsOneWidget);
-      expect(find.text('Good morning!'), findsOneWidget);
       expect(
-        tester.widget<TodayWeekCard>(find.byType(TodayWeekCard)).date,
+        tester.widget<TodayCheckIn>(find.byType(TodayCheckIn)).date,
         DateTime(2026, 10, 24),
       );
     });

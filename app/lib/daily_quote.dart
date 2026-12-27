@@ -40,9 +40,6 @@ class DailyQuote {
 /// The longest a quote may be, in characters.
 const maxQuoteLength = 90;
 
-/// Charles's sign-off once tonight's check-in is saved.
-const checkInSignOff = 'Steadily stacking days.';
-
 /// The quote for [day]'s local calendar date.
 ///
 /// Counts whole calendar days from a fixed date in UTC, so a daylight

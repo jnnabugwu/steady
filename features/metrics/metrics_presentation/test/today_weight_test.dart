@@ -41,8 +41,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String text(WidgetTester tester, String key) =>
-      tester.widget<Text>(find.byKey(Key(key))).data!;
+  SteadyRow weight(WidgetTester tester) => tester.widget(
+    find.descendant(
+      of: find.byKey(const Key('todayWeightCard')),
+      matching: find.byType(SteadyRow),
+    ),
+  );
 
   group('formatWeight', () {
     test('kilograms and pounds, to one decimal', () {
@@ -88,8 +92,8 @@ void main() {
       await pump(tester, health: health);
 
       // Two days apart: 80 + (1 − 0.9²) × (82 − 80) = 80.38 kg = 177.2 lb.
-      expect(text(tester, 'todayWeightTrend'), '177.2');
-      expect(text(tester, 'todayWeightReading'), "Today's reading: 180.8 lb");
+      expect(weight(tester).value, '177.2 lb');
+      expect(weight(tester).detail, startsWith("Today's reading: 180.8 lb"));
       // The eaten tile is still there, above it.
       expect(find.byKey(const Key('todayTile_eaten')), findsOneWidget);
     });
@@ -100,8 +104,8 @@ void main() {
       );
       await pump(tester, health: health);
 
-      expect(text(tester, 'todayWeightTrend'), '80.0');
-      expect(text(tester, 'todayWeightReading'), 'No reading today');
+      expect(weight(tester).value, '80.0 kg');
+      expect(weight(tester).detail, startsWith('No reading today'));
     });
 
     testWidgets('no weight in the window: no card', (tester) async {
@@ -133,8 +137,8 @@ void main() {
             );
       await pump(tester, health: health);
 
-      expect(text(tester, 'todayWeightTrend'), '80.0');
-      expect(text(tester, 'todayWeightReading'), "Today's reading: 80.0 kg");
+      expect(weight(tester).value, '80.0 kg');
+      expect(weight(tester).detail, startsWith("Today's reading: 80.0 kg"));
     });
   });
 }

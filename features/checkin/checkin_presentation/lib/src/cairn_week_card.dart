@@ -33,7 +33,7 @@ import 'package:ui_kit/ui_kit.dart';
 /// A [GlassCard] with no outer padding, so a host screen lays it out: the
 /// check-in screen and the app's Today screen both do.
 ///
-/// With [onShare], a small "Share" button, the same as Today's week card's,
+/// With [onShare], a small "Share" button
 /// sits under the cairn once the week has loaded; the check-in screen opens
 /// the share card from it (CLAUDE.md §5: the feature only reports the
 /// tap). The cairn itself is [CairnWeekSummary], which the Story card shows
@@ -143,8 +143,6 @@ class CairnWeekCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 cairn,
-                // The same Share as Today's week card (TodayWeekCard): a
-                // small outlined button under the cairn, on the left.
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
@@ -202,9 +200,6 @@ class CairnWeekSummary extends StatelessWidget {
     this.liveCaloriesEaten = const {},
     this.addedCaloriesEaten = const {},
     this.showCalories = true,
-    this.onTodayPressed,
-    this.compactLegend = false,
-    this.below,
     this.promised = false,
     this.showHeading = true,
     super.key,
@@ -217,17 +212,6 @@ class CairnWeekSummary extends StatelessWidget {
   /// Whether the week had a promise (#398), so its stones say whether it was
   /// kept rather than whether food was logged ([weekHeadline]).
   final bool promised;
-
-  /// Tapped when today's stone is pressed, or `null` for a stone that isn't
-  /// a button ([CairnWeek.onTodayPressed]).
-  final VoidCallback? onTodayPressed;
-
-  /// Whether the legend lists only Skipped and Eaten ([CairnLegend.compact]).
-  final bool compactLegend;
-
-  /// Built from the week's days and put under the cairn: Today's card puts
-  /// the check-in picker and the share row there. `null` for nothing.
-  final Widget Function(List<CairnDay> days)? below;
 
   /// The week: its days' statuses and stored calories eaten.
   final WeekCardData data;
@@ -291,8 +275,7 @@ class CairnWeekSummary extends StatelessWidget {
         weekHeadline(days.map((d) => d.status), promised: promised) ??
         'No days checked in yet';
 
-    final footer = below?.call(days);
-    final summary = Row(
+    return Row(
       spacing: 14,
       children: [
         CairnWeek(
@@ -300,7 +283,6 @@ class CairnWeekSummary extends StatelessWidget {
           days: days,
           seed: boulderSeed(first),
           promised: promised,
-          onTodayPressed: onTodayPressed,
         ),
         Expanded(
           child: Column(
@@ -325,21 +307,11 @@ class CairnWeekSummary extends StatelessWidget {
                     ),
                   ],
                 ),
-              CairnLegend(
-                days: days,
-                compact: compactLegend,
-                promised: promised,
-              ),
+              CairnLegend(days: days, promised: promised),
             ],
           ),
         ),
       ],
-    );
-    if (footer == null) return summary;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
-      children: [summary, footer],
     );
   }
 }

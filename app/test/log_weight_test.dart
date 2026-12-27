@@ -63,7 +63,7 @@ void main() {
       ],
     );
     await pumpApp(tester, health: health);
-    expect(find.text('No reading today'), findsOneWidget);
+    expect(find.textContaining('No reading today'), findsOneWidget);
 
     await tester.ensureVisible(logWeight);
     await tester.pumpAndSettle();
@@ -79,7 +79,7 @@ void main() {
     expect(health.savedWeights.single.kilograms, 80);
     expect(find.byType(LogWeightModule), findsNothing);
     expect(find.byType(TodayScreen), findsOneWidget);
-    expect(find.text("Today's reading: 80.0 kg"), findsOneWidget);
+    expect(find.textContaining("Today's reading: 80.0 kg"), findsOneWidget);
   });
 
   testWidgets('iPhone: with no weight in Health, Log weight is still on '
@@ -112,7 +112,7 @@ void main() {
     expect(health.savedWeights.single.kilograms, closeTo(62.4, 1e-9));
     expect(find.byKey(const Key('todayLogWeightCard')), findsNothing);
     expect(find.byKey(const Key('todayWeightCard')), findsOneWidget);
-    expect(find.text("Today's reading: 62.4 kg"), findsOneWidget);
+    expect(find.textContaining("Today's reading: 62.4 kg"), findsOneWidget);
   });
 
   testWidgets('iPhone: a cold start at /weight opens it, with Today beneath', (

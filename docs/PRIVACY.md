@@ -504,7 +504,7 @@ any time.
   the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
   in the background (the screen's name, such as "Today", "Week", "Notifications" or "Weekly recap", never what's on it); which buttons you tap, by a fixed
-  name such as "Talk now", "Talk to Charles", "Weekly recap" (on Today or the Week tab), the bell and that a notification was opened (never which one), "Share last week" (on Today or the recap) or the Week tab; which screens of the first-run introduction you
+  name such as "Talk now", "Talk to Charles", "Weekly recap" (last week's stack on Today, or the Week tab), the bell and that a notification was opened (never which one), "Share last week" (on the recap, and in earlier versions on Today) or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
   screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its
   permission screen, with where you opened them from (such as Today or Settings); and, when a coach conversation ends, how many
@@ -571,8 +571,7 @@ to the developer. Both are handled by Apple, not by Steady.
 
 When you choose to share something, such as a week card image or an export file, it goes
 where you send it through the system share sheet. Steady doesn't send it anywhere itself.
-The Story picture (Today → this week's card → Share, or "Share last week" on Today or the weekly
-recap) always shows your check-ins. Each time, you choose whether it also shows calories eaten,
+The Story picture ("Share this week" on Today, or "Share last week" on the weekly recap) always shows your check-ins. Each time, you choose whether it also shows calories eaten,
 calories burned and steps (for last week, that week's averages), and how much your weight changed as a
 percentage, over the past week, from Friday to Friday or since the date it names (never your
 weight itself). If you made a promise that week, its words go on the picture too. They all start on,

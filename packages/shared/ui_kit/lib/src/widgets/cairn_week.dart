@@ -71,22 +71,18 @@ class CairnWeek extends StatelessWidget {
   const CairnWeek({
     required this.days,
     this.width = 150,
-    this.onTodayPressed,
     this.promised = false,
     this.quietGaps = false,
     this.spokenLabel,
     this.seed = 0,
     this.color,
+    this.letters = true,
+    this.scale = const Size(1, 1),
     super.key,
   }) : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
 
   /// The 7 days of the window, in order. The first is drawn at the bottom.
   final List<CairnDay> days;
-
-  /// Tapped when today's stone is pressed, or null for a stone that isn't
-  /// a button. The tap target is the stone's row, with a little room above
-  /// and below, drawn over the stack (key `cairnTodayButton`).
-  final VoidCallback? onTodayPressed;
 
   /// Whether the week had a promise (#398): a good day is spoken as
   /// kept rather than went well.
@@ -108,6 +104,16 @@ class CairnWeek extends StatelessWidget {
   /// tint ([SteadyColors.boulderTints]).
   final Color? color;
 
+  /// Whether each day's letter shows beside its boulder. Without them, as in
+  /// a landscape (#492), the calories are left out too.
+  final bool letters;
+
+  /// How much wider and taller than [boulders] the boulders are.
+  final Size scale;
+
+  /// This stack's height, whatever the days hold.
+  double get height => stackHeight * scale.height;
+
   /// Width of the letters and stones. The artboard's card uses 150. The
   /// calories column, when shown, adds [caloriesWidth].
   final double width;
@@ -115,7 +121,8 @@ class CairnWeek extends StatelessWidget {
   /// Width of the calories column, when any day has calories eaten.
   static const caloriesWidth = 38.0;
 
-  bool get _showsCalories => days.any((d) => d.caloriesEaten != null);
+  bool get _showsCalories =>
+      letters && days.any((d) => d.caloriesEaten != null);
 
   /// How long today's stone takes to drop into place.
   static const dropDuration = Duration(milliseconds: 350);
@@ -132,7 +139,7 @@ class CairnWeek extends StatelessWidget {
     (width: 56, height: 19, dx: 0),
   ];
 
-  /// The whole stack's height, whatever the days hold.
+  /// The whole stack's height at a [scale] of 1, whatever the days hold.
   static const stackHeight = 188.0;
 
   /// How far each boulder reaches down behind the one it rests on.
@@ -144,12 +151,13 @@ class CairnWeek extends StatelessWidget {
   /// The height of the row of the day at [index]: its boulder's, so rows
   /// beside the stack can stay level with their day.
   double rowHeight(int index) {
-    final full = boulders[index].height;
+    final full = boulders[index].height * scale.height;
+    final least = letters ? _minRowHeight : _minRowHeight / 2 * scale.height;
     if (_isUpcoming(index) || _isPending(index)) return full;
     final status = days[index].status;
     return status == null
-        ? _minRowHeight
-        : math.max(_minRowHeight, full * CairnStone.scaleOf(status).height);
+        ? _minRowHeight * scale.height
+        : math.max(least, full * CairnStone.scaleOf(status).height);
   }
 
   bool _isPending(int index) =>
@@ -200,50 +208,20 @@ class CairnWeek extends StatelessWidget {
       days.where((d) => d.isToday).length <= 1,
       'At most one CairnDay can be today.',
     );
-    final stack = Semantics(
+    return Semantics(
       container: true,
       image: true,
       label: spokenLabel ?? semanticsLabel,
       excludeSemantics: true,
       child: SizedBox(
         width: width + (_showsCalories ? caloriesWidth : 0),
-        height: stackHeight,
+        height: height,
         child: Column(
           // Bottom up, so each boulder is drawn over the one it rests on.
           verticalDirection: VerticalDirection.up,
           children: [for (var i = 0; i < days.length; i++) _row(context, i)],
         ),
       ),
-    );
-    final onToday = onTodayPressed;
-    final today = _todayIndex;
-    if (onToday == null || today < 0) return stack;
-    // Today's row and some room each side, kept inside the stack, which is
-    // all a Stack hit-tests.
-    const target = 44.0;
-    var bottom = rowHeight(today) / 2 - target / 2;
-    for (var i = 0; i < today; i++) {
-      bottom += rowHeight(i);
-    }
-    return Stack(
-      children: [
-        stack,
-        Positioned(
-          bottom: bottom.clamp(0, stackHeight - target),
-          left: 0,
-          right: 0,
-          height: target,
-          child: Semantics(
-            button: true,
-            label: 'Check in for tonight',
-            child: GestureDetector(
-              key: const Key('cairnTodayButton'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onToday,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -259,22 +237,24 @@ class CairnWeek extends StatelessWidget {
       height: rowHeight(i),
       child: Row(
         children: [
-          SizedBox(
-            width: _labelWidth,
-            child: Text(
-              day.label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-              style: TextStyle(
-                fontFamilyFallback: SteadyType.fontFamilyFallback,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: labelColor,
+          if (letters) ...[
+            SizedBox(
+              width: _labelWidth,
+              child: Text(
+                day.label,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.visible,
+                style: TextStyle(
+                  fontFamilyFallback: SteadyType.fontFamilyFallback,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: labelColor,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: _labelGap),
+            const SizedBox(width: _labelGap),
+          ],
           Expanded(
             child: OverflowBox(
               alignment: Alignment.bottomCenter,
@@ -312,9 +292,10 @@ class CairnWeek extends StatelessWidget {
 
   Widget _boulder(int i) {
     final day = days[i];
-    final (:width, height: _, :dx) = boulders[i];
+    final width = boulders[i].width * scale.width;
+    final dx = boulders[i].dx * scale.width;
     // The bottom one rests on the ground.
-    final overlap = i == 0 ? 0.0 : _overlap;
+    final overlap = i == 0 ? 0.0 : _overlap * scale.height;
     // Its row and the overlap, whatever its size: no boulder floats.
     final reach = rowHeight(i) + overlap;
     final status = day.status;
@@ -352,8 +333,11 @@ class CairnWeek extends StatelessWidget {
     final status = days[above].status;
     if (status == null) return null;
     return (
-      width: boulders[above].width * CairnStone.scaleOf(status).width,
-      dx: boulders[above].dx - boulders[i].dx,
+      width:
+          boulders[above].width *
+          scale.width *
+          CairnStone.scaleOf(status).width,
+      dx: (boulders[above].dx - boulders[i].dx) * scale.width,
     );
   }
 
@@ -554,20 +538,11 @@ class _DropInState extends State<_DropIn> with SingleTickerProviderStateMixin {
 /// keys the cairn's tan numbers (no count).
 class CairnLegend extends StatelessWidget {
   /// Creates the legend for [days].
-  const CairnLegend({
-    required this.days,
-    this.compact = false,
-    this.promised = false,
-    super.key,
-  });
+  const CairnLegend({required this.days, this.promised = false, super.key});
 
   /// Whether the week had a promise (#398): the first entry reads
   /// Kept it rather than Went well.
   final bool promised;
-
-  /// Only Not today and Eaten: the week card's legend, where the counts of
-  /// went well and partly sit beside the Share button instead.
-  final bool compact;
 
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
@@ -585,41 +560,40 @@ class CairnLegend extends StatelessWidget {
       spacing: 6,
       children: [
         for (final (status, label, promiseLabel) in _entries)
-          if (!compact || status == LoggingStatus.skipped)
-            MergeSemantics(
-              child: Row(
-                spacing: 8,
-                children: [
-                  SizedBox(
-                    width: 16,
-                    height: 11,
-                    child: Center(
-                      child: CairnStone(status: status, width: 16, height: 11),
-                    ),
+          MergeSemantics(
+            child: Row(
+              spacing: 8,
+              children: [
+                SizedBox(
+                  width: 16,
+                  height: 11,
+                  child: Center(
+                    child: CairnStone(status: status, width: 16, height: 11),
                   ),
-                  Expanded(
-                    child: Text(
-                      promised ? promiseLabel : label,
-                      style: TextStyle(
-                        fontFamilyFallback: SteadyType.fontFamilyFallback,
-                        fontSize: 13,
-                        color: context.steadyColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '${days.where((d) => d.status == status).length}',
+                ),
+                Expanded(
+                  child: Text(
+                    promised ? promiseLabel : label,
                     style: TextStyle(
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                      color: context.steadyColors.textPrimary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   ),
-                ],
-              ),
+                ),
+                Text(
+                  '${days.where((d) => d.status == status).length}',
+                  style: TextStyle(
+                    fontFamilyFallback: SteadyType.fontFamilyFallback,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color: context.steadyColors.textPrimary,
+                  ),
+                ),
+              ],
             ),
+          ),
         if (days.any((d) => d.caloriesEaten != null))
           MergeSemantics(
             key: const Key('cairnLegend_eaten'),
