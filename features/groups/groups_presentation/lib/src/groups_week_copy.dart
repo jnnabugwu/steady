@@ -15,17 +15,34 @@ abstract final class GroupsWeekCopy {
   /// Waves at someone.
   static const String wave = 'Wave';
 
-  /// The same button, for the rest of the day.
+  /// In the button's place for the rest of the day.
   static const String waved = 'Waved';
 
   /// The button beside a friend's wave in the notification center (#480).
   static const String waveBack = 'Wave back';
 
-  /// The button as screen readers say it.
+  /// What they picked to send, or what a friend sent.
+  static String quoted(WaveLine line) => '“${line.words}”';
+
+  /// Under the sheet's title. Nothing has to be picked.
+  static String addALine(String name) =>
+      'Add a line if you like. Only $name sees it.';
+
+  /// Sends the wave, with or without a line.
+  static const String sendWave = 'Send wave';
+
+  /// Read while it's sent.
+  static const String sendingWave = 'Sending your wave';
+
+  /// Under the button.
+  static const String oneADay = 'One wave a day to each friend.';
+
+  /// The button as screen readers say it, and the sheet's title.
   static String waveAt(String name) => 'Wave at $name';
 
-  /// The same button, once waved.
-  static String wavedAt(String name) => 'You waved at $name today';
+  /// In its place once waved, as screen readers say it.
+  static String wavedAt(String name, {WaveLine? line}) =>
+      ['You waved at $name today', ?line?.words].join(': ');
 
   /// Under a friend who waved. Without "today" when it was already
   /// yesterday where they are.

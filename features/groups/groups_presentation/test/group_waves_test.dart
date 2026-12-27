@@ -152,12 +152,28 @@ void main() {
       expect(await sent().waveAt(friend('Sam')), isNull);
       expect(s.weeks.wavesFrom(me), 1);
       relaunch();
-      expect((await state()).waved, {friend('Sam')});
+      expect((await state()).waved, {friend('Sam'): null});
       s.now = DateTime(2026, 12, 23, 9);
       s.container.invalidate(groupsTodayProvider);
       expect((await state()).waved, isEmpty);
       await sent().waveAt(friend('Sam'));
       expect(s.weeks.wavesFrom(me), 2);
+    });
+
+    test('what was sent with it is still known after a relaunch, and never '
+        'the next day', () async {
+      await state();
+      await sent().waveAt(friend('Sam'), extra: WaveLine.thankYou);
+      expect((await state()).waved, {friend('Sam'): WaveLine.thankYou});
+      relaunch();
+      expect((await state()).waved, {friend('Sam'): WaveLine.thankYou});
+      s.now = DateTime(2026, 12, 23, 9);
+      s.container.invalidate(groupsTodayProvider);
+      await state();
+      await sent().waveAt(friend('Sam'));
+      relaunch();
+      expect((await state()).waved, {friend('Sam'): null});
+      expect(s.notes.notes.wavedWith, isEmpty);
     });
 
     test('two taps send one', () async {
@@ -176,7 +192,7 @@ void main() {
       s.weeks.failNext = const GroupsOfflineFailure();
       expect(await sent().waveAt(friend('Sam')), isA<Err<Unit>>());
       final after = await state();
-      expect([...after.waved, ...after.sending], isEmpty);
+      expect([...after.waved.keys, ...after.sending], isEmpty);
       expect(await sent().waveAt(friend('Sam')), isA<Ok<Unit>>());
     });
   });

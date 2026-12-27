@@ -23,6 +23,7 @@ void main() {
   final day = DateTime(2026, 12, 24);
   final notes = GroupsWeekNotes(
     wavedOn: {'sam': day},
+    wavedWith: {'sam': WaveLine.thankYou},
     noticed: {
       'alex': NoticedWave(
         day: DateTime(2026, 12, 23),
@@ -55,6 +56,16 @@ void main() {
       (n) => n.copyWith(wavedOn: {...n.wavedOn, 'alex': day}),
     );
     expect(file.readAsStringSync(), isNot(contains('joinedOn')));
+  });
+
+  test("something picked that this version doesn't know is a plain "
+      'wave', () async {
+    file.parent.createSync();
+    file.writeAsStringSync(
+      '{"version":1,"wavedOn":{"sam":"2026-12-24"},'
+      '"wavedWith":{"sam":"sticker.from-later"},"noticed":{}}',
+    );
+    expect(await open().read(), _holds(GroupsWeekNotes(wavedOn: {'sam': day})));
   });
 
   test('changes made at once both land', () async {

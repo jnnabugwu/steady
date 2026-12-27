@@ -12,7 +12,8 @@ abstract final class GroupsWeekWire {
   /// `POST {"groupId", "start"}`: `200 {"start", "members"}`.
   static const String weekPath = '/api/groups/week';
 
-  /// `POST {"memberId", "day"}`: `204`. `GET ?day=`: `200 {"waves"}`.
+  /// `POST {"memberId", "day", "with"?}`: `204`. `GET ?day=`:
+  /// `200 {"waves"}`. `with` is a [WaveExtra]'s ID, left out of a plain wave.
   static const String wavesPath = '/api/groups/waves';
 
   /// The query parameter of a `GET` on [wavesPath].
@@ -86,7 +87,7 @@ List<GroupWave>? groupWavesFromJson(Map<String, Object?> json, DateTime day) {
   if (list is! List<Object?>) return null;
   final waves = <GroupWave>[];
   for (final wave in list) {
-    if (wave case {
+    if (wave case <String, Object?>{
       'memberId': final String id,
       'name': final String name,
       'groupIds': final List<Object?> groupIds,
@@ -97,6 +98,7 @@ List<GroupWave>? groupWavesFromJson(Map<String, Object?> json, DateTime day) {
           name: name,
           groupIds: [...groupIds.whereType<String>()],
           day: day,
+          extra: WaveExtra.fromId(wave['with']),
         ),
       );
     } else {

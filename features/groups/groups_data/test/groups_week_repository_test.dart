@@ -42,10 +42,17 @@ class _Hosted implements GroupsWeekHarness {
     required String from,
     required String to,
     required DateTime day,
-  }) => server.waves.add((from, to, groupsDay(day)));
+    WaveExtra? extra,
+  }) => server.waves[(from, to, groupsDay(day))] = extra?.id;
   @override
   int wavesFrom(String memberId) =>
-      server.waves.where((w) => w.$1 == memberId).length;
+      server.waves.keys.where((w) => w.$1 == memberId).length;
+  @override
+  WaveExtra? sentWith({
+    required String from,
+    required String to,
+    required DateTime day,
+  }) => WaveExtra.fromId(server.waves[(from, to, groupsDay(day))]);
 }
 
 class _InMemory implements GroupsWeekHarness {
@@ -66,9 +73,16 @@ class _InMemory implements GroupsWeekHarness {
     required String from,
     required String to,
     required DateTime day,
-  }) => repository.friendWaves(from: from, to: to, day: day);
+    WaveExtra? extra,
+  }) => repository.friendWaves(from: from, to: to, day: day, extra: extra);
   @override
   int wavesFrom(String memberId) => repository.wavesFrom(memberId);
+  @override
+  WaveExtra? sentWith({
+    required String from,
+    required String to,
+    required DateTime day,
+  }) => repository.sentWith(from: from, to: to, day: day);
 }
 
 void main() {
@@ -101,6 +115,7 @@ void main() {
     );
     await h.repository.week(crew, friday);
     await h.repository.wave(sam, friday);
+    await h.repository.wave(sam, friday, extra: WaveLine.thankYou);
     await h.repository.waves(friday);
     expect(
       [
@@ -126,6 +141,11 @@ void main() {
         ),
         ('POST', '/api/groups/week', {'groupId': crew, 'start': '2026-12-18'}),
         ('POST', '/api/groups/waves', {'memberId': sam, 'day': '2026-12-18'}),
+        (
+          'POST',
+          '/api/groups/waves',
+          {'memberId': sam, 'day': '2026-12-18', 'with': 'line.thank-you'},
+        ),
         ('GET', '/api/groups/waves?day=2026-12-18', null),
       ].toString(),
     );
@@ -178,6 +198,23 @@ void main() {
     expect(week!.people.single.stones, {
       DateTime(2026, 12, 19): GroupStone.logged,
     });
+  });
+
+  test('something this version does not know, or not even an ID, is a plain '
+      'wave', () {
+    for (final extra in ['sticker.high-five', 'line.from-later', '', 3, null]) {
+      final waves = groupWavesFromJson({
+        'waves': [
+          {
+            'memberId': 'a',
+            'name': 'Sam',
+            'groupIds': ['crew'],
+            'with': extra,
+          },
+        ],
+      }, friday);
+      expect(waves!.single.extra, isNull, reason: '$extra');
+    }
   });
 
   test('days survive the wire', () {

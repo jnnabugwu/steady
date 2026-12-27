@@ -2,6 +2,7 @@ import 'package:failures/failures.dart';
 import 'package:groups_domain/src/group_week.dart';
 import 'package:groups_domain/src/groups_consent.dart';
 import 'package:groups_domain/src/groups_failures.dart';
+import 'package:groups_domain/src/wave_extra.dart';
 
 /// Stones and waves (#411): sending the person's week, reading a group's,
 /// and waving. Done as the member `GroupsMemberRepository` keeps.
@@ -19,9 +20,9 @@ abstract interface class GroupsWeekRepository {
   /// [start]. The server leaves out days from before someone joined it.
   ResultFuture<GroupWeek> week(String groupId, DateTime start);
 
-  /// Waves at [memberId], on the person's own [day]. A second one that day
-  /// does nothing.
-  ResultFuture<Unit> wave(String memberId, DateTime day);
+  /// Waves at [memberId], on the person's own [day], with [extra] if they
+  /// picked something. A second one that day does nothing.
+  ResultFuture<Unit> wave(String memberId, DateTime day, {WaveExtra? extra});
 
   /// Who waved at the person on [day], by the friend's own calendar, of
   /// those still in a group with them.

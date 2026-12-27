@@ -114,3 +114,48 @@ abstract class _$GroupsConsentGiven extends $AsyncNotifier<bool> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Whether they agreed to an earlier version of what's shared, and not yet
+/// to this one ([GroupsConsent.isOutdated]): their groups are paused, and the
+/// Groups tab says what changed instead of that Groups are off (#470).
+
+@ProviderFor(groupsConsentOutdated)
+final groupsConsentOutdatedProvider = GroupsConsentOutdatedProvider._();
+
+/// Whether they agreed to an earlier version of what's shared, and not yet
+/// to this one ([GroupsConsent.isOutdated]): their groups are paused, and the
+/// Groups tab says what changed instead of that Groups are off (#470).
+
+final class GroupsConsentOutdatedProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, FutureOr<bool>>
+    with $FutureModifier<bool>, $FutureProvider<bool> {
+  /// Whether they agreed to an earlier version of what's shared, and not yet
+  /// to this one ([GroupsConsent.isOutdated]): their groups are paused, and the
+  /// Groups tab says what changed instead of that Groups are off (#470).
+  GroupsConsentOutdatedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'groupsConsentOutdatedProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$groupsConsentOutdatedHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<bool> create(Ref ref) {
+    return groupsConsentOutdated(ref);
+  }
+}
+
+String _$groupsConsentOutdatedHash() =>
+    r'eb750792ec3232f58f481aaac27c0ca0a90fc96d';

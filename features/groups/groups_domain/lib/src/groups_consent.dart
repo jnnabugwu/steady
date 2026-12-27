@@ -18,6 +18,20 @@ abstract final class GroupsConsent {
   /// The version of the text below. Agreement is stored as this number.
   static const int currentVersion = 3;
 
+  /// Whether [agreed], the version they agreed to, is an earlier one: what's
+  /// shared has changed since. `false` for someone who never agreed.
+  static bool isOutdated(int? agreed) =>
+      agreed != null && agreed != currentVersion;
+
+  /// What someone who agreed to an earlier version is told (#470), on the
+  /// Groups tab. Says what changed since the last released version, so it
+  /// changes with [currentVersion]; so does Today's announcement
+  /// (`app/lib/announcements.dart`).
+  static const String changed =
+      "What's shared with your group has changed. Friends now see the whole "
+      'week you join in, and a wave can carry a line or a sticker. Nothing '
+      'goes to your group until you agree.';
+
   /// The screen's title.
   static const String title = 'What your group sees';
 

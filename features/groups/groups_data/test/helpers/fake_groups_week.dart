@@ -29,7 +29,11 @@ class FakeGroupsWeek {
 
   /// Who has sent `wholeWeek`. Everyone else shows from the day they joined.
   final Set<String> wholeWeek = {};
-  final Set<(String from, String to, String day)> waves = {};
+  final Map<(String from, String to, String day), String?> waves = {};
+
+  /// The IDs steady-backend's `src/groups/wave-extras.ts` takes, of those a
+  /// test sends. Anything else is refused, as it is there.
+  static const _known = {'line.thinking-of-you', 'line.thank-you'};
 
   static final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
@@ -90,11 +94,13 @@ class FakeGroupsWeek {
 
   http.StreamedResponse _wave(String id, Object? json) {
     if (json case {'memberId': final String to, 'day': final String day}
-        when json.length == 2 && _day.hasMatch(day)) {
+        when _day.hasMatch(day) &&
+            (json.length == 2 ||
+                (json.length == 3 && _known.contains(json['with'])))) {
       if (to == id || _shared(id, to).isEmpty) {
         return FakeGroupsServer.error(404, 'member_not_in_group');
       }
-      waves.add((id, to, day));
+      waves.putIfAbsent((id, to, day), () => json['with'] as String?);
       return FakeGroupsServer.answer(204);
     }
     return FakeGroupsServer.error(400, 'bad_request');
@@ -107,12 +113,13 @@ class FakeGroupsWeek {
     }
     return FakeGroupsServer.answer(200, {
       'waves': [
-        for (final (from, to, on) in waves)
+        for (final MapEntry(key: (from, to, on), value: extra) in waves.entries)
           if (to == id && on == day && _shared(id, from).isNotEmpty)
             {
               'memberId': from,
               'name': server.names[from] ?? '',
               'groupIds': _shared(id, from),
+              'with': ?extra,
             },
       ],
     });

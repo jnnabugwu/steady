@@ -295,7 +295,8 @@ mixin _$GroupsWeekNotes {
 
 /// Member ID to the last day the person waved at them from here. The
 /// server never says which waves someone sent.
- Map<String, DateTime> get wavedOn;/// Member ID to the last wave noticed from them.
+ Map<String, DateTime> get wavedOn;/// Member ID to what that wave carried. Nobody in it: a plain wave.
+ Map<String, WaveExtra> get wavedWith;/// Member ID to the last wave noticed from them.
  Map<String, NoticedWave> get noticed;
 /// Create a copy of GroupsWeekNotes
 /// with the given fields replaced by the non-null parameter values.
@@ -308,20 +309,20 @@ $GroupsWeekNotesCopyWith<GroupsWeekNotes> get copyWith => _$GroupsWeekNotesCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as GroupsWeekNotes;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsWeekNotes&&const DeepCollectionEquality().equals(other.wavedOn, _this.wavedOn)&&const DeepCollectionEquality().equals(other.noticed, _this.noticed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupsWeekNotes&&const DeepCollectionEquality().equals(other.wavedOn, _this.wavedOn)&&const DeepCollectionEquality().equals(other.wavedWith, _this.wavedWith)&&const DeepCollectionEquality().equals(other.noticed, _this.noticed));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GroupsWeekNotes;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.wavedOn),const DeepCollectionEquality().hash(_this.noticed));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.wavedOn),const DeepCollectionEquality().hash(_this.wavedWith),const DeepCollectionEquality().hash(_this.noticed));
 }
 
 @override
 String toString() {
   final _this = this as GroupsWeekNotes;
-  return 'GroupsWeekNotes(wavedOn: ${_this.wavedOn}, noticed: ${_this.noticed})';
+  return 'GroupsWeekNotes(wavedOn: ${_this.wavedOn}, wavedWith: ${_this.wavedWith}, noticed: ${_this.noticed})';
 }
 
 
@@ -332,7 +333,7 @@ abstract mixin class $GroupsWeekNotesCopyWith<$Res>  {
   factory $GroupsWeekNotesCopyWith(GroupsWeekNotes value, $Res Function(GroupsWeekNotes) _then) = _$GroupsWeekNotesCopyWithImpl;
 @useResult
 $Res call({
- Map<String, DateTime> wavedOn, Map<String, NoticedWave> noticed
+ Map<String, DateTime> wavedOn, Map<String, WaveExtra> wavedWith, Map<String, NoticedWave> noticed
 });
 
 
@@ -349,10 +350,11 @@ class _$GroupsWeekNotesCopyWithImpl<$Res>
 
 /// Create a copy of GroupsWeekNotes
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? wavedOn = null,Object? noticed = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? wavedOn = null,Object? wavedWith = null,Object? noticed = null,}) {
   return _then(GroupsWeekNotes(
 wavedOn: null == wavedOn ? _self.wavedOn : wavedOn // ignore: cast_nullable_to_non_nullable
-as Map<String, DateTime>,noticed: null == noticed ? _self.noticed : noticed // ignore: cast_nullable_to_non_nullable
+as Map<String, DateTime>,wavedWith: null == wavedWith ? _self.wavedWith : wavedWith // ignore: cast_nullable_to_non_nullable
+as Map<String, WaveExtra>,noticed: null == noticed ? _self.noticed : noticed // ignore: cast_nullable_to_non_nullable
 as Map<String, NoticedWave>,
   ));
 }
@@ -438,10 +440,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<String, DateTime> wavedOn,  Map<String, NoticedWave> noticed)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Map<String, DateTime> wavedOn,  Map<String, WaveExtra> wavedWith,  Map<String, NoticedWave> noticed)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupsWeekNotes() when $default != null:
-return $default(_that.wavedOn,_that.noticed);case _:
+return $default(_that.wavedOn,_that.wavedWith,_that.noticed);case _:
   return orElse();
 
 }
@@ -459,10 +461,10 @@ return $default(_that.wavedOn,_that.noticed);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<String, DateTime> wavedOn,  Map<String, NoticedWave> noticed)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Map<String, DateTime> wavedOn,  Map<String, WaveExtra> wavedWith,  Map<String, NoticedWave> noticed)  $default,) {final _that = this;
 switch (_that) {
 case _GroupsWeekNotes():
-return $default(_that.wavedOn,_that.noticed);case _:
+return $default(_that.wavedOn,_that.wavedWith,_that.noticed);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -479,10 +481,10 @@ return $default(_that.wavedOn,_that.noticed);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<String, DateTime> wavedOn,  Map<String, NoticedWave> noticed)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Map<String, DateTime> wavedOn,  Map<String, WaveExtra> wavedWith,  Map<String, NoticedWave> noticed)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupsWeekNotes() when $default != null:
-return $default(_that.wavedOn,_that.noticed);case _:
+return $default(_that.wavedOn,_that.wavedWith,_that.noticed);case _:
   return null;
 
 }
@@ -494,7 +496,7 @@ return $default(_that.wavedOn,_that.noticed);case _:
 
 
 class _GroupsWeekNotes implements GroupsWeekNotes {
-  const _GroupsWeekNotes({ Map<String, DateTime> wavedOn = const <String, DateTime>{},  Map<String, NoticedWave> noticed = const <String, NoticedWave>{}}): _wavedOn = wavedOn,_noticed = noticed;
+  const _GroupsWeekNotes({ Map<String, DateTime> wavedOn = const <String, DateTime>{},  Map<String, WaveExtra> wavedWith = const <String, WaveExtra>{},  Map<String, NoticedWave> noticed = const <String, NoticedWave>{}}): _wavedOn = wavedOn,_wavedWith = wavedWith,_noticed = noticed;
   
 
 /// Member ID to the last day the person waved at them from here. The
@@ -506,6 +508,15 @@ class _GroupsWeekNotes implements GroupsWeekNotes {
   if (_wavedOn is EqualUnmodifiableMapView) return _wavedOn;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableMapView(_wavedOn);
+}
+
+/// Member ID to what that wave carried. Nobody in it: a plain wave.
+ final  Map<String, WaveExtra> _wavedWith;
+/// Member ID to what that wave carried. Nobody in it: a plain wave.
+@override@JsonKey() Map<String, WaveExtra> get wavedWith {
+  if (_wavedWith is EqualUnmodifiableMapView) return _wavedWith;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_wavedWith);
 }
 
 /// Member ID to the last wave noticed from them.
@@ -528,18 +539,18 @@ _$GroupsWeekNotesCopyWith<_GroupsWeekNotes> get copyWith => __$GroupsWeekNotesCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsWeekNotes&&const DeepCollectionEquality().equals(other.wavedOn, _wavedOn)&&const DeepCollectionEquality().equals(other.noticed, _noticed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupsWeekNotes&&const DeepCollectionEquality().equals(other.wavedOn, _wavedOn)&&const DeepCollectionEquality().equals(other.wavedWith, _wavedWith)&&const DeepCollectionEquality().equals(other.noticed, _noticed));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_wavedOn),const DeepCollectionEquality().hash(_noticed));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_wavedOn),const DeepCollectionEquality().hash(_wavedWith),const DeepCollectionEquality().hash(_noticed));
 }
 
 @override
 String toString() {
-    return 'GroupsWeekNotes(wavedOn: $wavedOn, noticed: $noticed)';
+    return 'GroupsWeekNotes(wavedOn: $wavedOn, wavedWith: $wavedWith, noticed: $noticed)';
 }
 
 
@@ -550,7 +561,7 @@ abstract mixin class _$GroupsWeekNotesCopyWith<$Res> implements $GroupsWeekNotes
   factory _$GroupsWeekNotesCopyWith(_GroupsWeekNotes value, $Res Function(_GroupsWeekNotes) _then) = __$GroupsWeekNotesCopyWithImpl;
 @override @useResult
 $Res call({
- Map<String, DateTime> wavedOn, Map<String, NoticedWave> noticed
+ Map<String, DateTime> wavedOn, Map<String, WaveExtra> wavedWith, Map<String, NoticedWave> noticed
 });
 
 
@@ -567,10 +578,11 @@ class __$GroupsWeekNotesCopyWithImpl<$Res>
 
 /// Create a copy of GroupsWeekNotes
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? wavedOn = null,Object? noticed = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? wavedOn = null,Object? wavedWith = null,Object? noticed = null,}) {
   return _then(_GroupsWeekNotes(
 wavedOn: null == wavedOn ? _self._wavedOn : wavedOn // ignore: cast_nullable_to_non_nullable
-as Map<String, DateTime>,noticed: null == noticed ? _self._noticed : noticed // ignore: cast_nullable_to_non_nullable
+as Map<String, DateTime>,wavedWith: null == wavedWith ? _self._wavedWith : wavedWith // ignore: cast_nullable_to_non_nullable
+as Map<String, WaveExtra>,noticed: null == noticed ? _self._noticed : noticed // ignore: cast_nullable_to_non_nullable
 as Map<String, NoticedWave>,
   ));
 }

@@ -34,18 +34,26 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
   /// said, their stones aren't cut off.
   final Map<({String groupId, String memberId}), DateTime> joinedOn = {};
 
-  final Set<({String from, String to, DateTime day})> _waves = {};
+  final Map<({String from, String to, DateTime day}), WaveExtra?> _waves = {};
 
-  /// Friend [from] waves at [to] on [day].
+  /// Friend [from] waves at [to] on [day], with [extra].
   void friendWaves({
     required String from,
     required String to,
     required DateTime day,
-  }) => _waves.add((from: from, to: to, day: day));
+    WaveExtra? extra,
+  }) => _waves[(from: from, to: to, day: day)] = extra;
 
   /// How many different waves were sent by [memberId].
   int wavesFrom(String memberId) =>
-      _waves.where((w) => w.from == memberId).length;
+      _waves.keys.where((w) => w.from == memberId).length;
+
+  /// What [from]'s wave at [to] on [day] carried.
+  WaveExtra? sentWith({
+    required String from,
+    required String to,
+    required DateTime day,
+  }) => _waves[(from: from, to: to, day: day)];
 
   @override
   ResultFuture<Unit> sendWeek(StoneWeek week) => _request('sendWeek', (me) {
@@ -94,13 +102,18 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
   );
 
   @override
-  ResultFuture<Unit> wave(String memberId, DateTime day) async {
+  ResultFuture<Unit> wave(
+    String memberId,
+    DateTime day, {
+    WaveExtra? extra,
+  }) async {
     if (holdWaves case final hold?) await hold.future;
     return await _request('wave', (me) {
       if (memberId == me || _shared(me, memberId).isEmpty) {
         return const Err(GroupsMemberGoneFailure());
       }
-      _waves.add((from: me, to: memberId, day: day));
+      // The first one that day stays.
+      _waves.putIfAbsent((from: me, to: memberId, day: day), () => extra);
       return const Ok(unit);
     });
   }
@@ -109,7 +122,7 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
   ResultFuture<List<GroupWave>> waves(DateTime day) => _request(
     'waves',
     (me) => Ok([
-      for (final wave in _waves)
+      for (final MapEntry(key: wave, value: extra) in _waves.entries)
         if (wave.to == me && wave.day == day)
           if (_shared(me, wave.from) case final shared when shared.isNotEmpty)
             GroupWave(
@@ -117,6 +130,7 @@ class InMemoryGroupsWeekRepository implements GroupsWeekRepository {
               name: groups.members.names[wave.from] ?? '',
               groupIds: shared,
               day: day,
+              extra: extra,
             ),
     ]),
   );

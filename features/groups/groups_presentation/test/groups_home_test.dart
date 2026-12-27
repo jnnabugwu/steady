@@ -121,6 +121,23 @@ void main() {
     expect(find.text('Crew'), findsOneWidget);
   });
 
+  testWidgets('agreed to an earlier version: what changed, not that Groups '
+      'are off', (tester) async {
+    await s.member();
+    await s.started();
+    s.withoutConsent();
+    s.consent.agreed = GroupsConsent.currentVersion - 1;
+    await s.pump(tester, s.home());
+    expect(find.text(GroupsConsent.changed), findsOneWidget);
+    expect(
+      find.text(const GroupsConsentNotGivenFailure().message),
+      findsNothing,
+    );
+    await tapKey(tester, 'groupsSeeShared');
+    expect(find.text('Crew'), findsOneWidget);
+    expect(find.text(GroupsConsent.changed), findsNothing);
+  });
+
   test('every failure is covered', expectEveryFailureListed);
 
   for (final failure in everyGroupsFailure) {

@@ -862,7 +862,9 @@ mixin _$GroupWave {
  String get name;/// The groups the two of them share.
  List<String> get groupIds;/// The day it was where **they** are, which can be the person's
 /// yesterday or tomorrow.
- DateTime get day;
+ DateTime get day;/// What came with it. `null` for a plain wave, and for something this
+/// version of Steady doesn't know.
+ WaveExtra? get extra;
 /// Create a copy of GroupWave
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -874,20 +876,20 @@ $GroupWaveCopyWith<GroupWave> get copyWith => _$GroupWaveCopyWithImpl<GroupWave>
 @override
 bool operator ==(Object other) {
   final _this = this as GroupWave;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupWave&&(identical(other.memberId, _this.memberId) || other.memberId == _this.memberId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.groupIds, _this.groupIds)&&(identical(other.day, _this.day) || other.day == _this.day));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GroupWave&&(identical(other.memberId, _this.memberId) || other.memberId == _this.memberId)&&(identical(other.name, _this.name) || other.name == _this.name)&&const DeepCollectionEquality().equals(other.groupIds, _this.groupIds)&&(identical(other.day, _this.day) || other.day == _this.day)&&(identical(other.extra, _this.extra) || other.extra == _this.extra));
 }
 
 
 @override
 int get hashCode {
   final _this = this as GroupWave;
-  return Object.hash(runtimeType,_this.memberId,_this.name,const DeepCollectionEquality().hash(_this.groupIds),_this.day);
+  return Object.hash(runtimeType,_this.memberId,_this.name,const DeepCollectionEquality().hash(_this.groupIds),_this.day,_this.extra);
 }
 
 @override
 String toString() {
   final _this = this as GroupWave;
-  return 'GroupWave(memberId: ${_this.memberId}, name: ${_this.name}, groupIds: ${_this.groupIds}, day: ${_this.day})';
+  return 'GroupWave(memberId: ${_this.memberId}, name: ${_this.name}, groupIds: ${_this.groupIds}, day: ${_this.day}, extra: ${_this.extra})';
 }
 
 
@@ -898,7 +900,7 @@ abstract mixin class $GroupWaveCopyWith<$Res>  {
   factory $GroupWaveCopyWith(GroupWave value, $Res Function(GroupWave) _then) = _$GroupWaveCopyWithImpl;
 @useResult
 $Res call({
- String memberId, String name, List<String> groupIds, DateTime day
+ String memberId, String name, List<String> groupIds, DateTime day, WaveExtra? extra
 });
 
 
@@ -915,13 +917,14 @@ class _$GroupWaveCopyWithImpl<$Res>
 
 /// Create a copy of GroupWave
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? memberId = null,Object? name = null,Object? groupIds = null,Object? day = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? memberId = null,Object? name = null,Object? groupIds = null,Object? day = null,Object? extra = freezed,}) {
   return _then(GroupWave(
 memberId: null == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,groupIds: null == groupIds ? _self.groupIds : groupIds // ignore: cast_nullable_to_non_nullable
 as List<String>,day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,extra: freezed == extra ? _self.extra : extra // ignore: cast_nullable_to_non_nullable
+as WaveExtra?,
   ));
 }
 
@@ -1006,10 +1009,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String memberId,  String name,  List<String> groupIds,  DateTime day)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String memberId,  String name,  List<String> groupIds,  DateTime day,  WaveExtra? extra)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _GroupWave() when $default != null:
-return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
+return $default(_that.memberId,_that.name,_that.groupIds,_that.day,_that.extra);case _:
   return orElse();
 
 }
@@ -1027,10 +1030,10 @@ return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String memberId,  String name,  List<String> groupIds,  DateTime day)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String memberId,  String name,  List<String> groupIds,  DateTime day,  WaveExtra? extra)  $default,) {final _that = this;
 switch (_that) {
 case _GroupWave():
-return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
+return $default(_that.memberId,_that.name,_that.groupIds,_that.day,_that.extra);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1047,10 +1050,10 @@ return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String memberId,  String name,  List<String> groupIds,  DateTime day)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String memberId,  String name,  List<String> groupIds,  DateTime day,  WaveExtra? extra)?  $default,) {final _that = this;
 switch (_that) {
 case _GroupWave() when $default != null:
-return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
+return $default(_that.memberId,_that.name,_that.groupIds,_that.day,_that.extra);case _:
   return null;
 
 }
@@ -1062,7 +1065,7 @@ return $default(_that.memberId,_that.name,_that.groupIds,_that.day);case _:
 
 
 class _GroupWave implements GroupWave {
-  const _GroupWave({required this.memberId, required this.name, required  List<String> groupIds, required this.day}): _groupIds = groupIds;
+  const _GroupWave({required this.memberId, required this.name, required  List<String> groupIds, required this.day, this.extra}): _groupIds = groupIds;
   
 
 /// Who waved.
@@ -1081,6 +1084,9 @@ class _GroupWave implements GroupWave {
 /// The day it was where **they** are, which can be the person's
 /// yesterday or tomorrow.
 @override final  DateTime day;
+/// What came with it. `null` for a plain wave, and for something this
+/// version of Steady doesn't know.
+@override final  WaveExtra? extra;
 
 /// Create a copy of GroupWave
 /// with the given fields replaced by the non-null parameter values.
@@ -1092,18 +1098,18 @@ _$GroupWaveCopyWith<_GroupWave> get copyWith => __$GroupWaveCopyWithImpl<_GroupW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupWave&&(identical(other.memberId, memberId) || other.memberId == memberId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.groupIds, _groupIds)&&(identical(other.day, day) || other.day == day));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GroupWave&&(identical(other.memberId, memberId) || other.memberId == memberId)&&(identical(other.name, name) || other.name == name)&&const DeepCollectionEquality().equals(other.groupIds, _groupIds)&&(identical(other.day, day) || other.day == day)&&(identical(other.extra, extra) || other.extra == extra));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,memberId,name,const DeepCollectionEquality().hash(_groupIds),day);
+    return Object.hash(runtimeType,memberId,name,const DeepCollectionEquality().hash(_groupIds),day,extra);
 }
 
 @override
 String toString() {
-    return 'GroupWave(memberId: $memberId, name: $name, groupIds: $groupIds, day: $day)';
+    return 'GroupWave(memberId: $memberId, name: $name, groupIds: $groupIds, day: $day, extra: $extra)';
 }
 
 
@@ -1114,7 +1120,7 @@ abstract mixin class _$GroupWaveCopyWith<$Res> implements $GroupWaveCopyWith<$Re
   factory _$GroupWaveCopyWith(_GroupWave value, $Res Function(_GroupWave) _then) = __$GroupWaveCopyWithImpl;
 @override @useResult
 $Res call({
- String memberId, String name, List<String> groupIds, DateTime day
+ String memberId, String name, List<String> groupIds, DateTime day, WaveExtra? extra
 });
 
 
@@ -1131,13 +1137,14 @@ class __$GroupWaveCopyWithImpl<$Res>
 
 /// Create a copy of GroupWave
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? memberId = null,Object? name = null,Object? groupIds = null,Object? day = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? memberId = null,Object? name = null,Object? groupIds = null,Object? day = null,Object? extra = freezed,}) {
   return _then(_GroupWave(
 memberId: null == memberId ? _self.memberId : memberId // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,groupIds: null == groupIds ? _self._groupIds : groupIds // ignore: cast_nullable_to_non_nullable
 as List<String>,day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nullable
-as DateTime,
+as DateTime,extra: freezed == extra ? _self.extra : extra // ignore: cast_nullable_to_non_nullable
+as WaveExtra?,
   ));
 }
 

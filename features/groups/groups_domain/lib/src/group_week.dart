@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:groups_domain/src/wave_extra.dart';
 
 part 'group_week.freezed.dart';
 
@@ -94,5 +95,9 @@ abstract class GroupWave with _$GroupWave {
     /// The day it was where **they** are, which can be the person's
     /// yesterday or tomorrow.
     required DateTime day,
+
+    /// What came with it. `null` for a plain wave, and for something this
+    /// version of Steady doesn't know.
+    WaveExtra? extra,
   }) = _GroupWave;
 }

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:analytics/analytics.dart';
 import 'package:analytics/testing.dart';
+import 'package:announcements_domain/testing.dart';
+import 'package:announcements_presentation/announcements_presentation.dart';
 import 'package:checkin_presentation/checkin_presentation.dart'
     show checkInRepositoryProvider;
 import 'package:failures/failures.dart';
@@ -11,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_domain/groups_domain.dart';
 import 'package:groups_domain/testing.dart';
 import 'package:groups_presentation/groups_presentation.dart';
+import 'package:steady/announcements.dart';
 import 'package:steady/app_router.dart';
 import 'package:steady/groups_links.dart';
 import 'package:steady/main.dart';
@@ -26,6 +29,7 @@ void main() {
   late InMemoryGroupsRepository groups;
   late InMemoryGroupsWeekRepository weeks;
   late InMemoryGroupsWeekNotesStore notes;
+  late InMemoryAnnouncementRepository announcements;
   late RecordingAnalytics analytics;
   late List<Uri> links;
 
@@ -35,6 +39,7 @@ void main() {
     groups = InMemoryGroupsRepository(members);
     weeks = InMemoryGroupsWeekRepository(groups);
     notes = InMemoryGroupsWeekNotesStore();
+    announcements = InMemoryAnnouncementRepository({groupsAnnouncement.id});
     analytics = RecordingAnalytics();
     links = [];
   });
@@ -66,6 +71,8 @@ void main() {
           groupsCheckInRepositoryProvider.overrideWith(
             (ref) => ref.watch(checkInRepositoryProvider),
           ),
+          announcementRepositoryProvider.overrideWithValue(announcements),
+          announcementCandidatesProvider.overrideWith(steadyAnnouncements),
         ],
         appLinkOpenerProvider.overrideWithValue((uri) async {
           links.add(uri);
@@ -277,6 +284,40 @@ void main() {
         expect(weeks.calls, isEmpty);
       });
     }
+
+    testWidgets('agreed to an earlier version: Today says what changed once, '
+        'and agreeing sends the week at once', (tester) async {
+      await inCrew();
+      consent.agreed = GroupsConsent.currentVersion - 1;
+      members.consentGiven = false;
+      final container = await pumpApp(tester, coldStart: '/');
+      expect(find.text(groupsChangedAnnouncement.title), findsOneWidget);
+      expect(weeks.calls, isEmpty);
+      await tester.tap(find.text("See what's shared"));
+      await tester.pumpAndSettle();
+      expect(location(container), '/groups-consent');
+      members.consentGiven = true;
+      await tapKey(tester, 'groupsConsentAgree');
+      expect(location(container), '/');
+      expect(weeks.sent, hasLength(1));
+      expect(find.text(groupsChangedAnnouncement.title), findsNothing);
+    });
+
+    testWidgets('"Not now" to what changed: Today does not say it again, the '
+        'Groups tab still does', (tester) async {
+      await inCrew();
+      consent.agreed = GroupsConsent.currentVersion - 1;
+      members.consentGiven = false;
+      final container = await pumpApp(tester, coldStart: '/');
+      await tester.tap(find.text("See what's shared"));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'groupsConsentNotNow');
+      expect(find.text(groupsChangedAnnouncement.title), findsNothing);
+      container.read(routerProvider).go('/groups');
+      await tester.pumpAndSettle();
+      expect(find.text(GroupsConsent.changed), findsOneWidget);
+      expect(weeks.calls, isEmpty);
+    });
 
     testWidgets('starting a group sends the week to it', (tester) async {
       consent.agreed = GroupsConsent.currentVersion;

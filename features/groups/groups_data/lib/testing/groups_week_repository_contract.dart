@@ -18,15 +18,23 @@ abstract interface class GroupsWeekHarness {
   /// [memberId] joined [groupId] on [day].
   void setJoined(String groupId, String memberId, DateTime day);
 
-  /// Friend [from] waves at [to] on [day].
+  /// Friend [from] waves at [to] on [day], with [extra].
   void friendWaves({
     required String from,
     required String to,
     required DateTime day,
+    WaveExtra? extra,
   });
 
   /// How many different waves [memberId] sent.
   int wavesFrom(String memberId);
+
+  /// What the server kept with [from]'s wave at [to] on [day].
+  WaveExtra? sentWith({
+    required String from,
+    required String to,
+    required DateTime day,
+  });
 }
 
 /// Runs the shared `GroupsWeekRepository` contract against what [build]
@@ -207,6 +215,38 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
         );
       }
       expect(h.wavesFrom(me), 1);
+    });
+
+    test('a wave carries the line that was picked; a second one that day '
+        "doesn't change it", () async {
+      final me = await member();
+      final crew = await joined('Crew');
+      final sam = crew.members.first.id;
+      ok(await repository.wave(sam, sunday, extra: WaveLine.thankYou));
+      expect(h.sentWith(from: me, to: sam, day: sunday), WaveLine.thankYou);
+      ok(await repository.wave(sam, sunday, extra: WaveLine.thinkingOfYou));
+      expect(h.sentWith(from: me, to: sam, day: sunday), WaveLine.thankYou);
+      ok(await repository.wave(sam, saturday));
+      expect(h.sentWith(from: me, to: sam, day: saturday), isNull);
+    });
+
+    test('a wave arrives with its line', () async {
+      final me = await member();
+      final crew = await joined('Crew', people: ['Sam', 'Alex']);
+      final [sam, alex, ...] = [for (final m in crew.members) m.id];
+      h
+        ..friendWaves(
+          from: sam,
+          to: me,
+          day: sunday,
+          extra: WaveLine.thinkingOfYou,
+        )
+        ..friendWaves(from: alex, to: me, day: sunday);
+      final waves = ok(await repository.waves(sunday));
+      expect(
+        {for (final wave in waves) wave.name: wave.extra},
+        {'Sam': WaveLine.thinkingOfYou, 'Alex': null},
+      );
     });
 
     test('waves are read by day, with the groups shared, and only from people '

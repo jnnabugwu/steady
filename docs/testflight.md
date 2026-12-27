@@ -108,9 +108,9 @@ TestFlight → Test Information:
   - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
   - Log food: +. Cravings: + > Having a craving?
   - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. Settings > Charles turns it off.
-  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap Wave on one. To see your own stone, check in on Today first.
+  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap Wave on one, pick a line if you like, then Send wave. To see your own stone, check in on Today first.
 
-  4. User-generated content (1.2): the only things people write for others are a name and a group name. Groups are private, up to 8 people, by invite only; no chat, photos or search. Names are filtered. Report: Groups > Manage group > tap a name > Report this name. Reports are looked at within 2 days, and we can reset a name or ban a person. Whoever runs a group can remove someone; anyone can leave. Contact: the email in the privacy policy.
+  4. User-generated content (1.2): the only things people write for others are a name and a group name. Groups are private, up to 8 people, by invite only; no chat, photos or search. A wave can carry one of eight set lines, never typed text; only the person waved at sees it. Names are filtered. Report: Groups > Manage group > tap a name > Report this name. Reports are looked at within 2 days, and we can reset a name or ban a person. Whoever runs a group can remove someone; anyone can leave. Contact: the email in the privacy policy.
 
   5. External services: HealthKit; iCloud private database (the user's own check-ins); Steady's server on Vercel (App Attest, limits; keeps no coach or food content), which passes coach and food requests to Anthropic after consent; Neon (Groups data, after consent) and Apple push (waves); RevenueCat (subscription); Open Food Facts (barcode and food search); PostHog (anonymous usage, off in Settings > Usage sharing). No ads. Not affiliated with Cal AI.
 
@@ -279,7 +279,7 @@ none is used for tracking.
 - Everything else stays as it is: Fitness, Photos or Videos, Purchase History and the usage events
   aren't linked. Usage events about Groups must never carry a name, member ID or group ID.
 - **Checked 2026-12-24 (#415): the usage events need no new answer.** `group_created`, `group_joined`
-  (`with`: link or code), `group_left` and `wave_sent` are fixed names and one fixed label, Product
+  (`with`: link or code), `group_left` and `wave_sent` (`with`: nothing, line or sticker) are fixed names and fixed labels, Product
   Interaction already declared for Analytics, and carry no name, code or ID.
 - **Checked 2026-12-26 (the whole week you join in, #477): no new answer.** Stones from the days before
   someone joined are the same data for the same reason, and nothing else is sent.

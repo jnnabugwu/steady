@@ -1239,7 +1239,9 @@ redirects home where `groupsSupportAvailableProvider` is `false`) shows `GroupsC
 with `true` for "Agree and continue", `false` for "Not now". Start and Join open it before anything
 else. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
 `docs/PRIVACY.md`, "Groups": change them together, and **bump `GroupsConsent.currentVersion` when
-what's sent, kept or shown changes materially**.
+what's sent, kept or shown changes materially**. Someone who agreed before then sees
+`GroupsConsent.changed` on the Groups tab and one announcement on Today (`groupsChangedAnnouncement`):
+both need new words, and the announcement a new id. Agreeing sends their week at once.
 
 - **Who the person is** is `GroupsMemberRepository`: `createMember(name)`, `renameMember(name)`,
   `deleteMember()`, `memberId()`. The secret never leaves `groups_data`. Creating with a member
@@ -1289,10 +1291,12 @@ what's sent, kept or shown changes materially**.
   joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
   with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
   its time (`LastGroupWeeks`, never written down).
-- **Waves:** one a day to each friend. Received ones are read for today and yesterday (a friend's clock can
-  be behind). The group's week shows one only on the day this iPhone first read it
-  (`ReceivedWave.noticedOn`); the notification center (§5) lists it that day and the next. Today has only the
-  bell. The Week tab has nothing about groups.
+- **Waves:** one a day to each friend. Wave opens `showWaveSheet` (#470): one of eight set lines (`WaveLine`)
+  or none, never typed. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
+  words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
+  and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
+  first read it (`ReceivedWave.noticedOn`); the notification center (§5) lists it that day and the next, and
+  its "Wave back" sends a plain wave. Today has only the bell. The Week tab has nothing about groups.
 - Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
   `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md).
 - **Invite links (#413)** are `https://jnnabugwu.dev/steady/join#K7QM-4XRD` (`groupInviteLink`,
@@ -1321,7 +1325,7 @@ what's sent, kept or shown changes materially**.
   where iOS already allows notifications. The switch is `WaveNotificationsSettings`; a tap goes through
   `openWavedGroup`. **Never log the token.**
 - **Usage events (#415)** are `group_created`, `group_joined` (`with`: link or code; not for a group
-  they were already in), `group_left` (their own choice only) and `wave_sent`, recorded by the
+  they were already in), `group_left` (their own choice only) and `wave_sent` (`with`: nothing, line or sticker), recorded by the
   controllers when the server says yes. Never a name, code or ID, of anyone or any group.
 - **Not in the data export**, group names included: names are other people's too, and the person's own
   stones are already in it as check-ins (`docs/technical_decisions.md`, "Groups: usage events, the
@@ -1604,8 +1608,8 @@ survives deleting the app. A Keychain error is a failure, never "no member", whi
 one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
 them first, and turning a code off, removing someone, leaving or losing the group forgets that group's (#412).
 `groups_week.json` (`FileGroupsWeekNotesStore`, #411) is what this iPhone remembers about their
-groups' weeks: who they waved at and when, and which waves were
-noticed and opened. Random IDs and days only, never a name or a stone; device-only like the consent, in the
+groups' weeks: who they waved at, when and with which line, and which waves were
+noticed and opened. Random IDs, days and line IDs only, never a name or a stone; device-only like the consent, in the
 person's own device backup, and cleared once they're in no group or delete their group data. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
 skipped day is never sent.
 `FileWaveNotificationSettingsRepository` keeps `wave_notifications.json` (`{"version": 1, "on",
