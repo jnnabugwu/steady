@@ -241,4 +241,14 @@ void main() {
     expect(theme.radius, outside.radius);
     expect(text, SteadyPalette.dark.textPrimary);
   });
+
+  test('the fade between the looks starts at one and ends at the other', () {
+    const light = SteadyPalette.light;
+    const dark = SteadyPalette.dark;
+    expect(SteadyPalette.lerp(light, dark, 0), light);
+    expect(SteadyPalette.lerp(light, dark, 1), dark);
+    final half = SteadyPalette.lerp(light, dark, 0.5);
+    expect(half.bgScreen, Color.lerp(light.bgScreen, dark.bgScreen, 0.5));
+    expect(half.glow, Color.lerp(light.glow, dark.glow, 0.5));
+  });
 }

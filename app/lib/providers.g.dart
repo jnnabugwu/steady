@@ -638,64 +638,6 @@ final class OnboardingSupportAvailableProvider
 String _$onboardingSupportAvailableHash() =>
     r'0150f43dfe3b7d8aac9f5ad16a70a542724af004';
 
-/// Whether the app shows its light or dark colors (#488). Dark for everyone
-/// until #489 adds the switch and the change at 6 PM. To look at light on a
-/// debug build, run with `--dart-define=STEADY_LIGHT=true`.
-///
-/// `keepAlive`: app-scoped, read by the app root.
-
-@ProviderFor(appBrightness)
-final appBrightnessProvider = AppBrightnessProvider._();
-
-/// Whether the app shows its light or dark colors (#488). Dark for everyone
-/// until #489 adds the switch and the change at 6 PM. To look at light on a
-/// debug build, run with `--dart-define=STEADY_LIGHT=true`.
-///
-/// `keepAlive`: app-scoped, read by the app root.
-
-final class AppBrightnessProvider
-    extends $FunctionalProvider<Brightness, Brightness, Brightness>
-    with $Provider<Brightness> {
-  /// Whether the app shows its light or dark colors (#488). Dark for everyone
-  /// until #489 adds the switch and the change at 6 PM. To look at light on a
-  /// debug build, run with `--dart-define=STEADY_LIGHT=true`.
-  ///
-  /// `keepAlive`: app-scoped, read by the app root.
-  AppBrightnessProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'appBrightnessProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$appBrightnessHash();
-
-  @$internal
-  @override
-  $ProviderElement<Brightness> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  Brightness create(Ref ref) {
-    return appBrightness(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Brightness value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<Brightness>(value),
-    );
-  }
-}
-
-String _$appBrightnessHash() => r'bc8699c44b547221bb85b16aa429936c140f7c74';
-
 /// How app-level screens open an external link (Settings' privacy policy).
 /// Defaults to the system browser through `url_launcher`; tests override
 /// it so they never reach the plugin.

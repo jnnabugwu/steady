@@ -140,6 +140,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/about_card.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
+import 'package:steady/appearance_card.dart';
 import 'package:steady/apple_health_card.dart';
 import 'package:steady/cal_ai_import_card.dart';
 import 'package:steady/developer_card.dart';
@@ -809,6 +810,8 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
             unawaited(const AboutMeRoute().push<void>(context));
           },
         ),
+      // Light or dark, and the change at 6 PM (#489).
+      const AppearanceCard(),
       // The evening check-in notification (#211). Renders nothing on macOS.
       const CheckInReminderSettingsCard(),
       // The workout plan and what counts toward it (#292). Renders nothing

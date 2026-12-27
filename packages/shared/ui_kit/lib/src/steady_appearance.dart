@@ -13,10 +13,15 @@ class SteadyAppearance extends StatelessWidget {
   const SteadyAppearance({
     required this.brightness,
     required this.child,
+    this.palette,
     super.key,
   });
 
   final Brightness brightness;
+
+  /// The colors to draw in, while [SteadyLook] fades between the two looks.
+  /// [brightness]'s own when `null`.
+  final SteadyPalette? palette;
   final Widget child;
 
   @override
@@ -26,7 +31,7 @@ class SteadyAppearance extends StatelessWidget {
       // Named for its text: dark text on light, light text on dark.
       value: light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
       child: SteadyPaletteScope(
-        palette: SteadyPalette.forBrightness(brightness),
+        palette: palette ?? SteadyPalette.forBrightness(brightness),
         child: ComponentTheme<PrimaryButtonTheme>(
           data: light ? _lightPrimary : const PrimaryButtonTheme(),
           child: ComponentTheme<DestructiveButtonTheme>(
@@ -66,6 +71,68 @@ class SteadyAppearance extends StatelessWidget {
       decoration is BoxDecoration
       ? decoration.copyWith(color: color)
       : decoration;
+}
+
+/// Builds an app in [brightness], fading from one look to the other over
+/// [fade] when it changes (#489). [Duration.zero] changes at once, and so
+/// does the first build.
+///
+/// [builder] gets the theme for the app and what to wrap its surface in
+/// (`ShadcnApp`'s `surfaceBuilder`).
+class SteadyLook extends StatelessWidget {
+  const SteadyLook({
+    required this.brightness,
+    required this.fade,
+    required this.builder,
+    super.key,
+  });
+
+  /// How long the change at 6 PM takes. Any slower and text is hard to read
+  /// halfway through.
+  static const fadeDuration = Duration(seconds: 1);
+
+  final Brightness brightness;
+  final Duration fade;
+  final Widget Function(
+    BuildContext context,
+    ThemeData theme,
+    Widget Function(BuildContext context, Widget child) surface,
+  )
+  builder;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    // 0 is light, 1 is dark.
+    tween: Tween(end: brightness == Brightness.light ? 0 : 1),
+    duration: fade,
+    curve: Curves.easeInOut,
+    builder: (context, dark, _) {
+      final theme = dark <= 0
+          ? steadyLightTheme
+          : dark >= 1
+          ? steadyTheme
+          : ThemeData.lerp(steadyLightTheme, steadyTheme, dark);
+      return builder(
+        context,
+        theme,
+        (context, child) => SteadyAppearance(
+          brightness: dark < 0.5 ? Brightness.light : Brightness.dark,
+          palette: SteadyPalette.lerp(
+            SteadyPalette.light,
+            SteadyPalette.dark,
+            dark,
+          ),
+          // ShadcnApp animates its theme by itself, which would leave the
+          // page behind its own text. Only the colors: its scaling stays.
+          child: Theme(
+            data: Theme.of(context)
+                .copyWith(colorScheme: () => theme.colorScheme),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Draws [child] in the dark colors whatever the app is showing: the pictures
