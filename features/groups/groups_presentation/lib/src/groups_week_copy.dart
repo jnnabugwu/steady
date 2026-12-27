@@ -1,4 +1,5 @@
 import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/wave_extra_view.dart';
 
 /// The words of a group's week, and waves (#411). "Stones",
 /// never what they're about, and a day without one is only "no stone":
@@ -24,6 +25,14 @@ abstract final class GroupsWeekCopy {
   /// What they picked to send, or what a friend sent.
   static String quoted(WaveLine line) => '“${line.words}”';
 
+  /// What came with a friend's wave, in the notification center: a line's
+  /// words, as in the notification. `null` for a plain wave.
+  static String? sentYou(WaveExtra? extra) => switch (extra) {
+    final WaveLine line => quoted(line),
+    WaveSticker() => 'Sent you a sticker',
+    null => null,
+  };
+
   /// Under the sheet's title. Nothing has to be picked.
   static String addALine(String name) =>
       'Add a line if you like. Only $name sees it.';
@@ -41,8 +50,14 @@ abstract final class GroupsWeekCopy {
   static String waveAt(String name) => 'Wave at $name';
 
   /// In its place once waved, as screen readers say it.
-  static String wavedAt(String name, {WaveLine? line}) =>
-      ['You waved at $name today', ?line?.words].join(': ');
+  static String wavedAt(String name, {WaveExtra? extra}) => [
+    'You waved at $name today',
+    ?switch (extra) {
+      final WaveLine line => line.words,
+      final WaveSticker sticker => '${sticker.art.label} sticker',
+      null => null,
+    },
+  ].join(': ');
 
   /// Under a friend who waved. Without "today" when it was already
   /// yesterday where they are.

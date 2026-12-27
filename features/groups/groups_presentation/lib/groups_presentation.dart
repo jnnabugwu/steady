@@ -32,6 +32,7 @@ export 'src/my_groups_controller.dart';
 export 'src/providers.dart';
 export 'src/start_group_module.dart';
 export 'src/stones_to_send.dart';
+export 'src/wave_extra_view.dart';
 export 'src/wave_notifications_controller.dart';
 export 'src/wave_notifications_copy.dart';
 export 'src/wave_notifications_module.dart';

@@ -226,14 +226,19 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
       expect(h.sentWith(from: me, to: sam, day: sunday), WaveLine.thankYou);
       ok(await repository.wave(sam, sunday, extra: WaveLine.thinkingOfYou));
       expect(h.sentWith(from: me, to: sam, day: sunday), WaveLine.thankYou);
-      ok(await repository.wave(sam, saturday));
-      expect(h.sentWith(from: me, to: sam, day: saturday), isNull);
+      ok(await repository.wave(sam, saturday, extra: WaveSticker.highFive));
+      expect(
+        h.sentWith(from: me, to: sam, day: saturday),
+        WaveSticker.highFive,
+      );
+      ok(await repository.wave(sam, friday));
+      expect(h.sentWith(from: me, to: sam, day: friday), isNull);
     });
 
-    test('a wave arrives with its line', () async {
+    test('a wave arrives with its line or sticker', () async {
       final me = await member();
-      final crew = await joined('Crew', people: ['Sam', 'Alex']);
-      final [sam, alex, ...] = [for (final m in crew.members) m.id];
+      final crew = await joined('Crew', people: ['Sam', 'Alex', 'Kim']);
+      final [sam, alex, kim, ...] = [for (final m in crew.members) m.id];
       h
         ..friendWaves(
           from: sam,
@@ -241,11 +246,21 @@ void runGroupsWeekRepositoryContractTests(GroupsWeekHarness Function() build) {
           day: sunday,
           extra: WaveLine.thinkingOfYou,
         )
+        ..friendWaves(
+          from: kim,
+          to: me,
+          day: sunday,
+          extra: WaveSticker.highFive,
+        )
         ..friendWaves(from: alex, to: me, day: sunday);
       final waves = ok(await repository.waves(sunday));
       expect(
         {for (final wave in waves) wave.name: wave.extra},
-        {'Sam': WaveLine.thinkingOfYou, 'Alex': null},
+        {
+          'Sam': WaveLine.thinkingOfYou,
+          'Kim': WaveSticker.highFive,
+          'Alex': null,
+        },
       );
     });
 

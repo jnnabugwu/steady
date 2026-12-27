@@ -10,6 +10,7 @@ import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
+import 'package:groups_presentation/src/wave_extra_view.dart';
 import 'package:groups_presentation/src/wave_sheet.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -299,6 +300,13 @@ class _PersonCard extends StatelessWidget {
               color: SteadyColors.accentTealHover,
             ),
           ),
+          if (received.wave.extra case final extra?) ...[
+            const SizedBox(height: 4),
+            WaveExtraView(
+              extra,
+              key: Key('groupWaveCarried_${person.memberId}'),
+            ),
+          ],
         ],
         if (!isYou) ...[const SizedBox(height: 12), _button()],
       ],
@@ -369,12 +377,8 @@ class _Waved extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final line = switch (extra) {
-      final WaveLine line => line,
-      null => null,
-    };
     return Semantics(
-      label: GroupsWeekCopy.wavedAt(name, line: line),
+      label: GroupsWeekCopy.wavedAt(name, extra: extra),
       excludeSemantics: true,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
@@ -383,14 +387,8 @@ class _Waved extends StatelessWidget {
           spacing: 2,
           children: [
             const Text(GroupsWeekCopy.waved, style: SteadyType.body),
-            if (line != null)
-              Text(
-                GroupsWeekCopy.quoted(line),
-                textAlign: TextAlign.center,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
-                ),
-              ),
+            if (extra case final extra?)
+              WaveExtraView(extra, align: TextAlign.center),
           ],
         ),
       ),

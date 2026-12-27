@@ -243,6 +243,65 @@ void main() {
     expect(s.container.read(groupWavesProvider).every((w) => w.opened), isTrue);
   });
 
+  testWidgets('what came with a wave is under it: the line, or the sticker, '
+      'which VoiceOver reads by name (#471)', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final crew = await crewWith(['Sam', 'Alex', 'Kim']);
+    final [sam, alex, kim] = [
+      for (final name in ['Sam', 'Alex', 'Kim']) friend(crew, name),
+    ];
+    s.weeks
+      ..friendWaves(
+        from: sam,
+        to: await me(),
+        day: day(4),
+        extra: WaveLine.hopeTodaysGood,
+      )
+      ..friendWaves(
+        from: alex,
+        to: await me(),
+        day: day(4),
+        extra: WaveSticker.highFive,
+      )
+      ..friendWaves(from: kim, to: await me(), day: day(4));
+    await s.pump(tester, s.home());
+    Finder on(String id, Finder what) =>
+        find.descendant(of: byKey('groupWaveCarried_$id'), matching: what);
+    expect(
+      on(sam, find.text('“${WaveLine.hopeTodaysGood.words}”')),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<CharlesStickerArt>(on(alex, find.byType(CharlesStickerArt)))
+          .sticker,
+      CharlesSticker.highFive,
+    );
+    expect(find.bySemanticsLabel('High five sticker'), findsOneWidget);
+    expect(byKey('groupWaveCarried_$kim'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('a sticker fits at three times the text size', (tester) async {
+    final crew = await crewWith(['Sam']);
+    s.weeks.friendWaves(
+      from: friend(crew, 'Sam'),
+      to: await me(),
+      day: day(4),
+      extra: WaveSticker.wholeCrew,
+    );
+    await s.pump(tester, s.home(), textScale: 3);
+    expect(find.byType(CharlesStickerArt), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('every sticker has its drawing', () {
+    for (final sticker in WaveSticker.values) {
+      expect(sticker.art.name, sticker.name);
+    }
+    expect(WaveSticker.betterTogether, hasLength(10));
+  });
+
   testWidgets('a tab that is not on screen opens nothing, and reads again '
       'when it comes back', (tester) async {
     final crew = await crewWith(['Sam']);

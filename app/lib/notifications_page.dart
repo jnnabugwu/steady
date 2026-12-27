@@ -256,11 +256,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   ];
 
   Widget _row(SteadyNotification item, int index) {
-    final (Widget lead, String title, String? detail) = switch (item) {
+    final (Widget lead, String title, String detail) = switch (item) {
       WaveNotification(:final received, :final groupName) => (
         _NameStone(name: received.wave.name, index: index),
         GroupsWeekCopy.wavedAtYou(received.wave.name, today: received.isToday),
-        groupName,
+        // What came with it, then the group, which the row opens.
+        [?GroupsWeekCopy.sentYou(received.wave.extra), ?groupName].join(' · '),
       ),
       GroupNoticeNotification(:final notice) => (
         const _LeadIcon(LucideIcons.users, SteadyColors.accentTealHover),

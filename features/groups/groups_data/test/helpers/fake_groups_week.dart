@@ -33,7 +33,11 @@ class FakeGroupsWeek {
 
   /// The IDs steady-backend's `src/groups/wave-extras.ts` takes, of those a
   /// test sends. Anything else is refused, as it is there.
-  static const _known = {'line.thinking-of-you', 'line.thank-you'};
+  static const _known = {
+    'line.thinking-of-you',
+    'line.thank-you',
+    'sticker.high-five',
+  };
 
   static final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 

@@ -267,6 +267,7 @@ class SentWaves extends _$SentWaves {
           carried: switch (extra) {
             null => WaveSentWith.nothing,
             WaveLine() => WaveSentWith.line,
+            WaveSticker() => WaveSentWith.sticker,
           },
         ),
       );
