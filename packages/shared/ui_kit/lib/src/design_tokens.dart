@@ -188,6 +188,92 @@ abstract final class SteadyColors {
   /// The ground shadow under the tortoise, black at 0.45.
   static const mascotShadow = Color.fromRGBO(0, 0, 0, 0.45);
 
+  // --- Charles's stickers (#472) ---
+  //
+  // What the stickers add to the mascot's colours. For the drawings only,
+  // never for text or a status.
+
+  /// The die-cut edge, snow, and white things in a sticker.
+  static const stickerWhite = Color(0xFFF3F6F5);
+
+  /// Hearts, blankets and his cheeks: a dusty pink.
+  static const stickerPink = Color(0xFFD99A9A);
+
+  /// The checks on a pink blanket.
+  static const stickerPinkLight = Color(0xFFF1D3D0);
+
+  /// A line drawn on [stickerPink].
+  static const stickerPinkDeep = Color(0xFF9C6262);
+
+  /// Headbands, trainers and a cape: a soft coral.
+  static const stickerCoral = Color(0xFFD98A74);
+
+  /// Stars, the sun and a party hat's top.
+  static const stickerYellow = Color(0xFFEBCB7A);
+
+  /// The shaded side of something [stickerYellow].
+  static const stickerYellowDeep = Color(0xFFD9B45C);
+
+  /// The beach, popcorn and a snail.
+  static const stickerSand = Color(0xFFE3CB8C);
+
+  /// Leaves.
+  static const stickerLeaf = Color(0xFF8DB878);
+
+  /// A leaf that catches the light.
+  static const stickerLeafLight = Color(0xFFA3CB8D);
+
+  /// Stems, and the darker leaves.
+  static const stickerStem = Color(0xFF7FA36B);
+
+  /// Umbrella and flag poles.
+  static const stickerPole = Color(0xFFD8C7A3);
+
+  /// Logs, handles and reading glasses.
+  static const stickerWood = Color(0xFF8A6243);
+
+  /// The cat.
+  static const stickerCat = Color(0xFFD9A066);
+
+  /// The cat's stripes.
+  static const stickerCatStripe = Color(0xFFB57F48);
+
+  /// A campfire, a carrot nose and a beak.
+  static const stickerFlame = Color(0xFFE0975A);
+
+  /// Barbells, string and steam.
+  static const stickerMetal = Color(0xFFC9D3D1);
+
+  /// Bubbles, wind and glass.
+  static const stickerIce = Color(0xFFC9DCF0);
+
+  /// A friend's blue shell, lit from above; [steps] in the middle.
+  static const stickerBlueShellLight = Color(0xFF9DB4D6);
+
+  /// The base of the blue shell.
+  static const stickerBlueShellDeep = Color(0xFF64809F);
+
+  /// The band under the blue shell.
+  static const stickerBlueShellRim = Color(0xFF536C8C);
+
+  /// A friend's purple shell, lit from above; [caloriesBurned] in the middle.
+  static const stickerPurpleShellLight = Color(0xFFC0A8BF);
+
+  /// The base of the purple shell.
+  static const stickerPurpleShellDeep = Color(0xFF86708A);
+
+  /// The band under the purple shell.
+  static const stickerPurpleShellRim = Color(0xFF705C73);
+
+  /// A friend's tan shell, lit from above; [caloriesEaten] in the middle.
+  static const stickerTanShellLight = Color(0xFFD6BC95);
+
+  /// The base of the tan shell.
+  static const stickerTanShellDeep = Color(0xFF9E845D);
+
+  /// The band under the tan shell.
+  static const stickerTanShellRim = Color(0xFF86704E);
+
   // --- Workouts (the workout week, #294) ---
 
   /// A workout Apple Health recorded: the stones on Today's workout card and
