@@ -99,9 +99,9 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
                     widget.onChanged(on ? _name.text.trim() : null);
                   }
                 : null,
-            trailing: const Text(
+            trailing: Text(
               FoodLogCopy.saveForNextTime,
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ),
         ),
@@ -109,10 +109,10 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
           Text(
             reason,
             key: const Key('foodLogSaveFoodUnavailable'),
-            style: _caption,
+            style: _caption(context),
           )
         else if (_on) ...[
-          const Text(FoodLogCopy.savedNameLabel, style: _caption),
+          Text(FoodLogCopy.savedNameLabel, style: _caption(context)),
           TextField(
             key: const Key('foodLogSaveFoodName'),
             controller: _name,
@@ -132,16 +132,16 @@ class _SaveFoodFieldState extends State<SaveFoodField> {
                 ? FoodLogCopy.savedNameNeeded
                 : FoodLogCopy.savedFoodsStayHere,
             key: const Key('foodLogSaveFoodNote'),
-            style: _caption,
+            style: _caption(context),
           ),
         ],
       ],
     );
   }
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }

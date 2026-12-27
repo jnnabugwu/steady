@@ -115,9 +115,9 @@ class PdfImportModule extends ConsumerWidget {
                     Text(
                       'Seven made-up days from January 2025, to see how '
                       'importing works.',
-                      style: SteadyType.body.copyWith(
+                      style: context.steadyType.body.copyWith(
                         fontSize: 13,
-                        color: SteadyColors.textMuted,
+                        color: context.steadyColors.textMuted,
                       ),
                     ),
                     if (pickNote case final note?) ...[
@@ -125,9 +125,9 @@ class PdfImportModule extends ConsumerWidget {
                       Text(
                         note,
                         key: const Key('pdfImport_pickNote'),
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontSize: 13,
-                          color: SteadyColors.textMuted,
+                          color: context.steadyColors.textMuted,
                         ),
                       ),
                     ],
@@ -167,7 +167,7 @@ class PdfImportModule extends ConsumerWidget {
                         Text(
                           "Couldn't import: ${commitFailure.message}",
                           key: const Key('pdfImport_commitError'),
-                          style: SteadyType.body,
+                          style: context.steadyType.body,
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -201,8 +201,8 @@ class PdfImportModule extends ConsumerWidget {
                             'These are sample days. Remove them anytime in '
                             'Settings → Sample data.',
                             key: const Key('pdfImport_sampleHint'),
-                            style: SteadyType.body.copyWith(
-                              color: SteadyColors.textMuted,
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textMuted,
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -245,7 +245,7 @@ class _PreviewSkeleton extends StatelessWidget {
               Text(
                 caption,
                 key: const Key('pdfImport_readingCaption'),
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
               ),
               const SizedBox(height: 6),
               const SteadySkeleton.line(widthFactor: 0.5),
@@ -304,8 +304,8 @@ class _Header extends StatelessWidget {
               onPressed: onBack,
             ),
             const SizedBox(height: 12),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -317,11 +317,14 @@ class _Header extends StatelessWidget {
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: SteadyColors.accentTealHover,
+                      color: context.steadyColors.accentTealHover,
                     ),
                   ),
-                  SizedBox(height: 4),
-                  Text('Import from Cal AI', style: SteadyType.headline),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Import from Cal AI',
+                    style: context.steadyType.headline,
+                  ),
                 ],
               ),
             ),
@@ -356,11 +359,11 @@ class _Message extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+              Text(eyebrow.toUpperCase(), style: context.steadyType.eyebrow),
               const SizedBox(height: 4),
-              Text(title, style: SteadyType.cardTitle),
+              Text(title, style: context.steadyType.cardTitle),
               const SizedBox(height: 8),
-              Text(body, style: SteadyType.body),
+              Text(body, style: context.steadyType.body),
               if (action case final action?) ...[
                 const SizedBox(height: 16),
                 action,
@@ -434,12 +437,15 @@ class _GlassPill extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  static final AbstractButtonStyle _style = const ButtonStyle.secondary()
-      .withBackgroundColor(
-        color: SteadyColors.glassControlFill,
-        hoverColor: SteadyColors.glassControlBorder,
-      )
-      .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
+  static AbstractButtonStyle _style(BuildContext context) =>
+      const ButtonStyle.secondary()
+          .withBackgroundColor(
+            color: context.steadyColors.glassControlFill,
+            hoverColor: context.steadyColors.glassControlBorder,
+          )
+          .withBorder(
+            border: Border.all(color: context.steadyColors.glassControlBorder),
+          );
 
   @override
   Widget build(BuildContext context) {
@@ -447,7 +453,7 @@ class _GlassPill extends StatelessWidget {
       height: 44,
       child: Button(
         key: buttonKey,
-        style: _style,
+        style: _style(context),
         onPressed: onPressed,
         alignment: Alignment.center,
         child: Text(label, style: _pillLabel),
@@ -479,14 +485,17 @@ class _Preview extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Step 2 · Review'.toUpperCase(), style: SteadyType.eyebrow),
+              Text(
+                'Step 2 · Review'.toUpperCase(),
+                style: context.steadyType.eyebrow,
+              ),
               const SizedBox(height: 4),
               Text(
                 '${_dayCount(days.length)} found',
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
               ),
               const SizedBox(height: 2),
-              Text(range, style: SteadyType.body),
+              Text(range, style: context.steadyType.body),
             ],
           ),
         ),
@@ -511,7 +520,7 @@ class _Preview extends StatelessWidget {
                               Text(
                                 '${entry.name} · '
                                 '${_formatCalories(entry.calories)} kcal',
-                                style: SteadyType.body,
+                                style: context.steadyType.body,
                               ),
                           ],
                         ),
@@ -542,8 +551,8 @@ class _DayRow extends StatelessWidget {
         Expanded(
           child: Text(
             _formatDay(day.date),
-            style: SteadyType.body.copyWith(
-              color: SteadyColors.textPrimary,
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -551,10 +560,10 @@ class _DayRow extends StatelessWidget {
         Text(
           '${_formatCalories(day.caloriesEaten)} kcal · '
           '$entries ${entries == 1 ? 'entry' : 'entries'}',
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 13,
             fontFeatures: const [FontFeature.tabularFigures()],
-            color: SteadyColors.caloriesEaten,
+            color: context.steadyColors.caloriesEaten,
           ),
         ),
       ],

@@ -90,13 +90,13 @@ class _SubscriptionSettingsCardState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Subscription', style: SteadyType.cardTitle),
+            Text('Subscription', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
             switch (status) {
               _ when value != null => Text(
                 PaywallCopy.status(value, foodEstimates: widget.foodEstimates),
                 key: const Key('subscriptionStatusLine'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
               AsyncError() => Text(
                 notConfigured
@@ -105,7 +105,7 @@ class _SubscriptionSettingsCardState
                       )!
                     : 'Couldn’t check your subscription just now.',
                 key: const Key('subscriptionStatusError'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
               // The status line's place, until the store answers.
               _ => const Align(
@@ -116,10 +116,10 @@ class _SubscriptionSettingsCardState
             },
             if (testBuild) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 PaywallCopy.testBuildNote,
-                key: Key('subscriptionTestBuildNote'),
-                style: SteadyType.body,
+                key: const Key('subscriptionTestBuildNote'),
+                style: context.steadyType.body,
               ),
             ],
             if (!notConfigured) ...[
@@ -166,7 +166,7 @@ class _SubscriptionSettingsCardState
               Text(
                 message,
                 key: const Key('subscriptionRestoreMessage'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
           ],

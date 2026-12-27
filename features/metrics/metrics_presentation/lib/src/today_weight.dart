@@ -66,7 +66,7 @@ class TodayWeightCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Weight trend', style: _labelStyle),
+                  Text('Weight trend', style: _labelStyle(context)),
                   const SizedBox(height: 6),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -76,22 +76,22 @@ class TodayWeightCard extends StatelessWidget {
                       Text(
                         trend.value,
                         key: const Key('todayWeightTrend'),
-                        style: SteadyType.metricValue,
+                        style: context.steadyType.metricValue,
                       ),
-                      Text(trend.unit, style: _unitStyle),
+                      Text(trend.unit, style: _unitStyle(context)),
                     ],
                   ),
                   const SizedBox(height: 8),
                   Text(
                     todayLine,
                     key: const Key('todayWeightReading'),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Smoothed over your last $healthHistoryDays days of '
                     'weigh-ins, so one day’s swing barely moves it.',
-                    style: _captionStyle,
+                    style: _captionStyle(context),
                   ),
                 ],
               ),
@@ -114,23 +114,23 @@ class TodayWeightCard extends StatelessWidget {
   }
 
   /// `MetricTile`'s label style, so the card reads as one of the metrics.
-  static const _labelStyle = TextStyle(
+  static TextStyle _labelStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 12,
     fontWeight: FontWeight.w500,
-    color: SteadyColors.textSecondary,
+    color: context.steadyColors.textSecondary,
   );
 
-  static const _unitStyle = TextStyle(
+  static TextStyle _unitStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 11,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 
-  static const _captionStyle = TextStyle(
+  static TextStyle _captionStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 12,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 
@@ -152,16 +152,16 @@ class TodayLogWeightCard extends StatelessWidget {
       child: Row(
         spacing: 12,
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               spacing: 4,
               children: [
-                Text('Weight', style: TodayWeightCard._labelStyle),
+                Text('Weight', style: TodayWeightCard._labelStyle(context)),
                 Text(
                   'Log a weigh-in. It’s saved to Apple Health.',
-                  style: TodayWeightCard._captionStyle,
+                  style: TodayWeightCard._captionStyle(context),
                 ),
               ],
             ),

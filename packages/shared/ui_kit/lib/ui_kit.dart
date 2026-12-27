@@ -3,6 +3,7 @@
 library;
 
 export 'src/design_tokens.dart';
+export 'src/steady_palette.dart';
 export 'src/steady_theme.dart';
 export 'src/stickers/charles_sticker.dart';
 export 'src/widgets/cairn_week.dart';

@@ -42,7 +42,7 @@ class CravingHomeSection extends ConsumerWidget {
               line,
               key: const Key('cravingWeekLine'),
               textAlign: TextAlign.center,
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 8),
           ],

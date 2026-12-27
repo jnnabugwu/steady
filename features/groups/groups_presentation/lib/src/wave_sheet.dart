@@ -88,9 +88,9 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
     child: DecoratedBox(
       key: const Key('waveSheet'),
       decoration: BoxDecoration(
-        color: SteadyColors.bgCard,
+        color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        border: Border.all(color: SteadyColors.glassBorder),
+        border: Border.all(color: context.steadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
       child: SteadyLoading(
@@ -127,9 +127,9 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
                       _Tab.stickers => _stickers(),
                     },
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       GroupsWeekCopy.oneADay,
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -183,7 +183,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
               header: true,
               child: Text(
                 GroupsWeekCopy.waveAt(widget.name),
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
               ),
             ),
           ),
@@ -200,11 +200,14 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
           ),
         ],
       ),
-      Text(GroupsWeekCopy.addSomething(widget.name), style: SteadyType.body),
+      Text(
+        GroupsWeekCopy.addSomething(widget.name),
+        style: context.steadyType.body,
+      ),
       const SizedBox(height: 14),
       DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.bgScreen,
+          color: context.steadyColors.bgScreen,
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Padding(
@@ -252,7 +255,9 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
           child: Text(
             line.words,
             textAlign: TextAlign.center,
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
         ),
     ],
@@ -304,7 +309,7 @@ class _SectionTitle extends StatelessWidget {
       header: true,
       child: Text(
         text,
-        style: SteadyType.body.copyWith(fontWeight: FontWeight.w600),
+        style: context.steadyType.body.copyWith(fontWeight: FontWeight.w600),
       ),
     ),
   );
@@ -363,16 +368,16 @@ class _TabButton extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: selected ? SteadyColors.glassControlBorder : null,
+            color: selected ? context.steadyColors.glassControlBorder : null,
             borderRadius: BorderRadius.circular(SteadyRadii.pill),
           ),
           child: Center(
             child: Text(
               text,
               textAlign: TextAlign.center,
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 fontWeight: FontWeight.w600,
-                color: selected ? SteadyColors.textPrimary : null,
+                color: selected ? context.steadyColors.textPrimary : null,
               ),
             ),
           ),
@@ -412,13 +417,13 @@ class _Tile extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: picked
-                ? SteadyColors.accentTealTint(0.16)
-                : SteadyColors.glassControlFill,
+                ? context.steadyColors.accentTealTint(0.16)
+                : context.steadyColors.glassControlFill,
             borderRadius: BorderRadius.circular(SteadyRadii.option),
             border: Border.all(
               color: picked
-                  ? SteadyColors.accentTeal
-                  : SteadyColors.glassControlBorder,
+                  ? context.steadyColors.accentTeal
+                  : context.steadyColors.glassControlBorder,
             ),
           ),
           child: Center(

@@ -65,26 +65,26 @@ class WorkoutStone extends StatelessWidget {
     const width = 30.0;
     const height = 14.0;
     return switch (mark) {
-      WorkoutMark.recorded => const DecoratedBox(
+      WorkoutMark.recorded => DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.workout,
-          borderRadius: BorderRadius.all(Radius.circular(height / 2)),
+          color: context.steadyColors.workout,
+          borderRadius: const BorderRadius.all(Radius.circular(height / 2)),
         ),
-        child: SizedBox(width: width, height: height),
+        child: const SizedBox(width: width, height: height),
       ),
-      WorkoutMark.saidYes => const CustomPaint(
+      WorkoutMark.saidYes => CustomPaint(
         painter: DashedOutlinePainter(
-          color: SteadyColors.workout,
+          color: context.steadyColors.workout,
           radius: height / 2,
         ),
-        child: SizedBox(width: width, height: height),
+        child: const SizedBox(width: width, height: height),
       ),
-      WorkoutMark.empty => const DecoratedBox(
+      WorkoutMark.empty => DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.statusSkipped,
-          borderRadius: BorderRadius.all(Radius.circular(height / 2)),
+          color: context.steadyColors.statusSkipped,
+          borderRadius: const BorderRadius.all(Radius.circular(height / 2)),
         ),
-        child: SizedBox(width: width, height: height),
+        child: const SizedBox(width: width, height: height),
       ),
     };
   }
@@ -119,7 +119,7 @@ class WorkoutCell extends StatelessWidget {
     Widget number(Color color) => Center(
       child: Text(
         '$count',
-        style: SteadyType.body.copyWith(
+        style: context.steadyType.body.copyWith(
           fontSize: 12,
           height: 1,
           fontWeight: FontWeight.w800,
@@ -131,36 +131,38 @@ class WorkoutCell extends StatelessWidget {
       WorkoutMark.recorded => Padding(
         padding: inset,
         child: DecoratedBox(
-          decoration: const BoxDecoration(
-            color: SteadyColors.workout,
-            borderRadius: BorderRadius.all(Radius.circular(SteadyRadii.sm)),
+          decoration: BoxDecoration(
+            color: context.steadyColors.workout,
+            borderRadius: const BorderRadius.all(
+              Radius.circular(SteadyRadii.sm),
+            ),
           ),
-          child: many ? number(SteadyColors.bgScreen) : null,
+          child: many ? number(context.steadyColors.bgScreen) : null,
         ),
       ),
       WorkoutMark.saidYes => Padding(
         padding: inset,
         child: CustomPaint(
-          painter: const DashedOutlinePainter(
-            color: SteadyColors.workout,
+          painter: DashedOutlinePainter(
+            color: context.steadyColors.workout,
             radius: SteadyRadii.sm,
           ),
-          child: many ? number(SteadyColors.workout) : null,
+          child: many ? number(context.steadyColors.workout) : null,
         ),
       ),
       WorkoutMark.empty => null,
     };
     Widget cell = DecoratedBox(
       decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
+        color: context.steadyColors.bgChip,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: SizedBox(height: 34, child: pill),
     );
     if (planned && mark == WorkoutMark.empty) {
       cell = CustomPaint(
-        foregroundPainter: const DashedOutlinePainter(
-          color: SteadyColors.workoutDimmed,
+        foregroundPainter: DashedOutlinePainter(
+          color: context.steadyColors.workoutDimmed,
           radius: radius,
         ),
         child: cell,

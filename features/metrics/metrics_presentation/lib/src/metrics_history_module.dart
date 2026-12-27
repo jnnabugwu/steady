@@ -191,7 +191,7 @@ class _Header extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(22, 16, 18, 8),
         child: Row(
           children: [
-            const Expanded(child: Text('Week', style: SteadyType.headline)),
+            Expanded(child: Text('Week', style: context.steadyType.headline)),
             GlassIconButton(
               key: const Key('openSettingsButton'),
               icon: LucideIcons.settings,
@@ -226,11 +226,14 @@ class _EmptyState extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Get started'.toUpperCase(), style: SteadyType.eyebrow),
+                  Text(
+                    'Get started'.toUpperCase(),
+                    style: context.steadyType.eyebrow,
+                  ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'No days yet. Log a meal with + to get started.',
-                    style: SteadyType.cardTitle,
+                    style: context.steadyType.cardTitle,
                   ),
                 ],
               ),
@@ -259,13 +262,13 @@ class _ErrorState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(message, style: SteadyType.body),
+              Text(message, style: context.steadyType.body),
               const SizedBox(height: 14),
               SizedBox(
                 height: 44,
                 child: Button(
                   key: const Key('retryButton'),
-                  style: _glassPillStyle,
+                  style: _glassPillStyle(context),
                   alignment: Alignment.center,
                   onPressed: onRetry,
                   child: const Text('Retry', style: _pillLabel),
@@ -284,12 +287,15 @@ const _pillLabel = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
 
 /// The Pass 02 secondary pill ("Not tonight" on the artboard): shadcn's
 /// secondary button on the glass control fill and border.
-final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
-    .withBackgroundColor(
-      color: SteadyColors.glassControlFill,
-      hoverColor: SteadyColors.glassControlBorder,
-    )
-    .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
+AbstractButtonStyle _glassPillStyle(BuildContext context) =>
+    const ButtonStyle.secondary()
+        .withBackgroundColor(
+          color: context.steadyColors.glassControlFill,
+          hoverColor: context.steadyColors.glassControlBorder,
+        )
+        .withBorder(
+          border: Border.all(color: context.steadyColors.glassControlBorder),
+        );
 
 /// The history's skeleton: the week's label and its three tiles, then a few
 /// day rows (a date and its chips).
@@ -446,7 +452,7 @@ class _Overview extends StatelessWidget {
     final tiles = [
       for (final metric in MetricKind.values)
         if (averageOver(metric, finished, days) case final average?)
-          _tile(metric, average),
+          _tile(context, metric, average),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -459,7 +465,7 @@ class _Overview extends StatelessWidget {
                       '${recapWeekLabel(metricPeriod(MetricRange.week, today))}'
                   .toUpperCase(),
               key: const Key('historyWeekLabel'),
-              style: SteadyType.eyebrow,
+              style: context.steadyType.eyebrow,
             ),
           ),
           const SizedBox(height: 8),
@@ -487,7 +493,7 @@ class _Overview extends StatelessWidget {
     );
   }
 
-  Widget _tile(MetricKind metric, MetricAverage average) {
+  Widget _tile(BuildContext context, MetricKind metric, MetricAverage average) {
     final value = formatThousands(average.value);
     final label = 'Avg ${metric.title.toLowerCase()}';
     // "steps" would only repeat the label.
@@ -520,9 +526,9 @@ class _Overview extends StatelessWidget {
               key: Key('historyTileCoverage_${metric.name}'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 fontSize: 12,
-                color: SteadyColors.textTertiary,
+                color: context.steadyColors.textTertiary,
               ),
             ),
           ),
@@ -593,10 +599,10 @@ class _WeightRow extends StatelessWidget {
             child: Row(
               spacing: 12,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.scale,
                   size: 18,
-                  color: SteadyColors.textSecondary,
+                  color: context.steadyColors.textSecondary,
                 ),
                 Expanded(
                   child: Column(
@@ -605,9 +611,9 @@ class _WeightRow extends StatelessWidget {
                     children: [
                       Text(
                         'Weight · $day',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          color: SteadyColors.textSecondary,
+                          color: context.steadyColors.textSecondary,
                         ),
                       ),
                       Row(
@@ -618,15 +624,15 @@ class _WeightRow extends StatelessWidget {
                           Text(
                             weight.value,
                             key: const Key('historyWeightValue'),
-                            style: SteadyType.metricValue.copyWith(
+                            style: context.steadyType.metricValue.copyWith(
                               fontSize: 20,
                             ),
                           ),
                           Text(
                             weight.unit,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: SteadyColors.textTertiary,
+                              color: context.steadyColors.textTertiary,
                             ),
                           ),
                         ],
@@ -639,15 +645,15 @@ class _WeightRow extends StatelessWidget {
                     changeText,
                     key: const Key('historyWeightChange'),
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: SteadyColors.textSecondary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   ),
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 14,
-                  color: SteadyColors.textTertiary,
+                  color: context.steadyColors.textTertiary,
                 ),
               ],
             ),
@@ -693,12 +699,12 @@ class _DayRow extends StatelessWidget {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: SteadyType.fontFamily,
               fontFamilyFallback: SteadyType.fontFamilyFallback,
               fontSize: 15,
               fontWeight: FontWeight.w600,
-              color: SteadyColors.textPrimary,
+              color: context.steadyColors.textPrimary,
             ),
           ),
           const SizedBox(height: 2),

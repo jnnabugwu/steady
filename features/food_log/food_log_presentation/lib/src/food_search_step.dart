@@ -93,17 +93,17 @@ class FoodSearchStep extends StatelessWidget {
         ?savedFoods,
         const SizedBox(height: 14),
         if (query == null)
-          const Text(
+          Text(
             FoodLogCopy.searchHowTo,
-            key: Key('foodSearchHowTo'),
-            style: _caption,
+            key: const Key('foodSearchHowTo'),
+            style: _caption(context),
           )
         else ...[
           Semantics(
             header: true,
             child: Text(
               FoodLogCopy.inOpenFoodFacts.toUpperCase(),
-              style: SteadyType.eyebrow,
+              style: context.steadyType.eyebrow,
             ),
           ),
           const SizedBox(height: 6),
@@ -138,10 +138,10 @@ class FoodSearchStep extends StatelessWidget {
                           onPressed: () => onChoose(hit),
                         ),
                       const SizedBox(height: 10),
-                      const Text(
+                      Text(
                         FoodLogCopy.searchCredit,
-                        key: Key('foodSearchCredit'),
-                        style: _caption,
+                        key: const Key('foodSearchCredit'),
+                        style: _caption(context),
                       ),
                     ],
                   ),
@@ -175,7 +175,9 @@ class _Problem extends StatelessWidget {
       children: [
         Text(
           text,
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
         Wrap(
           spacing: 10,
@@ -239,23 +241,23 @@ class _HitRow extends StatelessWidget {
                         name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                         ),
                       ),
                       Text(
                         detail,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   LucideIcons.chevronRight,
                   size: 18,
-                  color: SteadyColors.textSecondary,
+                  color: context.steadyColors.textSecondary,
                 ),
               ],
             ),
@@ -291,8 +293,8 @@ class _HitsSkeleton extends StatelessWidget {
   );
 }
 
-const _caption = TextStyle(
+TextStyle _caption(BuildContext context) => TextStyle(
   fontFamilyFallback: SteadyType.fontFamilyFallback,
   fontSize: 13,
-  color: SteadyColors.textMuted,
+  color: context.steadyColors.textMuted,
 );

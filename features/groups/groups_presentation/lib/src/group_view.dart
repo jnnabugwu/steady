@@ -56,15 +56,15 @@ class GroupView extends StatelessWidget {
               children: [
                 const Center(child: SteadyTortoise(size: 110)),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   GroupsCopy.quietTitle,
-                  style: SteadyType.cardTitle,
+                  style: context.steadyType.cardTitle,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   GroupsCopy.quiet,
-                  style: SteadyType.body,
+                  style: context.steadyType.body,
                   textAlign: TextAlign.center,
                 ),
                 if (group.youRunIt) ...[const SizedBox(height: 18), invite],

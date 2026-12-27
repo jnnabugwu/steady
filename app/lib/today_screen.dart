@@ -252,8 +252,8 @@ class TodayScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     colors: [
-                      SteadyColors.accentTealTint(0.20),
-                      SteadyColors.accentTealTint(0),
+                      context.steadyColors.accentTealTint(0.20),
+                      context.steadyColors.accentTealTint(0),
                     ],
                   ),
                 ),
@@ -501,7 +501,7 @@ class _Header extends StatelessWidget {
                 Text(
                   todayDateLine(now),
                   key: const Key('todayDate'),
-                  style: _dateStyle,
+                  style: _dateStyle(context),
                 ),
               ],
             ),
@@ -519,12 +519,12 @@ class _Header extends StatelessWidget {
   }
 
   /// The artboard's date line: 13px, medium, in the lighter teal.
-  static const _dateStyle = TextStyle(
+  static TextStyle _dateStyle(BuildContext context) => TextStyle(
     fontFamily: SteadyType.fontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     fontWeight: FontWeight.w500,
-    color: SteadyColors.accentTealHover,
+    color: context.steadyColors.accentTealHover,
   );
 }
 

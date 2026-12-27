@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/logging_status_indicator.dart';
 
 /// One day of the 7-day window that [CairnWeek] stacks.
@@ -184,7 +185,7 @@ class CairnWeek extends StatelessWidget {
           children: [
             // Top to bottom, so the first day of the window lands at the
             // bottom (the artboard's column-reverse).
-            for (var i = days.length - 1; i >= 0; i--) _row(i),
+            for (var i = days.length - 1; i >= 0; i--) _row(context, i),
           ],
         ),
       ),
@@ -222,15 +223,15 @@ class CairnWeek extends StatelessWidget {
     );
   }
 
-  Widget _row(int i) {
+  Widget _row(BuildContext context, int i) {
     final day = days[i];
     final shape = _shapes[i];
     final upcoming = _isUpcoming(i);
     final labelColor = day.isToday
-        ? SteadyColors.accentTealHover
+        ? context.steadyColors.accentTealHover
         : upcoming
-        ? SteadyColors.textDisabled
-        : SteadyColors.textMuted;
+        ? context.steadyColors.textDisabled
+        : context.steadyColors.textMuted;
     return SizedBox(
       height: CairnStone.height,
       child: Row(
@@ -287,7 +288,7 @@ class CairnWeek extends StatelessWidget {
                 maxLines: 1,
                 softWrap: false,
                 overflow: TextOverflow.visible,
-                style: _caloriesStyle,
+                style: _caloriesStyle(context),
               ),
             ),
         ],
@@ -295,12 +296,12 @@ class CairnWeek extends StatelessWidget {
     );
   }
 
-  static const _caloriesStyle = TextStyle(
+  static TextStyle _caloriesStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 11,
     fontWeight: FontWeight.w600,
-    fontFeatures: [FontFeature.tabularFigures()],
-    color: SteadyColors.caloriesEaten,
+    fontFeatures: const [FontFeature.tabularFigures()],
+    color: context.steadyColors.caloriesEaten,
   );
 }
 
@@ -346,16 +347,17 @@ class CairnStone extends StatelessWidget {
   Widget build(BuildContext context) {
     return CustomPaint(
       size: Size(width, height),
-      painter: _StonePainter(status, slot: _slot),
+      painter: _StonePainter(status, slot: _slot, colors: context.steadyColors),
     );
   }
 }
 
 class _StonePainter extends CustomPainter {
-  const _StonePainter(this.status, {required this.slot});
+  const _StonePainter(this.status, {required this.slot, required this.colors});
 
   final LoggingStatus? status;
   final bool slot;
+  final SteadyPalette colors;
 
   /// The artboard's 8px radius. CSS clamps it to half the 15px height, so
   /// the ends are full semicircles; clamp the same way.
@@ -371,14 +373,14 @@ class _StonePainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(Offset.zero & size, radius);
     switch (status) {
       case null when slot:
-        canvas.drawRRect(rrect, Paint()..color = SteadyColors.glassFill);
+        canvas.drawRRect(rrect, Paint()..color = colors.glassFill);
       case LoggingStatus.logged:
-        canvas.drawRRect(rrect, Paint()..color = SteadyColors.statusLogged);
+        canvas.drawRRect(rrect, Paint()..color = colors.statusLogged);
       case LoggingStatus.partial:
-        canvas.drawRRect(rrect, Paint()..color = SteadyColors.statusPartial);
+        canvas.drawRRect(rrect, Paint()..color = colors.statusPartial);
       case LoggingStatus.skipped:
         canvas
-          ..drawRRect(rrect, Paint()..color = SteadyColors.statusSkipped)
+          ..drawRRect(rrect, Paint()..color = colors.statusSkipped)
           // 1px border inside the box (CSS box-sizing: border-box).
           ..drawRRect(
             rrect.deflate(0.5),
@@ -400,7 +402,7 @@ class _StonePainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = _dashWidth
-      ..color = SteadyColors.accentTealTint(0.75);
+      ..color = colors.accentTealTint(0.75);
     final dashes = Path();
     for (final metric in (Path()..addRRect(outline)).computeMetrics()) {
       final count = math.max(1, (metric.length / (_dash + _dashGap)).round());
@@ -416,7 +418,9 @@ class _StonePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_StonePainter oldDelegate) =>
-      oldDelegate.status != status || oldDelegate.slot != slot;
+      oldDelegate.colors != colors ||
+      oldDelegate.status != status ||
+      oldDelegate.slot != slot;
 }
 
 /// Drops today's stone into place when its status goes from null to a
@@ -509,14 +513,26 @@ class CairnLegend extends StatelessWidget {
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
 
-  static const _entries = <(LoggingStatus, String, String, Color)>[
-    (LoggingStatus.logged, 'Went well', 'Kept it', SteadyColors.statusLogged),
-    (LoggingStatus.partial, 'Partly', 'Partly', SteadyColors.statusPartial),
+  static List<(LoggingStatus, String, String, Color)> _entries(
+    BuildContext context,
+  ) => [
+    (
+      LoggingStatus.logged,
+      'Went well',
+      'Kept it',
+      context.steadyColors.statusLogged,
+    ),
+    (
+      LoggingStatus.partial,
+      'Partly',
+      'Partly',
+      context.steadyColors.statusPartial,
+    ),
     (
       LoggingStatus.skipped,
       'Not today',
       'Not today',
-      SteadyColors.statusSkipped,
+      context.steadyColors.statusSkipped,
     ),
   ];
 
@@ -526,7 +542,7 @@ class CairnLegend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 6,
       children: [
-        for (final (status, label, promiseLabel, color) in _entries)
+        for (final (status, label, promiseLabel, color) in _entries(context))
           if (!compact || status == LoggingStatus.skipped)
             MergeSemantics(
               child: Row(
@@ -547,40 +563,40 @@ class CairnLegend extends StatelessWidget {
                   Expanded(
                     child: Text(
                       promised ? promiseLabel : label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamilyFallback: SteadyType.fontFamilyFallback,
                         fontSize: 13,
-                        color: SteadyColors.textSecondary,
+                        color: context.steadyColors.textSecondary,
                       ),
                     ),
                   ),
                   Text(
                     '${days.where((d) => d.status == status).length}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      fontFeatures: [FontFeature.tabularFigures()],
-                      color: SteadyColors.textPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                 ],
               ),
             ),
         if (days.any((d) => d.caloriesEaten != null))
-          const MergeSemantics(
-            key: Key('cairnLegend_eaten'),
+          MergeSemantics(
+            key: const Key('cairnLegend_eaten'),
             child: Row(
               spacing: 8,
               children: [
                 DecoratedBox(
                   decoration: BoxDecoration(
-                    color: SteadyColors.caloriesEaten,
-                    borderRadius: BorderRadius.all(
+                    color: context.steadyColors.caloriesEaten,
+                    borderRadius: const BorderRadius.all(
                       Radius.circular(SteadyRadii.indicator),
                     ),
                   ),
-                  child: SizedBox(width: 16, height: 7),
+                  child: const SizedBox(width: 16, height: 7),
                 ),
                 Expanded(
                   child: Text(
@@ -588,7 +604,7 @@ class CairnLegend extends StatelessWidget {
                     style: TextStyle(
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 13,
-                      color: SteadyColors.textSecondary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   ),
                 ),

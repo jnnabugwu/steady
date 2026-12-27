@@ -182,9 +182,9 @@ class _AddSheetState extends State<AddSheet> {
     return DecoratedBox(
       key: const Key('addSheet'),
       decoration: BoxDecoration(
-        color: SteadyColors.bgCard,
+        color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        border: Border.all(color: SteadyColors.glassBorder),
+        border: Border.all(color: context.steadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
       // Scrolls when its rows are taller than the screen (a small iPhone,
@@ -201,7 +201,10 @@ class _AddSheetState extends State<AddSheet> {
                 Expanded(
                   child: Semantics(
                     header: true,
-                    child: const Text('Add food', style: SteadyType.cardTitle),
+                    child: Text(
+                      'Add food',
+                      style: context.steadyType.cardTitle,
+                    ),
                   ),
                 ),
                 Semantics(
@@ -353,13 +356,13 @@ class _Tile extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: isOpen
-                  ? SteadyColors.coachCardFill
-                  : SteadyColors.glassControlFill,
+                  ? context.steadyColors.coachCardFill
+                  : context.steadyColors.glassControlFill,
               borderRadius: BorderRadius.circular(SteadyRadii.tile),
               border: Border.all(
                 color: isOpen
-                    ? SteadyColors.accentTeal
-                    : SteadyColors.glassControlBorder,
+                    ? context.steadyColors.accentTeal
+                    : context.steadyColors.glassControlBorder,
               ),
             ),
             child: Padding(
@@ -374,8 +377,8 @@ class _Tile extends StatelessWidget {
                         icon,
                         size: 24,
                         color: isOpen
-                            ? SteadyColors.accentTeal
-                            : SteadyColors.textSecondary,
+                            ? context.steadyColors.accentTeal
+                            : context.steadyColors.textSecondary,
                       ),
                       const Spacer(),
                       if (paid)
@@ -386,7 +389,7 @@ class _Tile extends StatelessWidget {
                               ? LucideIcons.chevronUp
                               : LucideIcons.chevronDown,
                           size: 18,
-                          color: SteadyColors.textSecondary,
+                          color: context.steadyColors.textSecondary,
                         ),
                     ],
                   ),
@@ -396,12 +399,12 @@ class _Tile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(detail, style: SteadyType.body),
+                      Text(detail, style: context.steadyType.body),
                     ],
                   ),
                 ],
@@ -435,26 +438,26 @@ class _SearchField extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 48),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: SteadyColors.glassControlFill,
+              color: context.steadyColors.glassControlFill,
               borderRadius: BorderRadius.circular(SteadyRadii.pill),
-              border: Border.all(color: SteadyColors.accentTeal),
+              border: Border.all(color: context.steadyColors.accentTeal),
             ),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 spacing: 10,
                 children: [
                   Icon(
                     LucideIcons.search,
                     size: 20,
-                    color: SteadyColors.accentTeal,
+                    color: context.steadyColors.accentTeal,
                   ),
                   Expanded(
                     child: Text(
                       'Search a food or brand',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                   ),
                 ],
@@ -521,9 +524,9 @@ class _Square extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 80),
         padding: const EdgeInsets.fromLTRB(12, 9, 10, 10),
         decoration: BoxDecoration(
-          color: SteadyColors.glassControlFill,
+          color: context.steadyColors.glassControlFill,
           borderRadius: BorderRadius.circular(SteadyRadii.tile),
-          border: Border.all(color: SteadyColors.glassControlBorder),
+          border: Border.all(color: context.steadyColors.glassControlBorder),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -540,9 +543,9 @@ class _Square extends StatelessWidget {
             ),
             Text(
               title,
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 height: 1.4,
-                color: SteadyColors.textPrimary,
+                color: context.steadyColors.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -585,13 +588,17 @@ class _Row extends StatelessWidget {
             spacing: 14,
             children: [
               DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: SteadyColors.glassControlFill,
+                decoration: BoxDecoration(
+                  color: context.steadyColors.glassControlFill,
                   shape: BoxShape.circle,
                 ),
                 child: SizedBox.square(
                   dimension: 40,
-                  child: Icon(icon, size: 20, color: SteadyColors.textPrimary),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: context.steadyColors.textPrimary,
+                  ),
                 ),
               ),
               Expanded(
@@ -605,8 +612,8 @@ class _Row extends StatelessWidget {
                         Flexible(
                           child: Text(
                             title,
-                            style: SteadyType.body.copyWith(
-                              color: SteadyColors.textPrimary,
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -614,7 +621,7 @@ class _Row extends StatelessWidget {
                         if (paid) const PaidBadge(),
                       ],
                     ),
-                    Text(detail, style: SteadyType.body),
+                    Text(detail, style: context.steadyType.body),
                   ],
                 ),
               ),

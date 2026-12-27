@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 
 /// Steady's progress bar (`docs/ux_practices.md`, "Loading: a progress bar
 /// and a skeleton"): a thin [SteadyColors.accentTeal] bar across the top of
@@ -38,7 +39,8 @@ class SteadyProgressBar extends StatelessWidget {
   static const double height = 3;
 
   /// The track behind the bar: the teal at 0.18.
-  static final Color trackColor = SteadyColors.accentTealTint(0.18);
+  static Color trackColor(BuildContext context) =>
+      context.steadyColors.accentTealTint(0.18);
 
   /// The value VoiceOver reads for a determinate bar ("40%"), or `null`.
   static String? semanticsValueFor(double? value) =>
@@ -56,8 +58,8 @@ class SteadyProgressBar extends StatelessWidget {
         child: LinearProgressIndicator(
           value: value,
           theme: LinearProgressIndicatorTheme(
-            color: SteadyColors.accentTeal,
-            backgroundColor: trackColor,
+            color: context.steadyColors.accentTeal,
+            backgroundColor: trackColor(context),
             minHeight: height,
             borderRadius: BorderRadius.circular(height / 2),
           ),

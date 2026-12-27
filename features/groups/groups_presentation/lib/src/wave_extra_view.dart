@@ -26,7 +26,9 @@ class WaveExtraView extends StatelessWidget {
     final WaveLine line => Text(
       GroupsWeekCopy.quoted(line),
       textAlign: align,
-      style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+      style: context.steadyType.body.copyWith(
+        color: context.steadyColors.textPrimary,
+      ),
     ),
     final WaveSticker sticker => Align(
       alignment: align == TextAlign.center

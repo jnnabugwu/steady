@@ -40,9 +40,9 @@ class WorkoutSetupCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          const Text(WorkoutCopy.inviteEyebrow, style: SteadyType.eyebrow),
-          const Text(WorkoutCopy.inviteTitle, style: SteadyType.cardTitle),
-          const Text(WorkoutCopy.inviteBody, style: SteadyType.body),
+          Text(WorkoutCopy.inviteEyebrow, style: context.steadyType.eyebrow),
+          Text(WorkoutCopy.inviteTitle, style: context.steadyType.cardTitle),
+          Text(WorkoutCopy.inviteBody, style: context.steadyType.body),
           Wrap(
             spacing: 10,
             runSpacing: 10,
@@ -269,7 +269,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
-      const Text(WorkoutCopy.whyBody, style: SteadyType.body),
+      Text(WorkoutCopy.whyBody, style: context.steadyType.body),
       SizedBox(
         height: 48,
         child: PrimaryButton(
@@ -308,7 +308,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
         Text(
           fromList ? WorkoutCopy.setupFromList : WorkoutCopy.setupFromHealth,
           key: const Key('workoutSetupIntro'),
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
         WorkoutPlanEditor(
           items: _items,
@@ -339,22 +339,22 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
             onChanged: onChanged,
           ),
         if (_items.isEmpty)
-          const Text(
+          Text(
             WorkoutCopy.setupNeedsOne,
-            key: Key('workoutSetupNeedsOne'),
-            style: SteadyType.body,
+            key: const Key('workoutSetupNeedsOne'),
+            style: context.steadyType.body,
           )
         else if (!named)
-          const Text(
+          Text(
             WorkoutCopy.nameNeeded,
-            key: Key('workoutSetupNameNeeded'),
-            style: SteadyType.body,
+            key: const Key('workoutSetupNameNeeded'),
+            style: context.steadyType.body,
           ),
         if (_problem case final failure?)
           Text(
             WorkoutCopy.saveFailed(failure.message),
             key: const Key('workoutSetupSaveFailed'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         SizedBox(
           height: 48,

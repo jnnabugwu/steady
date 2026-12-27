@@ -53,9 +53,11 @@ class AnnouncementBox extends ConsumerWidget {
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: SteadyColors.tabBarFill,
+                color: context.steadyColors.tabBarFill,
                 borderRadius: BorderRadius.circular(SteadyRadii.card),
-                border: Border.all(color: SteadyColors.glassControlBorder),
+                border: Border.all(
+                  color: context.steadyColors.glassControlBorder,
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -69,24 +71,31 @@ class AnnouncementBox extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Text(
+                          Text(
                             'NEW IN STEADY',
-                            style: SteadyType.eyebrow,
+                            style: context.steadyType.eyebrow,
                           ),
                           const SizedBox(height: 6),
                           Text(
                             announcement.title,
                             key: const Key('announcementTitle'),
-                            style: SteadyType.cardTitle.copyWith(fontSize: 17),
+                            style: context.steadyType.cardTitle.copyWith(
+                              fontSize: 17,
+                            ),
                           ),
                           const SizedBox(height: 4),
-                          Text(announcement.body, style: SteadyType.body),
+                          Text(
+                            announcement.body,
+                            style: context.steadyType.body,
+                          ),
                           if (announcement.signedBy case final name?) ...[
                             const SizedBox(height: 4),
                             Text(
                               name,
                               key: const Key('announcementSignedBy'),
-                              style: SteadyType.body.copyWith(fontSize: 12),
+                              style: context.steadyType.body.copyWith(
+                                fontSize: 12,
+                              ),
                             ),
                           ],
                           const SizedBox(height: 12),
@@ -165,9 +174,9 @@ class _Portrait extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       padding: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
-        color: SteadyColors.coachCardFill,
+        color: context.steadyColors.coachCardFill,
         borderRadius: BorderRadius.circular(SteadyRadii.tile),
-        border: Border.all(color: SteadyColors.coachCardBorder),
+        border: Border.all(color: context.steadyColors.coachCardBorder),
       ),
       child: const SteadyTortoise(size: size, animateStones: false),
     );

@@ -43,15 +43,15 @@ class _AboutCardState extends ConsumerState<AboutCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('About', style: SteadyType.cardTitle),
+          Text('About', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Product data for scanned barcodes and food searches comes from '
             'Open Food Facts. © Open Food Facts contributors, available under '
             'the Open '
             'Database License (ODbL).',
-            key: Key('openFoodFactsCredit'),
-            style: SteadyType.body,
+            key: const Key('openFoodFactsCredit'),
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -68,7 +68,7 @@ class _AboutCardState extends ConsumerState<AboutCard> {
             SelectableText(
               "Couldn't open the link. It's at $openFoodFactsUrl",
               key: const Key('openFoodFactsFallback'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ],
         ],

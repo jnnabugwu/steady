@@ -64,13 +64,13 @@ class WeekCard extends StatelessWidget {
         ),
     ];
     final numbers = showNumbers
-        ? [for (final day in data.days) _numbersFor(day)]
+        ? [for (final day in data.days) _numbersFor(context, day)]
         : const <List<_Number>>[];
     final hasNumbers = numbers.any((n) => n.isNotEmpty);
 
     return ClipRect(
       child: ColoredBox(
-        color: SteadyColors.bgScreen,
+        color: context.steadyColors.bgScreen,
         child: Stack(
           children: [
             // The Pass 02 screen's teal glow, top left.
@@ -83,8 +83,8 @@ class WeekCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     colors: [
-                      SteadyColors.accentTealTint(0.20),
-                      SteadyColors.accentTealTint(0),
+                      context.steadyColors.accentTealTint(0.20),
+                      context.steadyColors.accentTealTint(0),
                     ],
                   ),
                 ),
@@ -95,18 +95,18 @@ class WeekCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('STEADY', style: _wordmark, maxLines: 1),
+                  Text('STEADY', style: _wordmark(context), maxLines: 1),
                   const SizedBox(height: 18),
                   Text(
                     '${_dayAndDate(first)} – ${_dayAndDate(last)}',
-                    style: _dateLine,
+                    style: _dateLine(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   Text(
                     headline(data, promised: promised),
-                    style: _headline,
+                    style: _headline(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -163,36 +163,40 @@ class WeekCard extends StatelessWidget {
       weekHeadline(data.days.map((d) => d.status), promised: promised) ??
       'A fresh week';
 
-  static List<_Number> _numbersFor(WeekCardDay day) {
+  static List<_Number> _numbersFor(BuildContext context, WeekCardDay day) {
     final calories = day.caloriesEaten;
     final steps = day.steps;
     return [
       if (calories != null)
-        _Number('${_thousands(calories)} cal', SteadyColors.caloriesEaten),
+        _Number(
+          '${_thousands(calories)} cal',
+          context.steadyColors.caloriesEaten,
+        ),
       if (steps != null)
-        _Number('${_thousands(steps)} steps', SteadyColors.steps),
+        _Number('${_thousands(steps)} steps', context.steadyColors.steps),
     ];
   }
 
-  static const _wordmark = TextStyle(
+  static TextStyle _wordmark(BuildContext context) => TextStyle(
     fontFamily: SteadyType.fontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     fontWeight: FontWeight.w700,
     letterSpacing: 2.6,
-    color: SteadyColors.accentTeal,
+    color: context.steadyColors.accentTeal,
   );
 
   /// The artboard's date line above the screen title.
-  static const _dateLine = TextStyle(
+  static TextStyle _dateLine(BuildContext context) => TextStyle(
     fontFamily: SteadyType.fontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     fontWeight: FontWeight.w500,
-    color: SteadyColors.accentTealHover,
+    color: context.steadyColors.accentTealHover,
   );
 
-  static final TextStyle _headline = SteadyType.headline.copyWith(fontSize: 28);
+  static TextStyle _headline(BuildContext context) =>
+      context.steadyType.headline.copyWith(fontSize: 28);
 
   /// E.g. "Fri Oct 16": the card's date range, without a comma.
   static String _dayAndDate(DateTime date) =>
@@ -227,11 +231,8 @@ class _NumbersColumn extends StatelessWidget {
 
   final List<List<_Number>> numbers;
 
-  static final TextStyle _style = SteadyType.eyebrow.copyWith(
-    fontSize: 10,
-    height: 1,
-    letterSpacing: 0.2,
-  );
+  static TextStyle _style(BuildContext context) => context.steadyType.eyebrow
+      .copyWith(fontSize: 10, height: 1, letterSpacing: 0.2);
 
   @override
   Widget build(BuildContext context) => Column(
@@ -247,10 +248,10 @@ class _NumbersColumn extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final (j, number) in numbers[i].indexed) ...[
-                if (j > 0) Text(' · ', style: _style),
+                if (j > 0) Text(' · ', style: _style(context)),
                 Text(
                   number.text,
-                  style: _style.copyWith(color: number.color),
+                  style: _style(context).copyWith(color: number.color),
                   maxLines: 1,
                   softWrap: false,
                 ),

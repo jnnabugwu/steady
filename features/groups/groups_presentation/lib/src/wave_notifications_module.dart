@@ -144,13 +144,16 @@ class _WaveNotificationsSettingsState
         children: [
           Semantics(
             header: true,
-            child: const Text(
+            child: Text(
               WaveNotificationsCopy.title,
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(WaveNotificationsCopy.description, style: SteadyType.body),
+          Text(
+            WaveNotificationsCopy.description,
+            style: context.steadyType.body,
+          ),
           const SizedBox(height: 12),
           _switch(view.on),
           ...switch (view.block) {
@@ -194,10 +197,10 @@ class _WaveNotificationsSettingsState
         child: Row(
           spacing: 12,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 WaveNotificationsCopy.switchLabel,
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ),
             Switch(
@@ -229,11 +232,11 @@ class _WaveNotificationsSettingsState
     ),
   ];
 
-  static Widget _line(String text) => Padding(
+  Widget _line(String text) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: Semantics(
       liveRegion: true,
-      child: Text(text, style: SteadyType.body),
+      child: Text(text, style: context.steadyType.body),
     ),
   );
 }

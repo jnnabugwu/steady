@@ -122,7 +122,7 @@ class _WorkoutLinksModuleState extends ConsumerState<WorkoutLinksModule> {
                 error is Failure ? error.message : '$error',
               ),
               key: const Key('workoutLinksError'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             _ when stored == null || types == null => null,
             _ => Column(
@@ -130,10 +130,10 @@ class _WorkoutLinksModuleState extends ConsumerState<WorkoutLinksModule> {
               spacing: 12,
               children: [
                 if (stored.plan.isEmpty)
-                  const Text(
+                  Text(
                     WorkoutCopy.linksNeedPlan,
-                    key: Key('workoutLinksNeedPlan'),
-                    style: SteadyType.body,
+                    key: const Key('workoutLinksNeedPlan'),
+                    style: context.steadyType.body,
                   ),
                 if (fromHealth)
                   const NewWorkoutTypeCard(key: Key('workoutLinksNewType')),
@@ -147,13 +147,13 @@ class _WorkoutLinksModuleState extends ConsumerState<WorkoutLinksModule> {
                         fromHealth
                             ? WorkoutCopy.fromHealthTitle
                             : WorkoutCopy.fromListTitle,
-                        style: SteadyType.cardTitle,
+                        style: context.steadyType.cardTitle,
                       ),
                       Text(
                         fromHealth
                             ? WorkoutCopy.fromHealthBody
                             : WorkoutCopy.fromListBody,
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                       if (fromHealth)
                         for (final t in _listed(types, stored))
@@ -181,7 +181,7 @@ class _WorkoutLinksModuleState extends ConsumerState<WorkoutLinksModule> {
                   Text(
                     WorkoutCopy.saveFailed(failure.message),
                     key: const Key('workoutLinksSaveFailed'),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
               ],
             ),
@@ -248,12 +248,12 @@ class _TypeRow extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (detail != null) Text(detail!, style: SteadyType.body),
+              if (detail != null) Text(detail!, style: context.steadyType.body),
             ],
           ),
         ),
@@ -323,11 +323,11 @@ class _NewWorkoutTypeCardState extends ConsumerState<NewWorkoutTypeCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 12,
         children: [
-          const Text(WorkoutCopy.somethingNew, style: SteadyType.cardTitle),
+          Text(WorkoutCopy.somethingNew, style: context.steadyType.cardTitle),
           Text(
             WorkoutCopy.newTypeQuestion(workoutTypeName(type)),
             key: const Key('newWorkoutTypeQuestion'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           Wrap(
             spacing: 8,
@@ -356,7 +356,7 @@ class _NewWorkoutTypeCardState extends ConsumerState<NewWorkoutTypeCard> {
             Text(
               WorkoutCopy.saveFailed(failure.message),
               key: const Key('newWorkoutTypeFailed'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
         ],
       ),

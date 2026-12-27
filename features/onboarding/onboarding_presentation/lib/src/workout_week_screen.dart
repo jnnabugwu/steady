@@ -377,7 +377,9 @@ class _PlanState extends State<_Plan> {
             Text(
               OnboardingCopy.planFull,
               key: const Key('onboardingPlanFull'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textTertiary,
+              ),
             ),
           ],
           const SizedBox(height: 28),
@@ -432,16 +434,16 @@ class _PlanRow extends StatelessWidget {
               children: [
                 Text(
                   row.name,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 if (detail != null)
                   Text(
                     detail,
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textTertiary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
               ],
@@ -465,8 +467,8 @@ class _PlanRow extends StatelessWidget {
                 OnboardingCopy.timesPerWeek(times),
                 key: Key('onboardingPlanTimes_${row.key}'),
                 textAlign: TextAlign.center,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),

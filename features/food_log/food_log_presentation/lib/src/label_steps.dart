@@ -101,23 +101,25 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
       children: [
         Semantics(
           header: true,
-          child: const Text(
+          child: Text(
             FoodLogCopy.perServing,
-            style: SteadyType.cardTitle,
+            style: context.steadyType.cardTitle,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           FoodLogCopy.servingSize(_label.servingSize),
           key: const Key('labelServingSize'),
-          style: _caption,
+          style: _caption(context),
         ),
         if (unread.isNotEmpty) ...[
           const SizedBox(height: 8),
           Text(
             FoodLogCopy.unreadFields(unread),
             key: const Key('labelUnread'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
         ],
         const SizedBox(height: 14),
@@ -131,9 +133,9 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
         const SizedBox(height: 24),
         Semantics(
           header: true,
-          child: const Text(
+          child: Text(
             FoodLogCopy.howManyServings,
-            style: SteadyType.cardTitle,
+            style: context.steadyType.cardTitle,
           ),
         ),
         const SizedBox(height: 10),
@@ -158,7 +160,9 @@ class _LabelServingsStepState extends State<LabelServingsStep> {
                 ? FoodLogCopy.tooMuchForOneItem
                 : FoodLogCopy.servingsTotal(total.kcal),
             key: const Key('labelTotal'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
         ],
         const SizedBox(height: 24),
@@ -227,8 +231,8 @@ class ServingsPicker extends StatelessWidget {
           child: Text(
             FoodLogCopy.servings(servings),
             key: const Key('servingsValue'),
-            style: SteadyType.body.copyWith(
-              color: SteadyColors.textPrimary,
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -287,7 +291,9 @@ class LabelUnreadCard extends StatelessWidget {
             Text(
               FoodLogCopy.labelProblem(failure),
               key: const Key('labelProblemText'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
             Wrap(
               spacing: 10,
@@ -334,7 +340,9 @@ class LabelReading extends StatelessWidget {
       Text(
         FoodLogCopy.readingLabelText,
         textAlign: TextAlign.center,
-        style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+        style: context.steadyType.body.copyWith(
+          color: context.steadyColors.textPrimary,
+        ),
       ),
       const SizedBox(height: 22),
       SteadyLoading(
@@ -355,8 +363,8 @@ class LabelReading extends StatelessWidget {
   );
 }
 
-const _caption = TextStyle(
+TextStyle _caption(BuildContext context) => TextStyle(
   fontFamilyFallback: SteadyType.fontFamilyFallback,
   fontSize: 13,
-  color: SteadyColors.textMuted,
+  color: context.steadyColors.textMuted,
 );

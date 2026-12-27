@@ -62,11 +62,11 @@ class StickerSheet extends StatelessWidget {
     return ModalBackdrop(
       theme: ModalBackdropTheme(
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        barrierColor: SteadyColors.bgBase.withValues(alpha: 0.8),
+        barrierColor: context.steadyColors.bgBase.withValues(alpha: 0.8),
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.bgCard,
+          color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.card),
         ),
         child: GlassCard(
@@ -82,10 +82,13 @@ class StickerSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text('Sticker'.toUpperCase(), style: SteadyType.eyebrow),
-                      const Text(
+                      Text(
+                        'Sticker'.toUpperCase(),
+                        style: context.steadyType.eyebrow,
+                      ),
+                      Text(
                         'Put Steady on your photo',
-                        style: SteadyType.cardTitle,
+                        style: context.steadyType.cardTitle,
                       ),
                     ],
                   ),
@@ -232,7 +235,7 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
               child: week == null || kind == null || !drawn
                   ? Text(
                       kind == StickerKind.heSays ? 'Type what he says' : '',
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     )
                   : FittedBox(
                       child: RepaintBoundary(
@@ -286,7 +289,7 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
                       color: ink.color,
                       border: Border.all(
                         color: ink == _ink
-                            ? SteadyColors.textPrimary
+                            ? context.steadyColors.textPrimary
                             : const Color(0x33FFFFFF),
                         width: ink == _ink ? 3 : 1,
                       ),
@@ -296,9 +299,13 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
               ),
           ],
         ),
-        if (_message case final message?) Text(message, style: SteadyType.body),
+        if (_message case final message?)
+          Text(message, style: context.steadyType.body),
         if (_failure case final failure?)
-          Text("Couldn't do that: ${failure.message}", style: SteadyType.body),
+          Text(
+            "Couldn't do that: ${failure.message}",
+            style: context.steadyType.body,
+          ),
         Row(
           spacing: 8,
           children: [
@@ -344,12 +351,14 @@ class _StickerPickerState extends ConsumerState<StickerPicker> {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(SteadyRadii.tile),
-        color: selected ? SteadyColors.accentTealTint(0.25) : null,
+        color: selected ? context.steadyColors.accentTealTint(0.25) : null,
         border: Border.all(
-          color: selected ? SteadyColors.accentTeal : const Color(0x33FFFFFF),
+          color: selected
+              ? context.steadyColors.accentTeal
+              : const Color(0x33FFFFFF),
         ),
       ),
-      child: Text(kind.title, style: SteadyType.body),
+      child: Text(kind.title, style: context.steadyType.body),
     ),
   );
 

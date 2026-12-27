@@ -82,13 +82,13 @@ class CoachConsentModule extends ConsumerWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
+                    child: Text(
                       CoachConsent.title,
-                      style: SteadyType.headline,
+                      style: context.steadyType.headline,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(CoachConsent.intro, style: SteadyType.body),
+                  Text(CoachConsent.intro, style: context.steadyType.body),
                   const SizedBox(height: 12),
                   for (final item in CoachConsent.items)
                     Padding(
@@ -97,14 +97,14 @@ class CoachConsentModule extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 10,
                         children: [
-                          const ExcludeSemantics(
-                            child: Text('•', style: SteadyType.body),
+                          ExcludeSemantics(
+                            child: Text('•', style: context.steadyType.body),
                           ),
                           Expanded(
                             child: Text(
                               item,
-                              style: SteadyType.body.copyWith(
-                                color: SteadyColors.textPrimary,
+                              style: context.steadyType.body.copyWith(
+                                color: context.steadyColors.textPrimary,
                               ),
                             ),
                           ),
@@ -112,15 +112,15 @@ class CoachConsentModule extends ConsumerWidget {
                       ),
                     ),
                   const SizedBox(height: 8),
-                  const Text(CoachConsent.use, style: SteadyType.body),
+                  Text(CoachConsent.use, style: context.steadyType.body),
                   const SizedBox(height: 12),
-                  const Text(CoachConsent.closing, style: SteadyType.body),
+                  Text(CoachConsent.closing, style: context.steadyType.body),
                   const SizedBox(height: 28),
                   if (consent case AsyncError()) ...[
-                    const Text(
+                    Text(
                       "Couldn't save that on this iPhone. Try again.",
-                      key: Key('coachConsentError'),
-                      style: SteadyType.body,
+                      key: const Key('coachConsentError'),
+                      style: context.steadyType.body,
                     ),
                     const SizedBox(height: 12),
                   ],

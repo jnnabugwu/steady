@@ -62,7 +62,9 @@ class FoodEstimateConsentModule extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final consent = ref.watch(foodEstimateConsentGivenProvider);
     final saving = consent.isLoading;
-    final primary = SteadyType.body.copyWith(color: SteadyColors.textPrimary);
+    final primary = context.steadyType.body.copyWith(
+      color: context.steadyColors.textPrimary,
+    );
 
     return Scaffold(
       headers: [
@@ -96,9 +98,9 @@ class FoodEstimateConsentModule extends ConsumerWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
+                    child: Text(
                       FoodEstimateConsent.title,
-                      style: SteadyType.headline,
+                      style: context.steadyType.headline,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -111,18 +113,20 @@ class FoodEstimateConsentModule extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         spacing: 10,
                         children: [
-                          const ExcludeSemantics(
-                            child: Text('•', style: SteadyType.body),
+                          ExcludeSemantics(
+                            child: Text('•', style: context.steadyType.body),
                           ),
-                          Expanded(child: Text(line, style: SteadyType.body)),
+                          Expanded(
+                            child: Text(line, style: context.steadyType.body),
+                          ),
                         ],
                       ),
                     ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     FoodEstimateConsent.retention,
-                    key: Key('foodConsentRetention'),
-                    style: SteadyType.body,
+                    key: const Key('foodConsentRetention'),
+                    style: context.steadyType.body,
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
@@ -137,21 +141,21 @@ class FoodEstimateConsentModule extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     FoodEstimateConsent.closing,
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     FoodEstimateConsent.byHand,
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   const SizedBox(height: 28),
                   if (consent case AsyncError()) ...[
-                    const Text(
+                    Text(
                       "Couldn't save that on this iPhone. Try again.",
-                      key: Key('foodConsentError'),
-                      style: SteadyType.body,
+                      key: const Key('foodConsentError'),
+                      style: context.steadyType.body,
                     ),
                     const SizedBox(height: 12),
                   ],

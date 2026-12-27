@@ -146,13 +146,13 @@ class _GroupInviteModuleState extends ConsumerState<GroupInviteModule> {
                 if (name != null)
                   Text(
                     name,
-                    style: SteadyType.cardTitle,
+                    style: context.steadyType.cardTitle,
                     textAlign: TextAlign.center,
                   ),
                 _Code(invite.displayCode),
                 Text(
                   GroupsCopy.worksFor(invite.expiresAt, now),
-                  style: SteadyType.body,
+                  style: context.steadyType.body,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -180,14 +180,14 @@ class _GroupInviteModuleState extends ConsumerState<GroupInviteModule> {
             ),
           ),
         ]),
-        const Text(GroupsCopy.anyone, style: SteadyType.body),
+        Text(GroupsCopy.anyone, style: context.steadyType.body),
       ],
     );
   }
 
   Widget _elsewhere(String message) => _framed([
     GroupsFieldProblem(message, key: const Key('groupInviteElsewhere')),
-    const Text(GroupsCopy.replaceWarning, style: SteadyType.body),
+    Text(GroupsCopy.replaceWarning, style: context.steadyType.body),
     GroupsButton.primary(
       GroupsCopy.makeNewCode,
       key: const Key('groupInviteReplace'),
@@ -228,9 +228,9 @@ class _Code extends StatelessWidget {
         code,
         key: const Key('groupInviteCode'),
         maxLines: 1,
-        style: SteadyType.headline.copyWith(
+        style: context.steadyType.headline.copyWith(
           letterSpacing: 2,
-          color: SteadyColors.accentTeal,
+          color: context.steadyColors.accentTeal,
         ),
       ),
     ),

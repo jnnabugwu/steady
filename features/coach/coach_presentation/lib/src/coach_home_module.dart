@@ -104,7 +104,9 @@ class CoachHomeModule extends ConsumerWidget {
                           header: true,
                           child: Text(
                             'Talk to Charles',
-                            style: SteadyType.headline.copyWith(fontSize: 28),
+                            style: context.steadyType.headline.copyWith(
+                              fontSize: 28,
+                            ),
                           ),
                         ),
                       ),
@@ -151,9 +153,9 @@ class CoachHomeModule extends ConsumerWidget {
                   padding: const EdgeInsets.only(left: 4),
                   child: Semantics(
                     header: true,
-                    child: const Text(
+                    child: Text(
                       'PAST CONVERSATIONS',
-                      style: SteadyType.eyebrow,
+                      style: context.steadyType.eyebrow,
                     ),
                   ),
                 ),
@@ -171,21 +173,21 @@ class CoachHomeModule extends ConsumerWidget {
                     ],
                   ),
                   child: switch (sessions) {
-                    AsyncError() => const Text(
+                    AsyncError() => Text(
                       "Couldn't read past conversations on this iPhone.",
-                      key: Key('coachHistoryError'),
-                      style: SteadyType.body,
+                      key: const Key('coachHistoryError'),
+                      style: context.steadyType.body,
                     ),
                     AsyncValue(:final value?) => Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 12,
                       children: [
                         if (value.isEmpty)
-                          const Text(
+                          Text(
                             'Your conversations with Charles will show up '
                             'here. They stay on this iPhone.',
-                            key: Key('coachHistoryEmpty'),
-                            style: SteadyType.body,
+                            key: const Key('coachHistoryEmpty'),
+                            style: context.steadyType.body,
                           )
                         else
                           for (final session in value)
@@ -235,17 +237,17 @@ class _CharlesGreeting extends StatelessWidget {
           excludeSemantics: true,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: SteadyColors.bgInput,
+              color: context.steadyColors.bgInput,
               borderRadius: SteadyRadii.chatBubble,
-              border: Border.all(color: SteadyColors.borderSubtle),
+              border: Border.all(color: context.steadyColors.borderSubtle),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Text(
                 text,
                 key: const Key('charlesGreeting'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
             ),
@@ -271,13 +273,13 @@ class _ChatCard extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: const Text('Talk it through', style: SteadyType.cardTitle),
+          child: Text('Talk it through', style: context.steadyType.cardTitle),
         ),
         const SizedBox(height: 8),
-        const Text(
+        Text(
           'A short chat about your own tracking, with your last seven days '
           'in view.',
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
         const SizedBox(height: 16),
         SizedBox(
@@ -292,9 +294,9 @@ class _ChatCard extends StatelessWidget {
         Text(
           'Replies come through Steady’s server. The conversation is saved '
           'only on this iPhone.',
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 13,
-            color: SteadyColors.textTertiary,
+            color: context.steadyColors.textTertiary,
           ),
         ),
       ],
@@ -339,9 +341,9 @@ class _SessionTile extends StatelessWidget {
           mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
-              color: SteadyColors.glassFill,
+              color: context.steadyColors.glassFill,
               borderRadius: BorderRadius.circular(SteadyRadii.tile),
-              border: Border.all(color: SteadyColors.glassBorder),
+              border: Border.all(color: context.steadyColors.glassBorder),
             ),
           ),
           padding: const WidgetStatePropertyAll(
@@ -357,8 +359,8 @@ class _SessionTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textPrimary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -367,18 +369,18 @@ class _SessionTile extends StatelessWidget {
                         preview,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontSize: 14,
-                          color: SteadyColors.textTertiary,
+                          color: context.steadyColors.textTertiary,
                         ),
                       ),
                   ],
                 ),
               ),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 18,
-                color: SteadyColors.textMuted,
+                color: context.steadyColors.textMuted,
               ),
             ],
           ),

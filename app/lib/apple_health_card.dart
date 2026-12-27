@@ -45,19 +45,19 @@ class AppleHealthCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final bound = ref.watch(healthKitRepositoryProvider) != null;
     if (!bound) {
-      return const SteadyCard(
+      return SteadyCard(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Apple Health', style: SteadyType.cardTitle),
-            SizedBox(height: 8),
+            Text('Apple Health', style: context.steadyType.cardTitle),
+            const SizedBox(height: 8),
             Text(
               'Steps, burned calories, weight and calories eaten from Apple '
               "Health stay on your iPhone; they don't sync to this Mac. "
               'Here, calories eaten come from your Cal AI PDF imports.',
-              key: Key('appleHealthStatus'),
-              style: SteadyType.body,
+              key: const Key('appleHealthStatus'),
+              style: context.steadyType.body,
             ),
           ],
         ),
@@ -116,23 +116,23 @@ class AppleHealthCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Apple Health', style: SteadyType.cardTitle),
+            Text('Apple Health', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
             Text(
               status,
               key: const Key('appleHealthStatus'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             if (detail != null) ...[
               const SizedBox(height: 8),
-              Text(detail, style: SteadyType.body),
+              Text(detail, style: context.steadyType.body),
             ],
             if (eaten != null) ...[
               const SizedBox(height: 14),
               Text(
                 'Calories eaten',
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -140,7 +140,7 @@ class AppleHealthCard extends ConsumerWidget {
               Text(
                 eaten,
                 key: const Key('appleHealthCaloriesEaten'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
             const SizedBox(height: 16),
@@ -182,7 +182,7 @@ class AppleHealthCard extends ConsumerWidget {
                 child: const Text('Open Health'),
               ),
               const SizedBox(height: 8),
-              const Text(healthWorkoutsSourceLine, style: SteadyType.body),
+              Text(healthWorkoutsSourceLine, style: context.steadyType.body),
             ],
           ],
         ),

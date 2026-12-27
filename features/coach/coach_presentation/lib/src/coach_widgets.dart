@@ -30,10 +30,12 @@ class CoachMessageBubble extends StatelessWidget {
   final String? semanticLabel;
 
   /// The person's bubble fill: the teal tint at 0.16 (Pass 01).
-  static final Color userFill = SteadyColors.accentTealTint(0.16);
+  static Color userFill(BuildContext context) =>
+      context.steadyColors.accentTealTint(0.16);
 
   /// The person's bubble border: the teal tint at 0.32 (Pass 01).
-  static final Color userBorder = SteadyColors.accentTealTint(0.32);
+  static Color userBorder(BuildContext context) =>
+      context.steadyColors.accentTealTint(0.32);
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +51,14 @@ class CoachMessageBubble extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.82),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: coach ? SteadyColors.bgInput : userFill,
+                color: coach ? context.steadyColors.bgInput : userFill(context),
                 borderRadius: coach
                     ? SteadyRadii.chatBubble
                     : SteadyRadii.chatBubbleMirrored,
                 border: Border.all(
-                  color: coach ? SteadyColors.borderSubtle : userBorder,
+                  color: coach
+                      ? context.steadyColors.borderSubtle
+                      : userBorder(context),
                 ),
               ),
               child: Padding(
@@ -64,8 +68,8 @@ class CoachMessageBubble extends StatelessWidget {
                 ),
                 child: Text(
                   text,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
               ),
@@ -147,9 +151,9 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
         child: DecoratedBox(
           key: const Key('coachTyping'),
           decoration: BoxDecoration(
-            color: SteadyColors.bgInput,
+            color: context.steadyColors.bgInput,
             borderRadius: SteadyRadii.chatBubble,
-            border: Border.all(color: SteadyColors.borderSubtle),
+            border: Border.all(color: context.steadyColors.borderSubtle),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
@@ -162,7 +166,7 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
                   for (var i = 0; i < 3; i++)
                     DecoratedBox(
                       decoration: BoxDecoration(
-                        color: SteadyColors.accentTealTint(
+                        color: context.steadyColors.accentTealTint(
                           still ? 1 - i * 0.35 : _alpha(i),
                         ),
                         shape: BoxShape.circle,
@@ -196,9 +200,9 @@ class CoachMedicalNote extends StatelessWidget {
     CoachCopy.notMedicalAdvice,
     key: const Key('coachMedicalNote'),
     textAlign: TextAlign.center,
-    style: SteadyType.body.copyWith(
+    style: context.steadyType.body.copyWith(
       fontSize: 13,
-      color: SteadyColors.textMuted,
+      color: context.steadyColors.textMuted,
     ),
   );
 }
@@ -211,10 +215,10 @@ class CoachHelpCard extends StatelessWidget {
   const CoachHelpCard({super.key});
 
   @override
-  Widget build(BuildContext context) => const GlassCard(
-    key: Key('coachHelpCard'),
+  Widget build(BuildContext context) => GlassCard(
+    key: const Key('coachHelpCard'),
     tint: GlassCardTint.coach,
-    child: Text(CoachCopy.helpLine, style: SteadyType.body),
+    child: Text(CoachCopy.helpLine, style: context.steadyType.body),
   );
 }
 
@@ -371,10 +375,10 @@ class CoachUnavailableCard extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(copy.title, style: SteadyType.cardTitle),
+            child: Text(copy.title, style: context.steadyType.cardTitle),
           ),
           const SizedBox(height: 8),
-          Text(copy.body, style: SteadyType.body),
+          Text(copy.body, style: context.steadyType.body),
           if (failure is CoachConsentNotGivenFailure && onTurnOn != null) ...[
             const SizedBox(height: 16),
             SizedBox(

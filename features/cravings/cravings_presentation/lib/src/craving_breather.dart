@@ -156,10 +156,10 @@ class _CravingBreatherState extends State<CravingBreather>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     CravingBreather.pictureLine,
                     textAlign: TextAlign.center,
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   const SizedBox(height: 24),
                   Center(
@@ -171,11 +171,13 @@ class _CravingBreatherState extends State<CravingBreather>
                           key: const Key('cravingBreatherShape'),
                           painter: switch (widget.exercise) {
                             BreathingExercise.inAndOut => BreathCirclePainter(
+                              colors: context.steadyColors,
                               exercise: widget.exercise,
                               elapsed: _elapsed,
                               still: still,
                             ),
                             BreathingExercise.box => BreathBoxPainter(
+                              colors: context.steadyColors,
                               exercise: widget.exercise,
                               elapsed: _elapsed,
                               still: still,
@@ -198,7 +200,7 @@ class _CravingBreatherState extends State<CravingBreather>
                       _moment.step.label,
                       key: const Key('cravingBreatherStep'),
                       textAlign: TextAlign.center,
-                      style: SteadyType.headline,
+                      style: context.steadyType.headline,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -207,8 +209,8 @@ class _CravingBreatherState extends State<CravingBreather>
                       '${_moment.count}',
                       key: const Key('cravingBreatherCount'),
                       textAlign: TextAlign.center,
-                      style: SteadyType.metricValue.copyWith(
-                        color: SteadyColors.textSecondary,
+                      style: context.steadyType.metricValue.copyWith(
+                        color: context.steadyColors.textSecondary,
                       ),
                     ),
                   ),
@@ -221,7 +223,7 @@ class _CravingBreatherState extends State<CravingBreather>
                         '$roundLine · $clock left',
                         key: const Key('cravingBreatherProgress'),
                         textAlign: TextAlign.center,
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -269,10 +271,14 @@ class _CravingBreatherState extends State<CravingBreather>
 class BreathCirclePainter extends CustomPainter {
   /// Creates the painter; it repaints as [elapsed] moves, unless [still].
   BreathCirclePainter({
+    required this.colors,
     required this.exercise,
     required this.elapsed,
     required this.still,
   }) : super(repaint: still ? null : elapsed);
+
+  /// The colors to draw in.
+  final SteadyPalette colors;
 
   /// The exercise it follows.
   final BreathingExercise exercise;
@@ -302,29 +308,23 @@ class BreathCirclePainter extends CustomPainter {
     // The smallest still clears Charles, who takes up half the width.
     final radius = outer * (0.72 + 0.26 * fullness);
     canvas
-      ..drawCircle(
-        center,
-        outer,
-        Paint()..color = SteadyColors.accentTealTint(0.08),
-      )
-      ..drawCircle(
-        center,
-        radius,
-        Paint()..color = SteadyColors.accentTealTint(0.14),
-      )
+      ..drawCircle(center, outer, Paint()..color = colors.accentTealTint(0.08))
+      ..drawCircle(center, radius, Paint()..color = colors.accentTealTint(0.14))
       ..drawCircle(
         center,
         radius,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
-          ..color = SteadyColors.accentTeal,
+          ..color = colors.accentTeal,
       );
   }
 
   @override
   bool shouldRepaint(BreathCirclePainter oldDelegate) =>
-      oldDelegate.still != still || oldDelegate.exercise != exercise;
+      oldDelegate.colors != colors ||
+      oldDelegate.still != still ||
+      oldDelegate.exercise != exercise;
 }
 
 /// A rounded box with a dot that goes along one side per step: up on the
@@ -333,11 +333,15 @@ class BreathCirclePainter extends CustomPainter {
 class BreathBoxPainter extends CustomPainter {
   /// Creates the painter. With [still], it only changes with the step.
   BreathBoxPainter({
+    required this.colors,
     required this.exercise,
     required this.elapsed,
     required this.still,
   }) : _stepIndex = exercise.at(elapsed.value).stepIndex,
        super(repaint: still ? null : elapsed);
+
+  /// The colors to draw in.
+  final SteadyPalette colors;
 
   /// The exercise it follows.
   final BreathingExercise exercise;
@@ -375,11 +379,8 @@ class BreathBoxPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 5 * unit;
     canvas
-      ..drawPath(
-        outline,
-        Paint()..color = SteadyColors.steps.withValues(alpha: 0.08),
-      )
-      ..drawPath(outline, stroke..color = SteadyColors.stepsDimmed);
+      ..drawPath(outline, Paint()..color = colors.steps.withValues(alpha: 0.08))
+      ..drawPath(outline, stroke..color = colors.stepsDimmed);
 
     final metric = outline.computeMetrics().first;
     final (:from, :to) = lit;
@@ -393,7 +394,7 @@ class BreathBoxPainter extends CustomPainter {
       canvas.drawCircle(
         dot.position,
         10 * unit,
-        Paint()..color = SteadyColors.textPrimary,
+        Paint()..color = colors.textPrimary,
       );
     }
   }
@@ -416,6 +417,7 @@ class BreathBoxPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(BreathBoxPainter oldDelegate) =>
+      oldDelegate.colors != colors ||
       oldDelegate.still != still ||
       oldDelegate.exercise != exercise ||
       oldDelegate._stepIndex != _stepIndex;

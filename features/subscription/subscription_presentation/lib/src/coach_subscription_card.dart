@@ -31,14 +31,14 @@ class CoachSubscriptionCard extends ConsumerWidget {
         children: [
           Text(
             lapsed ? 'Your subscription has ended' : 'Talk it through',
-            style: SteadyType.cardTitle,
+            style: context.steadyType.cardTitle,
           ),
           Text(
             lapsed
                 ? 'Subscribe again to talk with Charles. Your past '
                       'conversations are still here.'
                 : PaywallCopy.includes,
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 4),
           SizedBox(

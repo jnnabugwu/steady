@@ -59,9 +59,9 @@ class RangeSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
+        color: context.steadyColors.bgChip,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: SteadyColors.borderSubtle),
+        border: Border.all(color: context.steadyColors.borderSubtle),
       ),
       child: Padding(
         padding: const EdgeInsets.all(3),
@@ -78,7 +78,8 @@ class RangeSwitch extends StatelessWidget {
                       style: r == range
                           ? const ButtonStyle.secondary()
                                 .withBackgroundColor(
-                                  color: SteadyColors.glassControlBorder,
+                                  color:
+                                      context.steadyColors.glassControlBorder,
                                 )
                                 .withBorder(
                                   border: Border.all(
@@ -94,8 +95,8 @@ class RangeSwitch extends StatelessWidget {
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                           color: r == range
-                              ? SteadyColors.textPrimary
-                              : SteadyColors.textTertiary,
+                              ? context.steadyColors.textPrimary
+                              : context.steadyColors.textTertiary,
                         ),
                       ),
                     ),
@@ -140,10 +141,10 @@ class PeriodNav extends StatelessWidget {
             label,
             key: const Key('metricPeriodLabel'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: SteadyColors.textSecondary,
+              color: context.steadyColors.textSecondary,
             ),
           ),
         ),
@@ -192,10 +193,10 @@ class Readout extends StatelessWidget {
             Text(
               label,
               key: const Key('metricReadoutLabel'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: SteadyColors.textTertiary,
+                color: context.steadyColors.textTertiary,
               ),
             ),
             const SizedBox(height: 2),
@@ -206,7 +207,7 @@ class Readout extends StatelessWidget {
                 Text(
                   value,
                   key: const Key('metricReadoutValue'),
-                  style: SteadyType.metricValue.copyWith(
+                  style: context.steadyType.metricValue.copyWith(
                     fontSize: 36,
                     color: color,
                   ),
@@ -214,9 +215,9 @@ class Readout extends StatelessWidget {
                 const SizedBox(width: 6),
                 Text(
                   unit,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
-                    color: SteadyColors.textTertiary,
+                    color: context.steadyColors.textTertiary,
                   ),
                 ),
               ],
@@ -225,9 +226,9 @@ class Readout extends StatelessWidget {
             Text(
               sub,
               key: const Key('metricReadoutSub'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
-                color: SteadyColors.textSecondary,
+                color: context.steadyColors.textSecondary,
               ),
             ),
           ],
@@ -277,7 +278,7 @@ class DetailErrorCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 14,
         children: [
-          Text(message, style: SteadyType.body),
+          Text(message, style: context.steadyType.body),
           SizedBox(
             height: 44,
             child: Button(
@@ -322,9 +323,9 @@ class DetailStatCard extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: SteadyColors.textTertiary,
+                  color: context.steadyColors.textTertiary,
                 ),
               ),
               Text(
@@ -332,17 +333,17 @@ class DetailStatCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
-                  color: SteadyColors.textPrimary,
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
               Text(
                 sub,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  color: SteadyColors.textSecondary,
+                  color: context.steadyColors.textSecondary,
                 ),
               ),
             ],
@@ -387,8 +388,8 @@ class DayAxis extends StatelessWidget {
                         fontSize: 12,
                         height: 1.25,
                         color: i == todayIndex
-                            ? SteadyColors.accentTeal
-                            : SteadyColors.textTertiary,
+                            ? context.steadyColors.accentTeal
+                            : context.steadyColors.textTertiary,
                       ),
                     ),
                   ),
@@ -401,9 +402,9 @@ class DayAxis extends StatelessWidget {
                 for (final i in [0, 7, 14, 21, days.length - 1])
                   Text(
                     shortDay(days[i]),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
               ],

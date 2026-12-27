@@ -91,7 +91,7 @@ class _PromiseEditorState extends State<_PromiseEditor> {
     // Opaque behind and under the card: the Today screen must not show
     // through the words.
     return Container(
-      color: SteadyColors.bgBase.withValues(alpha: 0.85),
+      color: context.steadyColors.bgBase.withValues(alpha: 0.85),
       padding: EdgeInsets.fromLTRB(18, 18, 18, 18 + keyboard),
       child: Center(
         child: ConstrainedBox(
@@ -99,7 +99,7 @@ class _PromiseEditorState extends State<_PromiseEditor> {
           child: Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: SteadyColors.bgCard,
+              color: context.steadyColors.bgCard,
               borderRadius: BorderRadius.circular(SteadyRadii.tile),
               border: Border.all(
                 color: const Color.fromRGBO(255, 255, 255, 0.10),
@@ -111,8 +111,8 @@ class _PromiseEditorState extends State<_PromiseEditor> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 10,
                 children: [
-                  const Text(PromiseCopy.title, style: SteadyType.cardTitle),
-                  const Text(PromiseCopy.subtitle, style: SteadyType.body),
+                  Text(PromiseCopy.title, style: context.steadyType.cardTitle),
+                  Text(PromiseCopy.subtitle, style: context.steadyType.body),
                   for (final suggestion in PromiseCopy.suggestions)
                     OutlineButton(
                       onPressed: () => setState(() => _text.text = suggestion),
@@ -131,10 +131,10 @@ class _PromiseEditorState extends State<_PromiseEditor> {
                   if (widget.offerReminder)
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             PromiseCopy.remind,
-                            style: SteadyType.body,
+                            style: context.steadyType.body,
                           ),
                         ),
                         Switch(

@@ -255,7 +255,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
                         child: Text(
                           query.isEmpty ? empty : FoodLogCopy.pickNoMatch,
                           key: const Key('mealPickerEmpty'),
-                          style: SteadyType.body,
+                          style: context.steadyType.body,
                         ),
                       )
                     : Column(
@@ -339,13 +339,13 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
                     children: [
                       Text(
                         name,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                         ),
                       ),
                       Text(
                         draft.amount == null ? kcal : '${draft.amount} · $kcal',
-                        style: _caption,
+                        style: _caption(context),
                       ),
                     ],
                   ),
@@ -355,8 +355,8 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
                   key: Key(picked ? 'picked-$key' : 'unpicked-$key'),
                   size: 20,
                   color: picked
-                      ? SteadyColors.textPrimary
-                      : SteadyColors.textMuted,
+                      ? context.steadyColors.textPrimary
+                      : context.steadyColors.textMuted,
                 ),
               ],
             ),
@@ -415,15 +415,15 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
               ? Text(
                   _problem!,
                   key: const Key('mealPickerAllFoodsProblem'),
-                  style: SteadyType.body,
+                  style: context.steadyType.body,
                 )
               : hits == null
               ? null
               : hits.isEmpty
-              ? const Text(
+              ? Text(
                   FoodLogCopy.pickNoMatch,
-                  key: Key('mealPickerAllFoodsNothing'),
-                  style: SteadyType.body,
+                  key: const Key('mealPickerAllFoodsNothing'),
+                  style: context.steadyType.body,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -443,12 +443,12 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
                               children: [
                                 Text(
                                   hit.displayName ?? hit.code,
-                                  style: SteadyType.body.copyWith(
-                                    color: SteadyColors.textPrimary,
+                                  style: context.steadyType.body.copyWith(
+                                    color: context.steadyColors.textPrimary,
                                   ),
                                 ),
                                 if (hit.brand != null)
-                                  Text(hit.brand!, style: _caption),
+                                  Text(hit.brand!, style: _caption(context)),
                               ],
                             ),
                           ),
@@ -478,9 +478,9 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
     ],
   );
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }

@@ -59,9 +59,9 @@ class GroupsSettingsCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               GroupsManageCopy.settingsTitle,
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
             for (final line in const [
               GroupsManageCopy.settingsIntro,
@@ -69,7 +69,7 @@ class GroupsSettingsCard extends ConsumerWidget {
               GroupsConsent.howLong,
             ]) ...[
               const SizedBox(height: 8),
-              Text(line, style: SteadyType.body),
+              Text(line, style: context.steadyType.body),
             ],
             ...children,
             const SizedBox(height: 16),
@@ -94,7 +94,7 @@ class GroupsSettingsCard extends ConsumerWidget {
                 child: Text(
                   status,
                   key: const Key('groupsDeleteStatus'),
-                  style: SteadyType.body,
+                  style: context.steadyType.body,
                 ),
               ),
             ],

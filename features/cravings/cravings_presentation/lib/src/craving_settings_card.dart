@@ -99,14 +99,14 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Cravings', style: SteadyType.cardTitle),
+            Text('Cravings', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               "Craving check-ins stay on this iPhone. Steady doesn't sync "
               "them. If your iPhone backs up to iCloud, they're included in "
               'that backup, like other app data.',
-              key: Key('cravingStorageLine'),
-              style: SteadyType.body,
+              key: const Key('cravingStorageLine'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 16),
             SizedBox(
@@ -128,23 +128,23 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
               Text(
                 status,
                 key: const Key('cravingDeleteStatus'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
             const SizedBox(height: 20),
             const Divider(),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               "If food ever feels out of control, you don't have to sort it "
               "out alone. ANAD's free eating disorders helpline is open on "
               'weekdays at 1-888-375-7767.',
-              key: Key('cravingHelpLine'),
-              style: SteadyType.body,
+              key: const Key('cravingHelpLine'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'In a crisis, call or text 988.',
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 12),
             SizedBox(
@@ -158,10 +158,10 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
             ),
             if (_linkFailed) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "Couldn't open the link. ANAD's helpline is at anad.org.",
-                key: Key('cravingHelpLinkError'),
-                style: SteadyType.body,
+                key: const Key('cravingHelpLinkError'),
+                style: context.steadyType.body,
               ),
             ],
           ],

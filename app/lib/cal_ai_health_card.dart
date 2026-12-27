@@ -286,21 +286,21 @@ class CalAiHealthCard extends ConsumerWidget {
             children: [
               Text(
                 'Cal AI + Apple Health'.toUpperCase(),
-                style: SteadyType.eyebrow,
+                style: context.steadyType.eyebrow,
               ),
               Semantics(
                 header: true,
-                child: const Text(
+                child: Text(
                   'Get calories from Cal AI automatically',
-                  style: SteadyType.cardTitle,
+                  style: context.steadyType.cardTitle,
                 ),
               ),
             ],
           ),
-          const Text(
+          Text(
             'Days you log in Cal AI can show here without a PDF import. '
             'Two steps:',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const _Step(
             key: Key('calAiHealthCard_step1'),
@@ -317,9 +317,9 @@ class CalAiHealthCard extends ConsumerWidget {
           ),
           Text(
             'Importing a Cal AI PDF still works too.',
-            style: SteadyType.body.copyWith(
+            style: context.steadyType.body.copyWith(
               fontSize: 13,
-              color: SteadyColors.textMuted,
+              color: context.steadyColors.textMuted,
             ),
           ),
           Row(
@@ -378,13 +378,13 @@ class _Step extends StatelessWidget {
         width: 18,
         child: Text(
           '$number',
-          style: SteadyType.body.copyWith(
-            color: SteadyColors.accentTeal,
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.accentTeal,
             fontWeight: FontWeight.w600,
           ),
         ),
       ),
-      Expanded(child: Text(text, style: SteadyType.body)),
+      Expanded(child: Text(text, style: context.steadyType.body)),
     ],
   );
 }

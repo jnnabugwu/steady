@@ -102,9 +102,9 @@ class _SavedFoodsSettingsCardState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               FoodLogCopy.savedFoodsCardTitle,
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
             const SizedBox(height: 8),
             if (count != null) ...[
@@ -112,16 +112,16 @@ class _SavedFoodsSettingsCardState
                 '${FoodLogCopy.savedFoodsCount(foodCount!)} · '
                 '${FoodLogCopy.mealsCount(mealCount!)}',
                 key: const Key('savedFoodsCount'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
               const SizedBox(height: 4),
             ],
-            const Text(
+            Text(
               FoodLogCopy.savedFoodsStorageLine,
-              key: Key('savedFoodsStorageLine'),
-              style: SteadyType.body,
+              key: const Key('savedFoodsStorageLine'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 16),
             Wrap(
@@ -159,7 +159,7 @@ class _SavedFoodsSettingsCardState
               Text(
                 status,
                 key: const Key('savedFoodsDeleteStatus'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
           ],

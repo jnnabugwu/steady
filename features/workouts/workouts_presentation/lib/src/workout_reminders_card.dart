@@ -8,8 +8,10 @@ import 'package:workouts_presentation/src/workout_widgets.dart';
 /// The app's answer to a reminder switch flipped: both switches' new state
 /// in, whether it's now so out. `false` (iOS doesn't let Steady notify, or
 /// it couldn't be saved) leaves the switches as they were.
-typedef WorkoutRemindersChange =
-    Future<bool> Function({required bool morning, required bool evening});
+typedef WorkoutRemindersChange = Future<bool> Function({
+  required bool morning,
+  required bool evening,
+});
 
 /// Reads the switches as stored, or `null` when they can't be read (they
 /// then show off).
@@ -138,7 +140,9 @@ class _WorkoutRemindersCardState extends State<WorkoutRemindersCard> {
           Text(
             WorkoutCopy.remindersNotAllowed,
             key: const Key('workoutRemindersNotAllowed'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textTertiary,
+            ),
           ),
       ],
     );
@@ -161,8 +165,8 @@ class _WorkoutRemindersCardState extends State<WorkoutRemindersCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text(title, style: SteadyType.cardTitle),
-                Text(detail, style: SteadyType.body),
+                Text(title, style: context.steadyType.cardTitle),
+                Text(detail, style: context.steadyType.body),
               ],
             ),
           ),

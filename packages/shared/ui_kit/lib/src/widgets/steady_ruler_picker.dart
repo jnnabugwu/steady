@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 
 /// A number picked on a sliding ruler: the value large above, and a ruler
 /// under a fixed centre line that the person drags or flicks. Made for a
@@ -88,25 +89,25 @@ class SteadyRulerPicker extends StatefulWidget {
 
   /// The value's text style: SF Pro Display, 56px, bold, tabular figures
   /// so the digits don't shift as they change.
-  static const TextStyle valueStyle = TextStyle(
+  static TextStyle valueStyle(BuildContext context) => TextStyle(
     fontFamily: SteadyType.displayFontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 56,
     fontWeight: FontWeight.w700,
     letterSpacing: -1.2,
     height: 1.1,
-    color: SteadyColors.textPrimary,
-    fontFeatures: [FontFeature.tabularFigures()],
+    color: context.steadyColors.textPrimary,
+    fontFeatures: const [FontFeature.tabularFigures()],
   );
 
   /// The unit's text style, after the value.
-  static const TextStyle unitStyle = TextStyle(
+  static TextStyle unitStyle(BuildContext context) => TextStyle(
     fontFamily: SteadyType.displayFontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 28,
     fontWeight: FontWeight.w600,
     height: 1.1,
-    color: SteadyColors.textSecondary,
+    color: context.steadyColors.textSecondary,
   );
 
   @override
@@ -222,12 +223,12 @@ class _SteadyRulerPickerState extends State<SteadyRulerPicker> {
                 children: [
                   TextSpan(
                     text: _format(_index),
-                    style: SteadyRulerPicker.valueStyle,
+                    style: SteadyRulerPicker.valueStyle(context),
                   ),
                   if (unit != null)
                     TextSpan(
                       text: ' $unit',
-                      style: SteadyRulerPicker.unitStyle,
+                      style: SteadyRulerPicker.unitStyle(context),
                     ),
                 ],
               ),
@@ -264,6 +265,7 @@ class _SteadyRulerPickerState extends State<SteadyRulerPicker> {
                               ).createShader(bounds),
                               child: CustomPaint(
                                 painter: _RulerPainter(
+                                  colors: context.steadyColors,
                                   controller: _controller,
                                   tickCount: _tickCount,
                                   majorEvery: widget.majorEvery,
@@ -326,7 +328,7 @@ class _CentreLine extends StatelessWidget {
       width: 3,
       height: SteadyRulerPicker.indicatorHeight,
       decoration: BoxDecoration(
-        color: SteadyColors.accentTeal,
+        color: context.steadyColors.accentTeal,
         borderRadius: BorderRadius.circular(1.5),
       ),
     );
@@ -336,24 +338,26 @@ class _CentreLine extends StatelessWidget {
 /// Draws only the ticks in view, bottom-aligned, as the ruler scrolls.
 class _RulerPainter extends CustomPainter {
   _RulerPainter({
+    required this.colors,
     required this.controller,
     required this.tickCount,
     required this.majorEvery,
     required this.majorOffset,
   }) : super(repaint: controller);
 
+  final SteadyPalette colors;
   final ScrollController controller;
   final int tickCount;
   final int majorEvery;
   final int majorOffset;
 
-  static final Paint _minor = Paint()
-    ..color = SteadyColors.textMuted
+  late final Paint _minor = Paint()
+    ..color = colors.textMuted
     ..strokeWidth = 1.5
     ..strokeCap = StrokeCap.round;
 
-  static final Paint _major = Paint()
-    ..color = SteadyColors.textSecondary
+  late final Paint _major = Paint()
+    ..color = colors.textSecondary
     ..strokeWidth = 2
     ..strokeCap = StrokeCap.round;
 
@@ -381,6 +385,7 @@ class _RulerPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RulerPainter oldDelegate) =>
+      oldDelegate.colors != colors ||
       oldDelegate.tickCount != tickCount ||
       oldDelegate.majorEvery != majorEvery ||
       oldDelegate.majorOffset != majorOffset ||

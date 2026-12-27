@@ -63,7 +63,7 @@ void main() {
       expect(find.byKey(const ValueKey('metric-bar-0')), findsNothing);
       expect(
         tester.widget<Text>(find.text('8,412')).style?.color,
-        MetricAccent.steps.color,
+        MetricAccent.steps.colorIn(SteadyPalette.dark),
       );
     });
 

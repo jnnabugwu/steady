@@ -52,7 +52,7 @@ class FoodEstimatesSettingsCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Food estimates', style: SteadyType.cardTitle),
+          Text('Food estimates', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 44),
@@ -62,24 +62,24 @@ class FoodEstimatesSettingsCard extends ConsumerWidget {
               onChanged: consent.isLoading
                   ? null
                   : (on) => on ? onConsentRequested() : _withdraw(ref),
-              trailing: const Text('Estimate meals', style: SteadyType.body),
+              trailing: Text('Estimate meals', style: context.steadyType.body),
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             FoodEstimateConsent.settingsLine,
-            key: Key('foodEstimatesLine'),
-            style: SteadyType.body,
+            key: const Key('foodEstimatesLine'),
+            style: context.steadyType.body,
           ),
           // A save that didn't work. Estimates are off here either way, so
           // the one retry is the safe one: saving "off" again.
           if (consent case AsyncError()) ...[
             const SizedBox(height: 8),
-            const Text(
+            Text(
               "Couldn't save that on this iPhone. Estimates are off for now; "
               'save it again so they stay off.',
-              key: Key('foodEstimatesError'),
-              style: SteadyType.body,
+              key: const Key('foodEstimatesError'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 8),
             SizedBox(

@@ -60,9 +60,11 @@ class WeeklyRecapPill extends ConsumerWidget {
           mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
-              color: SteadyColors.accentTealTint(0.14),
+              color: context.steadyColors.accentTealTint(0.14),
               borderRadius: BorderRadius.circular(SteadyRadii.pill),
-              border: Border.all(color: SteadyColors.accentTealTint(0.45)),
+              border: Border.all(
+                color: context.steadyColors.accentTealTint(0.45),
+              ),
             ),
           ),
           child: ConstrainedBox(
@@ -83,15 +85,15 @@ class WeeklyRecapPill extends ConsumerWidget {
                       children: [
                         Text(
                           'Weekly recap',
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             height: 1.3,
                             fontWeight: FontWeight.w600,
-                            color: SteadyColors.textPrimary,
+                            color: context.steadyColors.textPrimary,
                           ),
                         ),
                         Text(
                           periodLabel(week, today),
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             fontSize: 13,
                             height: 1.3,
                           ),
@@ -99,10 +101,10 @@ class WeeklyRecapPill extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronRight,
                     size: 16,
-                    color: SteadyColors.accentTeal,
+                    color: context.steadyColors.accentTeal,
                   ),
                 ],
               ),

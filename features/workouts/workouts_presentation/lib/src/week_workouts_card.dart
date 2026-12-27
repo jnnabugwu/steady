@@ -56,7 +56,7 @@ class WeekWorkoutsCard extends ConsumerWidget {
             error is Failure
                 ? 'Something went wrong: ${error.message}'
                 : "Couldn't read your workouts.",
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         ),
       );
@@ -150,7 +150,7 @@ class _View extends StatelessWidget {
                   'Workouts · ${formatShortDate(window.first)} – '
                           '${formatShortDate(window.last)}'
                       .toUpperCase(),
-                  style: SteadyType.eyebrow,
+                  style: context.steadyType.eyebrow,
                 ),
               ),
               if (onEditPlan != null)
@@ -158,14 +158,14 @@ class _View extends StatelessWidget {
                   key: const Key('weekWorkoutsEditPlan'),
                   behavior: HitTestBehavior.opaque,
                   onTap: onEditPlan,
-                  child: const Padding(
-                    padding: EdgeInsets.only(left: 12, bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, bottom: 8),
                     child: Text(
                       'Edit plan',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: SteadyColors.accentTealHover,
+                        color: context.steadyColors.accentTealHover,
                       ),
                     ),
                   ),
@@ -175,7 +175,7 @@ class _View extends StatelessWidget {
           Text(
             '$done so far',
             key: const Key('weekWorkoutsHeadline'),
-            style: SteadyType.cardTitle,
+            style: context.steadyType.cardTitle,
           ),
           const SizedBox(height: 16),
           ExcludeSemantics(
@@ -187,14 +187,14 @@ class _View extends StatelessWidget {
                     child: Center(
                       child: Text(
                         weekdayLetter(d),
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontSize: 13,
                           fontWeight: d == state.day
                               ? FontWeight.w700
                               : FontWeight.w500,
                           color: d == state.day
-                              ? SteadyColors.accentTealHover
-                              : SteadyColors.textTertiary,
+                              ? context.steadyColors.accentTealHover
+                              : context.steadyColors.textTertiary,
                         ),
                       ),
                     ),
@@ -263,13 +263,13 @@ class _View extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          const DecoratedBox(
+          DecoratedBox(
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: SteadyColors.borderSubtleStrong),
+                top: BorderSide(color: context.steadyColors.borderSubtleStrong),
               ),
             ),
-            child: SizedBox(height: 1),
+            child: const SizedBox(height: 1),
           ),
           const SizedBox(height: 12),
           Text(
@@ -279,7 +279,7 @@ class _View extends StatelessWidget {
                       '${formatWorkoutDuration(totalSeconds)}'
                       '$energyText',
             key: const Key('weekWorkoutsTotals'),
-            style: SteadyType.body.copyWith(fontSize: 14),
+            style: context.steadyType.body.copyWith(fontSize: 14),
           ),
           for (final w in workouts.reversed) ...[
             const SizedBox(height: 10),
@@ -290,7 +290,7 @@ class _View extends StatelessWidget {
             Text(
               WorkoutCopy.loggedTotals(logged.length),
               key: const Key('weekWorkoutsLoggedTotals'),
-              style: SteadyType.body.copyWith(fontSize: 14),
+              style: context.steadyType.body.copyWith(fontSize: 14),
             ),
             for (final w in logged.reversed) ...[
               const SizedBox(height: 10),
@@ -346,9 +346,9 @@ class _GridRow extends StatelessWidget {
                           label,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             fontSize: 15,
-                            color: SteadyColors.textPrimary,
+                            color: context.steadyColors.textPrimary,
                           ),
                         ),
                       ),
@@ -356,10 +356,10 @@ class _GridRow extends StatelessWidget {
                         Text(
                           workoutManyLabel(n),
                           key: const Key('weekWorkoutsMany'),
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: SteadyColors.accentTealHover,
+                            color: context.steadyColors.accentTealHover,
                           ),
                         ),
                     ],
@@ -394,16 +394,16 @@ class _LegendEntry extends StatelessWidget {
       spacing: 8,
       children: [
         switch (mark) {
-          WorkoutMark.empty => const CustomPaint(
+          WorkoutMark.empty => CustomPaint(
             painter: DashedOutlinePainter(
-              color: SteadyColors.workoutDimmed,
+              color: context.steadyColors.workoutDimmed,
               radius: SteadyRadii.pill,
             ),
-            child: SizedBox(width: 26, height: 14),
+            child: const SizedBox(width: 26, height: 14),
           ),
           _ => WorkoutStone(mark: mark),
         },
-        Text(label, style: SteadyType.body.copyWith(fontSize: 14)),
+        Text(label, style: context.steadyType.body.copyWith(fontSize: 14)),
       ],
     );
   }
@@ -429,16 +429,16 @@ class _WorkoutLine extends StatelessWidget {
       children: [
         Text(
           workoutTypeName(workout.activityType),
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontWeight: FontWeight.w600,
-            color: SteadyColors.textPrimary,
+            color: context.steadyColors.textPrimary,
           ),
         ),
         Text(
           parts.join(' · '),
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 13,
-            color: SteadyColors.textTertiary,
+            color: context.steadyColors.textTertiary,
           ),
         ),
       ],
@@ -493,16 +493,16 @@ class _LoggedLineState extends ConsumerState<_LoggedLine> {
             children: [
               Text(
                 _asking ? WorkoutCopy.deleteLoggedQuestion(w.name) : w.name,
-                style: SteadyType.body.copyWith(
+                style: context.steadyType.body.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: SteadyColors.textPrimary,
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
               Text(
                 _failed ? "Couldn't delete it. Try again." : parts.join(' · '),
-                style: SteadyType.body.copyWith(
+                style: context.steadyType.body.copyWith(
                   fontSize: 13,
-                  color: SteadyColors.textTertiary,
+                  color: context.steadyColors.textTertiary,
                 ),
               ),
             ],

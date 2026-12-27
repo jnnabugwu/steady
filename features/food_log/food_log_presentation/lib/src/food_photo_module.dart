@@ -266,7 +266,9 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
       _ => FoodLogCopy.photoUnreadable,
     },
     key: const Key('foodPhotoProblem'),
-    style: SteadyType.body.copyWith(color: SteadyColors.textSecondary),
+    style: context.steadyType.body.copyWith(
+      color: context.steadyColors.textSecondary,
+    ),
   );
 
   Widget _notCamera({
@@ -279,13 +281,20 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
     key: key,
     padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
     children: [
-      const Icon(LucideIcons.camera, size: 40, color: SteadyColors.accentTeal),
+      Icon(
+        LucideIcons.camera,
+        size: 40,
+        color: context.steadyColors.accentTeal,
+      ),
       const SizedBox(height: 16),
       if (title != null) ...[
-        Semantics(header: true, child: Text(title, style: SteadyType.headline)),
+        Semantics(
+          header: true,
+          child: Text(title, style: context.steadyType.headline),
+        ),
         const SizedBox(height: 8),
       ],
-      Text(body, style: SteadyType.body),
+      Text(body, style: context.steadyType.body),
       if (problem != null) ...[
         const SizedBox(height: 12),
         _problemText(problem),
@@ -313,7 +322,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
             child: ClipRRect(
               borderRadius: BorderRadius.circular(SteadyRadii.card),
               child: ColoredBox(
-                color: SteadyColors.bgBase,
+                color: context.steadyColors.bgBase,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -385,14 +394,14 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
               fit: BoxFit.cover,
               gaplessPlayback: true,
               // Never expected (it was just encoded), but never blank.
-              errorBuilder: (_, _, _) => const SizedBox(
+              errorBuilder: (_, _, _) => SizedBox(
                 height: 240,
                 child: ColoredBox(
-                  color: SteadyColors.bgCard,
+                  color: context.steadyColors.bgCard,
                   child: Center(
                     child: Icon(
                       LucideIcons.image,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                 ),
@@ -402,7 +411,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         ),
       ),
       const SizedBox(height: 18),
-      const Text(FoodLogCopy.photoNote, style: SteadyType.body),
+      Text(FoodLogCopy.photoNote, style: context.steadyType.body),
       const SizedBox(height: 8),
       TextField(
         key: const Key('foodPhotoNote'),
@@ -420,7 +429,9 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         Text(
           FoodLogCopy.photoNotRecorded,
           key: const Key('foodPhotoNotRecorded'),
-          style: SteadyType.body.copyWith(color: SteadyColors.textSecondary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textSecondary,
+          ),
         ),
       ],
       const SizedBox(height: 20),
@@ -462,13 +473,13 @@ class _ModeChip extends StatelessWidget {
     child: DecoratedBox(
       key: const Key('foodPhotoMode'),
       decoration: BoxDecoration(
-        color: SteadyColors.coachCardFill,
+        color: context.steadyColors.coachCardFill,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: SteadyColors.coachCardBorder),
+        border: Border.all(color: context.steadyColors.coachCardBorder),
       ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(FoodLogCopy.foodMode, style: SteadyType.body),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Text(FoodLogCopy.foodMode, style: context.steadyType.body),
       ),
     ),
   );
@@ -500,15 +511,15 @@ class _Shutter extends StatelessWidget {
         height: 72,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: SteadyColors.textPrimary, width: 4),
+          border: Border.all(color: context.steadyColors.textPrimary, width: 4),
         ),
         padding: const EdgeInsets.all(5),
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: enabled || busy
-                ? SteadyColors.textPrimary
-                : SteadyColors.textDisabled,
+                ? context.steadyColors.textPrimary
+                : context.steadyColors.textDisabled,
           ),
         ),
       ),

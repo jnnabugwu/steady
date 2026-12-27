@@ -261,7 +261,7 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
                           'from.',
                 key: const Key('logWeightHint'),
                 textAlign: TextAlign.center,
-                style: _captionStyle,
+                style: _captionStyle(context),
               ),
               const Spacer(),
               if (saving case AsyncError(:final error))
@@ -271,7 +271,7 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
                     _errorText(error),
                     key: const Key('logWeightError'),
                     textAlign: TextAlign.center,
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                 ),
               SteadyLoading(
@@ -304,9 +304,9 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
     _ => 'Something went wrong',
   };
 
-  static const _captionStyle = TextStyle(
+  static TextStyle _captionStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }

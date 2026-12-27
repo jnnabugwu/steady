@@ -504,7 +504,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       children: [
         Semantics(
           header: true,
-          child: const Text(FoodLogCopy.prompt, style: SteadyType.headline),
+          child: Text(FoodLogCopy.prompt, style: context.steadyType.headline),
         ),
         const SizedBox(height: 14),
         TextField(
@@ -561,18 +561,18 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           const SizedBox(height: 10),
           // Beside the line, not on the teal button, where its teal text
           // wouldn't read.
-          const Wrap(
+          Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             runSpacing: 6,
             children: [
-              PaidBadge(),
+              const PaidBadge(),
               Text(
                 FoodLogCopy.estimateIsPaid,
-                key: Key('foodLogEstimateIsPaid'),
+                key: const Key('foodLogEstimateIsPaid'),
                 textAlign: TextAlign.center,
-                style: _caption,
+                style: _caption(context),
               ),
             ],
           ),
@@ -604,7 +604,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         Text(
           FoodLogCopy.notRecorded,
           key: const Key('foodLogProblemText'),
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
         Wrap(
           spacing: 10,
@@ -646,7 +648,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
     children: [
       Text(
         FoodLogCopy.reviewGone,
-        style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+        style: context.steadyType.body.copyWith(
+          color: context.steadyColors.textPrimary,
+        ),
       ),
       const SizedBox(height: 20),
       SizedBox(
@@ -709,7 +713,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             about: review.source == FoodReviewSource.estimate,
           ),
           key: const Key('foodLogTotal'),
-          style: SteadyType.cardTitle,
+          style: context.steadyType.cardTitle,
         ),
         if (!foodMacrosAreEmpty(macros)) ...[
           const SizedBox(height: 8),
@@ -727,23 +731,23 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
             FoodReviewSource.barcode => FoodLogCopy.fromProductCheck,
           },
           key: const Key('foodLogReviewNote'),
-          style: _caption,
+          style: _caption(context),
         ),
         // The credit Open Food Facts' licence (ODbL) asks for (#238).
         if (review.source == FoodReviewSource.barcode) ...[
           const SizedBox(height: 6),
-          const Text(
+          Text(
             FoodLogCopy.productCredit,
-            key: Key('foodLogProductCredit'),
-            style: _caption,
+            key: const Key('foodLogProductCredit'),
+            style: _caption(context),
           ),
         ],
         if (review.toSave.isEmpty) ...[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             FoodLogCopy.nothingToSave,
-            key: Key('foodLogNothingToSave'),
-            style: SteadyType.body,
+            key: const Key('foodLogNothingToSave'),
+            style: context.steadyType.body,
           ),
         ],
         if (review.toSave.isNotEmpty) ...[
@@ -797,7 +801,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       secondaryBackground: Container(
         alignment: AlignmentDirectional.centerEnd,
         padding: const EdgeInsetsDirectional.only(end: 16),
-        child: const Text(FoodLogCopy.remove, style: SteadyType.body),
+        child: Text(FoodLogCopy.remove, style: context.steadyType.body),
       ),
       child: Padding(
         key: Key('foodLogItem$index'),
@@ -812,15 +816,15 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 children: [
                   Text(
                     draft.name ?? FoodLogCopy.unnamedFood,
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textPrimary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                   if (draft.amount case final amount?)
-                    Text(amount, style: _caption),
-                  if (macros != null) Text(macros, style: _caption),
+                    Text(amount, style: _caption(context)),
+                  if (macros != null) Text(macros, style: _caption(context)),
                   if (!item.isSaved)
-                    const Text(FoodLogCopy.noCalories, style: _caption),
+                    Text(FoodLogCopy.noCalories, style: _caption(context)),
                 ],
               ),
             ),
@@ -831,15 +835,15 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
                 Text(
                   foodKcalLabel(draft.kcal, about: item.isEstimate),
                   key: Key('foodLogItemKcal$index'),
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
                 if (item.isRoughGuess)
                   Text(
                     FoodLogCopy.roughGuess,
                     key: Key('foodLogItemRoughGuess$index'),
-                    style: _caption,
+                    style: _caption(context),
                   ),
               ],
             ),
@@ -977,7 +981,9 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         Text(
           FoodLogCopy.saveProblem(failure),
           key: const Key('foodLogSaveProblemText'),
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
         if (failure is FoodLogWriteDeniedFailure)
           Align(
@@ -1006,10 +1012,10 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         ),
       );
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 

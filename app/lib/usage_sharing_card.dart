@@ -29,14 +29,14 @@ class UsageSharingCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Usage sharing', style: SteadyType.cardTitle),
+          Text('Usage sharing', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Steady sends anonymous events to PostHog, like a check-in '
             'being saved or an import finishing, so the developer can see '
             "what's used. Never your numbers, Health data, cravings or "
             'conversations with Charles. Turn it off here at any time.',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           Switch(
@@ -49,9 +49,9 @@ class UsageSharingCard extends ConsumerWidget {
                         ? controller.turnOnUsageSharing()
                         : controller.turnOffUsageSharing(),
                   ),
-            trailing: const Text(
+            trailing: Text(
               'Share anonymous usage',
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ),
           if (sharing case AsyncError(error: final Failure failure)) ...[
@@ -59,7 +59,7 @@ class UsageSharingCard extends ConsumerWidget {
             Text(
               "Couldn't save that: ${failure.message}",
               key: const Key('usageSharingError'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ],
         ],

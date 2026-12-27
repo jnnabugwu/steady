@@ -81,9 +81,11 @@ class _EarlyCoachOfferCardState extends ConsumerState<EarlyCoachOfferCard> {
         children: [
           Text(
             PaywallCopy.earlyCoachOffer,
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
-          const Text(PaywallCopy.earlyCoachOfferHow, style: SteadyType.body),
+          Text(PaywallCopy.earlyCoachOfferHow, style: context.steadyType.body),
           Row(
             spacing: 8,
             children: [
@@ -91,7 +93,9 @@ class _EarlyCoachOfferCardState extends ConsumerState<EarlyCoachOfferCard> {
                 child: SelectableText(
                   widget.code,
                   key: const Key('earlyCoachOfferCode'),
-                  style: SteadyType.cardTitle.copyWith(letterSpacing: 1.5),
+                  style: context.steadyType.cardTitle.copyWith(
+                    letterSpacing: 1.5,
+                  ),
                 ),
               ),
               GhostButton(
@@ -116,7 +120,7 @@ class _EarlyCoachOfferCardState extends ConsumerState<EarlyCoachOfferCard> {
             Text(
               message,
               key: const Key('earlyCoachOfferMessage'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           if (_redeemed)
             SizedBox(

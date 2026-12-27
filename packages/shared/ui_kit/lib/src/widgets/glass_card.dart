@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/glass_paint.dart';
 
 /// The surface colours a [GlassCard] uses.
@@ -49,10 +50,13 @@ class GlassCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fill, border) = switch (tint) {
-      GlassCardTint.glass => (SteadyColors.glassFill, SteadyColors.glassBorder),
+      GlassCardTint.glass => (
+        context.steadyColors.glassFill,
+        context.steadyColors.glassBorder,
+      ),
       GlassCardTint.coach => (
-        SteadyColors.coachCardFill,
-        SteadyColors.coachCardBorder,
+        context.steadyColors.coachCardFill,
+        context.steadyColors.coachCardBorder,
       ),
     };
     final card = Card(
@@ -71,9 +75,9 @@ class GlassCard extends StatelessWidget {
     );
     return switch (tint) {
       GlassCardTint.glass => CustomPaint(
-        foregroundPainter: const GlassHighlightPainter(
+        foregroundPainter: GlassHighlightPainter(
           radius: SteadyRadii.card,
-          color: SteadyColors.glassHighlight,
+          color: context.steadyColors.glassHighlight,
         ),
         child: card,
       ),

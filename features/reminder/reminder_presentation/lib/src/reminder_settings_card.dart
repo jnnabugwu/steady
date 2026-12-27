@@ -74,13 +74,13 @@ class _CheckInReminderSettingsCardState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Check-in reminder', style: SteadyType.cardTitle),
+          Text('Check-in reminder', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             "An evening notification on days you haven't checked in yet. "
             'Press and hold it to answer without opening Steady.',
-            key: Key('checkInReminderDescription'),
-            style: SteadyType.body,
+            key: const Key('checkInReminderDescription'),
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           Switch(
@@ -97,13 +97,13 @@ class _CheckInReminderSettingsCardState
                             from: ReminderAnsweredFrom.settings,
                           ),
                   ),
-            trailing: const Text('Remind me', style: SteadyType.body),
+            trailing: Text('Remind me', style: context.steadyType.body),
           ),
           if (settings.enabled) ...[
             const SizedBox(height: 12),
             Row(
               children: [
-                const Expanded(child: Text('Time', style: SteadyType.body)),
+                Expanded(child: Text('Time', style: context.steadyType.body)),
                 TimePicker(
                   key: const Key('checkInReminderTime'),
                   value: TimeOfDay(
@@ -131,11 +131,11 @@ class _CheckInReminderSettingsCardState
           ],
           if (view?.permission == ReminderPermission.denied) ...[
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Notifications for Steady are off in iOS Settings, so the '
               "reminder can't arrive.",
-              key: Key('checkInReminderDenied'),
-              style: SteadyType.body,
+              key: const Key('checkInReminderDenied'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 8),
             SizedBox(
@@ -149,11 +149,11 @@ class _CheckInReminderSettingsCardState
             ),
             if (_settingsFailed) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "Couldn't open Settings. Open the Settings app, then "
                 'Steady, then Notifications.',
-                key: Key('checkInReminderSettingsError'),
-                style: SteadyType.body,
+                key: const Key('checkInReminderSettingsError'),
+                style: context.steadyType.body,
               ),
             ],
           ],
@@ -163,7 +163,7 @@ class _CheckInReminderSettingsCardState
               'Something went wrong: '
               '${error is Failure ? error.message : error}',
               key: const Key('checkInReminderError'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ],
         ],

@@ -143,28 +143,31 @@ class HealthNudgeCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
             children: [
-              Text('Apple Health'.toUpperCase(), style: SteadyType.eyebrow),
+              Text(
+                'Apple Health'.toUpperCase(),
+                style: context.steadyType.eyebrow,
+              ),
               Semantics(
                 header: true,
-                child: const Text(
+                child: Text(
                   'Nothing from Apple Health this week',
-                  style: SteadyType.cardTitle,
+                  style: context.steadyType.cardTitle,
                 ),
               ),
             ],
           ),
-          const Text(
+          Text(
             'Steps, burned calories and workouts come from Apple Health. '
             'None have come through for $healthNudgeDays days, which usually '
             'means reading them is turned off.',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
-          const Text(healthReadSwitchesStep, style: SteadyType.body),
+          Text(healthReadSwitchesStep, style: context.steadyType.body),
           Text(
             healthWorkoutsSourceLine,
-            style: SteadyType.body.copyWith(
+            style: context.steadyType.body.copyWith(
               fontSize: 13,
-              color: SteadyColors.textMuted,
+              color: context.steadyColors.textMuted,
             ),
           ),
           Row(

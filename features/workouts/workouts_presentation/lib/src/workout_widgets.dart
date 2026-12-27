@@ -39,7 +39,9 @@ class WorkoutChip extends StatelessWidget {
         fontFamilyFallback: SteadyType.fontFamilyFallback,
         fontSize: 15,
         fontWeight: FontWeight.w600,
-        color: selected ? SteadyColors.textPrimary : SteadyColors.textSecondary,
+        color: selected
+            ? context.steadyColors.textPrimary
+            : context.steadyColors.textSecondary,
       ),
     );
     return Semantics(
@@ -57,13 +59,13 @@ class WorkoutChip extends StatelessWidget {
         decoration: WidgetStatePropertyAll(
           BoxDecoration(
             color: selected
-                ? SteadyColors.accentTealTint(0.16)
-                : SteadyColors.glassControlFill,
+                ? context.steadyColors.accentTealTint(0.16)
+                : context.steadyColors.glassControlFill,
             borderRadius: BorderRadius.circular(SteadyRadii.pill),
             border: Border.all(
               color: selected
-                  ? SteadyColors.accentTealTint(0.65)
-                  : SteadyColors.glassControlBorder,
+                  ? context.steadyColors.accentTealTint(0.65)
+                  : context.steadyColors.glassControlBorder,
             ),
           ),
         ),
@@ -152,5 +154,5 @@ class WorkoutEyebrow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: SteadyType.eyebrow);
+      Text(text.toUpperCase(), style: context.steadyType.eyebrow);
 }

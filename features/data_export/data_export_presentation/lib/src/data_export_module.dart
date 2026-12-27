@@ -81,12 +81,12 @@ class DataExportModule extends ConsumerWidget {
                         children: [
                           Text(
                             'Your data'.toUpperCase(),
-                            style: SteadyType.eyebrow,
+                            style: context.steadyType.eyebrow,
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Export your data',
-                            style: SteadyType.cardTitle,
+                            style: context.steadyType.cardTitle,
                           ),
                           const SizedBox(height: 8),
                           // Where it lives: synced data is in iCloud
@@ -106,7 +106,7 @@ class DataExportModule extends ConsumerWidget {
                                       'even if you lose access to that '
                                       'account.',
                             key: const Key('exportStorageLine'),
-                            style: SteadyType.body,
+                            style: context.steadyType.body,
                           ),
                           const SizedBox(height: 8),
                           Text(
@@ -126,9 +126,9 @@ class DataExportModule extends ConsumerWidget {
                                     ? ' So are your weekly promises.'
                                     : ''),
                             key: const Key('exportContentsLine'),
-                            style: SteadyType.body.copyWith(
+                            style: context.steadyType.body.copyWith(
                               fontSize: 13,
-                              color: SteadyColors.textMuted,
+                              color: context.steadyColors.textMuted,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -242,9 +242,9 @@ class _Header extends StatelessWidget {
               onPressed: onBack,
             ),
             const SizedBox(height: 12),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text('Settings', style: SteadyType.headline),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text('Settings', style: context.steadyType.headline),
             ),
           ],
         ),
@@ -263,7 +263,7 @@ class _Status extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 14),
-      child: Text(message, style: SteadyType.body),
+      child: Text(message, style: context.steadyType.body),
     );
   }
 }
@@ -273,12 +273,15 @@ const _pillLabel = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
 
 /// The Pass 02 secondary pill ("Not tonight" on the artboard): shadcn's
 /// secondary button on the glass control fill and border.
-final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
-    .withBackgroundColor(
-      color: SteadyColors.glassControlFill,
-      hoverColor: SteadyColors.glassControlBorder,
-    )
-    .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
+AbstractButtonStyle _glassPillStyle(BuildContext context) =>
+    const ButtonStyle.secondary()
+        .withBackgroundColor(
+          color: context.steadyColors.glassControlFill,
+          hoverColor: context.steadyColors.glassControlBorder,
+        )
+        .withBorder(
+          border: Border.all(color: context.steadyColors.glassControlBorder),
+        );
 
 /// One "Export CSV" / "Export JSON" button, a 44px pill: CSV is the teal
 /// primary ([PrimaryButton], teal and pill-shaped via `steadyTheme`), JSON
@@ -320,7 +323,7 @@ class _ExportButton extends StatelessWidget {
         ),
         ExportFormat.json => Button(
           key: key,
-          style: _glassPillStyle,
+          style: _glassPillStyle(context),
           onPressed: onPressed,
           alignment: Alignment.center,
           child: label,

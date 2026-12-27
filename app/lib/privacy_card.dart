@@ -44,11 +44,11 @@ class _PrivacyCardState extends ConsumerState<PrivacyCard> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Privacy', style: SteadyType.cardTitle),
+          Text('Privacy', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'What Steady stores, where it keeps it, and how to delete it.',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -65,7 +65,7 @@ class _PrivacyCardState extends ConsumerState<PrivacyCard> {
             SelectableText(
               "Couldn't open the link. It's at $privacyPolicyUrl",
               key: const Key('privacyPolicyFallback'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ],
         ],

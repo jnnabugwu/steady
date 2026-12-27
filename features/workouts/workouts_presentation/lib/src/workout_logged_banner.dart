@@ -122,9 +122,9 @@ class _WorkoutLoggedBannerState extends ConsumerState<WorkoutLoggedBanner> {
       child: DecoratedBox(
         key: const Key('workoutLoggedBanner'),
         decoration: BoxDecoration(
-          color: SteadyColors.bgCard,
+          color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.tile),
-          border: Border.all(color: SteadyColors.glassBorder),
+          border: Border.all(color: context.steadyColors.glassBorder),
           boxShadow: const [GlassTabBar.shadow],
         ),
         child: Padding(
@@ -134,17 +134,17 @@ class _WorkoutLoggedBannerState extends ConsumerState<WorkoutLoggedBanner> {
             child: Row(
               spacing: 8,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.check,
                   size: 18,
-                  color: SteadyColors.accentTeal,
+                  color: context.steadyColors.accentTeal,
                 ),
                 Expanded(
                   child: Text(
                     text,
                     key: const Key('workoutLoggedBannerText'),
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textPrimary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                 ),

@@ -226,7 +226,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
           value: value,
           unit: metric.unit,
           sub: sub,
-          color: metric.accent.color,
+          color: metric.accent.colorIn(context.steadyColors),
         ),
         const SizedBox(height: 12),
         _MetricChart(
@@ -263,7 +263,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
         else
           _WeekByWeek(
             weeks: weekByWeek(period.days, values),
-            color: metric.accent.color,
+            color: metric.accent.colorIn(context.steadyColors),
           ),
         const SizedBox(height: 14),
         Text(
@@ -277,9 +277,9 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
                   'energy.',
             MetricKind.steps => 'From Apple Health, read on this iPhone.',
           },
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 12,
-            color: SteadyColors.textTertiary,
+            color: context.steadyColors.textTertiary,
           ),
         ),
       ],
@@ -329,8 +329,8 @@ class _MetricChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = metric.accent.color;
-    final dimmed = metric.accent.dimmedColor;
+    final color = metric.accent.colorIn(context.steadyColors);
+    final dimmed = metric.accent.dimmedColorIn(context.steadyColors);
     final peak = values.fold<int>(0, (p, v) => v == null ? p : math.max(p, v));
     final top = peak == 0 ? 1.0 : peak * 1.1;
     double px(num v) => math.max(2, height * v / top);
@@ -345,7 +345,9 @@ class _MetricChart extends StatelessWidget {
             key: Key('metricBar_$i'),
             height: 6,
             decoration: BoxDecoration(
-              border: Border.all(color: SteadyColors.glassControlBorder),
+              border: Border.all(
+                color: context.steadyColors.glassControlBorder,
+              ),
               borderRadius: BorderRadius.circular(SteadyRadii.xs),
             ),
           ),
@@ -361,7 +363,7 @@ class _MetricChart extends StatelessWidget {
         body = Container(
           height: 6,
           decoration: BoxDecoration(
-            color: SteadyColors.glassControlBorder,
+            color: context.steadyColors.glassControlBorder,
             borderRadius: BorderRadius.circular(SteadyRadii.xs),
           ),
         );
@@ -383,7 +385,7 @@ class _MetricChart extends StatelessWidget {
               height: px(rest),
               decoration: BoxDecoration(
                 color: dimmed,
-                borderRadius: BorderRadius.vertical(
+                borderRadius: const BorderRadius.vertical(
                   bottom: Radius.circular(SteadyRadii.xs),
                 ),
               ),
@@ -397,7 +399,7 @@ class _MetricChart extends StatelessWidget {
             color: color,
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(radius),
-              bottom: Radius.circular(SteadyRadii.xs),
+              bottom: const Radius.circular(SteadyRadii.xs),
             ),
           ),
         );
@@ -434,9 +436,11 @@ class _MetricChart extends StatelessWidget {
       children: [
         Container(
           height: height + 1,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: SteadyColors.glassControlBorder),
+              bottom: BorderSide(
+                color: context.steadyColors.glassControlBorder,
+              ),
             ),
           ),
           child: Stack(
@@ -470,7 +474,7 @@ class _MetricChart extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: SteadyColors.bgScreen,
+                          color: context.steadyColors.bgScreen,
                           borderRadius: BorderRadius.circular(SteadyRadii.sm),
                         ),
                         child: Padding(
@@ -564,19 +568,19 @@ class _WeekBefore extends StatelessWidget {
           Expanded(
             child: Text(
               'Week before · $range',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: SteadyColors.textSecondary,
+                color: context.steadyColors.textSecondary,
               ),
             ),
           ),
           Text(
             average == null ? '—' : '${formatThousands(average)} a day',
             key: const Key('metricWeekBefore'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: SteadyColors.textPrimary,
+              color: context.steadyColors.textPrimary,
             ),
           ),
         ],
@@ -606,7 +610,7 @@ class _WeekByWeek extends StatelessWidget {
         children: [
           Text(
             'Week by week · daily average'.toUpperCase(),
-            style: SteadyType.eyebrow,
+            style: context.steadyType.eyebrow,
           ),
           for (final w in weeks)
             Row(
@@ -617,9 +621,9 @@ class _WeekByWeek extends StatelessWidget {
                     w.start.month == w.end.month
                         ? '${shortDay(w.start)} – ${w.end.day}'
                         : '${shortDay(w.start)} – ${shortDay(w.end)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: SteadyColors.textSecondary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   ),
                 ),
@@ -629,7 +633,7 @@ class _WeekByWeek extends StatelessWidget {
                       height: 8,
                       alignment: Alignment.centerLeft,
                       decoration: BoxDecoration(
-                        color: SteadyColors.glassControlFill,
+                        color: context.steadyColors.glassControlFill,
                         borderRadius: BorderRadius.circular(SteadyRadii.xs),
                       ),
                       child: FractionallySizedBox(
@@ -651,10 +655,10 @@ class _WeekByWeek extends StatelessWidget {
                   child: Text(
                     w.average == null ? '—' : formatThousands(w.average!),
                     textAlign: TextAlign.right,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: SteadyColors.textPrimary,
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                 ),

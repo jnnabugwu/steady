@@ -143,7 +143,7 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
                         use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
                       ),
                       key: const Key('groupWeekLastLoaded'),
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                   GroupsProblem(
                     loading.error,
@@ -167,10 +167,10 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
                       ),
                     ),
                   ),
-                  const Text(
+                  Text(
                     GroupsWeekCopy.whatAStoneMeans,
-                    key: Key('groupWeekMeaning'),
-                    style: SteadyType.body,
+                    key: const Key('groupWeekMeaning'),
+                    style: context.steadyType.body,
                   ),
                 ],
               ],
@@ -285,12 +285,12 @@ class _PersonCard extends StatelessWidget {
                 person.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              if (isYou) const Text(GroupsCopy.you, style: SteadyType.body),
+              if (isYou) Text(GroupsCopy.you, style: context.steadyType.body),
             ],
           ),
         ),
@@ -301,8 +301,8 @@ class _PersonCard extends StatelessWidget {
           Text(
             GroupsWeekCopy.wavedAtYou(person.name, today: received.isToday),
             key: Key('groupWavedAtYou_${person.memberId}'),
-            style: SteadyType.body.copyWith(
-              color: SteadyColors.accentTealHover,
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.accentTealHover,
             ),
           ),
           if (received.wave.extra case final extra?) ...[
@@ -391,7 +391,7 @@ class _Waved extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 2,
           children: [
-            const Text(GroupsWeekCopy.waved, style: SteadyType.body),
+            Text(GroupsWeekCopy.waved, style: context.steadyType.body),
             if (extra case final extra?)
               WaveExtraView(extra, align: TextAlign.center),
           ],

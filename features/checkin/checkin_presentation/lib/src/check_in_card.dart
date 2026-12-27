@@ -130,17 +130,20 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+                      Text(
+                        eyebrow.toUpperCase(),
+                        style: context.steadyType.eyebrow,
+                      ),
                       Text(
                         title,
                         key: const Key('checkInTitle'),
-                        style: SteadyType.cardTitle,
+                        style: context.steadyType.cardTitle,
                       ),
                       if (promise != null)
                         Text(
                           promise.text,
                           key: const Key('checkInPromise'),
-                          style: SteadyType.body,
+                          style: context.steadyType.body,
                         ),
                     ],
                   ),
@@ -151,7 +154,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                       error is Failure
                           ? 'Something went wrong: ${error.message}'
                           : 'Something went wrong',
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                   Row(
                     spacing: 8,
@@ -224,12 +227,12 @@ class _CheckInCardSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
           children: [
-            Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+            Text(eyebrow.toUpperCase(), style: context.steadyType.eyebrow),
             Stack(
               children: [
                 Opacity(
                   opacity: 0,
-                  child: Text(title, style: SteadyType.cardTitle),
+                  child: Text(title, style: context.steadyType.cardTitle),
                 ),
                 const Positioned.fill(
                   child: Align(

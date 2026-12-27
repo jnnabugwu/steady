@@ -75,9 +75,9 @@ class OnboardingHeader extends StatelessWidget {
                     onPressed: onNotNow,
                     child: Text(
                       OnboardingCopy.notNow,
-                      style: SteadyType.body.copyWith(
+                      style: context.steadyType.body.copyWith(
                         fontSize: 14,
-                        color: SteadyColors.textMuted,
+                        color: context.steadyColors.textMuted,
                       ),
                     ),
                   ),
@@ -147,13 +147,13 @@ class OnboardingPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _title(),
+                _title(context),
                 if (reason case final reason?) ...[
                   const SizedBox(height: 8),
                   Text(
                     reason,
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textTertiary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                 ],
@@ -201,10 +201,13 @@ class OnboardingPage extends StatelessWidget {
     );
   }
 
-  Widget _title() {
+  Widget _title(BuildContext context) {
     final heading = Semantics(
       header: true,
-      child: Text(title, style: SteadyType.headline.copyWith(fontSize: 30)),
+      child: Text(
+        title,
+        style: context.steadyType.headline.copyWith(fontSize: 30),
+      ),
     );
     if (!paid) return heading;
     return Wrap(
@@ -267,13 +270,13 @@ class OnboardingChoiceRow extends StatelessWidget {
         decoration: WidgetStatePropertyAll(
           BoxDecoration(
             color: selected
-                ? SteadyColors.accentTealTint(0.16)
+                ? context.steadyColors.accentTealTint(0.16)
                 : StatusOptionTile.unselectedFill,
             borderRadius: BorderRadius.circular(SteadyRadii.option),
             border: Border.all(
               color: selected
-                  ? SteadyColors.accentTealTint(0.65)
-                  : SteadyColors.glassBorder,
+                  ? context.steadyColors.accentTealTint(0.65)
+                  : context.steadyColors.glassBorder,
             ),
           ),
         ),
@@ -292,21 +295,21 @@ class OnboardingChoiceRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: SteadyType.fontFamily,
                         fontFamilyFallback: SteadyType.fontFamilyFallback,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: SteadyColors.textPrimary,
+                        color: context.steadyColors.textPrimary,
                       ),
                     ),
                     if (detail case final detail?)
                       Text(
                         detail,
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontSize: 13,
                           height: 1.35,
-                          color: SteadyColors.textTertiary,
+                          color: context.steadyColors.textTertiary,
                         ),
                       ),
                   ],
@@ -334,22 +337,22 @@ class _Mark extends StatelessWidget {
         : BorderRadius.circular(SteadyRadii.pill);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: selected ? SteadyColors.accentTeal : null,
+        color: selected ? context.steadyColors.accentTeal : null,
         borderRadius: radius,
         border: Border.all(
           color: selected
-              ? SteadyColors.accentTeal
-              : SteadyColors.glassControlBorder,
+              ? context.steadyColors.accentTeal
+              : context.steadyColors.glassControlBorder,
           width: 1.5,
         ),
       ),
       child: SizedBox.square(
         dimension: 22,
         child: selected
-            ? const Icon(
+            ? Icon(
                 LucideIcons.check,
                 size: 14,
-                color: SteadyColors.bgScreen,
+                color: context.steadyColors.bgScreen,
               )
             : null,
       ),
@@ -396,13 +399,13 @@ class OnboardingChip extends StatelessWidget {
         decoration: WidgetStatePropertyAll(
           BoxDecoration(
             color: selected
-                ? SteadyColors.accentTealTint(0.16)
-                : SteadyColors.glassControlFill,
+                ? context.steadyColors.accentTealTint(0.16)
+                : context.steadyColors.glassControlFill,
             borderRadius: BorderRadius.circular(SteadyRadii.pill),
             border: Border.all(
               color: selected
-                  ? SteadyColors.accentTealTint(0.65)
-                  : SteadyColors.glassControlBorder,
+                  ? context.steadyColors.accentTealTint(0.65)
+                  : context.steadyColors.glassControlBorder,
             ),
           ),
         ),
@@ -417,8 +420,8 @@ class OnboardingChip extends StatelessWidget {
             fontSize: 15,
             fontWeight: FontWeight.w600,
             color: selected
-                ? SteadyColors.textPrimary
-                : SteadyColors.textSecondary,
+                ? context.steadyColors.textPrimary
+                : context.steadyColors.textSecondary,
           ),
         ),
       ),
@@ -439,7 +442,7 @@ class OnboardingGroupHeading extends StatelessWidget {
     header: true,
     label: text,
     excludeSemantics: true,
-    child: Text(text.toUpperCase(), style: SteadyType.eyebrow),
+    child: Text(text.toUpperCase(), style: context.steadyType.eyebrow),
   );
 }
 
@@ -475,22 +478,24 @@ class OnboardingBubble extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: fromCoach
-                ? SteadyColors.coachCardFill
-                : SteadyColors.bgInput,
+                ? context.steadyColors.coachCardFill
+                : context.steadyColors.bgInput,
             borderRadius: fromCoach
                 ? SteadyRadii.chatBubble
                 : SteadyRadii.chatBubbleMirrored,
             border: Border.all(
               color: fromCoach
-                  ? SteadyColors.coachCardBorder
-                  : SteadyColors.borderSubtleStrong,
+                  ? context.steadyColors.coachCardBorder
+                  : context.steadyColors.borderSubtleStrong,
             ),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Text(
               text,
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           ),
         ),
@@ -524,7 +529,7 @@ class OnboardingSaveFailedLine extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     _message,
     key: _textKey,
-    style: SteadyType.body.copyWith(fontSize: 13),
+    style: context.steadyType.body.copyWith(fontSize: 13),
   );
 }
 

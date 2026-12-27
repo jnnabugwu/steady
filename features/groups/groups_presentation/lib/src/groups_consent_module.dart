@@ -82,9 +82,9 @@ class GroupsConsentModule extends ConsumerWidget {
                 children: [
                   Semantics(
                     header: true,
-                    child: const Text(
+                    child: Text(
                       GroupsConsent.title,
-                      style: SteadyType.headline,
+                      style: context.steadyType.headline,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -122,10 +122,10 @@ class GroupsConsentModule extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   if (consent case AsyncError()) ...[
-                    const Text(
+                    Text(
                       "Couldn't save that on this iPhone. Try again.",
-                      key: Key('groupsConsentError'),
-                      style: SteadyType.body,
+                      key: const Key('groupsConsentError'),
+                      style: context.steadyType.body,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -178,8 +178,8 @@ class _Section extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: SteadyType.cardTitle.copyWith(
-              color: SteadyColors.textPrimary,
+            style: context.steadyType.cardTitle.copyWith(
+              color: context.steadyColors.textPrimary,
             ),
           ),
         ),
@@ -189,14 +189,14 @@ class _Section extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
-                const ExcludeSemantics(
-                  child: Text('•', style: SteadyType.body),
+                ExcludeSemantics(
+                  child: Text('•', style: context.steadyType.body),
                 ),
-                Expanded(child: Text(line, style: SteadyType.body)),
+                Expanded(child: Text(line, style: context.steadyType.body)),
               ],
             )
           else
-            Text(line, style: SteadyType.body),
+            Text(line, style: context.steadyType.body),
       ],
     ),
   );
