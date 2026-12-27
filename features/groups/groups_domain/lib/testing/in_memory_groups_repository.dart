@@ -39,6 +39,9 @@ class InMemoryGroupsRepository implements GroupsRepository {
   /// `join`, `makeInvite`.
   final List<String> calls = [];
 
+  /// The day the person first used Groups, as the server says it (#474).
+  DateTime? memberSince;
+
   final List<InMemoryGroup> _groups = [];
   final Map<String, GroupInvite> _kept = {};
   Completer<void>? _looking;
@@ -329,6 +332,7 @@ class InMemoryGroupsRepository implements GroupsRepository {
     groupLimit: groupLimit,
     nameReset: _nameReset == me && members.names[me] == _resetName,
     leftGroups: [...leftGroups],
+    memberSince: memberSince,
     groups: [for (final g in inGroups(me)) view(g, me)],
   );
 

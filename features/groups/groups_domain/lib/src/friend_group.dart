@@ -106,6 +106,10 @@ abstract class MyGroups with _$MyGroups {
     /// Groups they were taken out of for being away, until they've been told.
     /// Never one they left, or were removed from by someone.
     @Default(<LeftGroup>[]) List<LeftGroup> leftGroups,
+
+    /// The day they first used Groups, in UTC, which their stickers count
+    /// from (#474); `null` with no member, or when the server didn't say.
+    DateTime? memberSince,
   }) = _MyGroups;
 
   const MyGroups._();

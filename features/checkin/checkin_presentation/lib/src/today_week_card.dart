@@ -54,6 +54,9 @@ class TodayWeekCard extends ConsumerStatefulWidget {
     super.key,
   });
 
+  /// How long the stone and Charles's shimmy take after a saved check-in.
+  static const Duration shimmy = CheckInTortoise.duration;
+
   /// The way into last week's recap (#456), right below the cairn, or `null`
   /// for none. The app passes it, only while there's a recap to open.
   final Widget? recap;

@@ -58,6 +58,9 @@ void main() {
           groupsWeekNotesStoreProvider.overrideWithValue(
             InMemoryGroupsWeekNotesStore(),
           ),
+          unlockedStickersStoreProvider.overrideWithValue(
+            InMemoryUnlockedStickersStore(),
+          ),
           groupsCheckInRepositoryProvider.overrideWith(
             (ref) => ref.watch(checkInRepositoryProvider),
           ),

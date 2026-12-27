@@ -48,6 +48,9 @@ void main() {
       ProviderScope(
         overrides: [
           groupsSupportAvailableProvider.overrideWithValue(true),
+          unlockedStickersStoreProvider.overrideWithValue(
+            InMemoryUnlockedStickersStore(),
+          ),
           groupsWeekNotesStoreProvider.overrideWithValue(
             InMemoryGroupsWeekNotesStore(),
           ),

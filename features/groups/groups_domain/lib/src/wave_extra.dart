@@ -146,4 +146,19 @@ enum WaveSticker implements WaveExtra {
     cozyForTwo,
     danceWithMe,
   ];
+
+  /// The ones seven stones bring, in this order (#474). New packs go at the
+  /// end. [fullCairn] isn't one: a full week brings it.
+  static const List<WaveSticker> unlockOrder = [
+    hiThere,
+    gymTime,
+    catNap,
+    thankYou,
+    goingForARun,
+    sendingAHug,
+    waterBreak,
+    hereForYou,
+    stretchItOut,
+    swimDay,
+  ];
 }

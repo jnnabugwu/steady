@@ -15,7 +15,8 @@ part of 'groups_week_sync.dart';
 /// Each run asks for their groups first. That is also what the server counts
 /// as opening Steady, so it happens even in a week with no stones. In a
 /// group, it then sends the whole current week, which the server puts in
-/// place of the one it has, and reads who waved.
+/// place of the one it has, and reads who waved. Before that it works out
+/// the stickers their stones have brought (#474).
 ///
 /// - **Nothing without consent**, and nothing for someone in no group beyond
 ///   asking which they're in.
@@ -42,7 +43,8 @@ final groupsWeekSyncProvider = GroupsWeekSyncProvider._();
 /// Each run asks for their groups first. That is also what the server counts
 /// as opening Steady, so it happens even in a week with no stones. In a
 /// group, it then sends the whole current week, which the server puts in
-/// place of the one it has, and reads who waved.
+/// place of the one it has, and reads who waved. Before that it works out
+/// the stickers their stones have brought (#474).
 ///
 /// - **Nothing without consent**, and nothing for someone in no group beyond
 ///   asking which they're in.
@@ -67,7 +69,8 @@ final class GroupsWeekSyncProvider
   /// Each run asks for their groups first. That is also what the server counts
   /// as opening Steady, so it happens even in a week with no stones. In a
   /// group, it then sends the whole current week, which the server puts in
-  /// place of the one it has, and reads who waved.
+  /// place of the one it has, and reads who waved. Before that it works out
+  /// the stickers their stones have brought (#474).
   ///
   /// - **Nothing without consent**, and nothing for someone in no group beyond
   ///   asking which they're in.
@@ -110,7 +113,7 @@ final class GroupsWeekSyncProvider
   }
 }
 
-String _$groupsWeekSyncHash() => r'f5813e78681e584357ad52a087a4a20e1949ead3';
+String _$groupsWeekSyncHash() => r'8cd30be30cd53f386a705ca83ee400a113d323ad';
 
 /// Keeps the person's groups up to date with their stones (#411). The app
 /// runs it at launch, on every return to Steady, after every check-in
@@ -119,7 +122,8 @@ String _$groupsWeekSyncHash() => r'f5813e78681e584357ad52a087a4a20e1949ead3';
 /// Each run asks for their groups first. That is also what the server counts
 /// as opening Steady, so it happens even in a week with no stones. In a
 /// group, it then sends the whole current week, which the server puts in
-/// place of the one it has, and reads who waved.
+/// place of the one it has, and reads who waved. Before that it works out
+/// the stickers their stones have brought (#474).
 ///
 /// - **Nothing without consent**, and nothing for someone in no group beyond
 ///   asking which they're in.

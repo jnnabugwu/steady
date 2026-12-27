@@ -279,7 +279,7 @@ none is used for tracking.
 - Everything else stays as it is: Fitness, Photos or Videos, Purchase History and the usage events
   aren't linked. Usage events about Groups must never carry a name, member ID or group ID.
 - **Checked 2026-12-24 (#415): the usage events need no new answer.** `group_created`, `group_joined`
-  (`with`: link or code), `group_left` and `wave_sent` (`with`: nothing, line or sticker) are fixed names and fixed labels, Product
+  (`with`: link or code), `group_left`, `sticker_unlocked` (#474; nothing with it) and `wave_sent` (`with`: nothing, line or sticker) are fixed names and fixed labels, Product
   Interaction already declared for Analytics, and carry no name, code or ID.
 - **Checked 2026-12-26 (the whole week you join in, #477): no new answer.** Stones from the days before
   someone joined are the same data for the same reason, and nothing else is sent.

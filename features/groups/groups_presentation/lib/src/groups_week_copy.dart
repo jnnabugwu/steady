@@ -49,6 +49,54 @@ abstract final class GroupsWeekCopy {
   /// The two-tortoise ones, which everyone in a group has.
   static const String betterTogether = 'Better together';
 
+  /// The sheet a new sticker brings (#474).
+  static String newStickers(int count) =>
+      count == 1 ? 'You have a new sticker' : 'You have $count new stickers';
+
+  /// Under it: what arrived, and what to do with it. Full cairn says why.
+  /// [weekEndsToday]: a full week is "this week" only on its Thursday.
+  static String yoursToKeep(
+    List<WaveSticker> stickers, {
+    required bool weekEndsToday,
+    required bool canSend,
+  }) {
+    final cairn = stickers.contains(WaveSticker.fullCairn);
+    final others = [
+      for (final sticker in stickers)
+        if (sticker != WaveSticker.fullCairn) sticker.art.label,
+    ];
+    final names = others.length < 2
+        ? others.join()
+        : '${others.take(others.length - 1).join(', ')} and ${others.last}';
+    final verb = others.length == 1 ? 'is' : 'are';
+    final too = others.isEmpty ? '' : ', and so $verb $names';
+    return [
+      if (cairn) ...[
+        if (weekEndsToday)
+          'A stone every day this week.'
+        else
+          'A stone every day, for a whole week.',
+        'Full cairn is yours to keep$too.',
+      ] else
+        '$names $verb yours to keep.',
+      if (canSend)
+        'Send ${stickers.length == 1 ? 'it' : 'one'} to a friend with a wave.',
+    ].join(' ');
+  }
+
+  /// Goes to a group, to wave with the new sticker.
+  static const String chooseAFriend = 'Choose a friend';
+
+  /// Closes it.
+  static const String notNow = 'Not now';
+
+  /// Closes it when everyone has been waved at today.
+  static const String done = 'Done';
+
+  /// The rule, while there are more.
+  static const String everySevenStones =
+      "There's a new one every seven stones, however long they take.";
+
   /// Sends the wave, with or without something.
   static const String sendWave = 'Send wave';
 

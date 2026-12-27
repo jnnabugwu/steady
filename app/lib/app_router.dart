@@ -146,6 +146,7 @@ import 'package:steady/developer_card.dart';
 import 'package:steady/groups_links.dart';
 import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
+import 'package:steady/new_stickers.dart';
 import 'package:steady/notifications.dart';
 import 'package:steady/notifications_page.dart';
 import 'package:steady/onboarding.dart';
@@ -474,173 +475,188 @@ class HomeRoute extends GoRouteData with $HomeRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
     final container = ProviderScope.containerOf(context, listen: false);
-    return TodayScreen(
-      onSettingsRequested: () {
-        _tapped(context, AnalyticsButton.todaySettings);
-        const SettingsRoute().go(context);
-      },
-      onOpenAccountSettings: () {
-        _tapped(context, AnalyticsButton.openICloudSettings);
-        unawaited(_openAccountSettings(container));
-      },
-      onCravingRequested: () {
-        _tapped(context, AnalyticsButton.startCraving);
-        unawaited(_craving(context, container));
-      },
-      onShareWeekRequested: (day) {
-        // Today's card also shares the week before, on a new week (#406).
-        final thisWeek = weekCardStart(
-          ProviderScope.containerOf(
-            context,
-            listen: false,
-          ).read(checkInTodayProvider),
-        );
-        _tapped(
-          context,
-          day.isBefore(thisWeek)
-              ? AnalyticsButton.shareLastWeek
-              : AnalyticsButton.shareStory,
-        );
-        unawaited(
-          showStoryShareDialog(
-            context,
-            day: day,
-            onDanceWithCharles: _danceWithCharles(
-              context,
-              AnalyticsButton.danceFromShare,
-            ),
-          ),
-        );
-      },
-      // Last week's recap (#456), on Friday and Saturday.
-      weeklyRecap: WeeklyRecapPill(
-        onPressed: () =>
-            _openWeeklyRecap(context, AnalyticsButton.recapFromToday),
-      ),
-      onLogWeightRequested: () =>
-          unawaited(const LogWeightRoute().push<void>(context)),
-      onOpenMetric: (metric) => _openMetric(context, metric),
-      // The workout week (#294): renders nothing where it isn't bound (the
-      // Mac) and until there's a plan or a workout this week. "Plan" opens
-      // the plan screen (#292); each answer to its question is a usage
-      // event (which one, never which workout).
-      workouts: (day) => TodayWorkoutsCard(
-        day: day,
-        onOpenPlan: () =>
-            unawaited(const WorkoutPlanRoute().push<void>(context)),
-        onAnswered: ({required yes}) => container
-            .read(analyticsProvider)
-            .record(AnalyticsEvent.workoutAnswered(yes: yes)),
-      ),
-      // Today's food (#202): renders nothing where food logging isn't
-      // bound (the Mac). Its form follows screen 2's answer, and the day's
-      // macros come from the same Health read as the tiles (#232).
-      foodLog: (day) => Consumer(
-        builder: (context, ref, _) {
-          final window = healthHistoryWindow(day);
-          final health = ref.watch(
-            healthDayTotalsProvider(window.start, window.end),
-          );
-          return FoodTodayCard(
-            day: day,
-            compact: ref.watch(todayFoodCardCompactProvider),
-            macrosEaten: macrosEatenOn(day, health.value),
-            photosAvailable: ref.watch(foodPhotosAvailableProvider),
-            // No button of its own: logging opens from the + (#229).
-            onEntrySelected: (id) {
-              _tapped(context, AnalyticsButton.openFoodEntry);
-              unawaited(FoodEntryRoute(entryId: id).push<void>(context));
-            },
-            // Waiting meals (#231): Review, and Add by hand in their place.
-            onReviewRequested: (id) {
-              _tapped(context, AnalyticsButton.reviewFoodEstimate);
-              unawaited(FoodReviewRoute(mealId: id).push<void>(context));
-            },
-            onAddByHandRequested: (id) {
-              _tapped(context, AnalyticsButton.estimateByHand);
-              unawaited(
-                FoodLogRoute(
-                  start: FoodLogStart.byHand,
-                  replacing: id,
-                ).push<void>(context),
+    // A new sticker (#474) shows over Today, and "Choose a friend" goes to a
+    // group.
+    return NewStickers(
+      onFriendRequested: (id) => GroupRoute(groupId: id).go(context),
+      child: TodayScreen(
+        onCheckInCompleted: () {
+          if (!container.read(groupsSupportAvailableProvider)) return;
+          container
+              .read(stoneLandingProvider.notifier)
+              .stoneSaved(
+                takes: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : TodayWeekCard.shimmy,
               );
-            },
-            // Try again on a meal refused for no subscription or consent.
-            onUnlockRequested: (failure) async {
-              _tapped(context, AnalyticsButton.unlockFoodEstimate);
-              if (failure is FoodEstimateNotSubscribedFailure &&
-                  container.read(subscriptionSupportAvailableProvider)) {
-                // The proxy knew of a lapse first: read the status again, so
-                // the Coach tab follows, then show the paywall whatever the
-                // cached status said.
-                await container
-                    .read(subscriptionStatusControllerProvider.notifier)
-                    .refreshSubscription();
-                if (!context.mounted) return false;
-                if (!await _openPaywall(
+        },
+        onSettingsRequested: () {
+          _tapped(context, AnalyticsButton.todaySettings);
+          const SettingsRoute().go(context);
+        },
+        onOpenAccountSettings: () {
+          _tapped(context, AnalyticsButton.openICloudSettings);
+          unawaited(_openAccountSettings(container));
+        },
+        onCravingRequested: () {
+          _tapped(context, AnalyticsButton.startCraving);
+          unawaited(_craving(context, container));
+        },
+        onShareWeekRequested: (day) {
+          // Today's card also shares the week before, on a new week (#406).
+          final thisWeek = weekCardStart(
+            ProviderScope.containerOf(
+              context,
+              listen: false,
+            ).read(checkInTodayProvider),
+          );
+          _tapped(
+            context,
+            day.isBefore(thisWeek)
+                ? AnalyticsButton.shareLastWeek
+                : AnalyticsButton.shareStory,
+          );
+          unawaited(
+            showStoryShareDialog(
+              context,
+              day: day,
+              onDanceWithCharles: _danceWithCharles(
+                context,
+                AnalyticsButton.danceFromShare,
+              ),
+            ),
+          );
+        },
+        // Last week's recap (#456), on Friday and Saturday.
+        weeklyRecap: WeeklyRecapPill(
+          onPressed: () =>
+              _openWeeklyRecap(context, AnalyticsButton.recapFromToday),
+        ),
+        onLogWeightRequested: () =>
+            unawaited(const LogWeightRoute().push<void>(context)),
+        onOpenMetric: (metric) => _openMetric(context, metric),
+        // The workout week (#294): renders nothing where it isn't bound (the
+        // Mac) and until there's a plan or a workout this week. "Plan" opens
+        // the plan screen (#292); each answer to its question is a usage
+        // event (which one, never which workout).
+        workouts: (day) => TodayWorkoutsCard(
+          day: day,
+          onOpenPlan: () =>
+              unawaited(const WorkoutPlanRoute().push<void>(context)),
+          onAnswered: ({required yes}) => container
+              .read(analyticsProvider)
+              .record(AnalyticsEvent.workoutAnswered(yes: yes)),
+        ),
+        // Today's food (#202): renders nothing where food logging isn't
+        // bound (the Mac). Its form follows screen 2's answer, and the day's
+        // macros come from the same Health read as the tiles (#232).
+        foodLog: (day) => Consumer(
+          builder: (context, ref, _) {
+            final window = healthHistoryWindow(day);
+            final health = ref.watch(
+              healthDayTotalsProvider(window.start, window.end),
+            );
+            return FoodTodayCard(
+              day: day,
+              compact: ref.watch(todayFoodCardCompactProvider),
+              macrosEaten: macrosEatenOn(day, health.value),
+              photosAvailable: ref.watch(foodPhotosAvailableProvider),
+              // No button of its own: logging opens from the + (#229).
+              onEntrySelected: (id) {
+                _tapped(context, AnalyticsButton.openFoodEntry);
+                unawaited(FoodEntryRoute(entryId: id).push<void>(context));
+              },
+              // Waiting meals (#231): Review, and Add by hand in their place.
+              onReviewRequested: (id) {
+                _tapped(context, AnalyticsButton.reviewFoodEstimate);
+                unawaited(FoodReviewRoute(mealId: id).push<void>(context));
+              },
+              onAddByHandRequested: (id) {
+                _tapped(context, AnalyticsButton.estimateByHand);
+                unawaited(
+                  FoodLogRoute(
+                    start: FoodLogStart.byHand,
+                    replacing: id,
+                  ).push<void>(context),
+                );
+              },
+              // Try again on a meal refused for no subscription or consent.
+              onUnlockRequested: (failure) async {
+                _tapped(context, AnalyticsButton.unlockFoodEstimate);
+                if (failure is FoodEstimateNotSubscribedFailure &&
+                    container.read(subscriptionSupportAvailableProvider)) {
+                  // The proxy knew of a lapse first: read the status again, so
+                  // the Coach tab follows, then show the paywall whatever the
+                  // cached status said.
+                  await container
+                      .read(subscriptionStatusControllerProvider.notifier)
+                      .refreshSubscription();
+                  if (!context.mounted) return false;
+                  if (!await _openPaywall(
+                    context,
+                    from: CoachEntry.foodEstimate,
+                  )) {
+                    return false;
+                  }
+                  if (!context.mounted) return false;
+                }
+                return await unlockFoodEstimate(
                   context,
                   from: CoachEntry.foodEstimate,
-                )) {
-                  return false;
-                }
-                if (!context.mounted) return false;
-              }
-              return await unlockFoodEstimate(
-                context,
-                from: CoachEntry.foodEstimate,
-              );
-            },
+                );
+              },
+            );
+          },
+        ),
+        // Today's invite to plan the workout week (#292), for people who
+        // finished onboarding without one. Left out once there's a plan, after
+        // "Not now", while the workouts card shows (a workout this week) and
+        // where the workout week isn't bound (`TodayScreen`).
+        workoutSetup: WorkoutSetupCard(
+          onPlanRequested: () =>
+              unawaited(const WorkoutSetupRoute().push<void>(context)),
+        ),
+        onConnectHealthRequested: () {
+          _tapped(context, AnalyticsButton.connectHealth);
+          unawaited(
+            container
+                .read(healthAccessControllerProvider.notifier)
+                .requestHealthAccess(),
           );
         },
-      ),
-      // Today's invite to plan the workout week (#292), for people who
-      // finished onboarding without one. Left out once there's a plan, after
-      // "Not now", while the workouts card shows (a workout this week) and
-      // where the workout week isn't bound (`TodayScreen`).
-      workoutSetup: WorkoutSetupCard(
-        onPlanRequested: () =>
-            unawaited(const WorkoutSetupRoute().push<void>(context)),
-      ),
-      onConnectHealthRequested: () {
-        _tapped(context, AnalyticsButton.connectHealth);
-        unawaited(
-          container
-              .read(healthAccessControllerProvider.notifier)
-              .requestHealthAccess(),
-        );
-      },
-      // The notification center's bell (#480): friends' waves and the rest
-      // of what happened. Nothing where it isn't bound (the Mac).
-      notifications: NotificationBell(
-        onPressed: () {
-          _tapped(context, AnalyticsButton.openNotifications);
-          unawaited(const NotificationsRoute().push<void>(context));
-        },
-      ),
-      // Renders nothing on the Mac, and nothing on the iPhone unless the
-      // weekly check-in is ready (check-in data only, #81).
-      coachNudge: CoachNudgeCard(
-        onTalkNow: () {
-          _tapped(context, AnalyticsButton.talkNow);
-          unawaited(_talkNow(context));
-        },
-      ),
-      // Renders nothing unless there's something new for this person
-      // (iPhone only, `announcements.dart`).
-      announcement: AnnouncementBox(
-        onOpen: (announcement) {
-          _tapped(context, AnalyticsButton.openAnnouncement);
-          switch (openAnnouncement(announcement)) {
-            case AnnouncementDestination.addSheet:
-              unawaited(_openAddSheet(context));
-            case AnnouncementDestination.groups:
-              const GroupsRoute().go(context);
-            case AnnouncementDestination.groupsConsent:
-              unawaited(_askGroupsConsent(context));
-            case null:
-              break;
-          }
-        },
+        // The notification center's bell (#480): friends' waves and the rest
+        // of what happened. Nothing where it isn't bound (the Mac).
+        notifications: NotificationBell(
+          onPressed: () {
+            _tapped(context, AnalyticsButton.openNotifications);
+            unawaited(const NotificationsRoute().push<void>(context));
+          },
+        ),
+        // Renders nothing on the Mac, and nothing on the iPhone unless the
+        // weekly check-in is ready (check-in data only, #81).
+        coachNudge: CoachNudgeCard(
+          onTalkNow: () {
+            _tapped(context, AnalyticsButton.talkNow);
+            unawaited(_talkNow(context));
+          },
+        ),
+        // Renders nothing unless there's something new for this person
+        // (iPhone only, `announcements.dart`).
+        announcement: AnnouncementBox(
+          onOpen: (announcement) {
+            _tapped(context, AnalyticsButton.openAnnouncement);
+            switch (openAnnouncement(announcement)) {
+              case AnnouncementDestination.addSheet:
+                unawaited(_openAddSheet(context));
+              case AnnouncementDestination.groups:
+                const GroupsRoute().go(context);
+              case AnnouncementDestination.groupsConsent:
+                unawaited(_askGroupsConsent(context));
+              case null:
+                break;
+            }
+          },
+        ),
       ),
     );
   }

@@ -12,6 +12,7 @@ import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
 import 'package:groups_presentation/src/wave_extra_view.dart';
 import 'package:groups_presentation/src/wave_sheet.dart';
+import 'package:groups_presentation/src/your_stickers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -57,6 +58,10 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
     super.didChangeDependencies();
     final onScreen = TickerMode.valuesOf(context).enabled;
     if (_onScreen == false && onScreen) _afterFrame(_readAgain);
+    // They went somewhere else without sending the new sticker (#474).
+    if (_onScreen == true && !onScreen) {
+      _afterFrame(ref.read(stickerToSendProvider.notifier).endStickerChoice);
+    }
     _onScreen = onScreen;
   }
 

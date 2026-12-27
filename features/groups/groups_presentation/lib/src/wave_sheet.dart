@@ -46,8 +46,9 @@ class WaveSheet extends ConsumerStatefulWidget {
 enum _Tab { lines, stickers }
 
 class _WaveSheetState extends ConsumerState<WaveSheet> {
-  _Tab _tab = _Tab.lines;
-  WaveExtra? _picked;
+  // On the new sticker, for someone who just chose to send it (#474).
+  late WaveExtra? _picked = ref.read(stickerToSendProvider);
+  late _Tab _tab = _picked == null ? _Tab.lines : _Tab.stickers;
   bool _sending = false;
   Failure? _failure;
 
@@ -75,6 +76,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
       return;
     }
     // Sent, now or already today.
+    ref.read(stickerToSendProvider.notifier).endStickerChoice();
     Navigator.of(context).pop();
   }
 
@@ -438,42 +440,7 @@ Future<void> showWaveSheet(
   required String groupId,
   required String memberId,
   required String name,
-}) => showGeneralDialog<void>(
-  context: context,
-  barrierDismissible: true,
-  barrierLabel: 'Close',
-  barrierColor: const Color(0x99000000),
-  transitionDuration: const Duration(milliseconds: 220),
-  pageBuilder: (context, _, _) {
-    final padding = MediaQuery.paddingOf(context);
-    return Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          12,
-          padding.top + 12,
-          12,
-          padding.bottom + 12,
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: GroupsPage.maxWidth),
-          child: WaveSheet(groupId: groupId, memberId: memberId, name: name),
-        ),
-      ),
-    );
-  },
-  transitionBuilder: (context, animation, _, child) {
-    if (MediaQuery.disableAnimationsOf(context)) return child;
-    final curved = CurvedAnimation(
-      parent: animation,
-      curve: Curves.easeOutCubic,
-    );
-    return SlideTransition(
-      position: Tween(
-        begin: const Offset(0, 0.25),
-        end: Offset.zero,
-      ).animate(curved),
-      child: FadeTransition(opacity: curved, child: child),
-    );
-  },
+}) => showGroupsSheet<void>(
+  context,
+  WaveSheet(groupId: groupId, memberId: memberId, name: name),
 );

@@ -7,6 +7,7 @@ import 'package:groups_presentation/src/groups_notices_controller.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
 import 'package:groups_presentation/src/providers.dart';
 import 'package:groups_presentation/src/stones_to_send.dart';
+import 'package:groups_presentation/src/your_stickers.dart';
 import 'package:metrics_domain/metrics_domain.dart' show weekStartFor;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -19,7 +20,8 @@ part 'groups_week_sync.g.dart';
 /// Each run asks for their groups first. That is also what the server counts
 /// as opening Steady, so it happens even in a week with no stones. In a
 /// group, it then sends the whole current week, which the server puts in
-/// place of the one it has, and reads who waved.
+/// place of the one it has, and reads who waved. Before that it works out
+/// the stickers their stones have brought (#474).
 ///
 /// - **Nothing without consent**, and nothing for someone in no group beyond
 ///   asking which they're in.
@@ -78,6 +80,14 @@ class GroupsWeekSync extends _$GroupsWeekSync {
       ref.read(groupWavesProvider.notifier).forgetWaves();
       await ref.read(groupsWeekNotesStoreProvider).clear();
       return;
+    }
+    // On this iPhone alone, so first: tonight's sticker doesn't wait for the
+    // requests (#474).
+    if (mine.memberSince case final since?) {
+      await ref
+          .read(stickerUnlocksProvider.notifier)
+          .unlockEarnedStickers(since);
+      if (!ref.mounted) return;
     }
     await _sendWeek();
     if (!ref.mounted) return;

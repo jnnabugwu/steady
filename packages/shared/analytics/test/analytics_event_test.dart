@@ -451,6 +451,8 @@ void main() {
       expect(AnalyticsEvent.groupCreated().properties, isEmpty);
       expect(AnalyticsEvent.groupLeft().name, 'group_left');
       expect(AnalyticsEvent.groupLeft().properties, isEmpty);
+      expect(AnalyticsEvent.stickerUnlocked().name, 'sticker_unlocked');
+      expect(AnalyticsEvent.stickerUnlocked().properties, isEmpty);
       for (final carried in WaveSentWith.values) {
         final wave = AnalyticsEvent.waveSent(carried: carried);
         expect(wave.name, 'wave_sent');

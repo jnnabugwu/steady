@@ -419,6 +419,12 @@ Future<File> foodEstimateConsentFile() async {
 Future<File> groupsWeekFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/groups_week.json');
 
+/// The stickers someone in a group has unlocked (#474): `stickers.json` next
+/// to it. Only the stickers' IDs. Never synced; in the person's own device
+/// backup.
+Future<File> unlockedStickersFile() async =>
+    File('${(await getApplicationSupportDirectory()).path}/stickers.json');
+
 /// The device-only Groups consent file (#409): `groups_consent.json` in the
 /// application support directory, next to `coach_consent.json`. Holds only
 /// the version of the consent text the person agreed to. Never synced; in
@@ -746,6 +752,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     groupsWeekNotesStoreProvider.overrideWith(
       (ref) => FileGroupsWeekNotesStore.locatedBy(groupsWeekFile),
     ),
+    unlockedStickersStoreProvider.overrideWith(
+      (ref) => FileUnlockedStickersStore.locatedBy(unlockedStickersFile),
+    ),
     groupsCheckInRepositoryProvider.overrideWith(
       (ref) => CheckInRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
     ),
@@ -893,6 +902,20 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
   // Groups' day is the check-in's, so both move on at midnight and on
   // return to Steady (`main.dart`).
   groupsTodayProvider.overrideWith((ref) => ref.watch(checkInTodayProvider)),
+  // The days with a stone, for the stickers they bring (#474): the shared
+  // store in one read, and never which kind of stone.
+  stoneDaysReaderProvider.overrideWith((ref) {
+    final metrics = ref.watch(metricsRepositoryProvider);
+    return (from, to) async => switch (await metrics.getRange(from, to)) {
+      Ok(:final value) => Ok({
+        for (final day in value)
+          if (day.loggingStatus
+              case LoggingStatus.logged || LoggingStatus.partial)
+            DateTime(day.date.year, day.date.month, day.date.day),
+      }),
+      Err(:final failure) => Err(failure),
+    };
+  }),
   metricsRepositoryProvider.overrideWith(
     (ref) => MetricsRepositoryImpl(ref.watch(dailyMetricRepositoryProvider)),
   ),
