@@ -387,7 +387,7 @@ go against what people on 1.4.0 agreed to.
 ## Groups: a line or a sticker with a wave (2026-12-26)
 
 **Status: decided. The server (steady-backend#46), sending a line (#470), showing what arrived (#471),
-the drawings (#472), picking a sticker (#473) and unlocking them (#474) are built.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
+the drawings (#472), picking a sticker (#473), unlocking them (#474) and the cozy pack (#475) are built.** Tracking: #468. [Mockups](https://claude.ai/artifact/VaAHcahM38mJCri5odQtx4).
 
 **Why it came up.** Jordan asked what a chat in Groups would look like. A chat means reading, moderating
 and storing what people write to each other, and it turns a calm place into one more inbox. What
@@ -435,6 +435,10 @@ friends want to say here is short and kind, so they pick it instead of typing it
   already the next one there. At most that's one stone early for someone else.
 - **A new iPhone gets the stickers without the sheet.** With nothing on this iPhone, two or more regular
   ones at once are what an earlier iPhone had, so they're just there. One is shown.
+- **The first pack is the cozy one** (#475): Cozy, Snow day, Blanket day, Tea time and Campfire, after the
+  first ten and in the same way, so nobody reaches it before 77 stones. Charles says once on Today, to people
+  in a group, that it's there (`cozyPackAnnouncement`). That's the one thing said about stickers before
+  they're unlocked, and it gives no progress.
 - **The server doesn't check that a sticker was unlocked.** It doesn't know, and nothing is lost if
   someone gets around it.
 

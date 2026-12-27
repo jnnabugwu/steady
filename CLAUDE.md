@@ -1302,7 +1302,7 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   `stickers.json` (device-only, §7); deleting group data forgets it. `NewStickers` (`app/lib/new_stickers.dart`)
   wraps Today and shows `NewStickersSheet` once, after the stone and the shimmy (`stoneLandingProvider`),
   never after "Not today". "Choose a friend" opens a group, where the wave sheet starts on the new one
-  (`stickerToSendProvider`). A new pack goes at the end of `unlockOrder`, its IDs on the server first. A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
+  (`stickerToSendProvider`). A new pack goes at the end of `unlockOrder`, its IDs on the server first, like the cozy pack (#475), which Charles mentions once on Today (`cozyPackAnnouncement`) to people in a group (`groupsNoticesProvider`'s last read, no request). A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
   words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
   and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
   first read it (`ReceivedWave.noticedOn`), with what came with it under it (#471: `WaveExtraView`, the

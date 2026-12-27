@@ -126,7 +126,24 @@ enum WaveSticker implements WaveExtra {
   // Once, for the first week with a stone every day.
 
   /// "Full cairn".
-  fullCairn('sticker.full-cairn');
+  fullCairn('sticker.full-cairn'),
+
+  // The cozy pack (#475): unlocked after the first ten, the same way.
+
+  /// "Cozy".
+  cozy('sticker.cozy'),
+
+  /// "Snow day".
+  snowDay('sticker.snow-day'),
+
+  /// "Blanket day".
+  blanketDay('sticker.blanket-day'),
+
+  /// "Tea time".
+  teaTime('sticker.tea-time'),
+
+  /// "Campfire".
+  campfire('sticker.campfire');
 
   WaveSticker(this.id);
 
@@ -160,5 +177,11 @@ enum WaveSticker implements WaveExtra {
     hereForYou,
     stretchItOut,
     swimDay,
+    // The cozy pack.
+    cozy,
+    snowDay,
+    blanketDay,
+    teaTime,
+    campfire,
   ];
 }

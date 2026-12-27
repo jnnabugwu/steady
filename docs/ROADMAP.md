@@ -296,7 +296,7 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 - **A line or a sticker with a wave** (#468; not tried on a phone). Waving at a friend can carry one of
   eight set lines, or one of Charles's stickers: ten Better together ones for everyone in a group, and one
   more for every seven stones, however long they take. The first week with a stone every day brings Full
-  cairn. Everyone in a group is asked to agree again, since the server keeps something new. Decision
+  cairn. A cozy pack of five comes after the first ten (#475). Everyone in a group is asked to agree again, since the server keeps something new. Decision
   record: "Groups: a line or a sticker with a wave".
 
 ---

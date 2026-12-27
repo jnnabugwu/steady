@@ -306,6 +306,30 @@ void main() {
       expect(find.text(groupsChangedAnnouncement.title), findsNothing);
     });
 
+    testWidgets('in a group: Charles mentions the cozy pack once, on Today', (
+      tester,
+    ) async {
+      await inCrew();
+      await pumpApp(tester, coldStart: '/');
+      expect(find.text(cozyPackAnnouncement.title), findsOneWidget);
+      final asked = groups.calls.length;
+      await tester.tap(find.text('Got it'));
+      await tester.pumpAndSettle();
+      expect(find.text(cozyPackAnnouncement.title), findsNothing);
+      expect(announcements.seenIds, contains(cozyPackAnnouncement.id));
+      // Knowing they're in a group took no request of its own.
+      expect(groups.calls, hasLength(asked));
+      await resume(tester);
+      expect(find.text(cozyPackAnnouncement.title), findsNothing);
+    });
+
+    testWidgets('in no group: nothing about the cozy pack', (tester) async {
+      consent.agreed = GroupsConsent.currentVersion;
+      await members.createMember('Maya');
+      await pumpApp(tester, coldStart: '/');
+      expect(find.text(cozyPackAnnouncement.title), findsNothing);
+    });
+
     testWidgets('"Not now" to what changed: Today does not say it again, the '
         'Groups tab still does', (tester) async {
       await inCrew();
