@@ -512,6 +512,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
           controller: _words,
           focusNode: _wordsFocus,
           placeholder: const Text(FoodLogCopy.placeholder),
+          borderRadius: BorderRadius.circular(SteadyRadii.textArea),
           minLines: 3,
           maxLines: 6,
           maxLength: foodEstimateMaxTextChars,

@@ -89,8 +89,8 @@ class MetricAccentChip extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
                 child: const SizedBox(
-                  width: SteadyRadii.indicator,
-                  height: SteadyRadii.indicator,
+                  width: steadyDotSize,
+                  height: steadyDotSize,
                 ),
               )
             else

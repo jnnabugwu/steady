@@ -205,7 +205,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
       DecoratedBox(
         decoration: BoxDecoration(
           color: SteadyColors.bgScreen,
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Padding(
           padding: const EdgeInsets.all(4),
@@ -364,7 +364,7 @@ class _TabButton extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: selected ? SteadyColors.glassControlBorder : null,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(SteadyRadii.pill),
           ),
           child: Center(
             child: Text(
@@ -414,7 +414,7 @@ class _Tile extends StatelessWidget {
             color: picked
                 ? SteadyColors.accentTealTint(0.16)
                 : SteadyColors.glassControlFill,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(SteadyRadii.option),
             border: Border.all(
               color: picked
                   ? SteadyColors.accentTeal

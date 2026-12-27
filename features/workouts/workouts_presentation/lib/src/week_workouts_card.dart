@@ -397,7 +397,7 @@ class _LegendEntry extends StatelessWidget {
           WorkoutMark.empty => const CustomPaint(
             painter: DashedOutlinePainter(
               color: SteadyColors.workoutDimmed,
-              radius: 7,
+              radius: SteadyRadii.pill,
             ),
             child: SizedBox(width: 26, height: 14),
           ),

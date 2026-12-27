@@ -242,7 +242,7 @@ class _Sparkline extends StatelessWidget {
             height: height,
             decoration: BoxDecoration(
               color: v == null || future ? dimmed : color,
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.circular(SteadyRadii.xs),
             ),
           ),
         ),

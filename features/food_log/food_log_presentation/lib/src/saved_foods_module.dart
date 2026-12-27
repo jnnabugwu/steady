@@ -347,7 +347,7 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: SteadyColors.coachCardFill,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(SteadyRadii.tile),
             border: Border.all(color: SteadyColors.glassControlBorder),
           ),
           child: Padding(

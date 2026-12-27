@@ -438,7 +438,7 @@ class _Count extends StatelessWidget {
           color: tinted
               ? SteadyColors.accentTealTint(0.14)
               : const Color.fromRGBO(255, 255, 255, 0.06),
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

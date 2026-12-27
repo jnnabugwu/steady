@@ -259,7 +259,7 @@ class _GlassTab extends StatelessWidget {
               color: selected
                   ? SteadyColors.accentTealTint(0.18)
                   : const Color(0x00000000),
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(SteadyRadii.pill),
             ),
           ),
           child: ExcludeSemantics(

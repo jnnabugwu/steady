@@ -355,7 +355,7 @@ class _Tile extends StatelessWidget {
               color: isOpen
                   ? SteadyColors.coachCardFill
                   : SteadyColors.glassControlFill,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(SteadyRadii.tile),
               border: Border.all(
                 color: isOpen
                     ? SteadyColors.accentTeal

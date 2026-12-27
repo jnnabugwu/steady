@@ -329,8 +329,16 @@ class _HistorySkeleton extends StatelessWidget {
                   Row(
                     spacing: 8,
                     children: [
-                      SteadySkeleton.box(width: 124, height: 28, radius: 14),
-                      SteadySkeleton.box(width: 96, height: 28, radius: 14),
+                      SteadySkeleton.box(
+                        width: 124,
+                        height: 28,
+                        radius: SteadyRadii.pill,
+                      ),
+                      SteadySkeleton.box(
+                        width: 96,
+                        height: 28,
+                        radius: SteadyRadii.pill,
+                      ),
                     ],
                   ),
                 ],

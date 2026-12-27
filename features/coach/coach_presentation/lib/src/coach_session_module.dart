@@ -821,6 +821,7 @@ class _Composer extends StatelessWidget {
                       controller: input,
                       enabled: enabled,
                       placeholder: const Text('Message Charles'),
+                      borderRadius: BorderRadius.circular(SteadyRadii.textArea),
                       minLines: 1,
                       maxLines: 4,
                       maxLength: coachMaxMessageChars,

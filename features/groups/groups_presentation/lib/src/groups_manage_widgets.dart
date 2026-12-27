@@ -152,7 +152,7 @@ Future<bool> confirmInGroups(
         ),
         // Scrolls at large text sizes.
         child: SingleChildScrollView(
-          child: AlertDialog(
+          child: SteadyAlertDialog(
             title: Text(title),
             content: Text(body, key: const Key('groupsConfirmBody')),
             // One under the other when they don't fit side by side.

@@ -437,10 +437,10 @@ void main() {
         radius('coachTranscriptMessage_0'),
         SteadyRadii.chatBubbleMirrored,
       );
-      expect(SteadyRadii.chatBubble.bottomLeft, const Radius.circular(6));
+      expect(SteadyRadii.chatBubble.bottomLeft, const Radius.circular(8));
       expect(
         SteadyRadii.chatBubbleMirrored.bottomRight,
-        const Radius.circular(6),
+        const Radius.circular(8),
       );
       final coachLeft = tester.getTopLeft(find.text('You logged it fully.')).dx;
       final userLeft = tester.getTopLeft(find.text('How was Saturday?')).dx;

@@ -2338,6 +2338,29 @@ values.
 
 ---
 
+## Corners are 4, 8, 16 or 32 (2026-12-26)
+
+**Decision:** every corner in the app is one of four sizes, `SteadyRadii.xs` to `lg` (#490). Cards
+go 28 → 32, metric tiles 22 → 16, check-in options 20 → 16, chat bubbles 18/6 → 16/8, legend
+swatches 5 → 4. Buttons and chips are 32, which looks the same at their height. It replaces the
+radii in "Pass 02: Native Glass", below.
+
+**Why:** the app had 28, 22, 20, 18, 6 and 5 as tokens, and another dozen numbers written into
+screens. With four sizes there's nothing to pick by eye. A corner inside another corner is a step
+smaller.
+
+**shadcn's own corners.** They come from one multiplier, and on a phone `ShadcnApp` multiplies it
+by 1.25 (`AdaptiveScaling.mobile`), which the earlier reasoning missed: dialogs were showing 55,
+not 44. The theme is now set so that a phone ends at 2: `radiusXs`, `Sm` and `Lg` are 8, 16 and
+32. Buttons and one-line text fields read `radiusMd`, 24, still a full pill up to 48px tall. Two
+things would show an off-scale corner, so they set their own: text fields with several lines
+(`SteadyRadii.textArea`), and dialogs, through `SteadyAlertDialog`, since shadcn's `AlertDialog`
+takes its corners from the theme only.
+
+**Not on the scale:** circles, and shapes drawn by hand (stones, Charles, the cartoons).
+
+---
+
 ## Pass 02: Native Glass (2026-10-23)
 
 **Decision:** the design tokens move to Pass 02, the "Native Glass" direction (design canvas

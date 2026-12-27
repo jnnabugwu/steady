@@ -165,7 +165,7 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
                         color: SteadyColors.accentTealTint(
                           still ? 1 - i * 0.35 : _alpha(i),
                         ),
-                        borderRadius: BorderRadius.circular(3),
+                        shape: BoxShape.circle,
                       ),
                       child: const SizedBox(width: 6, height: 6),
                     ),
@@ -463,7 +463,10 @@ class CoachConversationSkeleton extends StatelessWidget {
                 : AlignmentDirectional.centerEnd,
             child: FractionallySizedBox(
               widthFactor: bubble.width,
-              child: SteadySkeleton.box(height: bubble.height, radius: 18),
+              child: SteadySkeleton.box(
+                height: bubble.height,
+                radius: SteadyRadii.md,
+              ),
             ),
           ),
           const SizedBox(height: 14),

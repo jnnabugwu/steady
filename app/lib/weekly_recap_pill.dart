@@ -61,7 +61,7 @@ class WeeklyRecapPill extends ConsumerWidget {
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
               color: SteadyColors.accentTealTint(0.14),
-              borderRadius: BorderRadius.circular(26),
+              borderRadius: BorderRadius.circular(SteadyRadii.pill),
               border: Border.all(color: SteadyColors.accentTealTint(0.45)),
             ),
           ),

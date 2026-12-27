@@ -166,7 +166,7 @@ class _Portrait extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 4),
       decoration: BoxDecoration(
         color: SteadyColors.coachCardFill,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(SteadyRadii.tile),
         border: Border.all(color: SteadyColors.coachCardBorder),
       ),
       child: const SteadyTortoise(size: size, animateStones: false),
