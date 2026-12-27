@@ -290,7 +290,7 @@ void main() {
     expect(location(container), '/');
     expect(health.foodEntries.values.single.estimated, isTrue);
     expect(find.byKey(Key('foodTodayPending-$id')), findsNothing);
-    expect(find.text('180'), findsWidgets);
+    expect(find.text('180 cal'), findsWidgets);
     final pending = await container
         .read(pendingEstimateRepositoryProvider)
         .pending();

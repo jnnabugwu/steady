@@ -165,6 +165,14 @@ abstract final class SteadyColors {
   /// A number on a [boulder].
   static const onBoulder = Color(0xFF07100E);
 
+  // The landscape behind the cairn (#492). The ground is [bgScreen].
+
+  /// The sky, at the top of a screen with a cairn.
+  static const sky = Color(0xFF14201F);
+
+  /// The hill between the sky and the ground.
+  static const hill = Color(0xFF1B2B29);
+
   /// Friends' boulders in a group: greys with a faint tint, one a person.
   static const boulderTints = [
     Color(0xFF8E9790),

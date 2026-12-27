@@ -91,6 +91,14 @@ void main() {
         );
       });
 
+      test('words can be read over the landscape', () {
+        for (final (where, fill) in [('sky', c.sky), ('hill', c.hill)]) {
+          readable('textPrimary', c.textPrimary, where, fill);
+          readable('textSecondary', c.textSecondary, where, fill);
+        }
+        readable('accentTealHover', c.accentTealHover, 'sky', c.sky);
+      });
+
       test('the check-in ladder steps away from the card, quietest last', () {
         final ladder = [
           for (final stone in [

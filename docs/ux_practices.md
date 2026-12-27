@@ -112,7 +112,7 @@ app or feature code):
 How each one moved:
 
 - **A skeleton where content is coming:** the check-in card's first read (its title and
-  tiles), the week card (the cairn's stones and legend), Today's tiles, the history, the
+  tiles), the week card (the cairn's stones and legend), Today's rows, the history, the
   share card's preview, a past coach conversation, Talk to Charles's chat card and past
   sessions, a coach session getting ready, About me, onboarding's first read, the paywall's
   plans, and the subscription card's status line.

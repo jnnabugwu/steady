@@ -51,87 +51,24 @@ class TodayWeightCard extends StatelessWidget {
         ? 'No reading today'
         : "Today's reading: ${today.value} ${today.unit}";
     final onLog = onLogWeight;
-    return GlassCard(
+    final row = SteadyRow(
+      label: 'Weight trend',
+      detail:
+          '$todayLine. The trend smooths out the last '
+          '$healthHistoryDays days.',
+      value: '${trend.value} ${trend.unit}',
+      semanticsLabel: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
+      divider: false,
+    );
+    return Column(
       key: const Key('todayWeightCard'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            container: true,
-            label: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
-            child: ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Weight trend', style: _labelStyle(context)),
-                  const SizedBox(height: 6),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        trend.value,
-                        key: const Key('todayWeightTrend'),
-                        style: context.steadyType.metricValue,
-                      ),
-                      Text(trend.unit, style: _unitStyle(context)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    todayLine,
-                    key: const Key('todayWeightReading'),
-                    style: context.steadyType.body,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Smoothed over your last $healthHistoryDays days of '
-                    'weigh-ins, so one day’s swing barely moves it.',
-                    style: _captionStyle(context),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          if (onLog != null) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 40,
-              child: OutlineButton(
-                key: const Key('todayLogWeight'),
-                onPressed: onLog,
-                child: const Center(child: Text('Log weight')),
-              ),
-            ),
-          ],
-        ],
-      ),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        row,
+        if (onLog != null) _LogWeight(onPressed: onLog),
+      ],
     );
   }
-
-  /// `MetricTile`'s label style, so the card reads as one of the metrics.
-  static TextStyle _labelStyle(BuildContext context) => TextStyle(
-    fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 12,
-    fontWeight: FontWeight.w500,
-    color: context.steadyColors.textSecondary,
-  );
-
-  static TextStyle _unitStyle(BuildContext context) => TextStyle(
-    fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 11,
-    color: context.steadyColors.textMuted,
-  );
-
-  static TextStyle _captionStyle(BuildContext context) => TextStyle(
-    fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 12,
-    color: context.steadyColors.textMuted,
-  );
 }
 
 /// "Log weight" on Today when there's no [TodayWeightCard] to carry it (no
@@ -146,36 +83,25 @@ class TodayLogWeightCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
+    return SteadyRow(
       key: const Key('todayLogWeightCard'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      child: Row(
-        spacing: 12,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              spacing: 4,
-              children: [
-                Text('Weight', style: TodayWeightCard._labelStyle(context)),
-                Text(
-                  'Log a weigh-in. It’s saved to Apple Health.',
-                  style: TodayWeightCard._captionStyle(context),
-                ),
-              ],
-            ),
-          ),
-          SizedBox(
-            height: 40,
-            child: OutlineButton(
-              key: const Key('todayLogWeight'),
-              onPressed: onLogWeight,
-              child: const Text('Log weight'),
-            ),
-          ),
-        ],
-      ),
+      label: 'Weight',
+      detail: 'Log a weigh-in. It’s saved to Apple Health.',
+      trailing: _LogWeight(onPressed: onLogWeight),
+      divider: false,
     );
   }
+}
+
+class _LogWeight extends StatelessWidget {
+  const _LogWeight({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => SteadyLink(
+    'Log weight',
+    key: const Key('todayLogWeight'),
+    onPressed: onPressed,
+  );
 }

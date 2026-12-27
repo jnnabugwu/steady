@@ -32,6 +32,9 @@ abstract final class PromiseCopy {
   /// Under it.
   static const makeHint = 'Small enough to keep on a bad day.';
 
+  /// Makes last week's promise this week's too.
+  static String keep(String last) => 'Keep last week’s: $last';
+
   /// Promises to start from.
   static const suggestions = [
     'Walk for 10 minutes after dinner',
@@ -42,22 +45,32 @@ abstract final class PromiseCopy {
 }
 
 /// Asks for this week's promise, or `null` if closed. With [offerReminder]
-/// (the reminder is off) there's a switch for it, on to begin with.
+/// (the reminder is off) there's a switch for it, on to begin with. With
+/// [previous], last week's promise can be kept in one tap.
 Future<PromiseDraft?> showPromiseEditor(
   BuildContext context, {
   String? initial,
+  String? previous,
   bool offerReminder = false,
 }) => showOverlay<PromiseDraft>(
   context,
   const DialogConfiguration(),
-  builder: (_) =>
-      _PromiseEditor(initial: initial, offerReminder: offerReminder),
+  builder: (_) => _PromiseEditor(
+    initial: initial,
+    previous: previous,
+    offerReminder: offerReminder,
+  ),
 ).future;
 
 class _PromiseEditor extends StatefulWidget {
-  const _PromiseEditor({required this.initial, required this.offerReminder});
+  const _PromiseEditor({
+    required this.initial,
+    required this.previous,
+    required this.offerReminder,
+  });
 
   final String? initial;
+  final String? previous;
   final bool offerReminder;
 
   @override
@@ -74,13 +87,14 @@ class _PromiseEditorState extends State<_PromiseEditor> {
     super.dispose();
   }
 
-  void _save() {
-    final text = _text.text.trim();
+  void _save([String? kept]) {
+    final text = kept ?? _text.text.trim();
     if (text.isEmpty) return;
     unawaited(
       closeOverlay<PromiseDraft>(context, (
         text: text,
-        remind: widget.offerReminder && _remind,
+        // Keeping last week's says nothing about the reminder.
+        remind: kept == null && widget.offerReminder && _remind,
       )),
     );
   }
@@ -111,6 +125,12 @@ class _PromiseEditorState extends State<_PromiseEditor> {
                 children: [
                   Text(PromiseCopy.title, style: context.steadyType.cardTitle),
                   Text(PromiseCopy.subtitle, style: context.steadyType.body),
+                  if (widget.previous case final previous?)
+                    PrimaryButton(
+                      key: const Key('promiseKeep'),
+                      onPressed: () => _save(previous),
+                      child: Text(PromiseCopy.keep(previous)),
+                    ),
                   for (final suggestion in PromiseCopy.suggestions)
                     OutlineButton(
                       onPressed: () => setState(() => _text.text = suggestion),

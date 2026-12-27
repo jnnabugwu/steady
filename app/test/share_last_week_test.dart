@@ -18,13 +18,9 @@ import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/fake_post_hog.dart';
 
-/// "Share last week" (#458): Today's button and the recap's make the same
-/// picture, with the recap's averages and weight change, in the real app
-/// over made-up data.
+/// The recap's "Share last week" (#458): a picture with the recap's averages
+/// and weight change, in the real app over made-up data.
 void main() {
-  const fromToday = (path: '/', button: 'promiseShareLastWeek');
-  const fromRecap = (path: '/recap', button: 'recapShareLastWeek');
-
   late List<({Uint8List png, String fileName})> shared;
   late FakePostHogClient postHog;
 
@@ -63,19 +59,18 @@ void main() {
     ),
   ];
 
-  /// The app on [today], with "Share last week" tapped at [from].
+  /// The app on its recap, on Friday December 25, with "Share last week"
+  /// tapped.
   Future<void> openShare(
-    WidgetTester tester,
-    ({String path, String button}) from, {
-    int today = 25,
+    WidgetTester tester, {
     List<HealthDayTotals>? days,
   }) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    tester.platformDispatcher.defaultRouteNameTestValue = from.path;
+    tester.platformDispatcher.defaultRouteNameTestValue = '/recap';
     addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
-    final clock = DateTime(2026, 12, today, 10);
+    final clock = DateTime(2026, 12, 25, 10);
     final sink = sharingPostHog(postHog);
     final byDay = {for (final d in days ?? week()) d.date: d};
     final container = ProviderContainer(
@@ -128,8 +123,9 @@ void main() {
     );
     await tester.runAsync(() => sink.status);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(Key(from.button)));
-    await tester.tap(find.byKey(Key(from.button)));
+    const button = Key('recapShareLastWeek');
+    await tester.ensureVisible(find.byKey(button));
+    await tester.tap(find.byKey(button));
     await tester.pumpAndSettle();
   }
 
@@ -161,24 +157,20 @@ void main() {
       ?label.properties.label,
   ];
 
-  testWidgets('both buttons make the same picture', (tester) async {
-    await openShare(tester, fromToday);
-    final today = words(tester);
-    await share(tester);
-    await tester.pumpWidget(const SizedBox());
-    await openShare(tester, fromRecap);
-    expect(words(tester), today);
+  testWidgets('shares one picture, and records it as last week', (
+    tester,
+  ) async {
+    await openShare(tester);
+    expect(inStory(find.textContaining('WEEK OF FRI, DEC 18')), findsOneWidget);
+    expect(inStory(find.textContaining('THIS WEEK')), findsNothing);
     await share(tester);
 
-    expect(shared, hasLength(2));
-    expect(shared.last.png, shared.first.png);
-    expect(shared.last.fileName, shared.first.fileName);
+    expect(shared, hasLength(1));
     expect(postHog.sent('button_tapped'), [
-      {'button': 'shareLastWeek'},
       {'button': 'shareLastWeekFromRecap'},
     ]);
-    for (final event in postHog.sent('story_shared')) {
-      expect(event, {
+    expect(postHog.sent('story_shared'), [
+      {
         'outcome': 'shared',
         'app': 'messages',
         'eaten': true,
@@ -187,52 +179,50 @@ void main() {
         'promise': true,
         'dance': 'none',
         'week': 'last',
-      });
-    }
+      },
+    ]);
   });
 
-  for (final from in [fromToday, fromRecap]) {
-    testWidgets("from ${from.path}: the recap's averages and percentage, no "
-        'bars and never a weight', (tester) async {
-      await openShare(tester, from);
+  testWidgets("the recap's averages and percentage, no bars and never a "
+      'weight', (tester) async {
+    await openShare(tester);
 
-      expect(
-        find.descendant(
-          of: find.byType(StoryShareDialog),
-          matching: find.text('Share last week'),
-        ),
-        findsOneWidget,
-      );
-      for (final text in [
-        'Avg eaten',
-        'Avg burned',
-        'Avg steps',
-        '2,100',
-        '600',
-        '7,000',
-        '−0.7%',
-        'Friday to Friday',
-        'Walk after dinner',
-      ]) {
-        expect(inStory(find.text(text)), findsOneWidget, reason: text);
-      }
-      for (final tile in tester.widgetList<MetricTile>(
-        inStory(find.byType(MetricTile)),
-      )) {
-        expect(tile.showSparkline, isFalse);
-        expect(tile.onPressed, isNull);
-      }
-      final all = words(tester).join('\n');
-      expect(all, isNot(matches(RegExp(r'\b(kg|lb|lbs|pounds|kilograms)\b'))));
-      expect(all, isNot(contains('83.2')));
-      expect(all, isNot(contains('82.6')));
-    });
-  }
+    expect(
+      find.descendant(
+        of: find.byType(StoryShareDialog),
+        matching: find.text('Share last week'),
+      ),
+      findsOneWidget,
+    );
+    for (final text in [
+      'Avg eaten',
+      'Avg burned',
+      'Avg steps',
+      '2,100',
+      '600',
+      '7,000',
+      '−0.7%',
+      'Friday to Friday',
+      'Walk after dinner',
+    ]) {
+      expect(inStory(find.text(text)), findsOneWidget, reason: text);
+    }
+    for (final tile in tester.widgetList<MetricTile>(
+      inStory(find.byType(MetricTile)),
+    )) {
+      expect(tile.showSparkline, isFalse);
+      expect(tile.onPressed, isNull);
+    }
+    final all = words(tester).join('\n');
+    expect(all, isNot(matches(RegExp(r'\b(kg|lb|lbs|pounds|kilograms)\b'))));
+    expect(all, isNot(contains('83.2')));
+    expect(all, isNot(contains('82.6')));
+  });
 
   testWidgets('every switch starts on, and each takes its own off', (
     tester,
   ) async {
-    await openShare(tester, fromRecap);
+    await openShare(tester);
     const switches = [
       'storyPromiseSwitch',
       'storyEatenSwitch',
@@ -267,14 +257,14 @@ void main() {
   testWidgets('a start that is not a Friday is named by its date', (
     tester,
   ) async {
-    await openShare(tester, fromRecap, days: week(start: 19));
+    await openShare(tester, days: week(start: 19));
     expect(inStory(find.text('since Dec 19')), findsOneWidget);
   });
 
   testWidgets('one weigh-in: the weight switch is off and says why', (
     tester,
   ) async {
-    await openShare(tester, fromRecap, days: week(friday: null));
+    await openShare(tester, days: week(friday: null));
     final weight = tester.widget<Switch>(
       find.byKey(const Key('storyWeightSwitch')),
     );
@@ -284,13 +274,5 @@ void main() {
       findsOneWidget,
     );
     expect(inStory(find.byType(WeeklyWeightCard)), findsNothing);
-  });
-
-  testWidgets("Today's button keeps the averages after the recap is gone", (
-    tester,
-  ) async {
-    await openShare(tester, fromToday, today: 28);
-    expect(inStory(find.text('7,000')), findsOneWidget);
-    expect(inStory(find.text('Friday to Friday')), findsOneWidget);
   });
 }

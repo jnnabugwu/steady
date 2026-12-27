@@ -5,19 +5,19 @@
 /// `*_presentation` package, and no feature imports another's (CLAUDE.md
 /// §2–3, §5). Top to bottom:
 ///
-/// 1. The header: today's date in teal, a bell to the notification center
-///    ([TodayScreen.notifications], #480, iPhone only) and a gear
-///    [GlassIconButton] that opens Settings. The time-of-day greeting is
-///    Charles's, on the week card. The Cal AI PDF import is in Settings
-///    (#370).
+/// 1. Checkin's [TodayCheckIn] (#492), from the top of the screen down to the
+///    answers: the header (today's date, a bell to the notification center
+///    ([TodayScreen.notifications], #480, iPhone only) and a gear that opens
+///    Settings) over the sky, the question, the week's boulders in their
+///    landscape, Charles with the quote of the day, and tonight's check-in.
+///    "Share this week" opens the Story share card
+///    ([TodayScreen.onShareWeekRequested]). On Friday and Saturday last
+///    week's stack is on the far hill, and opens its recap.
 /// 2. The account feature's [ICloudSyncBanner], which renders nothing
 ///    unless iCloud isn't syncing.
-/// 3. This week and tonight's check-in: checkin's [TodayWeekCard], where
-///    Charles asks and tonight's stone is the check-in button, with Apple
-///    Health's calories eaten passed in on the iPhone (other apps' win over
-///    an import's there, #138, and the food logged in Steady is added, #199,
-///    as on the metric tiles). Its Share opens the
-///    Story share card ([TodayScreen.onShareWeekRequested]).
+///
+/// From here down it's plain sections, no cards ([SteadyFlatSections]):
+///
 /// 4. The evening reminder's one offer, reminder's [ReminderOfferCard]
 ///    (#396), iPhone only, until it's answered here or anywhere else.
 /// 5. Metrics: metrics' [TodayMetricTiles] for today (the Mac shows only
@@ -102,7 +102,7 @@ class TodayScreen extends ConsumerWidget {
     this.workoutSetup,
     this.workouts,
     this.notifications,
-    this.weeklyRecap,
+    this.onWeeklyRecapRequested,
     this.onCheckInCompleted,
     super.key,
   });
@@ -130,7 +130,7 @@ class TodayScreen extends ConsumerWidget {
   /// aren't buttons. The router opens that metric's week and month.
   final void Function(MetricKind metric)? onOpenMetric;
 
-  /// Called with today when the week card's Share is tapped, or `null` for
+  /// Called with today when "Share this week" is tapped, or `null` for
   /// no Share button. The router opens the Story share card
   /// (`story_share.dart`).
   final void Function(DateTime day)? onShareWeekRequested;
@@ -160,10 +160,10 @@ class TodayScreen extends ConsumerWidget {
   /// nothing on the Mac.
   final Widget? notifications;
 
-  /// The way into last week's recap (#456), below the cairn in the week card,
-  /// or `null` for none. The router passes [WeeklyRecapPill]; it's left out
-  /// except on Friday and Saturday, with a last week to show.
-  final Widget? weeklyRecap;
+  /// Called when last week's stack, on the hill, is tapped (#456), or `null`
+  /// for no stack there. It's only there on Friday and Saturday, with a last
+  /// week to show.
+  final VoidCallback? onWeeklyRecapRequested;
 
   /// The coach nudge card, below the metrics, or `null` for none. The
   /// router passes coach's `CoachNudgeCard`, which sizes to nothing when
@@ -192,16 +192,6 @@ class TodayScreen extends ConsumerWidget {
     final health =
         ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
         const <DateTime, HealthDayTotals>{};
-    // The cairn applies the calories-eaten rule (#199): other apps' Health
-    // total wins over an import, and the food logged in Steady adds to it.
-    final healthCaloriesEaten = {
-      for (final MapEntry(key: day, value: totals) in health.entries)
-        day: ?totals.caloriesEatenOther,
-    };
-    final steadyCaloriesEaten = {
-      for (final MapEntry(key: day, value: totals) in health.entries)
-        day: ?totals.caloriesEatenSteady,
-    };
     final offerHealth =
         ref.watch(todayHealthPromptProvider(today)) ==
         TodayHealthPrompt.connectHealth;
@@ -235,31 +225,11 @@ class TodayScreen extends ConsumerWidget {
     final healthPrompt = ref.watch(todayHealthPromptProvider(today));
     final showCalAi = healthPrompt == TodayHealthPrompt.calAiCard;
     final showHealthNudge = healthPrompt == TodayHealthPrompt.reconnectHealth;
-    final showRecap = weeklyRecap != null && weeklyRecapPillShows(ref);
     final showCoachNudge = coachNudge != null && coachNudgeShows(ref);
 
     return Scaffold(
       child: Stack(
         children: [
-          // The Pass 02 screen's teal glow, top left.
-          Positioned(
-            left: -90,
-            top: -160,
-            width: 440,
-            height: 380,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      context.steadyColors.glow,
-                      context.steadyColors.glow.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
           _AnnouncementInset(
             announcement: announcement,
             bottom: padding.bottom,
@@ -267,114 +237,122 @@ class TodayScreen extends ConsumerWidget {
             // last cards can scroll clear of it.
             builder: (extraBottom) => SingleChildScrollView(
               key: const Key('todayScroll'),
-              padding: EdgeInsets.only(
-                top: padding.top + 16,
-                bottom: padding.bottom + extraBottom,
-              ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: maxWidth),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Header(
-                        now: now,
-                        notifications: notifications,
-                        onSettingsRequested: onSettingsRequested,
+              padding: EdgeInsets.only(bottom: padding.bottom + extraBottom),
+              child: SteadyFlatSections(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TodayCheckIn(
+                      date: today,
+                      header: Padding(
+                        padding: EdgeInsets.only(top: padding.top + 16),
+                        child: _Header(
+                          now: now,
+                          notifications: notifications,
+                          onSettingsRequested: onSettingsRequested,
+                        ),
                       ),
-                      // Carries its own padding; takes no space when hidden.
-                      ICloudSyncBanner(onOpenSettings: onOpenAccountSettings),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                      maxWidth: maxWidth,
+                      quote: dailyQuote.text,
+                      quoteAuthor: dailyQuote.author,
+                      // On Friday and Saturday, with a last week to show.
+                      onLastWeekRequested:
+                          onWeeklyRecapRequested != null &&
+                              weeklyRecapPillShows(ref)
+                          ? onWeeklyRecapRequested
+                          : null,
+                      onCheckInCompleted: onCheckInCompleted,
+                      offerPromiseReminder: offerReminder,
+                      onPromiseReminderRequested: () => unawaited(
+                        ref
+                            .read(reminderSettingsControllerProvider.notifier)
+                            .turnOnCheckInReminder(
+                              from: ReminderAnsweredFrom.promise,
+                            ),
+                      ),
+                      onShare: switch (onShareWeekRequested) {
+                        final share? => () => share(today),
+                        null => null,
+                      },
+                    ),
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: maxWidth),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
-                          spacing: 12,
                           children: [
-                            TodayWeekCard(
-                              date: today,
-                              greeting: greetingFor(now),
-                              quote: dailyQuote.text,
-                              quoteAuthor: dailyQuote.author,
-                              signOff: checkInSignOff,
-                              liveCaloriesEaten: healthCaloriesEaten,
-                              addedCaloriesEaten: steadyCaloriesEaten,
-                              recap: showRecap ? weeklyRecap : null,
-                              onCheckInCompleted: onCheckInCompleted,
-                              offerPromiseReminder: offerReminder,
-                              onPromiseReminderRequested: () => unawaited(
-                                ref
-                                    .read(
-                                      reminderSettingsControllerProvider
-                                          .notifier,
-                                    )
-                                    .turnOnCheckInReminder(
-                                      from: ReminderAnsweredFrom.promise,
-                                    ),
+                            // Carries its own padding; takes no space when
+                            // hidden.
+                            ICloudSyncBanner(
+                              onOpenSettings: onOpenAccountSettings,
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                SteadyFlatSections.margin,
+                                24,
+                                SteadyFlatSections.margin,
+                                16,
                               ),
-                              // Last week's card ends on its Thursday.
-                              onShareLastWeek: switch (onShareWeekRequested) {
-                                final share? => () {
-                                  final week = weekCardStart(today);
-                                  share(
-                                    DateTime(
-                                      week.year,
-                                      week.month,
-                                      week.day - 1,
-                                    ),
-                                  );
-                                },
-                                null => null,
-                              },
-                              onShare: switch (onShareWeekRequested) {
-                                final share? => () => share(today),
-                                null => null,
-                              },
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                spacing: SteadyFlatSections.spacing,
+                                children: [
+                                  // Once, for people onboarding never asked.
+                                  if (showReminderOffer)
+                                    const ReminderOfferCard(),
+                                  TodayMetricTiles(
+                                    date: today,
+                                    onConnectHealth: offerHealth
+                                        ? onConnectHealthRequested
+                                        : null,
+                                    // Only where a weight can be saved to
+                                    // Health:
+                                    // never on the Mac.
+                                    onLogWeight: canLogWeight
+                                        ? onLogWeightRequested
+                                        : null,
+                                    onOpenMetric: onOpenMetric,
+                                    emptyHint: emptyHint,
+                                  ),
+                                  // Left out of the column (so its spacing goes
+                                  // too) on the Mac, and with no plan and no
+                                  // workout this week.
+                                  if (workouts case final slot?
+                                      when showWorkouts)
+                                    slot(today),
+                                  // Left out on the Mac, and for the compact
+                                  // card with nothing to show.
+                                  if (showFood) foodLog!(today),
+                                  // The invite, in place of the workouts card
+                                  // above
+                                  // (never both). Left out while it shows
+                                  // nothing,
+                                  // so the column's spacing leaves no blank
+                                  // gap.
+                                  if (offerWorkoutSetup) workoutSetup!,
+                                  // Left out on the Mac, and once Health has
+                                  // calories eaten.
+                                  if (showCalAi) CalAiHealthCard(date: today),
+                                  // Left out unless Health was asked and
+                                  // nothing
+                                  // came back for a week (#342).
+                                  if (showHealthNudge)
+                                    HealthNudgeCard(date: today),
+                                  // Left out on the Mac, and unless the weekly
+                                  // check-in is ready.
+                                  if (showCoachNudge) coachNudge!,
+                                ],
+                              ),
                             ),
-                            // Once, for people onboarding never asked.
-                            if (showReminderOffer) const ReminderOfferCard(),
-                            TodayMetricTiles(
-                              date: today,
-                              onConnectHealth: offerHealth
-                                  ? onConnectHealthRequested
-                                  : null,
-                              // Only where a weight can be saved to Health:
-                              // never on the Mac.
-                              onLogWeight: canLogWeight
-                                  ? onLogWeightRequested
-                                  : null,
-                              onOpenMetric: onOpenMetric,
-                              emptyHint: emptyHint,
+                            // Carries its own padding; nothing on macOS.
+                            CravingHomeSection(
+                              onCravingRequested: onCravingRequested,
                             ),
-                            // Left out of the column (so its spacing goes
-                            // too) on the Mac, and with no plan and no
-                            // workout this week.
-                            if (workouts case final slot? when showWorkouts)
-                              slot(today),
-                            // Left out on the Mac, and for the compact
-                            // card with nothing to show.
-                            if (showFood) foodLog!(today),
-                            // The invite, in place of the workouts card above
-                            // (never both). Left out while it shows nothing,
-                            // so the column's spacing leaves no blank gap.
-                            if (offerWorkoutSetup) workoutSetup!,
-                            // Left out on the Mac, and once Health has
-                            // calories eaten.
-                            if (showCalAi) CalAiHealthCard(date: today),
-                            // Left out unless Health was asked and nothing
-                            // came back for a week (#342).
-                            if (showHealthNudge) HealthNudgeCard(date: today),
-                            // Left out on the Mac, and unless the weekly
-                            // check-in is ready.
-                            if (showCoachNudge) coachNudge!,
                           ],
                         ),
                       ),
-                      // Carries its own padding; nothing on macOS.
-                      CravingHomeSection(
-                        onCravingRequested: onCravingRequested,
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -473,8 +451,8 @@ class _RenderReportHeight extends RenderProxyBox {
   }
 }
 
-/// The artboard's header: the date in teal over the greeting, and the round
-/// glass bell and gear that open the notification center and Settings.
+/// The header, over the sky: the date, and the round bell and gear that open
+/// the notification center and Settings.
 class _Header extends StatelessWidget {
   const _Header({
     required this.now,
@@ -489,9 +467,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 0, 18, 4),
+      padding: const EdgeInsets.fromLTRB(SteadyFlatSections.margin, 0, 18, 20),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
             child: Column(
@@ -518,13 +495,11 @@ class _Header extends StatelessWidget {
     );
   }
 
-  /// The artboard's date line: 13px, medium, in the lighter teal.
   static TextStyle _dateStyle(BuildContext context) => TextStyle(
     fontFamily: SteadyType.fontFamily,
     fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 13,
-    fontWeight: FontWeight.w500,
-    color: context.steadyColors.accentTealHover,
+    fontSize: 16,
+    color: context.steadyColors.textSecondary,
   );
 }
 
@@ -549,15 +524,6 @@ class _Header extends StatelessWidget {
       ? null
       : macros;
 }
-
-/// The header's greeting for the time of day at [now]: "Good morning"
-/// from 05:00, "Good afternoon" from 12:00, "Good evening" from 17:00 (and
-/// through the night, until 05:00).
-String greetingFor(DateTime now) => switch (now.hour) {
-  >= 5 && < 12 => 'Good morning',
-  >= 12 && < 17 => 'Good afternoon',
-  _ => 'Good evening',
-};
 
 /// The header's date line, e.g. "Thursday, Oct 22".
 String todayDateLine(DateTime now) =>

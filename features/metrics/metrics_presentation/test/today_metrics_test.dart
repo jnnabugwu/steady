@@ -60,7 +60,7 @@ void main() {
     }
   }
 
-  MetricTile tile(WidgetTester tester, String name) =>
+  SteadyRow tile(WidgetTester tester, String name) =>
       tester.widget(find.byKey(Key('todayTile_$name')));
 
   test('todayMetricsDates: the seven days ending on the day', () {
@@ -69,9 +69,21 @@ void main() {
     ]);
   });
 
+  /// Burned and steps for today, so all three rows show.
+  FakeHealthKitRepository threeMetrics() => FakeHealthKitRepository(
+    days: [
+      HealthDayTotals(
+        date: today,
+        steps: 5000,
+        caloriesBurnedActive: 400,
+        caloriesBurnedBasal: 1600,
+      ),
+    ],
+  );
+
   group('TodayMetricTiles', () {
-    testWidgets("reads the seven days ending today; today's value over the "
-        "week's sparkline", (tester) async {
+    testWidgets('reads the seven days ending today; a row says '
+        "today's value", (tester) async {
       repository.onGetRange = (_, _) => Ok([
         DailyMetric(date: DateTime(2026, 10, 16), caloriesEaten: 1700),
         DailyMetric(date: DateTime(2026, 10, 20), caloriesEaten: 2100),
@@ -83,9 +95,8 @@ void main() {
       expect(repository.getRangeCalls, [(DateTime(2026, 10, 16), today)]);
       final eaten = tile(tester, 'eaten');
       expect(eaten.label, 'Eaten');
-      expect(eaten.value, '1,840');
-      expect(eaten.unit, 'kcal');
-      expect(eaten.dailyValues, [1700, null, null, null, 2100, null, 1840]);
+      expect(eaten.value, '1,840 cal');
+      expect(find.text('So far today'), findsOneWidget);
     });
 
     testWidgets('without Health (the Mac) only eaten shows', (tester) async {
@@ -116,12 +127,8 @@ void main() {
       );
       await pump(tester, health: health);
 
-      expect(tile(tester, 'burned').value, '2,310');
+      expect(tile(tester, 'burned').value, '2,310 cal');
       expect(tile(tester, 'steps').value, '8,412');
-      expect(tile(tester, 'steps').unit, isNull);
-      expect(tile(tester, 'steps').dailyValues, [
-        null, null, null, null, null, 5000, 8412, //
-      ]);
       // The history's 30-day Health window, so the two share a read.
       final window = healthHistoryWindow(today);
       expect(health.dailyTotalsCalls, [(window.start, window.end)]);
@@ -146,9 +153,7 @@ void main() {
       await pump(tester, health: health);
 
       final eaten = tile(tester, 'eaten');
-      expect(eaten.value, '1,620');
-      // The 19th was never imported; the 20th has no Health total.
-      expect(eaten.dailyValues, [null, null, null, 1500, 2100, null, 1620]);
+      expect(eaten.value, '1,620 cal');
     });
 
     testWidgets('a metric with values this week but none today shows "—"', (
@@ -160,8 +165,7 @@ void main() {
 
       final eaten = tile(tester, 'eaten');
       expect(eaten.value, '—');
-      expect(eaten.unit, isNull);
-      expect(eaten.semanticLabel, 'Eaten, nothing today');
+      expect(eaten.semanticsLabel, 'Eaten, nothing today');
     });
 
     testWidgets('an empty week says so instead of showing tiles', (
@@ -169,7 +173,7 @@ void main() {
     ) async {
       await pump(tester);
 
-      expect(find.byType(MetricTile), findsNothing);
+      expect(find.byType(SteadyRow), findsNothing);
       expect(find.byKey(const Key('todayMetricsEmpty')), findsOneWidget);
     });
 
@@ -182,12 +186,12 @@ void main() {
         ),
       );
 
-      expect(find.byType(MetricTile), findsNothing);
+      expect(find.byKey(const Key('todayTile_eaten')), findsNothing);
       expect(find.byKey(const Key('todayMetricsEmpty')), findsNothing);
       expect(find.byKey(const Key('todayWeightCard')), findsOneWidget);
     });
 
-    testWidgets('a slow first read shows three tile skeletons and the bar', (
+    testWidgets('a slow first read shows three row skeletons and the bar', (
       tester,
     ) async {
       // Real glyphs (the goldens' stand-in for SF), so the tiles measure
@@ -195,7 +199,7 @@ void main() {
       await loadGoldenFonts();
       final pending = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => pending.future;
-      await pump(tester, settle: false);
+      await pump(tester, settle: false, health: threeMetrics());
       final skeleton = find.byKey(const Key('todayMetricsSkeleton'));
 
       expect(find.byType(SteadyProgressBar), findsNothing);
@@ -208,17 +212,15 @@ void main() {
       );
       expect(find.bySemanticsLabel("Loading today's metrics"), findsOneWidget);
       final skeletonHeight = tester.getSize(skeleton).height;
+      final loading = find.byType(SteadyLoading);
 
       pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1840)]));
       await tester.pumpAndSettle();
-      expect(tile(tester, 'eaten').value, '1,840');
+      expect(tile(tester, 'eaten').value, '1,840 cal');
       expect(skeleton, findsNothing);
       expect(find.byType(SteadyProgressBar), findsNothing);
-      // The skeleton's tiles are as tall as the real ones: nothing jumps.
-      expect(
-        tester.getSize(find.byKey(const Key('todayTile_eaten'))).height,
-        skeletonHeight,
-      );
+      // The skeleton is as tall as the rows: nothing jumps.
+      expect(tester.getSize(loading).height, skeletonHeight);
     });
 
     testWidgets('with "Connect Apple Health" to come, the skeleton holds '
@@ -226,7 +228,12 @@ void main() {
       await loadGoldenFonts();
       final pending = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => pending.future;
-      await pump(tester, settle: false, onConnectHealth: () {});
+      await pump(
+        tester,
+        settle: false,
+        health: threeMetrics(),
+        onConnectHealth: () {},
+      );
       final skeleton = find.byKey(const Key('todayMetricsSkeleton'));
       await tester.pump(SteadyLoading.delay);
       expect(
@@ -257,13 +264,13 @@ void main() {
       await tester.pump();
       await tester.pump(SteadyLoading.delay);
 
-      expect(tile(tester, 'eaten').value, '1,840');
+      expect(tile(tester, 'eaten').value, '1,840 cal');
       expect(find.byType(SteadyProgressBar), findsOneWidget);
       expect(find.byType(SteadySkeleton), findsNothing);
 
       pending.complete(Ok([DailyMetric(date: today, caloriesEaten: 1900)]));
       await tester.pumpAndSettle();
-      expect(tile(tester, 'eaten').value, '1,900');
+      expect(tile(tester, 'eaten').value, '1,900 cal');
       expect(find.byType(SteadyProgressBar), findsNothing);
     });
 
@@ -272,7 +279,7 @@ void main() {
           const Err(PlatformChannelFailure('store down'));
       await pump(tester);
 
-      expect(find.byType(MetricTile), findsNothing);
+      expect(find.byType(SteadyRow), findsNothing);
       expect(
         find.text("Couldn't load today's metrics: store down"),
         findsOneWidget,
@@ -292,7 +299,7 @@ void main() {
 
       expect(repository.getRangeCalls, hasLength(2));
       expect(find.byKey(const Key('todayMetricsError')), findsNothing);
-      expect(tile(tester, 'eaten').value, '1,840');
+      expect(tile(tester, 'eaten').value, '1,840 cal');
     });
 
     String emptyText(WidgetTester tester) => tester
@@ -348,7 +355,7 @@ void main() {
       expect(find.text('Connect Apple Health'), findsOneWidget);
       expect(
         tester.getTopLeft(connect).dy,
-        greaterThan(tester.getBottomLeft(find.byType(MetricTile).first).dy),
+        greaterThan(tester.getBottomLeft(find.byType(SteadyRow).first).dy),
       );
       await tester.tap(connect);
       expect(taps, 1);

@@ -14,6 +14,7 @@ What each released version changed, and what's planned next, is in `docs/ROADMAP
       text scale, accent teal, three metric accents (+dimmed variants), single-hue
       logging-status ladder, type scale, radius scale.
 - [x] `steadyTheme` (`ThemeData`/`ColorScheme`) built from those tokens, and `steadyLightTheme` (#488), light by day and dark from 6 PM with a switch in Settings (#489).
+- [x] Today as a landscape (#492): the scene, the answers always out, the empty Friday, sections with no cards. Not tried on a phone.
 - [x] Base cross-feature widgets: `SteadyCard`, `MetricAccentChip`, `LoggingStatusIndicator`.
 - [x] The mascot (#176): `SteadyTortoise`, the "Cairn carrier", with its `mascot*` tokens;
       drop animation, reduced motion, the small form below 48 px, one semantics label.

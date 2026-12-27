@@ -11,7 +11,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' show Key;
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
-import 'package:ui_kit/ui_kit.dart' show MetricTile, SteadySkeleton;
+import 'package:ui_kit/ui_kit.dart' show SteadyRow, SteadySkeleton;
 
 /// #73: a remote-change event (CloudKit importing another device's rows)
 /// makes every screen that shows daily metrics re-read the store.
@@ -110,8 +110,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      tester.widget<MetricTile>(find.byKey(const Key('todayTile_eaten'))).value,
-      '1,850',
+      tester.widget<SteadyRow>(find.byKey(const Key('todayTile_eaten'))).value,
+      '1,850 cal',
     );
   });
 

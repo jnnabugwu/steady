@@ -2338,6 +2338,31 @@ values.
 
 ---
 
+## Today is a landscape, with no cards (2026-12-27)
+
+**Decision:** Today opens on one scene (#492): sky, a hill, the ground, this week's boulders and Charles standing
+on it. The answers to tonight's question are always out, right under it. Everything below is plain rows and
+links with space between, no boxes.
+
+**Why:** the screen was a stack of cards of equal weight, and the check-in, the reason to open Steady in the
+evening, was a tap on a stone people had to be told about.
+
+**What left Today:** the greeting, the counts ("4 went well"), the calories beside the stack, the legend, Charles's
+sign-off, and "Share last week". Calories eaten are a row below; "Share last week" is on the recap, which last
+week's stack on the far hill opens on Friday and Saturday. The daily quote stays.
+
+**A new week starts empty.** Friday has bare ground and one dashed place, and says so. Nothing to share is no
+Share link. The promise can be kept from last week in one tap.
+
+**Words before pictures.** On a short screen or with large text the boulders get smaller, never the words.
+
+**`GlassCard` stays in the code.** Inside `SteadyFlatSections` it draws no box, so each feature's section works on
+Today and on a screen that still has cards, without a second version of it.
+
+**Alternative considered:** keeping the picker behind tonight's stone. Rejected: it hid the one thing to do.
+
+---
+
 ## A day is a grey boulder, and its size says how it went (2026-12-27)
 
 **Decision:** the cairn's smooth teal bars become uneven grey boulders (#491), drawn in code in both

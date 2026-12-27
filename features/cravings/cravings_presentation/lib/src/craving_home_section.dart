@@ -32,7 +32,12 @@ class CravingHomeSection extends ConsumerWidget {
     final summary = ref.watch(cravingWeekControllerProvider).value;
     final line = summary == null ? null : cravingWeekLine(summary);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      padding: const EdgeInsets.fromLTRB(
+        SteadyFlatSections.margin,
+        8,
+        SteadyFlatSections.margin,
+        24,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

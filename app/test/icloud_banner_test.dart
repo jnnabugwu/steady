@@ -247,6 +247,7 @@ void main() {
       nativeStatus = () => 'noAccount';
       final container = await pumpApp(tester);
 
+      await tester.ensureVisible(dismiss);
       await tester.tap(dismiss);
       await tester.pumpAndSettle();
       expect(banner, findsNothing);
@@ -295,6 +296,7 @@ void main() {
       nativeStatus = () => 'noAccount';
       await pumpApp(tester);
 
+      await tester.ensureVisible(openSettings);
       await tester.tap(openSettings);
       await tester.pumpAndSettle();
 
@@ -312,6 +314,7 @@ void main() {
       });
       await pumpApp(tester);
 
+      await tester.ensureVisible(openSettings);
       await tester.tap(openSettings);
       await tester.pumpAndSettle();
 

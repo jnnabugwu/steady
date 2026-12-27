@@ -773,23 +773,31 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
   sheet; "Not now" hides it for 14 days (device-only file). Settings → Apple Health shows "Open
   Health" on the same rule.
 
-**One check-in spot on Today (#357).** `TodayWeekCard` (checkin_presentation) is Today's check-in and
-week card in one: Charles stands on its top edge, left, with the greeting and the question (no box);
-tonight's stone in the cairn is the button (`CairnWeek.onTodayPressed`, key `cairnTodayButton`) and
-opens Went well / Partly / Not today inside the card; a pick logs, closes it and he shimmies. A smaller
-Share button and the counts "N went well" / "N partly" sit under the cairn; the legend keeps only
-Not today and Eaten (`CairnLegend.compact`). The header is the date and the gear. `CheckInModule`
-(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`. **Charles says a quote of the day first (#359):** `TodayWeekCard` takes `quote`, `quoteAuthor` and `signOff`
-from `TodayScreen`, which picks them in `app/lib/daily_quote.dart`: a bundled list, `quoteFor(day)` a pure
-function of the local date, nothing fetched or stored (no privacy change). His talk is two parts under a thin
-divider, the quote then the question; once tonight's check-in is saved the question becomes "Thanks, that's
-tonight's stone." and he signs off "Steadily stacking days." (`checkInSignOff`). Quotes are public domain or
+**Today is one landscape, with no cards (#492).** `TodayCheckIn` (checkin_presentation) is the check-in and the
+week in one scene: the header (the date, the bell, the gear) in the sky, the question as the title, the week's
+promise under it, then this week's boulders and Charles standing on the ground, and the answers right below.
+**The answers are always out** (`checkInButton_<status>`): one tap logs, the boulder settles, he shimmies, and
+they become one quiet line (`todayAnswered`) with Change. There's no greeting, and no counts, letters or calories
+beside the boulders. `SteadyLandscape` (`ui_kit`) draws the sky, the hill and the ground (`sky`, `hill`,
+`bgScreen`) and paints the sky above the top edge too, for a pull past the top. The boulders scale down on a short
+screen and with large text, and past 1.15× the quote moves under the answers. On Friday the ground is empty but
+for today's place, with a link to keep last week's promise or make one, and no Share until there's a boulder. On
+Friday and Saturday last week's stack stands small on the far hill and opens the recap. `CheckInModule`
+(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`.
+
+**Under the scene, Today's sections have no box.** `SteadyFlatSections` (`ui_kit`) sits over the page, and a
+`GlassCard` inside it is only its child: use `GlassCard` for a new section as usual, with its spacing and margin
+from there. `SteadySectionTitle`, `SteadyRow` (a label, a value, a chevron when it opens something) and
+`SteadyLink` are the pieces; don't add a card, a tile or a pill to Today.
+
+**The quote of the day (#359)** is beside the boulders. `app/lib/daily_quote.dart` has a bundled list and
+`quoteFor(day)`, a pure function of the local date: nothing fetched or stored. Quotes are public domain or
 Charles's own, calm, nothing about weight, dieting or grinding; add new ones at the end of the list.
 **Any PR that touches Today shows a
 before and after screenshot** (the `pr-screenshots` skill).
 
-**A metric's week and month (#345).** Today's and Week's Eaten, Burned and Steps tiles have no
-bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
+**A metric's week and month (#345).** Today's rows ("So far today") and Week's tiles for Eaten,
+Burned and Steps have no bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
 `MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
 name goes home). It shows metrics' `MetricDetailModule`: Week (the app's Friday–Thursday week,
 `weekStartFor`, like the week card; days still to come are empty slots) or Month (the 30 days
@@ -797,7 +805,7 @@ ending today), paged back with ‹ ›, a bar a day with the average line, a tap
 highest, lowest and total, the week before (Week) or week by week (Month). Burned stacks active on
 resting. Health is read live for the window (`healthDayTotalsProvider`, `mergeLiveHealth`), never
 stored; a day with nothing is a stub, never a zero, and nothing is called a goal or a miss. The
-Story card's tiles keep their bars (`todayMetricTileRow(sparklines: true)`).
+Story card's tiles keep their bars (`todayMetricTileRow`, for that card only).
 
 **Weight, and chips that open their week (#351).** `/metrics/weight` (`MetricDetailRoute` with
 `metric: weight`; goes home where there's no Health, the Mac) shows metrics' `WeightDetailModule`:
@@ -822,14 +830,14 @@ checkin's `CairnWeekSummary` (`showHeading: false`) and that week's promise with
 matters more. The numbers are pure (`weekly_recap.dart`): averages leave out days with no value, and weight runs
 from last Friday's weigh-in, or the closest to it, to this Friday's, or the latest. Health is read live over Today's
 window, never stored. A tile opens its metric on that week with no day picked (`MetricDetailRoute.week`, `?week=`).
-**The pill into it** is one widget, `WeeklyRecapPill` (`app/lib/weekly_recap_pill.dart`), in two slots:
-`TodayWeekCard.recap`, right below the cairn, and `MetricsHistoryModule.recap`, above the Week tab's tiles. It shows
+**The ways into it:** last week's stack on Today's far hill (`TodayCheckIn.onLastWeekRequested`), and
+`WeeklyRecapPill` (`app/lib/weekly_recap_pill.dart`) in `MetricsHistoryModule.recap`, above the Week tab's tiles. Both show
 only while `weeklyRecapPillShows` (a recap day, and last week has something), so it goes at midnight on Saturday.
-**Sharing last week (#458):** the recap's "Share last week" and Today's open the same `StoryShareDialog` with last
-week's Thursday, so they make the same picture. For a day before this week the card's tiles are `RecapAverageTiles`
+**Sharing last week (#458):** the recap's "Share last week" opens the `StoryShareDialog` with last
+week's Thursday (Today has no such button since #492). For a day before this week the card's tiles are `RecapAverageTiles`
 (that week's averages, no bars) and its weight is `recapWeightChange`: the recap's own weigh-ins, a percentage only,
 "Friday to Friday" or "since Dec 19". This week's card keeps its bars. `story_shared` has `week` (`this`, `last`);
-the taps are `shareLastWeek` (Today) and `shareLastWeekFromRecap`.
+the tap is `shareLastWeekFromRecap`.
 
 **The Week tab's tiles follow the same Friday–Thursday week (#457).** They average this week's finished days
 (`finishedDaysThisWeek`), under "This week · Fri, Dec 25 – Thu, Dec 31", and each says how many days it covers. Today
@@ -1415,8 +1423,8 @@ twice, first fat and white for the die-cut edge. Add one by adding its enum valu
 Full cairn, the cozy pack) are the ones #473 to #475 use; the rest wait for later packs, and nothing
 in the app offers them. Not the paused photo stickers (`app/lib/stickers.dart`).
 
-**He stands on the check-in card** (`CheckInTortoise`, checkin_presentation), on Today and the
-check-in screen, and does one 3-second Shimmy after each saved check-in, the same for logged,
+**He stands beside this week's boulders on Today, and on the check-in screen's card** (`CheckInTortoise`,
+checkin_presentation), and does one 3-second Shimmy after each saved check-in, the same for logged,
 partial and skipped. With Reduce Motion on he stays still.
 
 ---

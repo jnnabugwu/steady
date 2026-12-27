@@ -48,7 +48,12 @@ class ICloudSyncBanner extends ConsumerWidget {
 
     return Padding(
       key: const Key('iCloudBanner'),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+      padding: const EdgeInsets.fromLTRB(
+        SteadyFlatSections.margin,
+        24,
+        SteadyFlatSections.margin,
+        0,
+      ),
       child: GlassCard(
         padding: const EdgeInsets.fromLTRB(18, 14, 10, 16),
         child: Row(
