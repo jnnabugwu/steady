@@ -177,7 +177,7 @@ void main() {
       await tester.pump(at);
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/steady_skeleton_$name.png'),
+        matchesGoldenFile(goldenPath('steady_skeleton_$name')),
       );
     }
 
@@ -193,7 +193,7 @@ void main() {
           ],
         ),
       );
-    });
+    }, variant: goldenLooks);
 
     testWidgets('line', (tester) async {
       await golden(
@@ -212,7 +212,7 @@ void main() {
           ],
         ),
       );
-    });
+    }, variant: goldenLooks);
 
     testWidgets('circle', (tester) async {
       await golden(
@@ -237,7 +237,7 @@ void main() {
         ),
         size: const Size(320, 80),
       );
-    });
+    }, variant: goldenLooks);
 
     testWidgets('card', (tester) async {
       await golden(
@@ -246,7 +246,7 @@ void main() {
         const SteadySkeleton.card(lines: 3),
         size: const Size(320, 150),
       );
-    });
+    }, variant: goldenLooks);
 
     testWidgets('mid-sweep', (tester) async {
       await golden(
@@ -256,6 +256,6 @@ void main() {
         size: const Size(320, 150),
         at: SteadyShimmer.period ~/ 2,
       );
-    });
+    }, variant: goldenLooks);
   });
 }

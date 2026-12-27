@@ -252,9 +252,9 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/glass_tab_bar_add.png'),
+        matchesGoldenFile(goldenPath('glass_tab_bar_add')),
       );
-    });
+    }, variant: goldenLooks);
 
     testWidgets('over content, Today selected', (tester) async {
       await loadGoldenFonts();
@@ -299,9 +299,9 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/glass_tab_bar.png'),
+        matchesGoldenFile(goldenPath('glass_tab_bar')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }
 

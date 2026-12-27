@@ -55,7 +55,7 @@ class CravingChoiceTile extends StatelessWidget {
             BoxDecoration(
               color: selected
                   ? context.steadyColors.accentTealTint(0.16)
-                  : StatusOptionTile.unselectedFill,
+                  : StatusOptionTile.unselectedFill(context),
               borderRadius: BorderRadius.circular(SteadyRadii.option),
               border: Border.all(
                 color: selected

@@ -181,8 +181,8 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile('goldens/metric_tile.png'),
+        matchesGoldenFile(goldenPath('metric_tile')),
       );
-    });
+    }, variant: goldenLooks);
   });
 }

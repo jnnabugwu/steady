@@ -123,7 +123,7 @@ void main() {
 
   testWidgets('SteadyCard renders its child', (tester) async {
     await tester.pumpWidget(
-      const ShadcnApp(
+      ShadcnApp(
         theme: steadyTheme,
         home: Center(child: SteadyCard(child: Text('Tonight'))),
       ),

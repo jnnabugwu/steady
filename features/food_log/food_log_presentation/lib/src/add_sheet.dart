@@ -185,7 +185,7 @@ class _AddSheetState extends State<AddSheet> {
         color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
         border: Border.all(color: context.steadyColors.glassBorder),
-        boxShadow: const [GlassTabBar.shadow],
+        boxShadow: [GlassTabBar.shadow(context)],
       ),
       // Scrolls when its rows are taller than the screen (a small iPhone,
       // with a group open and the large text sizes).
@@ -649,7 +649,7 @@ Future<AddSheetChoice?> showAddSheet(
   context: context,
   barrierDismissible: true,
   barrierLabel: 'Close',
-  barrierColor: const Color(0x99000000),
+  barrierColor: context.steadyColors.sheetScrim,
   transitionDuration: const Duration(milliseconds: 220),
   pageBuilder: (context, _, _) {
     void choose(AddSheetChoice? choice) =>

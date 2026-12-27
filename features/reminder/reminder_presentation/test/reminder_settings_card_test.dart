@@ -43,7 +43,7 @@ void main() {
           ),
           analyticsProvider.overrideWithValue(analytics),
         ],
-        child: const ShadcnApp(
+        child: ShadcnApp(
           theme: steadyTheme,
           home: Scaffold(
             child: SingleChildScrollView(child: CheckInReminderSettingsCard()),

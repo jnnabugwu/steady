@@ -91,7 +91,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
         color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
         border: Border.all(color: context.steadyColors.glassBorder),
-        boxShadow: const [GlassTabBar.shadow],
+        boxShadow: [GlassTabBar.shadow(context)],
       ),
       child: SteadyLoading(
         loading: _sending,

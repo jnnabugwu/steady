@@ -459,7 +459,7 @@ void main() {
 
       // Simulate the screen popping: replace the module with another widget.
       await tester.pumpWidget(
-        scoped(const ShadcnApp(theme: steadyTheme, home: SizedBox())),
+        scoped(ShadcnApp(theme: steadyTheme, home: SizedBox())),
       );
       await tester.pumpAndSettle();
 

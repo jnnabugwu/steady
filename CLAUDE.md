@@ -1362,7 +1362,14 @@ its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
 **Colors come from the theme (#488).** Screens read `context.steadyColors` (`SteadyPalette`) and
 `context.steadyType`, never `SteadyColors` or a `SteadyType` style: those are the fixed dark values, for
 Charles, the cartoons and the stickers. A painter takes its colors as arguments and compares them in
-`shouldRepaint`. `app/test/theme_colors_test.dart` fails on a fixed color in a screen. Corners are
+`shouldRepaint`. `app/test/theme_colors_test.dart` fails on a fixed color in a screen, a `Color(0x…)`
+included. Each color has a dark and a light value (`SteadyPalette.dark`, `.light`); `ui_kit`'s tests hold
+both to 4.5:1 for text. Pick by job: text on teal is `onAccent`, behind a dialog `scrim`, behind a sheet
+`sheetScrim`, a faint line or fill `overlayTint(alpha)` (white on dark, ink on light), a skeleton block
+`placeholder`. `appBrightnessProvider` picks the look, and **it's dark for everyone until #489**; see light
+in a debug build with `--dart-define=STEADY_LIGHT=true`. `SteadyAppearance` carries it above every dialog
+and sheet, with the status bar's text. Shared pictures and the camera for Dance with Charles are wrapped in
+`SteadyAlwaysDark`. A `ui_kit` golden runs in both looks (`goldenLooks`, `goldenPath`). Corners are
 `SteadyRadii` only, 4, 8, 16 or 32 (#490), and a dialog is a `SteadyAlertDialog`.
 
 **Loading (decided 2026-12-07, built in #227 and #228).** Every wait the person can see

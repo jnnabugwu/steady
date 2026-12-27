@@ -252,8 +252,8 @@ class TodayScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     colors: [
-                      context.steadyColors.accentTealTint(0.20),
-                      context.steadyColors.accentTealTint(0),
+                      context.steadyColors.glow,
+                      context.steadyColors.glow.withValues(alpha: 0),
                     ],
                   ),
                 ),

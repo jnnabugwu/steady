@@ -40,9 +40,9 @@ class AnnouncementBox extends ConsumerWidget {
       liveRegion: true,
       child: DecoratedBox(
         key: const Key('announcementBox'),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.all(Radius.circular(SteadyRadii.card)),
-          boxShadow: [GlassTabBar.shadow],
+          boxShadow: [GlassTabBar.shadow(context)],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(SteadyRadii.card),

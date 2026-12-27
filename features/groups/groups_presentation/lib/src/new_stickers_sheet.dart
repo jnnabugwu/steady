@@ -41,7 +41,7 @@ class NewStickersSheet extends StatelessWidget {
         color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
         border: Border.all(color: context.steadyColors.glassBorder),
-        boxShadow: const [GlassTabBar.shadow],
+        boxShadow: [GlassTabBar.shadow(context)],
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),

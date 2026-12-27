@@ -535,7 +535,7 @@ await tester.pumpWidget(scoped(module(midnight)));
 await tester.pumpAndSettle();
 expect(container.exists(checkInControllerProvider(midnight)), isTrue);
 
-await tester.pumpWidget(scoped(const ShadcnApp(theme: steadyTheme, home: SizedBox())));
+await tester.pumpWidget(scoped(ShadcnApp(theme: steadyTheme, home: const SizedBox())));
 await tester.pumpAndSettle();
 expect(container.exists(checkInControllerProvider(midnight)), isFalse);
 ```

@@ -161,7 +161,10 @@ class StoryCard extends StatelessWidget {
   final ValueListenable<double>? danceTime;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      SteadyAlwaysDark(child: Builder(builder: _card));
+
+  Widget _card(BuildContext context) {
     final tiles = switch (recap) {
       final week? => RecapAverageTiles(
         week: week,
@@ -339,7 +342,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   static const _dialogWidth = 288.0;
 
   static Color _barrierColor(BuildContext context) =>
-      context.steadyColors.bgBase.withValues(alpha: 0.8);
+      context.steadyColors.scrim;
 
   final GlobalKey _cardKey = GlobalKey();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -424,7 +427,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     border: Border.all(
                       color: _dance == dance
                           ? context.steadyColors.accentTeal
-                          : const Color(0x33FFFFFF),
+                          : context.steadyColors.overlayTint(0.2),
                     ),
                   ),
                   child: Text(label, style: context.steadyType.body),

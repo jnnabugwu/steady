@@ -99,7 +99,7 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
 
   /// The barrier behind the dialog: the screen background, mostly opaque.
   static Color _barrierColor(BuildContext context) =>
-      context.steadyColors.bgBase.withValues(alpha: 0.8);
+      context.steadyColors.scrim;
 
   final GlobalKey _cardKey = GlobalKey();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -315,7 +315,7 @@ class _Placeholder extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: StatusOptionTile.unselectedFill,
+      color: StatusOptionTile.unselectedFill(context),
       borderRadius: BorderRadius.circular(SteadyRadii.tile),
     ),
     child: Center(child: child),

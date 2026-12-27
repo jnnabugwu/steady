@@ -49,6 +49,15 @@ class SteadyPalette {
     required this.statusSkipped,
     required this.workout,
     required this.workoutDimmed,
+    required this.onAccent,
+    required this.scrim,
+    required this.sheetScrim,
+    required this.overlay,
+    required this.placeholder,
+    required this.shimmer,
+    required this.shadow,
+    required this.destructive,
+    required this.glow,
   });
 
   /// The dark palette: [SteadyColors]' values.
@@ -90,7 +99,74 @@ class SteadyPalette {
     statusSkipped: SteadyColors.statusSkipped,
     workout: SteadyColors.workout,
     workoutDimmed: SteadyColors.workoutDimmed,
+    onAccent: SteadyColors.bgBase,
+    scrim: SteadyColors.scrim,
+    sheetScrim: SteadyColors.sheetScrim,
+    overlay: SteadyColors.overlay,
+    placeholder: SteadyColors.glassFill,
+    shimmer: SteadyColors.glassHighlight,
+    shadow: SteadyColors.shadow,
+    destructive: SteadyColors.destructive,
+    glow: SteadyColors.glow,
   );
+
+  /// The light palette (#488), from the "in the light" mockups. Cards are
+  /// white on a pale ground, and lines and faint fills are ink instead of
+  /// white. The metric colors are deeper than on dark so their numbers pass
+  /// 4.5:1, and the check-in ladder runs the other way: the quieter the day,
+  /// the paler its stone.
+  static const light = SteadyPalette(
+    bgBase: Color(0xFFE9EEEA),
+    bgScreen: Color(0xFFF6F7F3),
+    bgCard: Color(0xFFFFFFFF),
+    bgChip: Color(0xFFEDF1ED),
+    bgInput: Color(0xFFEAEFEB),
+    bgInputAlt: Color(0xFFE1E8E3),
+    borderSubtle: Color(0x1A15201E),
+    borderSubtleStrong: Color(0x2415201E),
+    glassFill: Color(0xBFFFFFFF),
+    glassBorder: Color(0x1A15201E),
+    glassHighlight: Color(0x00FFFFFF),
+    glassControlFill: Color(0x0E15201E),
+    glassControlBorder: Color(0x2415201E),
+    tabBarFill: Color(0xD9FFFFFF),
+    coachCardFill: Color(0x1A1D665D),
+    coachCardBorder: Color(0x471D665D),
+    textPrimary: Color(0xFF15201E),
+    textSecondary: Color(0xFF46534F),
+    textTertiary: Color(0xFF53605C),
+    textMuted: Color(0xFF5A6763),
+    textDisabled: Color(0xFF98A39F),
+    accentTeal: Color(0xFF1D665D),
+    accentTealHover: Color(0xFF1D665D),
+    caloriesEaten: Color(0xFF80591F),
+    caloriesEatenDimmed: Color(0x5980591F),
+    caloriesBurned: Color(0xFF7A5578),
+    caloriesBurnedDimmed: Color(0x597A5578),
+    steps: Color(0xFF38609A),
+    stepsDimmed: Color(0x5938609A),
+    protein: Color(0xFFB5654F),
+    carbs: Color(0xFF74855E),
+    fat: Color(0xFFA8852F),
+    statusLogged: Color(0xFF3F857B),
+    statusPartial: Color(0xFF96BFB7),
+    statusSkipped: Color(0xFFDDE5E1),
+    workout: Color(0xFF586840),
+    workoutDimmed: Color(0x73586840),
+    onAccent: Color(0xFFFFFFFF),
+    scrim: Color(0x8015201E),
+    sheetScrim: Color(0x6615201E),
+    overlay: Color(0xFF15201E),
+    placeholder: Color(0x1215201E),
+    shimmer: Color(0xB3FFFFFF),
+    shadow: Color(0x2915201E),
+    destructive: Color(0xFFA04444),
+    glow: Color(0x4D8FC4BC),
+  );
+
+  /// The palette for [brightness].
+  static SteadyPalette forBrightness(Brightness brightness) =>
+      brightness == Brightness.light ? light : dark;
 
   /// The palette for [context]: the nearest [SteadyPaletteScope]'s, or
   /// [dark].
@@ -211,8 +287,43 @@ class SteadyPalette {
   /// [SteadyColors.workoutDimmed].
   final Color workoutDimmed;
 
+  /// Text and icons on [accentTeal].
+  final Color onAccent;
+
+  /// What dims the screen behind a dialog.
+  final Color scrim;
+
+  /// What dims the screen behind a sheet from the bottom.
+  final Color sheetScrim;
+
+  /// What faint lines and fills are a tint of ([overlayTint]): white on dark,
+  /// ink on light.
+  final Color overlay;
+
+  /// A loading skeleton's blocks, and the faint place where a stone would be.
+  final Color placeholder;
+
+  /// The band that crosses a loading skeleton.
+  final Color shimmer;
+
+  /// The shadow under what floats: the tab bar, sheets and banners.
+  final Color shadow;
+
+  /// Text and buttons that delete something.
+  final Color destructive;
+
+  /// The soft light at the top of Today, fading to nothing.
+  final Color glow;
+
   /// [accentTeal] at the given [alpha].
   Color accentTealTint(double alpha) => accentTeal.withValues(alpha: alpha);
+
+  /// [overlay] at the given [alpha].
+  Color overlayTint(double alpha) => overlay.withValues(alpha: alpha);
+
+  /// Whether this is the light or the dark palette.
+  Brightness get brightness =>
+      bgScreen.computeLuminance() > 0.5 ? Brightness.light : Brightness.dark;
 
   List<Color> get _all => [
     bgBase,
@@ -252,6 +363,15 @@ class SteadyPalette {
     statusSkipped,
     workout,
     workoutDimmed,
+    onAccent,
+    scrim,
+    sheetScrim,
+    overlay,
+    placeholder,
+    shimmer,
+    shadow,
+    destructive,
+    glow,
   ];
 
   @override

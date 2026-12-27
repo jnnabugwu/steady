@@ -141,6 +141,7 @@
 library;
 
 import 'dart:io';
+import 'dart:ui' show Brightness;
 
 import 'package:account_data/account_data.dart';
 import 'package:account_presentation/account_presentation.dart';
@@ -159,6 +160,7 @@ import 'package:dance_video_data/dance_video_data.dart';
 import 'package:dance_video_presentation/dance_video_presentation.dart';
 import 'package:data_export_presentation/data_export_presentation.dart';
 import 'package:failures/failures.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:food_log_data/food_log_data.dart';
 import 'package:food_log_presentation/food_log_presentation.dart';
 import 'package:groups_data/groups_data.dart';
@@ -316,6 +318,17 @@ SteadyProxyClient steadyProxyClient(Ref ref) =>
 /// `keepAlive`: a constant for the app's lifetime.
 @Riverpod(keepAlive: true)
 bool onboardingSupportAvailable(Ref ref) => false;
+
+/// Whether the app shows its light or dark colors (#488). Dark for everyone
+/// until #489 adds the switch and the change at 6 PM. To look at light on a
+/// debug build, run with `--dart-define=STEADY_LIGHT=true`.
+///
+/// `keepAlive`: app-scoped, read by the app root.
+@Riverpod(keepAlive: true)
+Brightness appBrightness(Ref ref) =>
+    kDebugMode && const bool.fromEnvironment('STEADY_LIGHT')
+    ? Brightness.light
+    : Brightness.dark;
 
 /// Opens an external link in the browser. Returns whether it opened.
 typedef AppLinkOpener = Future<bool> Function(Uri uri);

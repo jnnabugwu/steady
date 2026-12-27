@@ -44,7 +44,7 @@ void main() {
             return openResult;
           }),
         ],
-        child: const ShadcnApp(
+        child: ShadcnApp(
           theme: steadyTheme,
           home: Scaffold(
             child: SingleChildScrollView(child: CravingSettingsCard()),

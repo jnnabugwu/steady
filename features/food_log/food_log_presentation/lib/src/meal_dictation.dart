@@ -251,7 +251,7 @@ class _MicButton extends StatelessWidget {
               listening ? LucideIcons.square : LucideIcons.mic,
               size: 26,
               color: listening
-                  ? context.steadyColors.bgBase
+                  ? context.steadyColors.onAccent
                   : context.steadyColors.textPrimary,
             ),
           ),

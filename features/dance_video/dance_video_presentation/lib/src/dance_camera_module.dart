@@ -255,110 +255,114 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
     });
     final state = ref.watch(danceCameraFlowProvider);
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: const Text('Dance with Charles'),
-          leading: [
-            Semantics(
-              label: 'Close',
-              button: true,
-              excludeSemantics: true,
-              child: IconButton.ghost(
-                key: const Key('danceCameraClose'),
-                icon: const Icon(LucideIcons.x),
-                onPressed: widget.onClosed,
-              ),
-            ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        bottom: state is! DanceCameraReady && state is! DanceCameraRecording,
-        child: Padding(
-          padding: state is DanceCameraReady || state is DanceCameraRecording
-              ? EdgeInsets.zero
-              : const EdgeInsets.all(16),
-          child: switch (state) {
-            DanceCameraStart(:final problem) => _message(
-              title: 'Put Charles on your video',
-              body:
-                  problem?.message ??
-                  'He dances wherever you put him. The video is made on this '
-                      'iPhone. Choosing one needs no permission.',
-              action: 'Film a video',
-              key: 'danceFilm',
-              onPressed: () => unawaited(_flow.filmDanceVideo()),
-              secondary: ('Choose a video', _choose),
-            ),
-            DanceCameraPlacing(:final video) => _placing(video),
-            DanceCameraChecking() => const SizedBox.shrink(),
-            DanceCameraExplaining() => _message(
-              title: 'Film a video for Charles to dance on',
-              body:
-                  'Next, your iPhone asks for the camera and microphone. The '
-                  'microphone is for your video’s sound: you can say no and '
-                  'film without it.',
-              action: 'Continue',
-              key: 'danceCameraContinue',
-              onPressed: () => unawaited(_flow.allowDanceCamera()),
-            ),
-            DanceCameraOff(:final restricted) => _message(
-              title: 'The camera is off',
-              body: restricted
-                  ? 'This iPhone doesn’t allow the camera.'
-                  : 'To film here, turn on Camera for Steady in Settings.',
-              action: restricted ? null : 'Open Settings',
-              key: 'danceCameraSettings',
-              onPressed: widget.onOpenSettings,
-              secondary: ('Choose a video', _choose),
-            ),
-            DanceCameraRecorded(
-              :final recording,
-              :final making,
-              :final problem,
-              :final saved,
-              :final photosOff,
-            ) =>
-              SteadyLoading(
-                loading: making,
-                label: 'Putting Charles on your video',
-                child: _message(
-                  title: making
-                      ? 'Putting Charles on your video'
-                      : recording.source == DanceSource.chosen
-                      ? 'Your video is ready for him'
-                      : 'Filmed ${recording.seconds} seconds',
-                  body:
-                      problem?.message ??
-                      (photosOff
-                          ? 'Steady can’t save to Photos. Turn on Photos for '
-                                'Steady in Settings, or share the video.'
-                          : saved
-                          ? 'Saved to Photos.'
-                          : 'He’s added on this iPhone, then you choose where '
-                                'the video goes.'),
-                  action: making ? null : 'Share video',
-                  key: 'danceCameraShare',
-                  onPressed: () => unawaited(_share()),
-                  extra: making || saved
-                      ? null
-                      : photosOff
-                      ? ('Open Settings', widget.onOpenSettings)
-                      : ('Save to Photos', () => unawaited(_save())),
-                  secondary: making
-                      ? null
-                      : (
-                          recording.source == DanceSource.chosen
-                              ? 'Start over'
-                              : 'Film again',
-                          _again,
-                        ),
+    // One look whatever the app is showing: it's a camera screen.
+    return SteadyAlwaysDark(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            title: const Text('Dance with Charles'),
+            leading: [
+              Semantics(
+                label: 'Close',
+                button: true,
+                excludeSemantics: true,
+                child: IconButton.ghost(
+                  key: const Key('danceCameraClose'),
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: widget.onClosed,
                 ),
               ),
-            DanceCameraReady() || DanceCameraRecording() => _viewfinder(state),
-          },
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          bottom: state is! DanceCameraReady && state is! DanceCameraRecording,
+          child: Padding(
+            padding: state is DanceCameraReady || state is DanceCameraRecording
+                ? EdgeInsets.zero
+                : const EdgeInsets.all(16),
+            child: switch (state) {
+              DanceCameraStart(:final problem) => _message(
+                title: 'Put Charles on your video',
+                body:
+                    problem?.message ??
+                    'He dances wherever you put him. The video is made on this '
+                        'iPhone. Choosing one needs no permission.',
+                action: 'Film a video',
+                key: 'danceFilm',
+                onPressed: () => unawaited(_flow.filmDanceVideo()),
+                secondary: ('Choose a video', _choose),
+              ),
+              DanceCameraPlacing(:final video) => _placing(video),
+              DanceCameraChecking() => const SizedBox.shrink(),
+              DanceCameraExplaining() => _message(
+                title: 'Film a video for Charles to dance on',
+                body:
+                    'Next, your iPhone asks for the camera and microphone. The '
+                    'microphone is for your video’s sound: you can say no and '
+                    'film without it.',
+                action: 'Continue',
+                key: 'danceCameraContinue',
+                onPressed: () => unawaited(_flow.allowDanceCamera()),
+              ),
+              DanceCameraOff(:final restricted) => _message(
+                title: 'The camera is off',
+                body: restricted
+                    ? 'This iPhone doesn’t allow the camera.'
+                    : 'To film here, turn on Camera for Steady in Settings.',
+                action: restricted ? null : 'Open Settings',
+                key: 'danceCameraSettings',
+                onPressed: widget.onOpenSettings,
+                secondary: ('Choose a video', _choose),
+              ),
+              DanceCameraRecorded(
+                :final recording,
+                :final making,
+                :final problem,
+                :final saved,
+                :final photosOff,
+              ) =>
+                SteadyLoading(
+                  loading: making,
+                  label: 'Putting Charles on your video',
+                  child: _message(
+                    title: making
+                        ? 'Putting Charles on your video'
+                        : recording.source == DanceSource.chosen
+                        ? 'Your video is ready for him'
+                        : 'Filmed ${recording.seconds} seconds',
+                    body:
+                        problem?.message ??
+                        (photosOff
+                            ? 'Steady can’t save to Photos. Turn on Photos for '
+                                  'Steady in Settings, or share the video.'
+                            : saved
+                            ? 'Saved to Photos.'
+                            : 'He’s added on this iPhone, then you choose where '
+                                  'the video goes.'),
+                    action: making ? null : 'Share video',
+                    key: 'danceCameraShare',
+                    onPressed: () => unawaited(_share()),
+                    extra: making || saved
+                        ? null
+                        : photosOff
+                        ? ('Open Settings', widget.onOpenSettings)
+                        : ('Save to Photos', () => unawaited(_save())),
+                    secondary: making
+                        ? null
+                        : (
+                            recording.source == DanceSource.chosen
+                                ? 'Start over'
+                                : 'Film again',
+                            _again,
+                          ),
+                  ),
+                ),
+              DanceCameraReady() ||
+              DanceCameraRecording() => _viewfinder(state),
+            },
+          ),
         ),
       ),
     );
