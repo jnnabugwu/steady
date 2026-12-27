@@ -225,15 +225,15 @@ class _CairnReminderScreenState extends State<CairnReminderScreen> {
                         children: [
                           Text(
                             OnboardingCopy.eveningReminder,
-                            style: SteadyType.body.copyWith(
-                              color: SteadyColors.textPrimary,
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textPrimary,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           Text(
                             OnboardingCopy.eveningReminderDetail,
-                            style: SteadyType.body.copyWith(
-                              color: SteadyColors.textTertiary,
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textTertiary,
                             ),
                           ),
                         ],
@@ -257,10 +257,10 @@ class _CairnReminderScreenState extends State<CairnReminderScreen> {
                 if (_on && time != null)
                   Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           OnboardingCopy.eveningReminderTime,
-                          style: SteadyType.body,
+                          style: context.steadyType.body,
                         ),
                       ),
                       TimePicker(
@@ -286,8 +286,8 @@ class _CairnReminderScreenState extends State<CairnReminderScreen> {
                   Text(
                     OnboardingCopy.remindersNotAllowed,
                     key: const Key('onboardingEveningReminderNotAllowed'),
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textTertiary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
               ],

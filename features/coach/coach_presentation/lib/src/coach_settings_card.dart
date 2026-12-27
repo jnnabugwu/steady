@@ -91,7 +91,7 @@ class CoachSettingsCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Charles, your AI coach', style: SteadyType.cardTitle),
+            Text('Charles, your AI coach', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
@@ -107,24 +107,27 @@ class CoachSettingsCard extends ConsumerWidget {
                                   .read(coachConsentGivenProvider.notifier)
                                   .withdrawCoachConsent(),
                             ),
-                trailing: const Text('Talk to Charles', style: SteadyType.body),
+                trailing: Text(
+                  'Talk to Charles',
+                  style: context.steadyType.body,
+                ),
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               CoachConsent.settingsLine,
-              key: Key('coachConsentLine'),
-              style: SteadyType.body,
+              key: const Key('coachConsentLine'),
+              style: context.steadyType.body,
             ),
             // A save that didn't work. The coach is off here either way, so
             // the one retry is the safe one: saving "off" again.
             if (consent case AsyncError()) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "Couldn't save that on this iPhone. Charles is off for now; "
                 'save it again so it stays off.',
-                key: Key('coachConsentError'),
-                style: SteadyType.body,
+                key: const Key('coachConsentError'),
+                style: context.steadyType.body,
               ),
               const SizedBox(height: 8),
               SizedBox(
@@ -141,28 +144,28 @@ class CoachSettingsCard extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 12),
-            const Text(
+            Text(
               "Conversations with Charles stay on this iPhone. Steady doesn't "
               "sync them. If your iPhone backs up to iCloud, they're included "
               'in that backup, like other app data.',
-              key: Key('coachStorageLine'),
-              style: SteadyType.body,
+              key: const Key('coachStorageLine'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 16),
             SizedBox(
               height: 44,
               child: OutlineButton(
                 key: const Key('coachDeleteHistoryButton'),
-                leading: const Icon(
+                leading: Icon(
                   LucideIcons.trash2,
-                  color: SteadyColors.accentTeal,
+                  color: context.steadyColors.accentTeal,
                 ),
                 onPressed: history.isLoading
                     ? null
                     : () => unawaited(_confirmAndDelete(context, ref)),
-                child: const Text(
+                child: Text(
                   'Delete conversations',
-                  style: TextStyle(color: SteadyColors.accentTeal),
+                  style: TextStyle(color: context.steadyColors.accentTeal),
                 ),
               ),
             ),
@@ -171,7 +174,7 @@ class CoachSettingsCard extends ConsumerWidget {
               Text(
                 status,
                 key: const Key('coachDeleteStatus'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
           ],

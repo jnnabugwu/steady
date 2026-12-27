@@ -110,11 +110,11 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
           child: Text(
             product.displayName ?? FoodLogCopy.unnamedFood,
             key: const Key('productName'),
-            style: SteadyType.cardTitle,
+            style: context.steadyType.cardTitle,
           ),
         ),
         const SizedBox(height: 4),
-        Text(FoodLogCopy.barcode(product.code), style: _caption),
+        Text(FoodLogCopy.barcode(product.code), style: _caption(context)),
         const SizedBox(height: 14),
         GlassCard(
           child: Column(
@@ -125,20 +125,20 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
                 byServings
                     ? FoodLogCopy.perServingOf(product.servingSize)
                     : FoodLogCopy.per100(product.unit),
-                style: _caption,
+                style: _caption(context),
               ),
               Text(
                 FoodLogCopy.productValues(values),
                 key: const Key('productValues'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
               if (notRecorded.isNotEmpty)
                 Text(
                   notRecorded,
                   key: const Key('productNotRecorded'),
-                  style: _caption,
+                  style: _caption(context),
                 ),
             ],
           ),
@@ -146,7 +146,7 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
         const SizedBox(height: 24),
         Semantics(
           header: true,
-          child: const Text(FoodLogCopy.howMuch, style: SteadyType.cardTitle),
+          child: Text(FoodLogCopy.howMuch, style: context.steadyType.cardTitle),
         ),
         const SizedBox(height: 10),
         if (packageChosen && package != null) ...[
@@ -157,7 +157,9 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
               byServings ? product.servingsPerPackage : null,
             ),
             key: const Key('productPackageChosen'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
           const SizedBox(height: 10),
           Align(
@@ -188,7 +190,10 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
             children: [
-              Text(FoodLogCopy.amountIn(product.unit), style: _fieldLabel),
+              Text(
+                FoodLogCopy.amountIn(product.unit),
+                style: _fieldLabel(context),
+              ),
               TextField(
                 key: const Key('productWeight'),
                 controller: _weight,
@@ -223,7 +228,9 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
                 ? FoodLogCopy.productTooMuch
                 : FoodLogCopy.servingsTotal(food!.kcal),
             key: const Key('productTotal'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
         ],
         const SizedBox(height: 24),
@@ -248,11 +255,11 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
             ),
           ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           FoodLogCopy.productCredit,
-          key: Key('productCredit'),
+          key: const Key('productCredit'),
           textAlign: TextAlign.center,
-          style: _caption,
+          style: _caption(context),
         ),
       ],
     );
@@ -307,12 +314,12 @@ class ProductMissingCard extends StatelessWidget {
             spacing: 14,
             children: [
               if (missing.product?.displayName case final name?)
-                Text(name, style: SteadyType.cardTitle),
+                Text(name, style: context.steadyType.cardTitle),
               Text(
                 FoodLogCopy.productProblem(missing),
                 key: const Key('productProblemText'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
               Wrap(
@@ -383,7 +390,9 @@ class ProductLookingUp extends StatelessWidget {
         Text(
           FoodLogCopy.lookingUpText,
           textAlign: TextAlign.center,
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
       const SizedBox(height: 22),
       SteadyLoading(
@@ -404,15 +413,15 @@ class ProductLookingUp extends StatelessWidget {
   );
 }
 
-const _caption = TextStyle(
+TextStyle _caption(BuildContext context) => TextStyle(
   fontFamilyFallback: SteadyType.fontFamilyFallback,
   fontSize: 13,
-  color: SteadyColors.textMuted,
+  color: context.steadyColors.textMuted,
 );
 
-const _fieldLabel = TextStyle(
+TextStyle _fieldLabel(BuildContext context) => TextStyle(
   fontFamilyFallback: SteadyType.fontFamilyFallback,
   fontSize: 13,
   fontWeight: FontWeight.w500,
-  color: SteadyColors.textSecondary,
+  color: context.steadyColors.textSecondary,
 );

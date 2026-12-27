@@ -87,7 +87,7 @@ class GroupsHeading extends StatelessWidget {
     header: true,
     child: Text(
       text,
-      style: SteadyType.headline,
+      style: context.steadyType.headline,
       textAlign: centered ? TextAlign.center : null,
     ),
   );
@@ -152,7 +152,7 @@ class GroupsMessage extends StatelessWidget {
       const SizedBox(height: 24),
       GroupsHeading(title, centered: true),
       const SizedBox(height: 12),
-      Text(text, style: SteadyType.body, textAlign: TextAlign.center),
+      Text(text, style: context.steadyType.body, textAlign: TextAlign.center),
       const SizedBox(height: 24),
       ...children,
     ],
@@ -226,7 +226,9 @@ class GroupsFieldProblem extends StatelessWidget {
     liveRegion: true,
     child: Text(
       text,
-      style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+      style: context.steadyType.body.copyWith(
+        color: context.steadyColors.textPrimary,
+      ),
     ),
   );
 }
@@ -258,16 +260,16 @@ class GroupsBannedView extends StatelessWidget {
     text: GroupsCopy.banned,
     children: [
       if (appealCode case final code?) ...[
-        const Text(
+        Text(
           GroupsCopy.bannedCode,
-          style: SteadyType.body,
+          style: context.steadyType.body,
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 4),
         SelectableText(
           code,
           key: const Key('groupsAppealCode'),
-          style: SteadyType.cardTitle.copyWith(letterSpacing: 1.5),
+          style: context.steadyType.cardTitle.copyWith(letterSpacing: 1.5),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),
@@ -281,7 +283,7 @@ class GroupsBannedView extends StatelessWidget {
       SelectableText(
         contactEmail,
         key: const Key('groupsContactEmail'),
-        style: SteadyType.body,
+        style: context.steadyType.body,
         textAlign: TextAlign.center,
       ),
     ],
@@ -347,8 +349,8 @@ class GroupsField extends StatelessWidget {
       ExcludeSemantics(
         child: Text(
           label,
-          style: SteadyType.body.copyWith(
-            color: SteadyColors.textPrimary,
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -377,7 +379,7 @@ class GroupsField extends StatelessWidget {
       if (problem case final problem?)
         GroupsFieldProblem(problem)
       else if (hint case final hint?)
-        ExcludeSemantics(child: Text(hint, style: SteadyType.body)),
+        ExcludeSemantics(child: Text(hint, style: context.steadyType.body)),
     ],
   );
 }

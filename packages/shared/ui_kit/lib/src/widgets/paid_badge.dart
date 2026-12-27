@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 
 /// A small pill marking what comes with Steady's subscription: the coach,
 /// including the weekly coach check-in (docs/design/onboarding.md, "The
@@ -35,22 +36,22 @@ class PaidBadge extends StatelessWidget {
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.coachCardFill,
+          color: context.steadyColors.coachCardFill,
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
-          border: Border.all(color: SteadyColors.coachCardBorder),
+          border: Border.all(color: context.steadyColors.coachCardBorder),
         ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
           child: Text(
             short ? shortText : text,
             maxLines: 1,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: SteadyType.fontFamily,
               fontFamilyFallback: SteadyType.fontFamilyFallback,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: 0.2,
-              color: SteadyColors.accentTealHover,
+              color: context.steadyColors.accentTealHover,
             ),
           ),
         ),

@@ -65,20 +65,20 @@ class CoachTranscriptModule extends ConsumerWidget {
           ),
         ),
         child: switch (stored) {
-          AsyncError() => const Padding(
-            padding: EdgeInsets.all(20),
+          AsyncError() => Padding(
+            padding: const EdgeInsets.all(20),
             child: Text(
               "Couldn't read this conversation on this iPhone.",
-              key: Key('coachTranscriptError'),
-              style: SteadyType.body,
+              key: const Key('coachTranscriptError'),
+              style: context.steadyType.body,
             ),
           ),
-          AsyncValue(hasValue: true, value: null) => const Padding(
-            padding: EdgeInsets.all(20),
+          AsyncValue(hasValue: true, value: null) => Padding(
+            padding: const EdgeInsets.all(20),
             child: Text(
               "This conversation isn't on this iPhone any more.",
-              key: Key('coachTranscriptMissing'),
-              style: SteadyType.body,
+              key: const Key('coachTranscriptMissing'),
+              style: context.steadyType.body,
             ),
           ),
           AsyncValue(value: final session?) => Center(
@@ -97,11 +97,11 @@ class CoachTranscriptModule extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         spacing: 8,
                         children: [
-                          const Text('SUMMARY', style: SteadyType.eyebrow),
+                          Text('SUMMARY', style: context.steadyType.eyebrow),
                           Text(
                             summary,
-                            style: SteadyType.body.copyWith(
-                              color: SteadyColors.textPrimary,
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textPrimary,
                             ),
                           ),
                         ],

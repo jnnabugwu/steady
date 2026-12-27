@@ -161,15 +161,20 @@ class CoachNudgeCard extends ConsumerWidget {
               'Your weekly check-in for $label is ready: about 5 minutes '
               'on your check-ins, steps, and one small thing to try.',
               key: const Key('coachNudgeText'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             )
           else ...[
             Text(
               coachUnavailableCopy(failure).title,
               key: const Key('coachNudgeUnavailable'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
-            Text(coachUnavailableCopy(failure).body, style: SteadyType.body),
+            Text(
+              coachUnavailableCopy(failure).body,
+              style: context.steadyType.body,
+            ),
           ],
           Row(
             spacing: 10,
@@ -225,7 +230,7 @@ class CoachWeeklyCard extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: const Text('Weekly check-in', style: SteadyType.cardTitle),
+            child: Text('Weekly check-in', style: context.steadyType.cardTitle),
           ),
           const SizedBox(height: 8),
           Text(
@@ -236,7 +241,7 @@ class CoachWeeklyCard extends ConsumerWidget {
                       'check-in, so there’s enough to talk about. $label '
                       'had fewer. A chat works any time.',
             key: const Key('coachWeeklyText'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           if (week.allowed) ...[
             const SizedBox(height: 16),
@@ -268,10 +273,15 @@ class _CoachHeader extends StatelessWidget {
       const CharlesFace(size: 30),
       Text(
         'Charles',
-        style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+        style: context.steadyType.body.copyWith(
+          color: context.steadyColors.textPrimary,
+        ),
       ),
       const Spacer(),
-      Text(trailing, style: SteadyType.eyebrow.copyWith(letterSpacing: 0)),
+      Text(
+        trailing,
+        style: context.steadyType.eyebrow.copyWith(letterSpacing: 0),
+      ),
     ],
   );
 }

@@ -50,10 +50,10 @@ class GroupRulesModule extends StatelessWidget {
     onConsentRequested: onConsentRequested,
     contactEmail: contactEmail,
     onEmailRequested: onEmailRequested,
-    builder: _rules,
+    builder: (group, _) => _rules(context, group),
   );
 
-  static Widget _rules(FriendGroup group, MyGroups _) => Column(
+  static Widget _rules(BuildContext context, FriendGroup group) => Column(
     key: const Key('groupRules'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
@@ -61,25 +61,25 @@ class GroupRulesModule extends StatelessWidget {
       GroupsHeading(group.name),
       GroupsSection(
         title: GroupsManageCopy.rules,
-        children: _lines(GroupsManageCopy.generalRules(group)),
+        children: _lines(context, GroupsManageCopy.generalRules(group)),
       ),
       if (group.youRunIt)
         GroupsSection(
           key: const Key('groupRulesRunning'),
           title: GroupsManageCopy.running,
-          children: _lines(GroupsManageCopy.runningRules),
+          children: _lines(context, GroupsManageCopy.runningRules),
         ),
     ],
   );
 
-  static List<Widget> _lines(List<String> rules) => [
+  static List<Widget> _lines(BuildContext context, List<String> rules) => [
     for (final rule in rules)
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          const ExcludeSemantics(child: Text('•', style: SteadyType.body)),
-          Expanded(child: Text(rule, style: SteadyType.body)),
+          ExcludeSemantics(child: Text('•', style: context.steadyType.body)),
+          Expanded(child: Text(rule, style: context.steadyType.body)),
         ],
       ),
   ];

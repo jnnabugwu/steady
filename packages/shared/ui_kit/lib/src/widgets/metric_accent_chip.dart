@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 
 /// Which of §10's three metric accent colors a metric widget uses (e.g.
 /// [MetricAccentChip], `MetricTile`).
@@ -9,19 +10,19 @@ enum MetricAccent { caloriesEaten, caloriesBurned, steps }
 /// The one place a [MetricAccent] maps to its §10 colours, so every metric
 /// widget agrees on them.
 extension MetricAccentColors on MetricAccent {
-  /// The accent's full colour, e.g. [SteadyColors.caloriesEaten].
-  Color get color => switch (this) {
-    MetricAccent.caloriesEaten => SteadyColors.caloriesEaten,
-    MetricAccent.caloriesBurned => SteadyColors.caloriesBurned,
-    MetricAccent.steps => SteadyColors.steps,
+  /// The accent's full color in [colors], e.g. [SteadyColors.caloriesEaten].
+  Color colorIn(SteadyPalette colors) => switch (this) {
+    MetricAccent.caloriesEaten => colors.caloriesEaten,
+    MetricAccent.caloriesBurned => colors.caloriesBurned,
+    MetricAccent.steps => colors.steps,
   };
 
   /// The accent's ~35%-alpha variant for future or unlogged days, e.g.
   /// [SteadyColors.caloriesEatenDimmed].
-  Color get dimmedColor => switch (this) {
-    MetricAccent.caloriesEaten => SteadyColors.caloriesEatenDimmed,
-    MetricAccent.caloriesBurned => SteadyColors.caloriesBurnedDimmed,
-    MetricAccent.steps => SteadyColors.stepsDimmed,
+  Color dimmedColorIn(SteadyPalette colors) => switch (this) {
+    MetricAccent.caloriesEaten => colors.caloriesEatenDimmed,
+    MetricAccent.caloriesBurned => colors.caloriesBurnedDimmed,
+    MetricAccent.steps => colors.stepsDimmed,
   };
 }
 
@@ -74,10 +75,12 @@ class MetricAccentChip extends StatelessWidget {
     final accent = this.accent;
     final color = accent == null
         ? null
-        : (dimmed ? accent.dimmedColor : accent.color);
+        : (dimmed
+              ? accent.dimmedColorIn(context.steadyColors)
+              : accent.colorIn(context.steadyColors));
     final chip = DecoratedBox(
       decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
+        color: context.steadyColors.bgChip,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
       ),
       child: Padding(
@@ -94,19 +97,19 @@ class MetricAccentChip extends StatelessWidget {
                 ),
               )
             else
-              const Icon(
+              Icon(
                 LucideIcons.scale,
                 size: 14,
-                color: SteadyColors.textSecondary,
+                color: context.steadyColors.textSecondary,
               ),
             const SizedBox(width: 6),
-            Text(label, style: SteadyType.label),
+            Text(label, style: context.steadyType.eyebrow),
             if (tap != null) ...[
               const SizedBox(width: 2),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 14,
-                color: SteadyColors.textTertiary,
+                color: context.steadyColors.textTertiary,
               ),
             ],
           ],

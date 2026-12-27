@@ -241,7 +241,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
               ? Text(
                   WorkoutCopy.readFailed(_message(data.error)),
                   key: const Key('logWorkoutReadError'),
-                  style: SteadyType.body,
+                  style: context.steadyType.body,
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -365,10 +365,10 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                     ),
                     if (minutesBad) ...[
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         WorkoutCopy.logMinutesInvalid,
-                        key: Key('logMinutesInvalid'),
-                        style: SteadyType.body,
+                        key: const Key('logMinutesInvalid'),
+                        style: context.steadyType.body,
                       ),
                     ],
                     if (already != null) ...[
@@ -378,7 +378,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                           workoutTypeName(already.activityType),
                         ),
                         key: const Key('logAlreadyRecorded'),
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ],
                     if (_problem case final problem?) ...[
@@ -386,7 +386,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                       Text(
                         WorkoutCopy.saveFailed(problem.message),
                         key: const Key('logWorkoutProblem'),
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ],
                     const SizedBox(height: 22),
@@ -401,10 +401,10 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       WorkoutCopy.logStorage,
-                      key: Key('logWorkoutStorage'),
-                      style: SteadyType.body,
+                      key: const Key('logWorkoutStorage'),
+                      style: context.steadyType.body,
                     ),
                   ],
                 ),

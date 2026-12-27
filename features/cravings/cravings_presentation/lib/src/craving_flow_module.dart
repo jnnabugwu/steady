@@ -135,7 +135,7 @@ class _BarTitle extends StatelessWidget {
     child: Text(
       text.toUpperCase(),
       semanticsLabel: text,
-      style: SteadyType.eyebrow,
+      style: context.steadyType.eyebrow,
     ),
   );
 }
@@ -154,12 +154,14 @@ class _StepLayout extends StatelessWidget {
     required this.actions,
     this.subtitle,
     this.body,
-    this.titleStyle = SteadyType.headline,
+    this.titleStyle,
     this.actionsFollowBody = false,
   });
 
   final String title;
-  final TextStyle titleStyle;
+
+  /// Defaults to the headline.
+  final TextStyle? titleStyle;
   final String? subtitle;
   final Widget? body;
   final List<Widget> actions;
@@ -185,7 +187,7 @@ class _StepLayout extends StatelessWidget {
                 Semantics(header: true, child: Text(title, style: titleStyle)),
                 if (subtitle case final subtitle?) ...[
                   const SizedBox(height: 12),
-                  Text(subtitle, style: SteadyType.body),
+                  Text(subtitle, style: context.steadyType.body),
                 ],
                 if (body case final body?) ...[
                   const SizedBox(height: 28),
@@ -297,14 +299,17 @@ class _OfferStep extends StatelessWidget {
             child: Text(
               'Take a breather with Charles?',
               textAlign: TextAlign.center,
-              style: SteadyType.cardTitle.copyWith(fontSize: 24, height: 1.2),
+              style: context.steadyType.cardTitle.copyWith(
+                fontSize: 24,
+                height: 1.2,
+              ),
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'Then see how strong it feels. Either answer is fine.',
             textAlign: TextAlign.center,
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 20),
           for (final exercise in BreathingExercise.values) ...[
@@ -319,7 +324,7 @@ class _OfferStep extends StatelessWidget {
             'If holding your breath feels uncomfortable, pick '
             '${BreathingExercise.inAndOut.title}.',
             textAlign: TextAlign.center,
-            style: SteadyType.body.copyWith(fontSize: 13, height: 1.4),
+            style: context.steadyType.body.copyWith(fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 14),
           _tall(
@@ -356,9 +361,9 @@ class _ExerciseTile extends StatelessWidget {
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
       decoration: WidgetStatePropertyAll(
         BoxDecoration(
-          color: SteadyColors.glassFill,
+          color: context.steadyColors.glassFill,
           borderRadius: BorderRadius.circular(SteadyRadii.tile),
-          border: Border.all(color: SteadyColors.glassBorder),
+          border: Border.all(color: context.steadyColors.glassBorder),
         ),
       ),
       padding: const WidgetStatePropertyAll(EdgeInsets.all(16)),
@@ -373,12 +378,15 @@ class _ExerciseTile extends StatelessWidget {
                 children: [
                   Text(
                     exercise.title,
-                    style: SteadyType.cardTitle.copyWith(fontSize: 17),
+                    style: context.steadyType.cardTitle.copyWith(fontSize: 17),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     exercise.summary,
-                    style: SteadyType.body.copyWith(fontSize: 14, height: 1.4),
+                    style: context.steadyType.body.copyWith(
+                      fontSize: 14,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -386,10 +394,10 @@ class _ExerciseTile extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               exercise.lengthLabel,
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: SteadyColors.accentTealHover,
+                color: context.steadyColors.accentTealHover,
               ),
             ),
           ],
@@ -416,10 +424,13 @@ class _ExerciseIcon extends StatelessWidget {
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: SteadyColors.accentTealTint(0.18),
-            border: Border.all(color: SteadyColors.accentTeal, width: 3),
+            color: context.steadyColors.accentTealTint(0.18),
+            border: Border.all(
+              color: context.steadyColors.accentTeal,
+              width: 3,
+            ),
           ),
-          child: const _Dot(size: 18, color: SteadyColors.accentTealHover),
+          child: _Dot(size: 18, color: context.steadyColors.accentTealHover),
         ),
       ),
       BreathingExercise.box => Stack(
@@ -429,14 +440,14 @@ class _ExerciseIcon extends StatelessWidget {
             width: 35,
             height: 35,
             decoration: BoxDecoration(
-              color: SteadyColors.steps.withValues(alpha: 0.18),
+              color: context.steadyColors.steps.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(SteadyRadii.sm),
-              border: Border.all(color: SteadyColors.steps, width: 3),
+              border: Border.all(color: context.steadyColors.steps, width: 3),
             ),
           ),
-          const Positioned(
+          Positioned(
             top: 1.5,
-            child: _Dot(size: 9, color: SteadyColors.textPrimary),
+            child: _Dot(size: 9, color: context.steadyColors.textPrimary),
           ),
         ],
       ),
@@ -523,7 +534,10 @@ class _EndingStep extends StatelessWidget {
     return _StepLayout(
       title: endingLine(flow.outcome!),
       // Smaller than a question: these are sentences, not headings.
-      titleStyle: SteadyType.cardTitle.copyWith(fontSize: 24, height: 1.3),
+      titleStyle: context.steadyType.cardTitle.copyWith(
+        fontSize: 24,
+        height: 1.3,
+      ),
       subtitle: failed
           ? "This check-in couldn't be saved on your iPhone. You can try "
                 'again, or just carry on.'

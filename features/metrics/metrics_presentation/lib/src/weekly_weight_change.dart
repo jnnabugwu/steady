@@ -237,7 +237,7 @@ class WeeklyWeightCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Weight', style: _labelStyle),
+                    Text('Weight', style: _labelStyle(context)),
                     const SizedBox(height: 4),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -248,16 +248,17 @@ class WeeklyWeightCard extends StatelessWidget {
                           child: Text(
                             headline,
                             key: const Key('weeklyWeightChange'),
-                            style: SteadyType.metricValue,
+                            style: context.steadyType.metricValue,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (suffix.isNotEmpty) Text(suffix, style: _unitStyle),
+                        if (suffix.isNotEmpty)
+                          Text(suffix, style: _unitStyle(context)),
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(caption, style: _captionStyle),
+                    Text(caption, style: _captionStyle(context)),
                   ],
                 ),
               ),
@@ -265,7 +266,10 @@ class WeeklyWeightCard extends StatelessWidget {
                 width: 84,
                 height: 40,
                 child: CustomPaint(
-                  painter: _WeighInLinePainter(change.readingsKg),
+                  painter: _WeighInLinePainter(
+                    change.readingsKg,
+                    context.steadyColors.accentTeal,
+                  ),
                 ),
               ),
             ],
@@ -275,23 +279,23 @@ class WeeklyWeightCard extends StatelessWidget {
     );
   }
 
-  static const _labelStyle = TextStyle(
+  static TextStyle _labelStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 12,
     fontWeight: FontWeight.w500,
-    color: SteadyColors.textSecondary,
+    color: context.steadyColors.textSecondary,
   );
 
-  static const _unitStyle = TextStyle(
+  static TextStyle _unitStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 11,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 
-  static const _captionStyle = TextStyle(
+  static TextStyle _captionStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 11,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 
@@ -299,9 +303,10 @@ class WeeklyWeightCard extends StatelessWidget {
 /// without a reading are skipped, never drawn as zero; the scale fits the
 /// week's own range, so a flat week draws a flat line in the middle.
 class _WeighInLinePainter extends CustomPainter {
-  _WeighInLinePainter(this.readingsKg);
+  _WeighInLinePainter(this.readingsKg, this.color);
 
   final List<double?> readingsKg;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -327,7 +332,7 @@ class _WeighInLinePainter extends CustomPainter {
     }
 
     final paint = Paint()
-      ..color = SteadyColors.accentTeal
+      ..color = color
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
@@ -338,14 +343,11 @@ class _WeighInLinePainter extends CustomPainter {
     }
     canvas
       ..drawPath(path, paint)
-      ..drawCircle(
-        at(points.last),
-        3.5,
-        Paint()..color = SteadyColors.accentTeal,
-      );
+      ..drawCircle(at(points.last), 3.5, Paint()..color = color);
   }
 
   @override
   bool shouldRepaint(_WeighInLinePainter oldDelegate) =>
+      oldDelegate.color != color ||
       !listEquals(oldDelegate.readingsKg, readingsKg);
 }

@@ -178,12 +178,12 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: gone
-                ? const Padding(
-                    padding: EdgeInsets.all(22),
+                ? Padding(
+                    padding: const EdgeInsets.all(22),
                     child: Text(
                       FoodLogCopy.mealGone,
-                      key: Key('createMealGone'),
-                      style: SteadyType.body,
+                      key: const Key('createMealGone'),
+                      style: context.steadyType.body,
                     ),
                   )
                 : SteadyLoading(
@@ -246,8 +246,8 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
                     ? '0 cal'
                     : '${foodKcalLabel(total.kcal, about: about)} cal',
                 key: const Key('mealTotalKcal'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -255,9 +255,9 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
                 Text(
                   macros,
                   key: const Key('mealTotalMacros'),
-                  style: _caption,
+                  style: _caption(context),
                 ),
-              const Text(FoodLogCopy.mealTotalsCaption, style: _caption),
+              Text(FoodLogCopy.mealTotalsCaption, style: _caption(context)),
             ],
           ),
         ),
@@ -266,17 +266,17 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
           header: true,
           child: Text(
             FoodLogCopy.mealFoods.toUpperCase(),
-            style: SteadyType.eyebrow,
+            style: context.steadyType.eyebrow,
           ),
         ),
         const SizedBox(height: 6),
         if (_items.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               FoodLogCopy.mealNoFoods,
-              key: Key('mealNoFoods'),
-              style: SteadyType.body,
+              key: const Key('mealNoFoods'),
+              style: context.steadyType.body,
             ),
           )
         else
@@ -295,7 +295,9 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
             child: Text(
               FoodLogCopy.saveProblem(problem),
               key: const Key('createMealProblem'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           ),
         PrimaryButton(
@@ -304,18 +306,18 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
           child: const Text(FoodLogCopy.saveMeal),
         ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           FoodLogCopy.mealStorageNote,
-          key: Key('mealStorageNote'),
-          style: _caption,
+          key: const Key('mealStorageNote'),
+          style: _caption(context),
         ),
         if (widget.mealId != null) ...[
           const SizedBox(height: 18),
           if (_confirmingDelete) ...[
-            const Text(
+            Text(
               FoodLogCopy.deleteMealAsk,
-              key: Key('mealDeleteAsk'),
-              style: SteadyType.body,
+              key: const Key('mealDeleteAsk'),
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 10),
             Wrap(
@@ -362,13 +364,13 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
               children: [
                 Text(
                   name,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
                 Text(
                   item.amount == null ? kcal : '${item.amount} · $kcal',
-                  style: _caption,
+                  style: _caption(context),
                 ),
               ],
             ),
@@ -390,9 +392,9 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
     );
   }
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }

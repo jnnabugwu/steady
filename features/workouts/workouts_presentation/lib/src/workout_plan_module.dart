@@ -123,7 +123,7 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
             AsyncError(:final error) when stored == null => Text(
               WorkoutCopy.readFailed(_message(error)),
               key: const Key('workoutPlanError'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             _ when stored == null || draft == null => null,
             _ => Column(
@@ -131,10 +131,10 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
               spacing: 12,
               children: [
                 if (draft.isEmpty)
-                  const Text(
+                  Text(
                     WorkoutCopy.planEmpty,
-                    key: Key('workoutPlanEmpty'),
-                    style: SteadyType.body,
+                    key: const Key('workoutPlanEmpty'),
+                    style: context.steadyType.body,
                   ),
                 WorkoutPlanEditor(
                   items: draft,
@@ -153,22 +153,22 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
                   },
                 ),
                 if (!named)
-                  const Text(
+                  Text(
                     WorkoutCopy.nameNeeded,
-                    key: Key('workoutNameNeeded'),
-                    style: SteadyType.body,
+                    key: const Key('workoutNameNeeded'),
+                    style: context.steadyType.body,
                   ),
                 if (_problem case final failure?)
                   Text(
                     WorkoutCopy.saveFailed(failure.message),
                     key: const Key('workoutPlanSaveFailed'),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                 if (_saved && !changed)
-                  const Text(
+                  Text(
                     WorkoutCopy.planSaved,
-                    key: Key('workoutPlanSaved'),
-                    style: SteadyType.body,
+                    key: const Key('workoutPlanSaved'),
+                    style: context.steadyType.body,
                   ),
                 SizedBox(
                   height: 48,

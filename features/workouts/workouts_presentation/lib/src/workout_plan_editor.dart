@@ -72,12 +72,12 @@ class WorkoutPlanEditor extends StatelessWidget {
             ]),
           ),
         if (full)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               WorkoutCopy.planFull,
-              key: Key('workoutPlanFull'),
-              style: SteadyType.body,
+              key: const Key('workoutPlanFull'),
+              style: context.steadyType.body,
             ),
           )
         else
@@ -204,7 +204,7 @@ class _ItemCardState extends State<_ItemCard> {
               ),
             ],
           ),
-          if (detail != null) Text(detail, style: SteadyType.body),
+          if (detail != null) Text(detail, style: context.steadyType.body),
           Semantics(
             container: true,
             label: WorkoutCopy.timesSemantics(label, item.timesPerWeek),
@@ -234,7 +234,7 @@ class _ItemCardState extends State<_ItemCard> {
                       WorkoutCopy.times(item.timesPerWeek),
                       key: Key('workoutTimes-${item.id}'),
                       textAlign: TextAlign.center,
-                      style: SteadyType.metricValue,
+                      style: context.steadyType.metricValue,
                     ),
                   ),
                 ),
@@ -257,7 +257,7 @@ class _ItemCardState extends State<_ItemCard> {
             ),
           ),
           if (widget.showDays) ...[
-            const Text(WorkoutCopy.daysLabel, style: SteadyType.body),
+            Text(WorkoutCopy.daysLabel, style: context.steadyType.body),
             Wrap(
               spacing: 8,
               runSpacing: 8,

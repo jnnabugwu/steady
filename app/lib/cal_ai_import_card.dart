@@ -26,12 +26,12 @@ class CalAiImportCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Cal AI import', style: SteadyType.cardTitle),
+          Text('Cal AI import', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Bring in days from a Cal AI PDF export. It’s read on this '
             'iPhone, and nothing is uploaded.',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           SizedBox(

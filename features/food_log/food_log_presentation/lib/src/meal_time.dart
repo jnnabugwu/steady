@@ -80,8 +80,8 @@ class _MealTimeRowState extends State<MealTimeRow> {
               child: Text(
                 foodDayTimeLabel(widget.at, now: widget.now),
                 key: const Key('mealTime'),
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                 ),
               ),
             ),
@@ -131,12 +131,12 @@ class _MealTimeRowState extends State<MealTimeRow> {
             ],
           ),
           if (_tooLate)
-            const Padding(
-              padding: EdgeInsets.only(top: 6),
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
               child: Text(
                 FoodLogCopy.timeInFuture,
-                key: Key('mealTimeTooLate'),
-                style: SteadyType.body,
+                key: const Key('mealTimeTooLate'),
+                style: context.steadyType.body,
               ),
             ),
         ],

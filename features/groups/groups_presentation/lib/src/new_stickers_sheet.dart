@@ -38,9 +38,9 @@ class NewStickersSheet extends StatelessWidget {
     return DecoratedBox(
       key: const Key('newStickersSheet'),
       decoration: BoxDecoration(
-        color: SteadyColors.bgCard,
+        color: context.steadyColors.bgCard,
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        border: Border.all(color: SteadyColors.glassBorder),
+        border: Border.all(color: context.steadyColors.glassBorder),
         boxShadow: const [GlassTabBar.shadow],
       ),
       child: SingleChildScrollView(
@@ -66,7 +66,7 @@ class NewStickersSheet extends StatelessWidget {
               header: true,
               child: Text(
                 GroupsWeekCopy.newStickers(stickers.length),
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
                 textAlign: TextAlign.center,
               ),
             ),
@@ -77,7 +77,7 @@ class NewStickersSheet extends StatelessWidget {
                 weekEndsToday: weekEndsToday,
                 canSend: canSend,
               ),
-              style: SteadyType.body,
+              style: context.steadyType.body,
               textAlign: TextAlign.center,
             ),
             SizedBox(height: large ? 12 : 20),
@@ -101,9 +101,9 @@ class NewStickersSheet extends StatelessWidget {
               ),
             if (moreToCome) ...[
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 GroupsWeekCopy.everySevenStones,
-                style: SteadyType.body,
+                style: context.steadyType.body,
                 textAlign: TextAlign.center,
               ),
             ],

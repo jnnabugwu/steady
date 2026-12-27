@@ -163,7 +163,7 @@ class _StartFormState extends ConsumerState<_StartForm> {
             textInputAction: TextInputAction.done,
             onSubmitted: () => unawaited(_create()),
           ),
-          const Text(GroupsCopy.changeLater, style: SteadyType.body),
+          Text(GroupsCopy.changeLater, style: context.steadyType.body),
           if (error != null &&
               error is! GroupsInvalidNameFailure &&
               error is! GroupsInvalidGroupNameFailure)

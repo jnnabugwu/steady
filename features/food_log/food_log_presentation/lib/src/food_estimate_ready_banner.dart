@@ -64,8 +64,8 @@ class FoodEstimateReadyBanner extends ConsumerWidget {
                               child: Text(
                                 FoodLogCopy.readyBanner(meal.meal.createdAt),
                                 key: const Key('foodReadyBannerText'),
-                                style: SteadyType.body.copyWith(
-                                  color: SteadyColors.textPrimary,
+                                style: context.steadyType.body.copyWith(
+                                  color: context.steadyColors.textPrimary,
                                 ),
                               ),
                             ),
@@ -126,9 +126,9 @@ class _BannerSurface extends StatelessWidget {
         ),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: SteadyColors.tabBarFill,
+            color: context.steadyColors.tabBarFill,
             borderRadius: BorderRadius.circular(SteadyRadii.card),
-            border: Border.all(color: SteadyColors.glassControlBorder),
+            border: Border.all(color: context.steadyColors.glassControlBorder),
           ),
           child: Padding(padding: const EdgeInsets.all(16), child: child),
         ),

@@ -54,13 +54,13 @@ class CravingChoiceTile extends StatelessWidget {
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
               color: selected
-                  ? SteadyColors.accentTealTint(0.16)
+                  ? context.steadyColors.accentTealTint(0.16)
                   : StatusOptionTile.unselectedFill,
               borderRadius: BorderRadius.circular(SteadyRadii.option),
               border: Border.all(
                 color: selected
-                    ? SteadyColors.accentTealTint(0.65)
-                    : SteadyColors.glassBorder,
+                    ? context.steadyColors.accentTealTint(0.65)
+                    : context.steadyColors.glassBorder,
               ),
             ),
           ),
@@ -79,8 +79,8 @@ class CravingChoiceTile extends StatelessWidget {
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: enabled
-                      ? SteadyColors.textPrimary
-                      : SteadyColors.textDisabled,
+                      ? context.steadyColors.textPrimary
+                      : context.steadyColors.textDisabled,
                 ),
               ),
             ),
@@ -140,12 +140,12 @@ class CravingIntensityPicker extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        const ExcludeSemantics(
+        ExcludeSemantics(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Mild', style: SteadyType.eyebrow),
-              Text('Strong', style: SteadyType.eyebrow),
+              Text('Mild', style: context.steadyType.eyebrow),
+              Text('Strong', style: context.steadyType.eyebrow),
             ],
           ),
         ),

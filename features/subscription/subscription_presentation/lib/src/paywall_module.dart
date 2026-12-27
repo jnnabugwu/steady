@@ -177,7 +177,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
             ? PaywallCopy.failure(error)!
             : PaywallCopy.offerUnavailable,
         key: const Key('paywallOfferError'),
-        style: SteadyType.body,
+        style: context.steadyType.body,
       ),
       const SizedBox(height: 10),
       SizedBox(
@@ -190,10 +190,10 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
       ),
     ],
     _ when plans.isEmpty => [
-      const Text(
+      Text(
         PaywallCopy.noPlans,
-        key: Key('paywallNoPlans'),
-        style: SteadyType.body,
+        key: const Key('paywallNoPlans'),
+        style: context.steadyType.body,
       ),
     ],
     _ => [
@@ -209,7 +209,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
         Text(
           PaywallCopy.smallPrint(chosen),
           key: const Key('paywallSmallPrint'),
-          style: SteadyType.body.copyWith(fontSize: 13),
+          style: context.steadyType.body.copyWith(fontSize: 13),
         ),
     ],
   };
@@ -258,15 +258,15 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     header: true,
                     child: Text(
                       PaywallCopy.titleFor(foodEstimates: widget.foodEstimates),
-                      style: SteadyType.headline,
+                      style: context.steadyType.headline,
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     PaywallCopy.includes,
                     key: const Key('paywallIncludes'),
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textPrimary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                   if (widget.foodEstimates) ...[
@@ -274,8 +274,8 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     Text(
                       PaywallCopy.foodEstimates,
                       key: const Key('paywallFoodEstimates'),
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textPrimary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textPrimary,
                       ),
                     ),
                   ],
@@ -284,7 +284,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     PaywallCopy.staysFreeFor(
                       foodEstimates: widget.foodEstimates,
                     ),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   // People who used the coach on 1.0: two weeks free (#188),
                   // above the normal plans.
@@ -317,7 +317,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     Text(
                       message,
                       key: const Key('paywallMessage'),
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                     const SizedBox(height: 12),
                   ],
@@ -367,9 +367,15 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                     ),
                   ],
                   const SizedBox(height: 18),
-                  const Text(PaywallCopy.cancelAnytime, style: SteadyType.body),
+                  Text(
+                    PaywallCopy.cancelAnytime,
+                    style: context.steadyType.body,
+                  ),
                   const SizedBox(height: 8),
-                  const Text(PaywallCopy.pastSessions, style: SteadyType.body),
+                  Text(
+                    PaywallCopy.pastSessions,
+                    style: context.steadyType.body,
+                  ),
                   const SizedBox(height: 14),
                   Wrap(
                     alignment: WrapAlignment.center,
@@ -461,13 +467,13 @@ class _PlanTile extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: selected
-                ? SteadyColors.coachCardFill
-                : SteadyColors.glassFill,
+                ? context.steadyColors.coachCardFill
+                : context.steadyColors.glassFill,
             borderRadius: BorderRadius.circular(SteadyRadii.option),
             border: Border.all(
               color: selected
-                  ? SteadyColors.accentTeal
-                  : SteadyColors.glassBorder,
+                  ? context.steadyColors.accentTeal
+                  : context.steadyColors.glassBorder,
             ),
           ),
           child: Padding(
@@ -480,18 +486,18 @@ class _PlanTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(name, style: SteadyType.cardTitle),
+                      Text(name, style: context.steadyType.cardTitle),
                       Text(
                         detail,
-                        style: SteadyType.body.copyWith(fontSize: 13),
+                        style: context.steadyType.body.copyWith(fontSize: 13),
                       ),
                       if (perMonth != null)
                         Text(
                           perMonth,
                           key: Key('paywallPerMonth_${offer.plan.name}'),
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             fontSize: 13,
-                            color: SteadyColors.textTertiary,
+                            color: context.steadyColors.textTertiary,
                           ),
                         ),
                     ],
@@ -503,11 +509,11 @@ class _PlanTile extends StatelessWidget {
                     Text(
                       offer.price,
                       key: Key('paywallPrice_${offer.plan.name}'),
-                      style: SteadyType.headline.copyWith(fontSize: 24),
+                      style: context.steadyType.headline.copyWith(fontSize: 24),
                     ),
                     Text(
                       PaywallCopy.per(offer.period),
-                      style: SteadyType.body.copyWith(fontSize: 13),
+                      style: context.steadyType.body.copyWith(fontSize: 13),
                     ),
                   ],
                 ),

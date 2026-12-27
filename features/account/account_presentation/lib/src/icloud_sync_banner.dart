@@ -64,17 +64,20 @@ class ICloudSyncBanner extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('iCloud sync'.toUpperCase(), style: SteadyType.eyebrow),
+                  Text(
+                    'iCloud sync'.toUpperCase(),
+                    style: context.steadyType.eyebrow,
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     _headline(status),
                     key: const Key('iCloudBanner_title'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: SteadyType.fontFamily,
                       fontFamilyFallback: SteadyType.fontFamilyFallback,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: SteadyColors.textPrimary,
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -82,9 +85,9 @@ class ICloudSyncBanner extends ConsumerWidget {
                     "Your data stays on this device and won't sync to your "
                     'other devices.',
                     key: const Key('iCloudBanner_body'),
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 14,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -92,7 +95,7 @@ class ICloudSyncBanner extends ConsumerWidget {
                     height: 36,
                     child: Button(
                       key: const Key('iCloudBannerButton_openSettings'),
-                      style: _glassPillStyle,
+                      style: _glassPillStyle(context),
                       onPressed: onOpenSettings,
                       child: const Text(
                         'Open Settings',
@@ -132,12 +135,15 @@ class ICloudSyncBanner extends ConsumerWidget {
 
 /// The Pass 02 secondary pill ("Not tonight" on the artboard): shadcn's
 /// secondary button on the glass control fill and border.
-final AbstractButtonStyle _glassPillStyle = const ButtonStyle.secondary()
-    .withBackgroundColor(
-      color: SteadyColors.glassControlFill,
-      hoverColor: SteadyColors.glassControlBorder,
-    )
-    .withBorder(border: Border.all(color: SteadyColors.glassControlBorder));
+AbstractButtonStyle _glassPillStyle(BuildContext context) =>
+    const ButtonStyle.secondary()
+        .withBackgroundColor(
+          color: context.steadyColors.glassControlFill,
+          hoverColor: context.steadyColors.glassControlBorder,
+        )
+        .withBorder(
+          border: Border.all(color: context.steadyColors.glassControlBorder),
+        );
 
 /// A 32px round badge holding the cloud-off glyph, tinted teal like the
 /// coach avatar on the Pass 02 artboard. Decorative: the title says it.
@@ -149,16 +155,16 @@ class _CloudBadge extends StatelessWidget {
     return ExcludeSemantics(
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.accentTealTint(0.16),
+          color: context.steadyColors.accentTealTint(0.16),
           shape: BoxShape.circle,
-          border: Border.all(color: SteadyColors.coachCardBorder),
+          border: Border.all(color: context.steadyColors.coachCardBorder),
         ),
-        child: const SizedBox.square(
+        child: SizedBox.square(
           dimension: 32,
           child: Icon(
             LucideIcons.cloudOff,
             size: 16,
-            color: SteadyColors.accentTealHover,
+            color: context.steadyColors.accentTealHover,
           ),
         ),
       ),

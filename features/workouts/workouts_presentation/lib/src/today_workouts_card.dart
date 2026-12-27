@@ -125,7 +125,7 @@ class _Card extends ConsumerWidget {
                   'This week · ${formatShortDate(window.first)} – '
                           '${formatShortDate(window.last)}'
                       .toUpperCase(),
-                  style: SteadyType.eyebrow,
+                  style: context.steadyType.eyebrow,
                 ),
               ),
               if (onOpenPlan != null)
@@ -133,21 +133,21 @@ class _Card extends ConsumerWidget {
                   key: const Key('todayWorkoutsPlanLink'),
                   behavior: HitTestBehavior.opaque,
                   onTap: onOpenPlan,
-                  child: const Padding(
-                    padding: EdgeInsets.only(left: 12, bottom: 8),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 12, bottom: 8),
                     child: Text(
                       'Plan',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w500,
-                        color: SteadyColors.accentTealHover,
+                        color: context.steadyColors.accentTealHover,
                       ),
                     ),
                   ),
                 ),
             ],
           ),
-          const Text('Workouts', style: SteadyType.cardTitle),
+          Text('Workouts', style: context.steadyType.cardTitle),
           if (state.hasPlan)
             for (final item in state.week.items) ...[
               const SizedBox(height: 16),
@@ -161,7 +161,7 @@ class _Card extends ConsumerWidget {
                 logged: state.week.allLogged.length,
               ),
               key: const Key('todayWorkoutsNoPlan'),
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ],
           if (question != null) ...[
@@ -245,17 +245,17 @@ class _ItemRow extends StatelessWidget {
                 children: [
                   Text(
                     plan.name,
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: SteadyColors.textPrimary,
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
                   Text(
                     summary,
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 13,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                 ],
@@ -269,16 +269,16 @@ class _ItemRow extends StatelessWidget {
                 children: [
                   Text(
                     workoutManyLabel(item.count),
-                    style: SteadyType.metricValue.copyWith(
+                    style: context.steadyType.metricValue.copyWith(
                       fontSize: 28,
-                      color: SteadyColors.accentTealHover,
+                      color: context.steadyColors.accentTealHover,
                     ),
                   ),
                   Text(
                     'this week',
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 11,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                 ],
@@ -315,9 +315,9 @@ class _AlsoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
+        color: context.steadyColors.bgChip,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: SteadyColors.borderSubtleStrong),
+        border: Border.all(color: context.steadyColors.borderSubtleStrong),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -325,18 +325,21 @@ class _AlsoChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
-            const DecoratedBox(
+            DecoratedBox(
               decoration: BoxDecoration(
-                color: SteadyColors.workout,
+                color: context.steadyColors.workout,
                 shape: BoxShape.circle,
               ),
-              child: SizedBox(width: steadyDotSize, height: steadyDotSize),
+              child: const SizedBox(
+                width: steadyDotSize,
+                height: steadyDotSize,
+              ),
             ),
             Flexible(
               child: Text(
                 'Also today: ${workoutTypeName(workout.activityType)} · '
                 '${formatWorkoutDuration(workout.durationSeconds)}',
-                style: SteadyType.body.copyWith(fontSize: 14),
+                style: context.steadyType.body.copyWith(fontSize: 14),
               ),
             ),
           ],
@@ -359,9 +362,9 @@ class _LoggedChip extends StatelessWidget {
     return DecoratedBox(
       key: Key('todayLogged_${workout.id}'),
       decoration: BoxDecoration(
-        color: SteadyColors.bgChip,
+        color: context.steadyColors.bgChip,
         borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: SteadyColors.borderSubtleStrong),
+        border: Border.all(color: context.steadyColors.borderSubtleStrong),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -369,18 +372,21 @@ class _LoggedChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
           children: [
-            const CustomPaint(
+            CustomPaint(
               painter: DashedOutlinePainter(
-                color: SteadyColors.workoutDimmed,
+                color: context.steadyColors.workoutDimmed,
                 radius: SteadyRadii.pill,
               ),
-              child: SizedBox(width: steadyDotSize, height: steadyDotSize),
+              child: const SizedBox(
+                width: steadyDotSize,
+                height: steadyDotSize,
+              ),
             ),
             Flexible(
               child: Text(
                 'Logged today: ${workout.name}'
                 '${minutes == null ? '' : ' · $minutes min'}',
-                style: SteadyType.body.copyWith(fontSize: 14),
+                style: context.steadyType.body.copyWith(fontSize: 14),
               ),
             ),
           ],
@@ -443,9 +449,9 @@ class _QuestionState extends ConsumerState<_Question> {
     final name = widget.item.name;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: SteadyColors.glassFill,
+        color: context.steadyColors.glassFill,
         borderRadius: BorderRadius.circular(SteadyRadii.option),
-        border: Border.all(color: SteadyColors.glassControlBorder),
+        border: Border.all(color: context.steadyColors.glassControlBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -454,14 +460,16 @@ class _QuestionState extends ConsumerState<_Question> {
           children: [
             Text(
               "Did you get $name in today? Apple Health doesn't have it.",
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 6),
               Text(
                 _error!,
                 key: const Key('workoutQuestionError'),
-                style: SteadyType.body.copyWith(fontSize: 13),
+                style: context.steadyType.body.copyWith(fontSize: 13),
               ),
             ],
             const SizedBox(height: 12),
@@ -486,12 +494,12 @@ class _QuestionState extends ConsumerState<_Question> {
                       key: const Key('workoutQuestionNotToday'),
                       style: const ButtonStyle.secondary()
                           .withBackgroundColor(
-                            color: SteadyColors.glassControlFill,
-                            hoverColor: SteadyColors.glassControlBorder,
+                            color: context.steadyColors.glassControlFill,
+                            hoverColor: context.steadyColors.glassControlBorder,
                           )
                           .withBorder(
                             border: Border.all(
-                              color: SteadyColors.glassControlBorder,
+                              color: context.steadyColors.glassControlBorder,
                             ),
                           ),
                       alignment: Alignment.center,

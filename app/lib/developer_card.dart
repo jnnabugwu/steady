@@ -73,16 +73,16 @@ class _DeveloperCardState extends State<DeveloperCard> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'Developer (debug builds only)',
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Creates every DailyMetricRecord field in the CloudKit '
               'development schema, using a throwaway store. Then check them '
               'in CloudKit Console before deploying (docs/cloudkit_schema.md).',
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             const SizedBox(height: 16),
             OutlineButton(
@@ -95,7 +95,7 @@ class _DeveloperCardState extends State<DeveloperCard> {
               Text(
                 _describe(result),
                 key: const Key('cloudKitSchemaResult'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             ],
           ],

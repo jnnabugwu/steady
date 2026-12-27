@@ -33,12 +33,12 @@ class GroupsSection extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: SteadyType.cardTitle.copyWith(
-              color: SteadyColors.textPrimary,
+            style: context.steadyType.cardTitle.copyWith(
+              color: context.steadyColors.textPrimary,
             ),
           ),
         ),
-        if (hint case final hint?) Text(hint, style: SteadyType.body),
+        if (hint case final hint?) Text(hint, style: context.steadyType.body),
         ...children,
       ],
     ),
@@ -109,12 +109,13 @@ class GroupsRow extends StatelessWidget {
                     children: [
                       Text(
                         label,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      if (about.isNotEmpty) Text(about, style: SteadyType.body),
+                      if (about.isNotEmpty)
+                        Text(about, style: context.steadyType.body),
                     ],
                   ),
                 ),
@@ -122,8 +123,8 @@ class GroupsRow extends StatelessWidget {
                   Icon(
                     icon,
                     color: selected ?? false
-                        ? SteadyColors.accentTeal
-                        : SteadyColors.textTertiary,
+                        ? context.steadyColors.accentTeal
+                        : context.steadyColors.textTertiary,
                   ),
               ],
             ),

@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/glass_paint.dart';
 
 /// A 44×44 round glass icon button (§10, Pass 02): the screen header's
@@ -57,21 +58,21 @@ class GlassIconButton extends StatelessWidget {
           mouseCursor: WidgetStatePropertyAll(
             enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
           ),
-          decoration: const WidgetStatePropertyAll(
+          decoration: WidgetStatePropertyAll(
             BoxDecoration(
-              color: SteadyColors.glassControlFill,
+              color: context.steadyColors.glassControlFill,
               shape: BoxShape.circle,
               border: Border.fromBorderSide(
-                BorderSide(color: SteadyColors.glassControlBorder),
+                BorderSide(color: context.steadyColors.glassControlBorder),
               ),
             ),
           ),
           child: CustomPaint(
             // The artboard's highlight here is rgba(255,255,255,0.08), the
             // same value as glassBorder (cards use glassHighlight, 0.06).
-            foregroundPainter: const GlassHighlightPainter(
+            foregroundPainter: GlassHighlightPainter(
               radius: size / 2,
-              color: SteadyColors.glassBorder,
+              color: context.steadyColors.glassBorder,
             ),
             child: Stack(
               alignment: Alignment.center,
@@ -80,8 +81,8 @@ class GlassIconButton extends StatelessWidget {
                   icon,
                   size: 20,
                   color: enabled
-                      ? SteadyColors.textPrimary
-                      : SteadyColors.textDisabled,
+                      ? context.steadyColors.textPrimary
+                      : context.steadyColors.textDisabled,
                 ),
                 if (marked)
                   Positioned(
@@ -89,16 +90,16 @@ class GlassIconButton extends StatelessWidget {
                     right: 6,
                     child: Transform.rotate(
                       angle: -0.14,
-                      child: const SizedBox(
-                        key: Key('glassIconButtonMark'),
+                      child: SizedBox(
+                        key: const Key('glassIconButtonMark'),
                         width: 16,
                         height: 11,
                         child: DecoratedBox(
                           decoration: ShapeDecoration(
-                            color: SteadyColors.caloriesEaten,
+                            color: context.steadyColors.caloriesEaten,
                             shape: OvalBorder(
                               side: BorderSide(
-                                color: SteadyColors.bgCard,
+                                color: context.steadyColors.bgCard,
                                 width: 2,
                                 strokeAlign: BorderSide.strokeAlignOutside,
                               ),

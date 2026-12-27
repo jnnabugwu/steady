@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/metric_accent_chip.dart';
 
 /// A metric tile from the Pass 02 three-across grid (§10): a [label], the
@@ -109,11 +110,11 @@ class MetricTile extends StatelessWidget {
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamilyFallback: SteadyType.fontFamilyFallback,
         fontSize: 12,
         fontWeight: FontWeight.w500,
-        color: SteadyColors.textSecondary,
+        color: context.steadyColors.textSecondary,
       ),
     );
     final tile = Semantics(
@@ -124,9 +125,9 @@ class MetricTile extends StatelessWidget {
       child: ExcludeSemantics(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: SteadyColors.glassFill,
+            color: context.steadyColors.glassFill,
             borderRadius: BorderRadius.circular(SteadyRadii.tile),
-            border: Border.all(color: SteadyColors.glassBorder),
+            border: Border.all(color: context.steadyColors.glassBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
@@ -140,10 +141,10 @@ class MetricTile extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(child: labelText),
-                      const Icon(
+                      Icon(
                         LucideIcons.chevronRight,
                         size: 14,
-                        color: SteadyColors.textTertiary,
+                        color: context.steadyColors.textTertiary,
                       ),
                     ],
                   ),
@@ -159,9 +160,9 @@ class MetricTile extends StatelessWidget {
                         softWrap: false,
                         overflow: TextOverflow.fade,
                         style: showSparkline
-                            ? SteadyType.metricValue
-                            : SteadyType.metricValue.copyWith(
-                                color: accent.color,
+                            ? context.steadyType.metricValue
+                            : context.steadyType.metricValue.copyWith(
+                                color: accent.colorIn(context.steadyColors),
                               ),
                       ),
                     ),
@@ -169,10 +170,10 @@ class MetricTile extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         unit!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamilyFallback: SteadyType.fontFamilyFallback,
                           fontSize: 11,
-                          color: SteadyColors.textMuted,
+                          color: context.steadyColors.textMuted,
                         ),
                       ),
                     ],
@@ -183,8 +184,8 @@ class MetricTile extends StatelessWidget {
                   _Sparkline(
                     values: dailyValues,
                     futureFrom: futureFrom,
-                    color: accent.color,
-                    dimmed: accent.dimmedColor,
+                    color: accent.colorIn(context.steadyColors),
+                    dimmed: accent.dimmedColorIn(context.steadyColors),
                   ),
                 ],
               ],

@@ -85,18 +85,18 @@ class ReminderOfferCard extends ConsumerWidget {
         children: [
           Semantics(
             header: true,
-            child: const Text(
+            child: Text(
               'A reminder each evening?',
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
           ),
           if (refused) ...[
-            const Text(
+            Text(
               'Notifications for Steady are off in iOS Settings, so the '
               "reminder can't arrive. You can turn it on later in Settings, "
               'under Check-in reminder.',
-              key: Key('reminderOfferRefused'),
-              style: SteadyType.body,
+              key: const Key('reminderOfferRefused'),
+              style: context.steadyType.body,
             ),
             SizedBox(
               height: 46,
@@ -111,14 +111,14 @@ class ReminderOfferCard extends ConsumerWidget {
               "One notification at $time, on days you haven't checked in. "
               'Press and hold it to answer without opening Steady. You can '
               'change the time in Settings.',
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
             if (reminder case AsyncError(:final error))
               Text(
                 'Something went wrong: '
                 '${error is Failure ? error.message : error}',
                 key: const Key('reminderOfferError'),
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
             Row(
               spacing: 10,

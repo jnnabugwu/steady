@@ -310,17 +310,17 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
           children: [
             Semantics(
               header: true,
-              child: const Text(
+              child: Text(
                 GroupsCopy.introTitle,
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
               ),
             ),
             const SizedBox(height: 8),
-            const Text(GroupsCopy.intro, style: SteadyType.body),
+            Text(GroupsCopy.intro, style: context.steadyType.body),
             const SizedBox(height: 20),
             ..._ways(),
             const SizedBox(height: 16),
-            const Text(GroupsCopy.friendsSee, style: SteadyType.body),
+            Text(GroupsCopy.friendsSee, style: context.steadyType.body),
           ],
         ),
       ),
@@ -356,21 +356,21 @@ class _GroupChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: selected
-              ? SteadyColors.accentTealTint(0.18)
-              : SteadyColors.glassControlFill,
+              ? context.steadyColors.accentTealTint(0.18)
+              : context.steadyColors.glassControlFill,
           border: Border.all(
             color: selected
-                ? SteadyColors.accentTealTint(0.4)
-                : SteadyColors.glassControlBorder,
+                ? context.steadyColors.accentTealTint(0.4)
+                : context.steadyColors.glassControlBorder,
           ),
           borderRadius: BorderRadius.circular(GlassIconButton.size / 2),
         ),
         child: Text(
           name,
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             color: selected
-                ? SteadyColors.accentTealHover
-                : SteadyColors.textSecondary,
+                ? context.steadyColors.accentTealHover
+                : context.steadyColors.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),

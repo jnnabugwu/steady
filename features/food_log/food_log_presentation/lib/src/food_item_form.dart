@@ -183,7 +183,7 @@ class _FoodItemFormState extends State<FoodItemForm> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 4,
     children: [
-      Text(label, style: _labelStyle),
+      Text(label, style: _labelStyle(context)),
       TextField(
         key: key,
         controller: controller,
@@ -229,10 +229,10 @@ class _FoodItemFormState extends State<FoodItemForm> {
           Text(
             FoodLogCopy.caloriesRange(widget.minKcal),
             key: const Key('foodItemKcalRange'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         if (!widget.nameRequired)
-          const Text(FoodLogCopy.macrosOptional, style: _labelStyle),
+          Text(FoodLogCopy.macrosOptional, style: _labelStyle(context)),
         Row(
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,19 +267,19 @@ class _FoodItemFormState extends State<FoodItemForm> {
           ],
         ),
         if (_gramsBad)
-          const Text(
+          Text(
             FoodLogCopy.gramsRange,
-            key: Key('foodItemGramsRange'),
-            style: SteadyType.body,
+            key: const Key('foodItemGramsRange'),
+            style: context.steadyType.body,
           ),
       ],
     );
   }
 
-  static const _labelStyle = TextStyle(
+  static TextStyle _labelStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     fontWeight: FontWeight.w500,
-    color: SteadyColors.textSecondary,
+    color: context.steadyColors.textSecondary,
   );
 }

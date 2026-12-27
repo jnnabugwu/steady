@@ -179,9 +179,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
               child: Semantics(
                 header: true,
-                child: const Text(
+                child: Text(
                   NotificationsCopy.title,
-                  style: SteadyType.headline,
+                  style: context.steadyType.headline,
                 ),
               ),
             ),
@@ -194,7 +194,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   child: Text(
                     GroupsCopy.problem(failure),
                     key: const Key('notificationsWaveProblem'),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                 ),
               ),
@@ -206,9 +206,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                 child: Text(
                   NotificationsCopy.wavesStay,
                   textAlign: TextAlign.center,
-                  style: SteadyType.body.copyWith(
+                  style: context.steadyType.body.copyWith(
                     fontSize: 13,
-                    color: SteadyColors.textTertiary,
+                    color: context.steadyColors.textTertiary,
                   ),
                 ),
               ),
@@ -233,7 +233,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         header: true,
         child: Text(
           title,
-          style: SteadyType.body.copyWith(fontWeight: FontWeight.w600),
+          style: context.steadyType.body.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
     ),
@@ -244,9 +244,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         children: [
           for (final (i, item) in items.indexed) ...[
             if (i > 0)
-              const SizedBox(
+              SizedBox(
                 height: 1,
-                child: ColoredBox(color: SteadyColors.glassBorder),
+                child: ColoredBox(color: context.steadyColors.glassBorder),
               ),
             _row(item, i),
           ],
@@ -264,17 +264,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         [?GroupsWeekCopy.sentYou(received.wave.extra), ?groupName].join(' · '),
       ),
       GroupNoticeNotification(:final notice) => (
-        const _LeadIcon(LucideIcons.users, SteadyColors.accentTealHover),
+        _LeadIcon(LucideIcons.users, context.steadyColors.accentTealHover),
         notice.groupName ?? 'Your name',
         notice.text,
       ),
       MealReadyNotification(:final createdAt, :final kcal) => (
-        const _LeadIcon(LucideIcons.soup, SteadyColors.caloriesEaten),
+        _LeadIcon(LucideIcons.soup, context.steadyColors.caloriesEaten),
         FoodLogCopy.readyTitle(createdAt),
         'About ${foodNumber(kcal)} cal, not counted until you check it',
       ),
       RecapNotification(:final week) => (
-        const _LeadIcon(LucideIcons.chartColumn, SteadyColors.caloriesBurned),
+        _LeadIcon(LucideIcons.chartColumn, context.steadyColors.caloriesBurned),
         'Your weekly recap',
         recapWeekLabel(week),
       ),
@@ -349,17 +349,17 @@ class _NotificationRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontSize: 16,
                           height: 1.25,
                           fontWeight: FontWeight.w600,
-                          color: SteadyColors.textPrimary,
+                          color: context.steadyColors.textPrimary,
                         ),
                       ),
                       if (detail case final detail?)
                         Text(
                           detail,
-                          style: SteadyType.body.copyWith(
+                          style: context.steadyType.body.copyWith(
                             fontSize: 14,
                             height: 1.3,
                           ),
@@ -368,10 +368,10 @@ class _NotificationRow extends StatelessWidget {
                   ),
                 ),
                 if (action == null)
-                  const Icon(
+                  Icon(
                     LucideIcons.chevronRight,
                     size: 18,
-                    color: SteadyColors.textTertiary,
+                    color: context.steadyColors.textTertiary,
                   ),
               ],
             ),
@@ -448,10 +448,10 @@ class _NameStone extends StatelessWidget {
   final String name;
   final int index;
 
-  static const List<Color> _stones = [
-    SteadyColors.caloriesEaten,
-    SteadyColors.steps,
-    SteadyColors.caloriesBurned,
+  static List<Color> _stones(BuildContext context) => [
+    context.steadyColors.caloriesEaten,
+    context.steadyColors.steps,
+    context.steadyColors.caloriesBurned,
   ];
 
   @override
@@ -460,18 +460,18 @@ class _NameStone extends StatelessWidget {
     height: 34,
     child: DecoratedBox(
       decoration: ShapeDecoration(
-        color: _stones[index % _stones.length],
+        color: _stones(context)[index % 3],
         shape: const OvalBorder(),
       ),
       child: Center(
         child: Text(
           name.characters.firstOrNull?.toUpperCase() ?? '',
           textScaler: TextScaler.noScaling,
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 16,
             height: 1,
             fontWeight: FontWeight.w700,
-            color: SteadyColors.bgBase,
+            color: context.steadyColors.bgBase,
           ),
         ),
       ),
@@ -569,7 +569,7 @@ class _Words extends StatelessWidget {
         child: Text(
           title,
           textAlign: TextAlign.center,
-          style: SteadyType.cardTitle,
+          style: context.steadyType.cardTitle,
         ),
       ),
       if (body case final body?) ...[
@@ -579,7 +579,7 @@ class _Words extends StatelessWidget {
           child: Text(
             body,
             textAlign: TextAlign.center,
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         ),
       ],

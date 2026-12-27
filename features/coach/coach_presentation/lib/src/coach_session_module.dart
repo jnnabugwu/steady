@@ -187,9 +187,9 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
                 child: GhostButton(
                   key: const Key('coachSessionEnd'),
                   onPressed: () => unawaited(controller.endCoachSession()),
-                  child: const Text(
+                  child: Text(
                     'End',
-                    style: TextStyle(color: SteadyColors.accentTeal),
+                    style: TextStyle(color: context.steadyColors.accentTeal),
                   ),
                 ),
               ),
@@ -204,9 +204,9 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
             child: switch (session.phase) {
               // The conversation's skeleton under the bar while the coach
               // gets ready (docs/ux_practices.md, "Loading").
-              CoachSessionPhase.starting => const Padding(
-                key: Key('coachStarting'),
-                padding: EdgeInsets.fromLTRB(20, 16, 20, 12),
+              CoachSessionPhase.starting => Padding(
+                key: const Key('coachStarting'),
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
                 child: Align(
                   alignment: Alignment.topCenter,
                   child: SteadyLoading(
@@ -217,14 +217,14 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Padding(
-                          padding: EdgeInsets.only(top: 12, bottom: 16),
+                          padding: const EdgeInsets.only(top: 12, bottom: 16),
                           child: Text(
                             'Getting Charles ready…',
                             textAlign: TextAlign.center,
-                            style: SteadyType.body,
+                            style: context.steadyType.body,
                           ),
                         ),
-                        CoachConversationSkeleton(),
+                        const CoachConversationSkeleton(),
                       ],
                     ),
                   ),
@@ -332,9 +332,9 @@ class _NoteCard extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(title, style: SteadyType.cardTitle),
+          child: Text(title, style: context.steadyType.cardTitle),
         ),
-        Text(body, style: SteadyType.body),
+        Text(body, style: context.steadyType.body),
         if (action case final action?) ...[const SizedBox(height: 8), action],
       ],
     ),
@@ -391,14 +391,14 @@ class _WeeklyIntro extends StatelessWidget {
                 header: true,
                 child: Text(
                   'Look back on ${_weekLabel(state)}',
-                  style: SteadyType.cardTitle,
+                  style: context.steadyType.cardTitle,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'About 5 minutes, one topic at a time: $list. You can '
                 'end whenever you like.',
-                style: SteadyType.body,
+                style: context.steadyType.body,
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -454,13 +454,13 @@ class _TopicRow extends StatelessWidget {
               DecoratedBox(
                 decoration: BoxDecoration(
                   color: topic == current
-                      ? SteadyColors.accentTealTint(0.16)
+                      ? context.steadyColors.accentTealTint(0.16)
                       : StatusOptionTile.unselectedFill,
                   borderRadius: BorderRadius.circular(SteadyRadii.pill),
                   border: Border.all(
                     color: topic == current
-                        ? SteadyColors.accentTealTint(0.65)
-                        : SteadyColors.glassBorder,
+                        ? context.steadyColors.accentTealTint(0.65)
+                        : context.steadyColors.glassBorder,
                   ),
                 ),
                 child: Padding(
@@ -470,11 +470,11 @@ class _TopicRow extends StatelessWidget {
                   ),
                   child: Text(
                     weeklyTopicLabel(topic),
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 13,
                       color: topic == current
-                          ? SteadyColors.accentTealHover
-                          : SteadyColors.textTertiary,
+                          ? context.steadyColors.accentTealHover
+                          : context.steadyColors.textTertiary,
                     ),
                   ),
                 ),
@@ -557,14 +557,14 @@ class _Conversation extends StatelessWidget {
                 const CoachMedicalNote(),
                 const SizedBox(height: 16),
                 if (!weekly && messages.isEmpty && !replying)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 14),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
                     child: Text(
                       'Ask about your last seven days: check-ins, steps, '
                       'food, or anything on your mind about tracking.',
-                      key: Key('coachSessionHint'),
+                      key: const Key('coachSessionHint'),
                       textAlign: TextAlign.center,
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                   ),
                 for (final (i, message) in messages.indexed)
@@ -597,8 +597,8 @@ class _Conversation extends StatelessWidget {
                     child: Text(
                       _replyFailureLine(failure),
                       key: const Key('coachReplyFailure'),
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textTertiary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textTertiary,
                       ),
                     ),
                   ),
@@ -635,12 +635,12 @@ class _Conversation extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             "This conversation couldn't be saved on your "
                             'iPhone.',
-                            key: Key('coachSaveFailed'),
-                            style: SteadyType.body,
+                            key: const Key('coachSaveFailed'),
+                            style: context.steadyType.body,
                           ),
                         ),
                         SizedBox(
@@ -657,17 +657,17 @@ class _Conversation extends StatelessWidget {
                 // Nothing new to show until the summary's written: the line
                 // says what's happening, with the bar over it.
                 if (phase == CoachSessionPhase.ending)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: SteadyLoading(
-                      key: Key('coachEnding'),
+                      key: const Key('coachEnding'),
                       loading: true,
                       label: 'Writing a short summary',
                       barOffset: 6,
                       child: Text(
                         'Writing a short summary…',
                         textAlign: TextAlign.center,
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ),
                   ),
@@ -748,7 +748,7 @@ class _EndedCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (saidAnything) ...[
-            const Text('SUMMARY', style: SteadyType.eyebrow),
+            Text('SUMMARY', style: context.steadyType.eyebrow),
             const SizedBox(height: 8),
             Text(
               // Don't promise it was saved when it wasn't: the save-failure
@@ -762,7 +762,9 @@ class _EndedCard extends StatelessWidget {
                       : "Charles couldn't write a summary this time. The "
                             'conversation is saved.'),
               key: const Key('coachSummary'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
             const SizedBox(height: 16),
           ],
@@ -800,8 +802,10 @@ class _Composer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: SteadyColors.borderSubtle)),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: context.steadyColors.borderSubtle),
+        ),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -849,8 +853,8 @@ class _Composer extends StatelessWidget {
                       decoration: WidgetStatePropertyAll(
                         BoxDecoration(
                           color: enabled
-                              ? SteadyColors.accentTeal
-                              : SteadyColors.accentTealTint(0.3),
+                              ? context.steadyColors.accentTeal
+                              : context.steadyColors.accentTealTint(0.3),
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -858,7 +862,7 @@ class _Composer extends StatelessWidget {
                         child: Icon(
                           replying ? LucideIcons.square : LucideIcons.arrowUp,
                           size: replying ? 14 : 20,
-                          color: SteadyColors.bgBase,
+                          color: context.steadyColors.bgBase,
                         ),
                       ),
                     ),
@@ -871,9 +875,9 @@ class _Composer extends StatelessWidget {
               CoachCopy.canBeWrong,
               key: const Key('coachCanBeWrong'),
               textAlign: TextAlign.center,
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 fontSize: 12,
-                color: SteadyColors.textMuted,
+                color: context.steadyColors.textMuted,
               ),
             ),
           ],

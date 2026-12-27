@@ -217,7 +217,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                 ? FoodLogCopy.savedFoodsFailed
                 : FoodLogCopy.healthFailed,
             key: const Key('savedFoodsReadFailed'),
-            style: _caption,
+            style: _caption(context),
           ),
         ),
     ];
@@ -239,7 +239,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                   header: true,
                   child: Text(
                     FoodLogCopy.savedAndRecent.toUpperCase(),
-                    style: SteadyType.eyebrow,
+                    style: context.steadyType.eyebrow,
                   ),
                 ),
               ),
@@ -350,7 +350,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                     ? FoodLogCopy.savedFoodsFailed
                     : FoodLogCopy.healthFailed,
                 key: const Key('savedFoodsReadFailed'),
-                style: _caption,
+                style: _caption(context),
               ),
             ),
         ] else ...[
@@ -361,8 +361,8 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                   header: true,
                   child: Text(
                     FoodLogCopy.savedAndRecent,
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textPrimary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textPrimary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -407,7 +407,9 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
           Text(
             FoodLogCopy.saveProblem(error),
             key: const Key('savedFoodsLogProblem'),
-            style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textPrimary,
+            ),
           ),
           if (error is FoodLogWriteDeniedFailure)
             Align(
@@ -425,13 +427,13 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
 
   Widget _subheading(String text) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 2),
-    child: Text(text.toUpperCase(), style: SteadyType.eyebrow),
+    child: Text(text.toUpperCase(), style: context.steadyType.eyebrow),
   );
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 
@@ -489,15 +491,15 @@ class _FoodRow extends StatelessWidget {
                         name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                         ),
                       ),
                       Text(
                         detailText,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ],
                   ),
@@ -505,7 +507,7 @@ class _FoodRow extends StatelessWidget {
                 Icon(
                   isMeal ? LucideIcons.layers : LucideIcons.plus,
                   size: 18,
-                  color: SteadyColors.textSecondary,
+                  color: context.steadyColors.textSecondary,
                 ),
               ],
             ),
@@ -555,13 +557,13 @@ class _PortionPicker extends StatelessWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: option == portion
-                        ? SteadyColors.coachCardFill
-                        : SteadyColors.glassControlFill,
+                        ? context.steadyColors.coachCardFill
+                        : context.steadyColors.glassControlFill,
                     borderRadius: BorderRadius.circular(SteadyRadii.pill),
                     border: Border.all(
                       color: option == portion
-                          ? SteadyColors.accentTeal
-                          : SteadyColors.glassControlBorder,
+                          ? context.steadyColors.accentTeal
+                          : context.steadyColors.glassControlBorder,
                     ),
                   ),
                   child: Padding(
@@ -573,10 +575,10 @@ class _PortionPicker extends StatelessWidget {
                       widthFactor: 1,
                       child: Text(
                         option == FoodPortion.one ? '1×' : '${option.label}×',
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           color: option == portion
-                              ? SteadyColors.textPrimary
-                              : SteadyColors.textSecondary,
+                              ? context.steadyColors.textPrimary
+                              : context.steadyColors.textSecondary,
                         ),
                       ),
                     ),
@@ -628,9 +630,11 @@ class _FoodChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: 44, maxWidth: 240),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: SteadyColors.glassControlFill,
+              color: context.steadyColors.glassControlFill,
               borderRadius: BorderRadius.circular(SteadyRadii.pill),
-              border: Border.all(color: SteadyColors.glassControlBorder),
+              border: Border.all(
+                color: context.steadyColors.glassControlBorder,
+              ),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
@@ -639,26 +643,26 @@ class _FoodChip extends StatelessWidget {
                 spacing: 8,
                 children: [
                   if (isMeal)
-                    const Icon(
+                    Icon(
                       LucideIcons.layers,
                       size: 16,
-                      color: SteadyColors.textSecondary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   Flexible(
                     child: Text(
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textPrimary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textPrimary,
                       ),
                     ),
                   ),
-                  Text(kcal, style: SteadyType.body),
-                  const Icon(
+                  Text(kcal, style: context.steadyType.body),
+                  Icon(
                     LucideIcons.plus,
                     size: 16,
-                    color: SteadyColors.accentTeal,
+                    color: context.steadyColors.accentTeal,
                   ),
                 ],
               ),
@@ -710,9 +714,9 @@ class PortionPill extends StatelessWidget {
             widthFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: SteadyColors.coachCardFill,
+                color: context.steadyColors.coachCardFill,
                 borderRadius: BorderRadius.circular(SteadyRadii.pill),
-                border: Border.all(color: SteadyColors.accentTeal),
+                border: Border.all(color: context.steadyColors.accentTeal),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
@@ -725,15 +729,15 @@ class PortionPill extends StatelessWidget {
                   children: [
                     Text(
                       text,
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textPrimary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       LucideIcons.chevronDown,
                       size: 14,
-                      color: SteadyColors.accentTeal,
+                      color: context.steadyColors.accentTeal,
                     ),
                   ],
                 ),

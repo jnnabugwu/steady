@@ -98,7 +98,8 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
       SteadyRadii.tile * WeekCard.logicalSize.width / _previewWidth;
 
   /// The barrier behind the dialog: the screen background, mostly opaque.
-  static final Color _barrierColor = SteadyColors.bgBase.withValues(alpha: 0.8);
+  static Color _barrierColor(BuildContext context) =>
+      context.steadyColors.bgBase.withValues(alpha: 0.8);
 
   final GlobalKey _cardKey = GlobalKey();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -121,14 +122,14 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
     return ModalBackdrop(
       theme: ModalBackdropTheme(
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        barrierColor: _barrierColor,
+        barrierColor: _barrierColor(context),
       ),
       // A glass card alone is see-through over the screen behind the
       // barrier, so it sits on an opaque card-coloured base of the same
       // shape.
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.bgCard,
+          color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.card),
         ),
         child: GlassCard(
@@ -143,8 +144,14 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 4,
                   children: [
-                    Text('Share card'.toUpperCase(), style: SteadyType.eyebrow),
-                    const Text('Share your week', style: SteadyType.cardTitle),
+                    Text(
+                      'Share card'.toUpperCase(),
+                      style: context.steadyType.eyebrow,
+                    ),
+                    Text(
+                      'Share your week',
+                      style: context.steadyType.cardTitle,
+                    ),
                   ],
                 ),
                 SizedBox(
@@ -211,15 +218,15 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                   onChanged: loaded && !_sharing
                       ? (value) => setState(() => _showNumbers = value)
                       : null,
-                  trailing: const Text(
+                  trailing: Text(
                     'Include calories and steps',
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                 ),
                 if (_shareFailure case final failure?)
                   Text(
                     "Couldn't share: ${failure.message}",
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                 // The Pass 02 button pair: the primary action fills the
                 // row, the secondary one hugs its label.
@@ -324,7 +331,11 @@ class _Message extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(16),
-    child: Text(text, textAlign: TextAlign.center, style: SteadyType.body),
+    child: Text(
+      text,
+      textAlign: TextAlign.center,
+      style: context.steadyType.body,
+    ),
   );
 }
 

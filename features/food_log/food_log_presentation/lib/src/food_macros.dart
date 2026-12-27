@@ -31,9 +31,11 @@ class FoodMacroChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final chips = [
       if (totals.protein case final grams?)
-        ('Protein', grams, SteadyColors.protein),
-      if (totals.carbs case final grams?) ('Carbs', grams, SteadyColors.carbs),
-      if (totals.fat case final grams?) ('Fat', grams, SteadyColors.fat),
+        ('Protein', grams, context.steadyColors.protein),
+      if (totals.carbs case final grams?)
+        ('Carbs', grams, context.steadyColors.carbs),
+      if (totals.fat case final grams?)
+        ('Fat', grams, context.steadyColors.fat),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     final texts = [
@@ -69,9 +71,9 @@ class _MacroChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: SteadyColors.glassControlFill,
+      color: context.steadyColors.glassControlFill,
       borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: SteadyColors.glassControlBorder),
+      border: Border.all(color: context.steadyColors.glassControlBorder),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -87,11 +89,11 @@ class _MacroChip extends StatelessWidget {
           ),
           Text(
             text,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamilyFallback: SteadyType.fontFamilyFallback,
               fontSize: 13,
-              color: SteadyColors.textSecondary,
-              fontFeatures: [FontFeature.tabularFigures()],
+              color: context.steadyColors.textSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

@@ -241,7 +241,10 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      const Text(FoodLogCopy.savedFoodsNote, style: _caption),
+                      Text(
+                        FoodLogCopy.savedFoodsNote,
+                        style: _caption(context),
+                      ),
                       const SizedBox(height: 8),
                       SteadyLoading(
                         loading:
@@ -267,13 +270,13 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                           AsyncError(:final error) when list == null => Text(
                             FoodLogCopy.saveProblem(error),
                             key: const Key('savedFoodsError'),
-                            style: SteadyType.body,
+                            style: context.steadyType.body,
                           ),
                           _ when list == null => null,
                           _ when rows.isEmpty => Text(
                             _emptyText(query.isNotEmpty),
                             key: const Key('savedFoodsEmpty'),
-                            style: SteadyType.body,
+                            style: context.steadyType.body,
                           ),
                           _ => Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -286,8 +289,8 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                         Text(
                           FoodLogCopy.saveProblem(error),
                           key: const Key('seeAllLogProblem'),
-                          style: SteadyType.body.copyWith(
-                            color: SteadyColors.textPrimary,
+                          style: context.steadyType.body.copyWith(
+                            color: context.steadyColors.textPrimary,
                           ),
                         ),
                         if (error is FoodLogWriteDeniedFailure &&
@@ -346,15 +349,17 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
       Expanded(
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: SteadyColors.coachCardFill,
+            color: context.steadyColors.coachCardFill,
             borderRadius: BorderRadius.circular(SteadyRadii.tile),
-            border: Border.all(color: SteadyColors.glassControlBorder),
+            border: Border.all(color: context.steadyColors.glassControlBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Text(
               FoodLogCopy.seeAllGreeting,
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           ),
         ),
@@ -403,8 +408,8 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                     Flexible(
                       child: Text(
                         meal.name,
-                        style: SteadyType.body.copyWith(
-                          color: SteadyColors.textPrimary,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
                         ),
                       ),
                     ),
@@ -413,7 +418,7 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                 ),
                 Text(
                   '${FoodLogCopy.mealDetail(meal.items.length)} · $kcal',
-                  style: _caption,
+                  style: _caption(context),
                 ),
               ],
             ),
@@ -472,15 +477,15 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
               children: [
                 Text(
                   food.name,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
                 Text(
                   food.amount == null ? kcal : '${food.amount} · $kcal',
-                  style: _caption,
+                  style: _caption(context),
                 ),
-                if (macros != null) Text(macros, style: _caption),
+                if (macros != null) Text(macros, style: _caption(context)),
               ],
             ),
           ),
@@ -535,7 +540,9 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
             Text(
               FoodLogCopy.saveProblem(problem),
               key: const Key('savedFoodProblem'),
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           Wrap(
             spacing: 10,
@@ -569,10 +576,10 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
     ),
   );
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 
@@ -583,18 +590,18 @@ class _MealTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      color: SteadyColors.glassControlFill,
+      color: context.steadyColors.glassControlFill,
       borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: SteadyColors.glassControlBorder),
+      border: Border.all(color: context.steadyColors.glassControlBorder),
     ),
-    child: const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       child: Text(
         FoodLogCopy.mealTag,
         style: TextStyle(
           fontFamilyFallback: SteadyType.fontFamilyFallback,
           fontSize: 12,
-          color: SteadyColors.textSecondary,
+          color: context.steadyColors.textSecondary,
         ),
       ),
     ),

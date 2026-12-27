@@ -120,7 +120,7 @@ class CairnWeekCard extends ConsumerWidget {
                   ? "Couldn't load this week: ${error.message}"
                   : "Couldn't load this week.",
               textAlign: TextAlign.center,
-              style: SteadyType.body,
+              style: context.steadyType.body,
             ),
           ),
         ),
@@ -313,11 +313,16 @@ class CairnWeekSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    Text(eyebrow.toUpperCase(), style: SteadyType.eyebrow),
+                    Text(
+                      eyebrow.toUpperCase(),
+                      style: context.steadyType.eyebrow,
+                    ),
                     Text(
                       headline,
                       key: const Key('weekHeadline'),
-                      style: SteadyType.metricValue.copyWith(height: 1.2),
+                      style: context.steadyType.metricValue.copyWith(
+                        height: 1.2,
+                      ),
                     ),
                   ],
                 ),

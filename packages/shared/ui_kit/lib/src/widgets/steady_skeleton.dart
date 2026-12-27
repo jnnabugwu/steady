@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/glass_card.dart';
 
 /// Placeholder blocks in the shape of content that's coming
@@ -200,9 +201,6 @@ class SteadyShimmer extends StatefulWidget {
   /// How long one sweep takes.
   static const period = Duration(milliseconds: 1500);
 
-  /// The band's colour at its brightest, over the blocks' fill.
-  static const Color highlight = SteadyColors.glassHighlight;
-
   /// Wraps [child] in a [SteadyShimmer] unless [context] already has one
   /// above it.
   static Widget ensure(BuildContext context, {required Widget child}) =>
@@ -304,6 +302,7 @@ class _SkeletonBlock extends LeafRenderObjectWidget {
       height: height,
       radius: radius,
       circle: circle,
+      colors: context.steadyColors,
       sweep: scope?.sweep,
       area: scope?.area,
     );
@@ -320,6 +319,7 @@ class _SkeletonBlock extends LeafRenderObjectWidget {
       ..height = height
       ..radius = radius
       ..circle = circle
+      ..colors = context.steadyColors
       ..sweep = scope?.sweep
       ..area = scope?.area;
   }
@@ -331,6 +331,7 @@ class _RenderSkeletonBlock extends RenderBox {
     required this._height,
     required this._radius,
     required this._circle,
+    required this._colors,
     required this._sweep,
     required this._area,
   });
@@ -364,6 +365,14 @@ class _RenderSkeletonBlock extends RenderBox {
   set circle(bool value) {
     if (value == _circle) return;
     _circle = value;
+    markNeedsPaint();
+  }
+
+  SteadyPalette get colors => _colors;
+  SteadyPalette _colors;
+  set colors(SteadyPalette value) {
+    if (value == _colors) return;
+    _colors = value;
     markNeedsPaint();
   }
 
@@ -424,18 +433,18 @@ class _RenderSkeletonBlock extends RenderBox {
             Radius.circular(math.min(_radius, size.shortestSide / 2)),
           );
     final canvas = context.canvas
-      ..drawRRect(shape, Paint()..color = SteadyColors.glassFill);
+      ..drawRRect(shape, Paint()..color = _colors.glassFill);
 
     final band = _bandRect(offset);
     if (band == null) return;
     canvas.drawRRect(
       shape,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           colors: [
-            Color(0x00FFFFFF),
-            SteadyShimmer.highlight,
-            Color(0x00FFFFFF),
+            const Color(0x00FFFFFF),
+            _colors.glassHighlight,
+            const Color(0x00FFFFFF),
           ],
         ).createShader(band),
     );

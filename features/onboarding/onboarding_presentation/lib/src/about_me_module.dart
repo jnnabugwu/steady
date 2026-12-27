@@ -196,7 +196,7 @@ class _EditorState extends ConsumerState<_Editor> {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(OnboardingCopy.aboutMeIntro, style: SteadyType.body),
+        Text(OnboardingCopy.aboutMeIntro, style: context.steadyType.body),
         const SizedBox(height: 16),
         _Section(
           key: const Key('aboutMeTracking'),
@@ -244,8 +244,8 @@ class _EditorState extends ConsumerState<_Editor> {
                     ),
                     Text(
                       OnboardingCopy.aboutMeActivitiesFromPlan,
-                      style: SteadyType.body.copyWith(
-                        color: SteadyColors.textTertiary,
+                      style: context.steadyType.body.copyWith(
+                        color: context.steadyColors.textTertiary,
                       ),
                     ),
                   ],
@@ -357,7 +357,7 @@ class _Section extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(title, style: SteadyType.cardTitle),
+                child: Text(title, style: context.steadyType.cardTitle),
               ),
               if (paid) const PaidBadge(),
             ],
@@ -366,7 +366,9 @@ class _Section extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               reason,
-              style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textTertiary,
+              ),
             ),
           ],
           const SizedBox(height: 16),
@@ -393,7 +395,7 @@ class _ReadFailed extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 16,
       children: [
-        const Text(OnboardingCopy.readFailed, style: SteadyType.body),
+        Text(OnboardingCopy.readFailed, style: context.steadyType.body),
         PrimaryButton(
           key: const Key('aboutMeTryAgain'),
           onPressed: loading ? null : onTryAgain,
@@ -429,7 +431,7 @@ class AboutMeSettingsCard extends StatelessWidget {
       key: const Key('aboutMeSettingsRow'),
       onPressed: onOpen,
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
-      child: const SteadyCard(
+      child: SteadyCard(
         child: Row(
           spacing: 12,
           children: [
@@ -440,14 +442,20 @@ class AboutMeSettingsCard extends StatelessWidget {
                 children: [
                   Text(
                     OnboardingCopy.aboutMeTitle,
-                    style: SteadyType.cardTitle,
+                    style: context.steadyType.cardTitle,
                   ),
-                  SizedBox(height: 8),
-                  Text(OnboardingCopy.aboutMeRowDetail, style: SteadyType.body),
+                  const SizedBox(height: 8),
+                  Text(
+                    OnboardingCopy.aboutMeRowDetail,
+                    style: context.steadyType.body,
+                  ),
                 ],
               ),
             ),
-            Icon(LucideIcons.chevronRight, color: SteadyColors.textMuted),
+            Icon(
+              LucideIcons.chevronRight,
+              color: context.steadyColors.textMuted,
+            ),
           ],
         ),
       ),

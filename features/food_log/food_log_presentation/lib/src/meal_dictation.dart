@@ -180,14 +180,14 @@ class _MealDictationState extends State<MealDictation> {
         Text(
           _listening ? FoodLogCopy.listening : FoodLogCopy.tapToSpeak,
           key: const Key('mealDictationCaption'),
-          style: _captionStyle,
+          style: _captionStyle(context),
         ),
         if (_explaining) ...[
-          const Text(
+          Text(
             FoodLogCopy.voiceStaysHere,
-            key: Key('mealDictationExplainer'),
+            key: const Key('mealDictationExplainer'),
             textAlign: TextAlign.center,
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           OutlineButton(
             key: const Key('mealDictationContinue'),
@@ -200,16 +200,16 @@ class _MealDictationState extends State<MealDictation> {
             note,
             key: const Key('mealDictationNote'),
             textAlign: TextAlign.center,
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
       ],
     );
   }
 
-  static const _captionStyle = TextStyle(
+  static TextStyle _captionStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }
 
@@ -239,16 +239,20 @@ class _MicButton extends StatelessWidget {
             BoxDecoration(
               shape: BoxShape.circle,
               color: listening
-                  ? SteadyColors.accentTeal
-                  : SteadyColors.glassControlFill,
-              border: Border.all(color: SteadyColors.glassControlBorder),
+                  ? context.steadyColors.accentTeal
+                  : context.steadyColors.glassControlFill,
+              border: Border.all(
+                color: context.steadyColors.glassControlBorder,
+              ),
             ),
           ),
           child: Center(
             child: Icon(
               listening ? LucideIcons.square : LucideIcons.mic,
               size: 26,
-              color: listening ? SteadyColors.bgBase : SteadyColors.textPrimary,
+              color: listening
+                  ? context.steadyColors.bgBase
+                  : context.steadyColors.textPrimary,
             ),
           ),
         ),

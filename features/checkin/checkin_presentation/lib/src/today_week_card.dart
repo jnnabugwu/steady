@@ -179,7 +179,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
             ? "Couldn't load this week: ${error.message}"
             : "Couldn't load this week.",
         textAlign: TextAlign.center,
-        style: SteadyType.body,
+        style: context.steadyType.body,
       ),
       AsyncValue(:final value?) => CairnWeekSummary(
         data: value,
@@ -261,7 +261,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                   Text(
                     '${widget.greeting}!',
                     key: const Key('todayGreeting'),
-                    style: SteadyType.cardTitle,
+                    style: context.steadyType.cardTitle,
                   ),
                   if (quote != null) ...[
                     const SizedBox(height: 4),
@@ -276,20 +276,20 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                           Text(
                             '\u201c$quote\u201d',
                             key: const Key('todayQuote'),
-                            style: SteadyType.body.copyWith(
+                            style: context.steadyType.body.copyWith(
                               fontStyle: FontStyle.italic,
                               height: 1.3,
-                              color: SteadyColors.textPrimary,
+                              color: context.steadyColors.textPrimary,
                             ),
                           ),
                           if (widget.quoteAuthor case final author?)
                             Text(
                               author,
                               key: const Key('todayQuoteAuthor'),
-                              style: SteadyType.body.copyWith(
+                              style: context.steadyType.body.copyWith(
                                 fontSize: 12,
                                 height: 1.3,
-                                color: SteadyColors.textSecondary,
+                                color: context.steadyColors.textSecondary,
                               ),
                             ),
                         ],
@@ -304,7 +304,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                   Text(
                     ask,
                     key: const Key('charlesAsk'),
-                    style: SteadyType.body,
+                    style: context.steadyType.body,
                   ),
                   if (current != null && signOff != null)
                     Padding(
@@ -312,9 +312,9 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
                       child: Text(
                         signOff,
                         key: const Key('charlesSignOff'),
-                        style: SteadyType.body.copyWith(
+                        style: context.steadyType.body.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: SteadyColors.accentTealHover,
+                          color: context.steadyColors.accentTealHover,
                         ),
                       ),
                     ),
@@ -380,7 +380,7 @@ class _TodayWeekCardState extends ConsumerState<TodayWeekCard> {
             error is Failure
                 ? 'Something went wrong: ${error.message}'
                 : 'Something went wrong',
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         ?widget.recap,
         Row(
@@ -436,7 +436,7 @@ class _Count extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: tinted
-              ? SteadyColors.accentTealTint(0.14)
+              ? context.steadyColors.accentTealTint(0.14)
               : const Color.fromRGBO(255, 255, 255, 0.06),
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
@@ -447,18 +447,18 @@ class _Count extends StatelessWidget {
               children: [
                 TextSpan(
                   text: '$count',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: SteadyColors.textPrimary,
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
                 TextSpan(text: ' $label'),
               ],
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamilyFallback: SteadyType.fontFamilyFallback,
               fontSize: 13,
-              color: SteadyColors.textSecondary,
+              color: context.steadyColors.textSecondary,
             ),
           ),
         ),
@@ -483,11 +483,11 @@ class _ThisWeek extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
           children: [
-            const Text('THIS WEEK I PROMISE', style: SteadyType.eyebrow),
+            Text('THIS WEEK I PROMISE', style: context.steadyType.eyebrow),
             Text(
               text,
               key: const Key('weekPromise'),
-              style: SteadyType.cardTitle,
+              style: context.steadyType.cardTitle,
             ),
           ],
         ),
@@ -528,17 +528,17 @@ class _MakePromise extends StatelessWidget {
       children: [
         Text(
           last == null ? PromiseCopy.make : 'A new week',
-          style: SteadyType.cardTitle,
+          style: context.steadyType.cardTitle,
         ),
         Text(
           last == null ? PromiseCopy.makeHint : 'Last week: $last',
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
         if (last != null && kept > 0)
           Text(
             'You kept it on $kept ${kept == 1 ? 'day' : 'days'}.',
             key: const Key('promiseLastWeek'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
         if (last != null)
           OutlineButton(

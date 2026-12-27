@@ -143,13 +143,13 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
                     AsyncError(:final error) when !entry.hasValue => Text(
                       FoodLogCopy.saveProblem(error),
                       key: const Key('foodEntryError'),
-                      style: SteadyType.body,
+                      style: context.steadyType.body,
                     ),
                     _ when !entry.hasValue => null,
-                    _ when found == null || _deleted => const Text(
+                    _ when found == null || _deleted => Text(
                       FoodLogCopy.entryGone,
-                      key: Key('foodEntryGone'),
-                      style: SteadyType.body,
+                      key: const Key('foodEntryGone'),
+                      style: context.steadyType.body,
                     ),
                     _ when _editing => _editor(found, now, write),
                     _ => _details(found, now, write),
@@ -177,21 +177,23 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
         Text(
           foodEntrySummary(entry),
           key: const Key('foodEntrySummary'),
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
-        if (macros != null) Text(macros, style: SteadyType.body),
+        if (macros != null) Text(macros, style: context.steadyType.body),
         Text(
           foodDayTimeLabel(entry.loggedAt, now: now),
           key: const Key('foodEntryTime'),
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
         const SizedBox(height: 6),
-        const Text(FoodLogCopy.savedBySteady, style: _caption),
+        Text(FoodLogCopy.savedBySteady, style: _caption(context)),
         Text(
           entry.estimated
               ? FoodLogCopy.estimatedAndChecked
               : FoodLogCopy.typedByHand,
-          style: _caption,
+          style: _caption(context),
         ),
         if (write case AsyncError(:final error)) ...[
           const SizedBox(height: 10),
@@ -239,10 +241,10 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
                   ),
                 ),
               ] else ...[
-                const Text(
+                Text(
                   FoodLogCopy.deleteConfirm,
-                  key: Key('foodEntryDeleteConfirm'),
-                  style: SteadyType.body,
+                  key: const Key('foodEntryDeleteConfirm'),
+                  style: context.steadyType.body,
                 ),
                 Row(
                   spacing: 10,
@@ -332,7 +334,9 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
       children: [
         Text(
           FoodLogCopy.saveProblem(failure),
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
         if (failure is FoodLogWriteDeniedFailure)
           Align(
@@ -347,9 +351,9 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
     ),
   );
 
-  static const _caption = TextStyle(
+  static TextStyle _caption(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textMuted,
+    color: context.steadyColors.textMuted,
   );
 }

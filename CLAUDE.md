@@ -1359,6 +1359,12 @@ needs a `ShadcnApp` ancestor and no Material ones;
 its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
 `docs/technical_decisions.md`, "Feature screens are shadcn-only".
 
+**Colors come from the theme (#488).** Screens read `context.steadyColors` (`SteadyPalette`) and
+`context.steadyType`, never `SteadyColors` or a `SteadyType` style: those are the fixed dark values, for
+Charles, the cartoons and the stickers. A painter takes its colors as arguments and compares them in
+`shouldRepaint`. `app/test/theme_colors_test.dart` fails on a fixed color in a screen. Corners are
+`SteadyRadii` only, 4, 8, 16 or 32 (#490), and a dialog is a `SteadyAlertDialog`.
+
 **Loading (decided 2026-12-07, built in #227 and #228).** Every wait the person can see
 shows a progress bar (`SteadyProgressBar`) and, where content is coming, a skeleton shaped
 like it (`SteadySkeleton`), both in `ui_kit`: real progress or an indeterminate bar, never a

@@ -105,6 +105,7 @@ class WeeklyRecapPage extends ConsumerWidget {
                         ),
                       ),
                       AsyncValue(:final value?) => _content(
+                        context,
                         today: today,
                         week: week,
                         stack: value,
@@ -121,7 +122,8 @@ class WeeklyRecapPage extends ConsumerWidget {
     );
   }
 
-  Widget _content({
+  Widget _content(
+    BuildContext context, {
     required DateTime today,
     required MetricPeriod week,
     required WeekCardData stack,
@@ -152,12 +154,12 @@ class WeeklyRecapPage extends ConsumerWidget {
                       Text(
                         'Last week I promised'.toUpperCase(),
                         semanticsLabel: 'Last week I promised',
-                        style: SteadyType.eyebrow,
+                        style: context.steadyType.eyebrow,
                       ),
                       Text(
                         promise,
                         key: const Key('recapPromise'),
-                        style: SteadyType.cardTitle,
+                        style: context.steadyType.cardTitle,
                       ),
                     ],
                   ),
@@ -206,17 +208,17 @@ class WeeklyRecapPage extends ConsumerWidget {
               Text(
                 'That was last week. This one matters more.',
                 textAlign: TextAlign.center,
-                style: SteadyType.body.copyWith(
+                style: context.steadyType.body.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: SteadyColors.accentTeal,
+                  color: context.steadyColors.accentTeal,
                 ),
               ),
               Text(
                 'This recap is here through Saturday.',
                 textAlign: TextAlign.center,
-                style: SteadyType.body.copyWith(
+                style: context.steadyType.body.copyWith(
                   fontSize: 13,
-                  color: SteadyColors.textTertiary,
+                  color: context.steadyColors.textTertiary,
                 ),
               ),
             ],
@@ -269,16 +271,16 @@ class _Header extends StatelessWidget {
               header: true,
               child: Text(
                 'Weekly recap',
-                style: SteadyType.headline.copyWith(fontSize: 26),
+                style: context.steadyType.headline.copyWith(fontSize: 26),
               ),
             ),
             Text(
               recapWeekLabel(week),
               key: const Key('recapWeek'),
-              style: SteadyType.body.copyWith(
+              style: context.steadyType.body.copyWith(
                 fontSize: 13,
                 height: 1.3,
-                color: SteadyColors.accentTeal,
+                color: context.steadyColors.accentTeal,
               ),
             ),
           ],
@@ -300,7 +302,7 @@ class _RecapError extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        Text(message, style: SteadyType.body),
+        Text(message, style: context.steadyType.body),
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 44),
           child: OutlineButton(

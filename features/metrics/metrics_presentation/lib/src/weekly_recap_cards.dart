@@ -119,19 +119,19 @@ class RecapWeightCard extends StatelessWidget {
             child: Row(
               spacing: 8,
               children: [
-                const Icon(
+                Icon(
                   LucideIcons.scale,
                   size: 16,
-                  color: SteadyColors.textSecondary,
+                  color: context.steadyColors.textSecondary,
                 ),
-                const Expanded(child: Text('Weight', style: _labelStyle)),
+                Expanded(child: Text('Weight', style: _labelStyle(context))),
                 if (change != null)
                   Text(
                     change.zero ? 'Same' : '${change.value} ${change.unit}',
                     key: const Key('recapWeightChange'),
-                    style: _labelStyle.copyWith(
+                    style: _labelStyle(context).copyWith(
                       fontWeight: FontWeight.w600,
-                      color: SteadyColors.textPrimary,
+                      color: context.steadyColors.textPrimary,
                     ),
                   ),
               ],
@@ -144,20 +144,22 @@ class RecapWeightCard extends StatelessWidget {
               if (from != null) ...[
                 Expanded(
                   child: _weighIn(
+                    context,
                     from,
                     weight.fromIsFriday
                         ? 'Last Friday'
                         : 'Closest to last Friday',
                   ),
                 ),
-                const Icon(
+                Icon(
                   LucideIcons.arrowRight,
                   size: 16,
-                  color: SteadyColors.textMuted,
+                  color: context.steadyColors.textMuted,
                 ),
               ],
               Expanded(
                 child: _weighIn(
+                  context,
                   weight.to,
                   weight.toIsFriday ? 'This Friday' : 'Last weigh-in',
                 ),
@@ -181,26 +183,26 @@ class RecapWeightCard extends StatelessWidget {
     );
   }
 
-  Widget _weighIn(WeightReading reading, String label) {
+  Widget _weighIn(BuildContext context, WeightReading reading, String label) {
     final shown = formatWeight(reading.kg, unit);
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 2,
         children: [
-          Text(label, style: _labelStyle),
+          Text(label, style: _labelStyle(context)),
           Text.rich(
             TextSpan(
               text: shown.value,
-              style: SteadyType.metricValue,
+              style: context.steadyType.metricValue,
               children: [
                 TextSpan(
                   text: ' ${shown.unit}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w400,
                     letterSpacing: 0,
-                    color: SteadyColors.textMuted,
+                    color: context.steadyColors.textMuted,
                   ),
                 ),
               ],
@@ -208,16 +210,17 @@ class RecapWeightCard extends StatelessWidget {
           ),
           Text(
             reading.day == today ? 'Today' : longDay(reading.day),
-            style: _labelStyle.copyWith(color: SteadyColors.textMuted),
+            style: _labelStyle(context)
+                .copyWith(color: context.steadyColors.textMuted),
           ),
         ],
       ),
     );
   }
 
-  static const _labelStyle = TextStyle(
+  static TextStyle _labelStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
-    color: SteadyColors.textSecondary,
+    color: context.steadyColors.textSecondary,
   );
 }

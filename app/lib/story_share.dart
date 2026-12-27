@@ -183,7 +183,7 @@ class StoryCard extends StatelessWidget {
     return SizedBox.fromSize(
       size: logicalSize,
       child: ColoredBox(
-        color: SteadyColors.bgScreen,
+        color: context.steadyColors.bgScreen,
         child: Padding(
           // About 250 and 230 px once scaled: clear of Instagram's own
           // controls at the top and bottom of a Story.
@@ -251,14 +251,14 @@ class StoryCard extends StatelessWidget {
               const SizedBox(height: 12),
               // Just the word: the tortoise is on the week's cairn (#316), so
               // there's one of him on the card.
-              const Center(
+              Center(
                 child: Text(
                   'Steady',
                   style: TextStyle(
                     fontFamilyFallback: SteadyType.fontFamilyFallback,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: SteadyColors.textPrimary,
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
               ),
@@ -284,12 +284,12 @@ class _WithPromise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('My promise'.toUpperCase(), style: SteadyType.eyebrow),
+        Text('My promise'.toUpperCase(), style: context.steadyType.eyebrow),
         const SizedBox(height: 2),
         Text(
           words,
           key: const Key('storyPromise'),
-          style: SteadyType.cardTitle,
+          style: context.steadyType.cardTitle,
         ),
         const SizedBox(height: 14),
         child,
@@ -338,7 +338,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
   /// The dialog's width.
   static const _dialogWidth = 288.0;
 
-  static final Color _barrierColor = SteadyColors.bgBase.withValues(alpha: 0.8);
+  static Color _barrierColor(BuildContext context) =>
+      context.steadyColors.bgBase.withValues(alpha: 0.8);
 
   final GlobalKey _cardKey = GlobalKey();
   final GlobalKey _shareButtonKey = GlobalKey();
@@ -390,7 +391,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 6,
     children: [
-      Text('Dance'.toUpperCase(), style: SteadyType.eyebrow),
+      Text('Dance'.toUpperCase(), style: context.steadyType.eyebrow),
       Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -418,15 +419,15 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(SteadyRadii.tile),
                     color: _dance == dance
-                        ? SteadyColors.accentTealTint(0.25)
+                        ? context.steadyColors.accentTealTint(0.25)
                         : null,
                     border: Border.all(
                       color: _dance == dance
-                          ? SteadyColors.accentTeal
+                          ? context.steadyColors.accentTeal
                           : const Color(0x33FFFFFF),
                     ),
                   ),
-                  child: Text(label, style: SteadyType.body),
+                  child: Text(label, style: context.steadyType.body),
                 ),
               ),
             ),
@@ -493,11 +494,11 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     return ModalBackdrop(
       theme: ModalBackdropTheme(
         borderRadius: BorderRadius.circular(SteadyRadii.card),
-        barrierColor: _barrierColor,
+        barrierColor: _barrierColor(context),
       ),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: SteadyColors.bgCard,
+          color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.card),
         ),
         child: GlassCard(
@@ -513,14 +514,17 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text('Story'.toUpperCase(), style: SteadyType.eyebrow),
+                      Text(
+                        'Story'.toUpperCase(),
+                        style: context.steadyType.eyebrow,
+                      ),
                       Text(
                         lastWeek ? 'Share last week' : 'Share your week',
-                        style: SteadyType.cardTitle,
+                        style: context.steadyType.cardTitle,
                       ),
-                      const Text(
+                      Text(
                         "A Story-sized picture. You choose what's on it.",
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     ],
                   ),
@@ -554,7 +558,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                               child: Text(
                                 _loadError(error, lastWeek: lastWeek),
                                 textAlign: TextAlign.center,
-                                style: SteadyType.body,
+                                style: context.steadyType.body,
                               ),
                             ),
                             AsyncValue(:final value?) when loaded => ClipRRect(
@@ -636,7 +640,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     if (_shareFailure case final failure?)
                       Text(
                         "Couldn't share: ${failure.message}",
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
                     Row(
                       spacing: 8,
@@ -713,13 +717,13 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: SteadyType.body),
+        Text(label, style: context.steadyType.body),
         if (hint != null)
           Text(
             hint,
-            style: SteadyType.body.copyWith(
+            style: context.steadyType.body.copyWith(
               fontSize: 12,
-              color: SteadyColors.textMuted,
+              color: context.steadyColors.textMuted,
             ),
           ),
       ],

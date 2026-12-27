@@ -2,6 +2,7 @@ import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 
 // `LoggingStatus` is the single source of truth in `daily_metrics_domain`
 // (it types `DailyMetric.loggingStatus`); re-exported here so callers that
@@ -14,10 +15,10 @@ export 'package:daily_metrics_domain/daily_metrics_domain.dart'
 /// `CheckInLogged`/`CheckInPartial`/`CheckInSkipped`). Deliberately
 /// single-hue, no red/yellow/green (§1 non-goal: no shame visuals).
 extension on LoggingStatus {
-  Color get color => switch (this) {
-    LoggingStatus.logged => SteadyColors.statusLogged,
-    LoggingStatus.partial => SteadyColors.statusPartial,
-    LoggingStatus.skipped => SteadyColors.statusSkipped,
+  Color colorIn(SteadyPalette colors) => switch (this) {
+    LoggingStatus.logged => colors.statusLogged,
+    LoggingStatus.partial => colors.statusPartial,
+    LoggingStatus.skipped => colors.statusSkipped,
   };
 }
 
@@ -31,7 +32,10 @@ class LoggingStatusIndicator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(color: status.color, shape: BoxShape.circle),
+      decoration: BoxDecoration(
+        color: status.colorIn(context.steadyColors),
+        shape: BoxShape.circle,
+      ),
       child: const SizedBox(width: steadyDotSize, height: steadyDotSize),
     );
   }

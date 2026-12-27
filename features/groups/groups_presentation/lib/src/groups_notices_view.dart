@@ -133,7 +133,7 @@ class _Notice extends StatelessWidget {
               spacing: 6,
               children: [
                 if (title case final title?)
-                  Text(title, style: SteadyType.cardTitle),
+                  Text(title, style: context.steadyType.cardTitle),
                 GroupsFieldProblem(text),
               ],
             ),

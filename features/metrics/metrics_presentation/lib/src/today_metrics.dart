@@ -189,6 +189,7 @@ class TodayMetricTiles extends ConsumerWidget {
           onRetry: () => ref.invalidate(todayMetricsProvider(day)),
         ),
         AsyncValue(:final value?) => _withConnectHealth(
+          context,
           _withLogWeight(switch ((
             todayMetricTileRow(
               day,
@@ -266,7 +267,7 @@ class TodayMetricTiles extends ConsumerWidget {
 
   /// [content], with the "Connect Apple Health" pill under it when
   /// [onConnectHealth] is set.
-  Widget _withConnectHealth(Widget content) {
+  Widget _withConnectHealth(BuildContext context, Widget content) {
     final onConnect = onConnectHealth;
     if (onConnect == null) return content;
     return Column(
@@ -278,7 +279,7 @@ class TodayMetricTiles extends ConsumerWidget {
           height: _connectHealthHeight,
           child: Button(
             key: const Key('todayConnectHealth'),
-            style: _Message._glassPillStyle,
+            style: _Message._glassPillStyle(context),
             alignment: Alignment.center,
             leading: const Icon(LucideIcons.heartPulse, size: 16),
             onPressed: onConnect,
@@ -404,13 +405,13 @@ class _Message extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 14,
       children: [
-        Text(text, style: SteadyType.body),
+        Text(text, style: context.steadyType.body),
         if (onRetry case final onRetry?)
           SizedBox(
             height: 44,
             child: Button(
               key: const Key('todayMetricsRetry'),
-              style: _glassPillStyle,
+              style: _glassPillStyle(context),
               alignment: Alignment.center,
               onPressed: onRetry,
               child: const Text(
@@ -424,13 +425,13 @@ class _Message extends StatelessWidget {
   );
 
   /// The Pass 02 secondary pill, as on the history's error state.
-  static final AbstractButtonStyle _glassPillStyle =
+  static AbstractButtonStyle _glassPillStyle(BuildContext context) =>
       const ButtonStyle.secondary()
           .withBackgroundColor(
-            color: SteadyColors.glassControlFill,
-            hoverColor: SteadyColors.glassControlBorder,
+            color: context.steadyColors.glassControlFill,
+            hoverColor: context.steadyColors.glassControlBorder,
           )
           .withBorder(
-            border: Border.all(color: SteadyColors.glassControlBorder),
+            border: Border.all(color: context.steadyColors.glassControlBorder),
           );
 }

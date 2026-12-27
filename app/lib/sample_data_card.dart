@@ -119,15 +119,15 @@ class _SampleDataCardState extends ConsumerState<SampleDataCard> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Sample data', style: SteadyType.cardTitle),
+            Text('Sample data', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
-            Text(_describe(count), style: SteadyType.body),
+            Text(_describe(count), style: context.steadyType.body),
             if (_failed) ...[
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 "Couldn't remove the sample days. Try again.",
-                key: Key('sampleDataError'),
-                style: SteadyType.body,
+                key: const Key('sampleDataError'),
+                style: context.steadyType.body,
               ),
             ],
             const SizedBox(height: 16),

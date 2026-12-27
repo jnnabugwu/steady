@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/glass_paint.dart';
 
 /// One destination in a [GlassTabBar].
@@ -134,10 +135,10 @@ class GlassTabBar extends StatelessWidget {
           radius: SteadyRadii.tabBar,
           shadow: shadow,
         ),
-        foregroundPainter: const GlassHighlightPainter(
+        foregroundPainter: GlassHighlightPainter(
           radius: SteadyRadii.tabBar,
           // rgba(255,255,255,0.08) on the artboard: glassBorder's value.
-          color: SteadyColors.glassBorder,
+          color: context.steadyColors.glassBorder,
         ),
         child: ClipRRect(
           borderRadius: borderRadius,
@@ -145,9 +146,11 @@ class GlassTabBar extends StatelessWidget {
             filter: ImageFilter.blur(sigmaX: blurSigma, sigmaY: blurSigma),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: SteadyColors.tabBarFill,
+                color: context.steadyColors.tabBarFill,
                 borderRadius: borderRadius,
-                border: Border.all(color: SteadyColors.glassControlBorder),
+                border: Border.all(
+                  color: context.steadyColors.glassControlBorder,
+                ),
               ),
               child: SizedBox(
                 height: height,
@@ -207,17 +210,17 @@ class _GlassAddButton extends StatelessWidget {
             key: const Key('glassTabBarAdd'),
             onPressed: onPressed,
             mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
-            decoration: const WidgetStatePropertyAll(
+            decoration: WidgetStatePropertyAll(
               BoxDecoration(
-                color: SteadyColors.accentTeal,
+                color: context.steadyColors.accentTeal,
                 shape: BoxShape.circle,
               ),
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
                 LucideIcons.plus,
                 size: 28,
-                color: SteadyColors.bgBase,
+                color: context.steadyColors.bgBase,
               ),
             ),
           ),
@@ -241,8 +244,8 @@ class _GlassTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = selected
-        ? SteadyColors.accentTealHover
-        : SteadyColors.textSecondary;
+        ? context.steadyColors.accentTealHover
+        : context.steadyColors.textSecondary;
     return Semantics(
       container: true,
       button: true,
@@ -257,7 +260,7 @@ class _GlassTab extends StatelessWidget {
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
               color: selected
-                  ? SteadyColors.accentTealTint(0.18)
+                  ? context.steadyColors.accentTealTint(0.18)
                   : const Color(0x00000000),
               borderRadius: BorderRadius.circular(SteadyRadii.pill),
             ),

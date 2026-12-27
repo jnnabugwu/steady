@@ -57,7 +57,7 @@ class FirstStoneScreen extends StatelessWidget {
               ? OnboardingCopy.firstStonePlaced
               : OnboardingCopy.firstStoneHint,
           textAlign: TextAlign.center,
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
       ],
     ),
@@ -242,15 +242,15 @@ class _SampleWorkoutsCard extends StatelessWidget {
                 children: [
                   Text(
                     OnboardingCopy.healthSampleWeek.toUpperCase(),
-                    style: SteadyType.body.copyWith(
+                    style: context.steadyType.body.copyWith(
                       fontSize: 12,
-                      color: SteadyColors.textTertiary,
+                      color: context.steadyColors.textTertiary,
                     ),
                   ),
                   Text(
                     OnboardingCopy.healthSampleWorkouts,
-                    style: SteadyType.body.copyWith(
-                      color: SteadyColors.textPrimary,
+                    style: context.steadyType.body.copyWith(
+                      color: context.steadyColors.textPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -259,7 +259,9 @@ class _SampleWorkoutsCard extends StatelessWidget {
             ),
             Text(
               OnboardingCopy.healthSamplePlan,
-              style: SteadyType.body.copyWith(color: SteadyColors.accentTeal),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.accentTeal,
+              ),
             ),
           ],
         ),
@@ -269,15 +271,15 @@ class _SampleWorkoutsCard extends StatelessWidget {
             children: [
               Text(
                 name,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
                 line,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textTertiary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textTertiary,
                 ),
               ),
             ],
@@ -541,7 +543,7 @@ class _MeetCoachScreenState extends State<MeetCoachScreen> {
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(OnboardingCopy.meetCoachIntro, style: SteadyType.body),
+        Text(OnboardingCopy.meetCoachIntro, style: context.steadyType.body),
         const SizedBox(height: 28),
         const OnboardingGroupHeading(OnboardingCopy.noteLabel),
         const SizedBox(height: 10),
@@ -597,7 +599,9 @@ class FirstWeekScreen extends StatelessWidget {
             key: Key('onboardingSuggestion_$i'),
             child: Text(
               suggestion,
-              style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           ),
         if (workoutReminders case final switches?) ...[
@@ -726,7 +730,9 @@ class _WorkoutReminderSwitchesState extends State<WorkoutReminderSwitches> {
         Text(
           OnboardingCopy.remindersNotAllowed,
           key: const Key('onboardingRemindersNotAllowed'),
-          style: SteadyType.body.copyWith(color: SteadyColors.textTertiary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textTertiary,
+          ),
         ),
     ],
   );
@@ -758,15 +764,15 @@ class _ReminderRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textPrimary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
                 detail,
-                style: SteadyType.body.copyWith(
-                  color: SteadyColors.textTertiary,
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textTertiary,
                 ),
               ),
             ],
@@ -854,10 +860,10 @@ class CairnWithTortoise extends StatelessWidget {
       ),
       if (stones.contains(OnboardingStone.dimmed)) ...[
         const SizedBox(height: 24),
-        const Text(
+        Text(
           OnboardingCopy.cairnSkipped,
           textAlign: TextAlign.center,
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
       ],
     ],

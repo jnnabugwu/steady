@@ -62,13 +62,13 @@ class WorkoutsSettingsCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(WorkoutCopy.settingsTitle, style: SteadyType.cardTitle),
+          Text(WorkoutCopy.settingsTitle, style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
           Text(
             '${summary ?? WorkoutCopy.settingsNoPlan} '
             '${WorkoutCopy.settingsStorage}',
             key: const Key('workoutsSettingsSummary'),
-            style: SteadyType.body,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           Wrap(

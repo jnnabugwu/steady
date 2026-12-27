@@ -217,7 +217,7 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
           value: value,
           unit: unitLabel,
           sub: sub,
-          color: SteadyColors.textPrimary,
+          color: context.steadyColors.textPrimary,
         ),
         const SizedBox(height: 12),
         _WeightChart(
@@ -289,9 +289,9 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
         Text(
           'From Apple Health, read on this iPhone. Days without a weigh-in '
           'are skipped, and the line joins the ones you have.',
-          style: SteadyType.body.copyWith(
+          style: context.steadyType.body.copyWith(
             fontSize: 12,
-            color: SteadyColors.textTertiary,
+            color: context.steadyColors.textTertiary,
           ),
         ),
       ],
@@ -369,9 +369,11 @@ class _WeightChart extends StatelessWidget {
       children: [
         Container(
           height: height + 1,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
-              bottom: BorderSide(color: SteadyColors.glassControlBorder),
+              bottom: BorderSide(
+                color: context.steadyColors.glassControlBorder,
+              ),
             ),
           ),
           child: LayoutBuilder(
@@ -396,7 +398,7 @@ class _WeightChart extends StatelessWidget {
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: SteadyColors.glassControlBorder,
+                            color: context.steadyColors.glassControlBorder,
                           ),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(SteadyRadii.sm),
@@ -409,7 +411,7 @@ class _WeightChart extends StatelessWidget {
                       child: CustomPaint(
                         painter: _LinePainter([
                           for (final p in points) Offset(p.x, height - p.y),
-                        ]),
+                        ], context.steadyColors.textPrimary),
                       ),
                     ),
                   ),
@@ -417,12 +419,12 @@ class _WeightChart extends StatelessWidget {
                     Positioned(
                       right: 0,
                       top: 0,
-                      child: _axisLabel(formatWeight(hi, unit).value),
+                      child: _axisLabel(context, formatWeight(hi, unit).value),
                     ),
                     Positioned(
                       right: 0,
                       bottom: 2,
-                      child: _axisLabel(formatWeight(lo, unit).value),
+                      child: _axisLabel(context, formatWeight(lo, unit).value),
                     ),
                   ],
                   for (final p in points)
@@ -452,11 +454,11 @@ class _WeightChart extends StatelessWidget {
     );
   }
 
-  static Widget _axisLabel(String text) => IgnorePointer(
+  static Widget _axisLabel(BuildContext context, String text) => IgnorePointer(
     child: ExcludeSemantics(
       child: Text(
         text,
-        style: const TextStyle(fontSize: 11, color: SteadyColors.textMuted),
+        style: TextStyle(fontSize: 11, color: context.steadyColors.textMuted),
       ),
     ),
   );
@@ -491,8 +493,13 @@ class _Point extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: SteadyColors.textPrimary.withValues(alpha: on ? 1 : 0.7),
-              border: Border.all(color: SteadyColors.bgScreen, width: 2),
+              color: context.steadyColors.textPrimary.withValues(
+                alpha: on ? 1 : 0.7,
+              ),
+              border: Border.all(
+                color: context.steadyColors.bgScreen,
+                width: 2,
+              ),
             ),
           ),
         ),
@@ -502,9 +509,10 @@ class _Point extends StatelessWidget {
 }
 
 class _LinePainter extends CustomPainter {
-  _LinePainter(this.points);
+  _LinePainter(this.points, this.color);
 
   final List<Offset> points;
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -516,7 +524,7 @@ class _LinePainter extends CustomPainter {
     canvas.drawPath(
       path,
       Paint()
-        ..color = SteadyColors.textPrimary.withValues(alpha: 0.55)
+        ..color = color.withValues(alpha: 0.55)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeJoin = StrokeJoin.round
@@ -525,7 +533,8 @@ class _LinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) => !listEquals(old.points, points);
+  bool shouldRepaint(_LinePainter old) =>
+      old.color != color || !listEquals(old.points, points);
 }
 
 /// The week view's "Week before" row: its average weigh-in.
@@ -550,19 +559,19 @@ class _WeekBeforeCard extends StatelessWidget {
           Expanded(
             child: Text(
               'Week before · ${_range(period)}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: SteadyColors.textSecondary,
+                color: context.steadyColors.textSecondary,
               ),
             ),
           ),
           Text(
             f == null ? '—' : '${f.value} ${f.unit} average',
             key: const Key('weightWeekBefore'),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
-              color: SteadyColors.textPrimary,
+              color: context.steadyColors.textPrimary,
             ),
           ),
         ],
@@ -593,7 +602,7 @@ class _WeightWeekByWeek extends StatelessWidget {
         children: [
           Text(
             'Week by week · average'.toUpperCase(),
-            style: SteadyType.eyebrow,
+            style: context.steadyType.eyebrow,
           ),
           for (final w in weeks)
             Row(
@@ -601,9 +610,9 @@ class _WeightWeekByWeek extends StatelessWidget {
                 Expanded(
                   child: Text(
                     _range((start: w.start, end: w.end, days: const [])),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: SteadyColors.textSecondary,
+                      color: context.steadyColors.textSecondary,
                     ),
                   ),
                 ),
@@ -614,10 +623,10 @@ class _WeightWeekByWeek extends StatelessWidget {
                             '${formatWeight(w.averageKg!, unit).unit}'
                             ' · ${w.count} '
                             '${w.count == 1 ? 'weigh-in' : 'weigh-ins'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: SteadyColors.textPrimary,
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
               ],

@@ -128,9 +128,9 @@ class FoodTodayCard extends ConsumerWidget {
               cantReadWaiting)
             Semantics(
               header: true,
-              child: const Text(
+              child: Text(
                 FoodLogCopy.foodToday,
-                style: SteadyType.cardTitle,
+                style: context.steadyType.cardTitle,
               ),
             ),
           if (macros != null)
@@ -144,12 +144,11 @@ class FoodTodayCard extends ConsumerWidget {
             label: FoodLogCopy.loadingToday,
             skeleton: compact ? null : const _MealsSkeleton(),
             child: switch (entries) {
-              AsyncError() when !entries.hasValue && pending.isEmpty =>
-                const Text(
-                  FoodLogCopy.cantReadToday,
-                  key: Key('foodTodayError'),
-                  style: SteadyType.body,
-                ),
+              AsyncError() when !entries.hasValue && pending.isEmpty => Text(
+                FoodLogCopy.cantReadToday,
+                key: const Key('foodTodayError'),
+                style: context.steadyType.body,
+              ),
               _ when !entries.hasValue && pending.isEmpty => null,
               _ when rows.isEmpty =>
                 compact
@@ -159,17 +158,17 @@ class FoodTodayCard extends ConsumerWidget {
                             ? FoodLogCopy.nothingYetPlus
                             : FoodLogCopy.nothingYet,
                         key: const Key('foodTodayEmpty'),
-                        style: SteadyType.body,
+                        style: context.steadyType.body,
                       ),
               _ => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 14,
                 children: [
                   if (entries.hasError && !entries.hasValue)
-                    const Text(
+                    Text(
                       FoodLogCopy.cantReadToday,
-                      key: Key('foodTodayError'),
-                      style: SteadyType.body,
+                      key: const Key('foodTodayError'),
+                      style: context.steadyType.body,
                     ),
                   for (final row in rows)
                     switch (row) {
@@ -192,10 +191,10 @@ class FoodTodayCard extends ConsumerWidget {
             },
           ),
           if (cantReadWaiting)
-            const Text(
+            Text(
               FoodLogCopy.cantReadWaiting,
-              key: Key('foodTodayPendingError'),
-              style: SteadyType.body,
+              key: const Key('foodTodayPendingError'),
+              style: context.steadyType.body,
             ),
           if (logFood != null)
             SizedBox(
@@ -334,12 +333,14 @@ class _PendingMealRow extends ConsumerWidget {
           foodItemsSummary(meal.meal.estimate!.items),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: SteadyType.body.copyWith(color: SteadyColors.textPrimary),
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+          ),
         ),
         Text(
           FoodLogCopy.readyRow(meal.meal.estimate!.totalKcal),
           key: Key('foodTodayPendingReady-$id'),
-          style: _caption,
+          style: _caption(context),
         ),
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -351,7 +352,7 @@ class _PendingMealRow extends ConsumerWidget {
         ),
       ],
       PendingMealStatus.nothingFound => [
-        const Text(FoodLogCopy.nothingFoundRow, style: SteadyType.body),
+        Text(FoodLogCopy.nothingFoundRow, style: context.steadyType.body),
         Wrap(spacing: 10, runSpacing: 10, children: [addByHand, discard]),
       ],
       PendingMealStatus.failed => [
@@ -361,7 +362,7 @@ class _PendingMealRow extends ConsumerWidget {
             photosAvailable: photosAvailable,
           ),
           key: Key('foodTodayPendingProblem-$id'),
-          style: SteadyType.body,
+          style: context.steadyType.body,
         ),
         Wrap(
           spacing: 10,
@@ -384,7 +385,7 @@ class _PendingMealRow extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
-        Text('$when · $how', style: _caption),
+        Text('$when · $how', style: _caption(context)),
         ...body,
       ],
     );
@@ -429,7 +430,7 @@ class _MealRows extends StatelessWidget {
         key: Key('foodTodayMeal-${meal.mealId}'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${foodTimeLabel(meal.at)} · $how', style: _caption),
+          Text('${foodTimeLabel(meal.at)} · $how', style: _caption(context)),
           for (final item in meal.items) _EntryRow(item, onEntrySelected),
         ],
       );
@@ -457,13 +458,16 @@ class _MealRows extends StatelessWidget {
                   title,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              Text(foodKcalLabel(total, about: about), style: SteadyType.body),
+              Text(
+                foodKcalLabel(total, about: about),
+                style: context.steadyType.body,
+              ),
             ],
           ),
         ),
@@ -474,7 +478,7 @@ class _MealRows extends StatelessWidget {
             FoodLogCopy.mealTag.toLowerCase(),
           ].join(' · '),
           key: Key('foodTodayMealCaption-${meal.mealId}'),
-          style: _caption,
+          style: _caption(context),
         ),
         for (final item in meal.items) _EntryRow(item, onEntrySelected),
       ],
@@ -509,18 +513,18 @@ class _EntryRow extends StatelessWidget {
                   name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: SteadyType.body.copyWith(
-                    color: SteadyColors.textPrimary,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              Text(kcal, style: SteadyType.body),
+              Text(kcal, style: context.steadyType.body),
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 LucideIcons.chevronRight,
                 size: 16,
-                color: SteadyColors.textMuted,
+                color: context.steadyColors.textMuted,
               ),
             ],
           ),
@@ -546,8 +550,8 @@ class _MealsSkeleton extends StatelessWidget {
   );
 }
 
-const _caption = TextStyle(
+TextStyle _caption(BuildContext context) => TextStyle(
   fontFamilyFallback: SteadyType.fontFamilyFallback,
   fontSize: 13,
-  color: SteadyColors.textMuted,
+  color: context.steadyColors.textMuted,
 );

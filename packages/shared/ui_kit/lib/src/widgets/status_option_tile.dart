@@ -1,6 +1,7 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
+import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/widgets/logging_status_indicator.dart';
 
 /// One of the check-in options ("Went well" / "Partly" / "Not today"),
@@ -53,9 +54,9 @@ class StatusOptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
     final swatch = switch (status) {
-      LoggingStatus.logged => SteadyColors.statusLogged,
-      LoggingStatus.partial => SteadyColors.statusPartial,
-      LoggingStatus.skipped => SteadyColors.statusSkipped,
+      LoggingStatus.logged => context.steadyColors.statusLogged,
+      LoggingStatus.partial => context.steadyColors.statusPartial,
+      LoggingStatus.skipped => context.steadyColors.statusSkipped,
     };
     return Semantics(
       container: true,
@@ -74,13 +75,13 @@ class StatusOptionTile extends StatelessWidget {
           decoration: WidgetStatePropertyAll(
             BoxDecoration(
               color: selected
-                  ? SteadyColors.accentTealTint(0.16)
+                  ? context.steadyColors.accentTealTint(0.16)
                   : unselectedFill,
               borderRadius: BorderRadius.circular(SteadyRadii.option),
               border: Border.all(
                 color: selected
-                    ? SteadyColors.accentTealTint(0.65)
-                    : SteadyColors.glassBorder,
+                    ? context.steadyColors.accentTealTint(0.65)
+                    : context.steadyColors.glassBorder,
               ),
             ),
           ),
@@ -111,8 +112,8 @@ class StatusOptionTile extends StatelessWidget {
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: enabled
-                        ? SteadyColors.textPrimary
-                        : SteadyColors.textDisabled,
+                        ? context.steadyColors.textPrimary
+                        : context.steadyColors.textDisabled,
                   ),
                 ),
               ),
