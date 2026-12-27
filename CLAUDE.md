@@ -1380,6 +1380,17 @@ the bar. Screens write it once as `SteadyLoading(loading:, label:, skeleton:, ch
 `child` `null` until there's content. No screen uses a spinner (`CircularProgressIndicator`);
 new screens don't either. Rules and timing: `docs/ux_practices.md`.
 
+**Boulders (#491).** A day in a cairn is a grey boulder drawn in code (`Boulder`, `ui_kit`): a lit top, a
+shaded side, and specks and a crack only when it's big enough. How the day went is its **size and grey, never a
+color**: Partly is smaller, "Not today" smaller still and darker (still a boulder, never a gap), tonight's a dashed
+outline until it's answered and then a slightly different grey. An earlier day with no answer has no boulder, only a
+faint place; the ones above settle onto what's there, inside a height that never changes (`CairnWeek.stackHeight`).
+**The shape comes from the date** (`boulderSeed(day, who:)`), so a past week never changes: pass
+`CairnWeek(seed: boulderSeed(firstDay))`, and don't touch the outlines or the random numbers in `boulder.dart`
+without knowing it redraws everyone's past. Friends' stacks have a faint tint each (`context.steadyColors.boulderTints`);
+your own is plain grey. Workouts from Health are boulders too (`WorkoutStone`, `WorkoutCell`). Charles's three stones,
+the stickers and the app icon keep their colors.
+
 **The mascot (#176).** `SteadyTortoise` (`ui_kit`) is the "Cairn carrier": a tortoise
 carrying the icon's three stones (tan, mauve, blue), drawn with a `CustomPainter`, no Rive
 or image assets. Its colours are `SteadyColors.mascot*` tokens plus existing ones. It takes

@@ -4,6 +4,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
 import 'package:ui_kit/src/steady_palette.dart';
+import 'package:ui_kit/src/widgets/boulder.dart';
 import 'package:ui_kit/src/widgets/logging_status_indicator.dart';
 
 /// One day of the 7-day window that [CairnWeek] stacks.
@@ -36,23 +37,22 @@ class CairnDay {
   final int? caloriesEaten;
 }
 
-/// The signature Pass 02 piece: the week as a cairn (§10, artboard
-/// "A2 · Native Glass, stacked week"). Each day of the 7-day window is a
-/// stone stacked on the one before; the first day of the window sits at the
-/// bottom.
+/// The week as a cairn (§10; boulders since #491). Each day of the 7-day
+/// window is a grey boulder resting on the one before; the first day of the
+/// window sits at the bottom.
 ///
-/// - Logged, partial and skipped days are filled from the status ladder.
-///   **A skipped day is still a stone**, dimmer and with a faint border,
-///   never removed: the stack never falls (product doc §1, no shame
-///   visuals).
-/// - A day with no status (today, before check-in) is a dashed teal
-///   outline stone.
-/// - Days after today in the window have no stone yet, only a faint letter:
-///   the stone gets placed when that day comes. The slot keeps its height,
-///   so the stack doesn't shift as the week fills.
-/// - Widths, x-offsets and rotations are fixed per position (the artboard's
-///   values), never random, so the stack looks hand-balanced and goldens
-///   stay stable.
+/// - A day that went well is a full boulder and a partly one is smaller.
+///   **A "Not today" is still a boulder**, small and darker, never removed:
+///   the stack never falls (product doc §1, no shame visuals).
+/// - Today, before check-in, is a dashed teal outline. Answered, it's a
+///   slightly different grey from the rest.
+/// - An earlier day with no answer has no boulder, only a faint place that
+///   the next one rests on.
+/// - Days after today have nothing yet but a faint letter.
+/// - Smaller boulders let the ones above settle, and their letters with
+///   them, inside a height that never changes ([stackHeight]).
+/// - A boulder's shape comes from [seed] and its place in the week, so a
+///   week never changes shape between launches ([boulderSeed]).
 ///
 /// - When any day has [CairnDay.caloriesEaten], a column of tan numbers
 ///   sits right of the stones, one per day that has a value ([width] plus
@@ -75,6 +75,8 @@ class CairnWeek extends StatelessWidget {
     this.promised = false,
     this.quietGaps = false,
     this.spokenLabel,
+    this.seed = 0,
+    this.color,
     super.key,
   }) : assert(days.length == 7, 'CairnWeek needs exactly 7 days.');
 
@@ -99,6 +101,13 @@ class CairnWeek extends StatelessWidget {
   /// Read instead of [semanticsLabel], such as with whose week it is.
   final String? spokenLabel;
 
+  /// The first day's [boulderSeed]; each day after it adds one.
+  final int seed;
+
+  /// The boulders' grey, or null for [SteadyPalette.boulder]: a friend's
+  /// tint ([SteadyColors.boulderTints]).
+  final Color? color;
+
   /// Width of the letters and stones. The artboard's card uses 150. The
   /// calories column, when shown, adds [caloriesWidth].
   final double width;
@@ -111,21 +120,40 @@ class CairnWeek extends StatelessWidget {
   /// How long today's stone takes to drop into place.
   static const dropDuration = Duration(milliseconds: 350);
 
-  /// Vertical gap between stones.
-  static const stoneGap = 3.0;
-
-  /// The artboard's stone shapes, bottom to top: width, x-offset (px) and
-  /// rotation (degrees). Copied exactly; the 4th stone is deliberately a
-  /// little wider than the 3rd.
-  static const _shapes = <({double width, double dx, double rotation})>[
-    (width: 100, dx: 0, rotation: 0),
-    (width: 90, dx: 4, rotation: -2),
-    (width: 84, dx: -3, rotation: 1.5),
-    (width: 88, dx: 2, rotation: -1),
-    (width: 76, dx: -4, rotation: 2),
-    (width: 68, dx: 3, rotation: -1.5),
-    (width: 58, dx: 0, rotation: 1),
+  /// The boulders of a week that went well, bottom to top: width, height
+  /// and x-offset. The 4th is deliberately about as wide as the 3rd.
+  static const boulders = <({double width, double height, double dx})>[
+    (width: 110, height: 35, dx: 0),
+    (width: 99, height: 32, dx: 3),
+    (width: 90, height: 29, dx: -2),
+    (width: 91, height: 27, dx: 2),
+    (width: 78, height: 24, dx: -3),
+    (width: 68, height: 22, dx: 2),
+    (width: 56, height: 19, dx: 0),
   ];
+
+  /// The whole stack's height, whatever the days hold.
+  static const stackHeight = 188.0;
+
+  /// How far each boulder reaches down behind the one it rests on.
+  static const _overlap = 2.0;
+
+  /// A row is never shorter than its letter.
+  static const _minRowHeight = 14.0;
+
+  /// The height of the row of the day at [index]: its boulder's, so rows
+  /// beside the stack can stay level with their day.
+  double rowHeight(int index) {
+    final full = boulders[index].height;
+    if (_isUpcoming(index) || _isPending(index)) return full;
+    final status = days[index].status;
+    return status == null
+        ? _minRowHeight
+        : math.max(_minRowHeight, full * CairnStone.scaleOf(status).height);
+  }
+
+  bool _isPending(int index) =>
+      days[index].isToday && days[index].status == null && !quietGaps;
 
   static const _labelWidth = 12.0;
   static const _labelGap = 8.0;
@@ -179,36 +207,32 @@ class CairnWeek extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox(
         width: width + (_showsCalories ? caloriesWidth : 0),
+        height: stackHeight,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: stoneGap,
-          children: [
-            // Top to bottom, so the first day of the window lands at the
-            // bottom (the artboard's column-reverse).
-            for (var i = days.length - 1; i >= 0; i--) _row(context, i),
-          ],
+          // Bottom up, so each boulder is drawn over the one it rests on.
+          verticalDirection: VerticalDirection.up,
+          children: [for (var i = 0; i < days.length; i++) _row(context, i)],
         ),
       ),
     );
     final onToday = onTodayPressed;
     final today = _todayIndex;
     if (onToday == null || today < 0) return stack;
-    // The row's top from the top of the stack, then a few px of room each
-    // side (clamped inside the stack, which is all a Stack hit-tests).
-    const pitch = CairnStone.height + stoneGap;
-    const target = 30.0;
-    final rowTop = (days.length - 1 - today) * pitch;
-    final double top = math.max(0, rowTop - (target - CairnStone.height) / 2);
-    final stackHeight =
-        days.length * CairnStone.height + (days.length - 1) * stoneGap;
+    // Today's row and some room each side, kept inside the stack, which is
+    // all a Stack hit-tests.
+    const target = 44.0;
+    var bottom = rowHeight(today) / 2 - target / 2;
+    for (var i = 0; i < today; i++) {
+      bottom += rowHeight(i);
+    }
     return Stack(
       children: [
         stack,
         Positioned(
-          top: top,
+          bottom: bottom.clamp(0, stackHeight - target),
           left: 0,
           right: 0,
-          height: math.min(target, stackHeight - top),
+          height: target,
           child: Semantics(
             button: true,
             label: 'Check in for tonight',
@@ -225,7 +249,6 @@ class CairnWeek extends StatelessWidget {
 
   Widget _row(BuildContext context, int i) {
     final day = days[i];
-    final shape = _shapes[i];
     final upcoming = _isUpcoming(i);
     final labelColor = day.isToday
         ? context.steadyColors.accentTealHover
@@ -233,7 +256,7 @@ class CairnWeek extends StatelessWidget {
         ? context.steadyColors.textDisabled
         : context.steadyColors.textMuted;
     return SizedBox(
-      height: CairnStone.height,
+      height: rowHeight(i),
       child: Row(
         children: [
           SizedBox(
@@ -253,26 +276,17 @@ class CairnWeek extends StatelessWidget {
           ),
           const SizedBox(width: _labelGap),
           Expanded(
-            child: Center(
+            child: OverflowBox(
+              alignment: Alignment.bottomCenter,
+              minWidth: 0,
+              minHeight: 0,
+              maxHeight: double.infinity,
               // Same element in every row (positional state), so today's
               // drop state survives rebuilds; only its child changes.
               child: _DropIn(
                 isToday: day.isToday,
                 status: day.status,
-                child: upcoming
-                    ? SizedBox(width: shape.width, height: CairnStone.height)
-                    : Transform.translate(
-                        offset: Offset(shape.dx, 0),
-                        child: Transform.rotate(
-                          angle: shape.rotation * math.pi / 180,
-                          child: quietGaps && day.status == null
-                              ? CairnStone.slot(width: shape.width)
-                              : CairnStone(
-                                  status: day.status,
-                                  width: shape.width,
-                                ),
-                        ),
-                      ),
+                child: upcoming ? const SizedBox.shrink() : _boulder(i),
               ),
             ),
           ),
@@ -296,6 +310,53 @@ class CairnWeek extends StatelessWidget {
     );
   }
 
+  Widget _boulder(int i) {
+    final day = days[i];
+    final (:width, height: _, :dx) = boulders[i];
+    // The bottom one rests on the ground.
+    final overlap = i == 0 ? 0.0 : _overlap;
+    // Its row and the overlap, whatever its size: no boulder floats.
+    final reach = rowHeight(i) + overlap;
+    final status = day.status;
+    if (status == null && !_isPending(i)) {
+      // Short of its row by the overlap, so two in a row don't run together
+      // and a boulder above still reaches it.
+      return Transform.translate(
+        offset: Offset(dx, 0),
+        child: CairnStone.slot(
+          width: width * .7,
+          height: rowHeight(i) - _overlap,
+        ),
+      );
+    }
+    return Transform.translate(
+      offset: Offset(dx, overlap),
+      child: CairnStone(
+        status: status,
+        width: width,
+        height: status == null
+            ? reach
+            : reach / CairnStone.scaleOf(status).height,
+        seed: seed + i,
+        tonight: day.isToday,
+        color: color,
+        load: _loadOn(i),
+      ),
+    );
+  }
+
+  /// The boulder resting on the one at [i], for its shadow.
+  ({double width, double dx})? _loadOn(int i) {
+    final above = i + 1;
+    if (above >= days.length || _isUpcoming(above)) return null;
+    final status = days[above].status;
+    if (status == null) return null;
+    return (
+      width: boulders[above].width * CairnStone.scaleOf(status).width,
+      dx: boulders[above].dx - boulders[i].dx,
+    );
+  }
+
   static TextStyle _caloriesStyle(BuildContext context) => TextStyle(
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 11,
@@ -316,111 +377,109 @@ String formatKcal(int kcal) {
   return buffer.toString();
 }
 
-/// A single cairn stone: a 15px-tall rounded bar filled from the status
-/// ladder. Skipped is [SteadyColors.statusSkipped] with a 1px white 0.14
-/// border; a null status is a transparent stone with a 1.5px dashed teal
-/// (0.75) outline. Used by [CairnWeek]; usable alone (e.g. a legend
-/// swatch or the share card).
+/// A single day's stone in a cairn: a [Boulder] for how the day went, or a
+/// dashed teal outline for a null status. Used by [CairnWeek]; usable alone
+/// (a legend's or an option's swatch).
+///
+/// [width] and [height] are the room a day that went well fills. A partly
+/// or a "Not today" boulder is smaller by [scaleOf].
 class CairnStone extends StatelessWidget {
-  /// Creates a stone [width] wide in [status]'s style.
-  const CairnStone({required this.status, required this.width, super.key})
-    : _slot = false;
+  /// Creates a stone in [status]'s style.
+  const CairnStone({
+    required this.status,
+    required this.width,
+    this.height = defaultHeight,
+    this.seed = 0,
+    this.tonight = false,
+    this.scaled = true,
+    this.color,
+    this.load,
+    super.key,
+  }) : _slot = false;
 
   /// Creates the faint place where a stone would be: no outline, nothing
   /// that asks for one.
-  const CairnStone.slot({required this.width, super.key})
-    : status = null,
-      _slot = true;
+  const CairnStone.slot({
+    required this.width,
+    this.height = defaultHeight,
+    super.key,
+  }) : status = null,
+       seed = 0,
+       tonight = false,
+       scaled = false,
+       color = null,
+       load = null,
+       _slot = true;
 
   final bool _slot;
 
   /// The stone's status; null draws the dashed "not checked in yet" outline.
   final LoggingStatus? status;
 
-  /// The stone's width. Its height is always [height].
+  /// The width of a full stone.
   final double width;
 
-  /// Stone height.
-  static const height = 15.0;
+  /// The height of a full stone.
+  final double height;
+
+  /// Picks the boulder's shape ([boulderSeed]).
+  final int seed;
+
+  /// Whether this is today's, which is a slightly different grey.
+  final bool tonight;
+
+  /// Whether the size follows the status. Onboarding's stones are all full
+  /// size, and only dimmer for a skipped step.
+  final bool scaled;
+
+  /// The grey, or null for the palette's.
+  final Color? color;
+
+  /// [Boulder.load].
+  final ({double width, double dx})? load;
+
+  /// The height when none is given.
+  static const defaultHeight = 20.0;
+
+  /// How much of a full stone's width and height [status] fills.
+  static Size scaleOf(LoggingStatus status) => switch (status) {
+    LoggingStatus.logged => const Size(1, 1),
+    LoggingStatus.partial => const Size(.72, .74),
+    LoggingStatus.skipped => const Size(.54, .58),
+  };
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size(width, height),
-      painter: _StonePainter(status, slot: _slot, colors: context.steadyColors),
+    final colors = context.steadyColors;
+    final status = this.status;
+    if (_slot) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.overlayTint(0.09),
+          borderRadius: BorderRadius.circular(SteadyRadii.sm),
+        ),
+        child: SizedBox(width: width, height: height),
+      );
+    }
+    if (status == null) {
+      return Boulder.outline(
+        seed: seed,
+        width: width,
+        height: height,
+        color: colors.accentTealTint(0.75),
+      );
+    }
+    final scale = scaled ? scaleOf(status) : const Size(1, 1);
+    return Boulder(
+      seed: seed,
+      width: width * scale.width,
+      height: height * scale.height,
+      color: status == LoggingStatus.skipped
+          ? colors.boulderQuiet
+          : color ?? (tonight ? colors.boulderTonight : colors.boulder),
+      load: load,
     );
   }
-}
-
-class _StonePainter extends CustomPainter {
-  const _StonePainter(this.status, {required this.slot, required this.colors});
-
-  final LoggingStatus? status;
-  final bool slot;
-  final SteadyPalette colors;
-
-  /// The artboard's 8px radius. CSS clamps it to half the 15px height, so
-  /// the ends are full semicircles; clamp the same way.
-  static const _radius = 8.0;
-
-  static const _dashWidth = 1.5;
-  static const _dash = 4.0;
-  static const _dashGap = 3.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = Radius.circular(math.min(_radius, size.shortestSide / 2));
-    final rrect = RRect.fromRectAndRadius(Offset.zero & size, radius);
-    switch (status) {
-      case null when slot:
-        canvas.drawRRect(rrect, Paint()..color = colors.placeholder);
-      case LoggingStatus.logged:
-        canvas.drawRRect(rrect, Paint()..color = colors.statusLogged);
-      case LoggingStatus.partial:
-        canvas.drawRRect(rrect, Paint()..color = colors.statusPartial);
-      case LoggingStatus.skipped:
-        canvas
-          ..drawRRect(rrect, Paint()..color = colors.statusSkipped)
-          // 1px border inside the box (CSS box-sizing: border-box).
-          ..drawRRect(
-            rrect.deflate(0.5),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1
-              ..color = colors.overlayTint(0.14),
-          );
-      case null:
-        _paintDashed(canvas, rrect.deflate(_dashWidth / 2));
-    }
-  }
-
-  /// Flutter has no dashed border: walk the rounded rect's outline with
-  /// `PathMetric` and stroke evenly spaced dashes. The dash/gap pair is
-  /// stretched slightly so a whole number of dashes fits and the pattern
-  /// closes without a short or doubled dash at the seam.
-  void _paintDashed(Canvas canvas, RRect outline) {
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = _dashWidth
-      ..color = colors.accentTealTint(0.75);
-    final dashes = Path();
-    for (final metric in (Path()..addRRect(outline)).computeMetrics()) {
-      final count = math.max(1, (metric.length / (_dash + _dashGap)).round());
-      final period = metric.length / count;
-      final dash = period * _dash / (_dash + _dashGap);
-      for (var i = 0; i < count; i++) {
-        final start = i * period;
-        dashes.addPath(metric.extractPath(start, start + dash), Offset.zero);
-      }
-    }
-    canvas.drawPath(dashes, paint);
-  }
-
-  @override
-  bool shouldRepaint(_StonePainter oldDelegate) =>
-      oldDelegate.colors != colors ||
-      oldDelegate.status != status ||
-      oldDelegate.slot != slot;
 }
 
 /// Drops today's stone into place when its status goes from null to a
@@ -513,27 +572,10 @@ class CairnLegend extends StatelessWidget {
   /// The same days passed to [CairnWeek].
   final List<CairnDay> days;
 
-  static List<(LoggingStatus, String, String, Color)> _entries(
-    BuildContext context,
-  ) => [
-    (
-      LoggingStatus.logged,
-      'Went well',
-      'Kept it',
-      context.steadyColors.statusLogged,
-    ),
-    (
-      LoggingStatus.partial,
-      'Partly',
-      'Partly',
-      context.steadyColors.statusPartial,
-    ),
-    (
-      LoggingStatus.skipped,
-      'Not today',
-      'Not today',
-      context.steadyColors.statusSkipped,
-    ),
+  static const _entries = <(LoggingStatus, String, String)>[
+    (LoggingStatus.logged, 'Went well', 'Kept it'),
+    (LoggingStatus.partial, 'Partly', 'Partly'),
+    (LoggingStatus.skipped, 'Not today', 'Not today'),
   ];
 
   @override
@@ -542,23 +584,18 @@ class CairnLegend extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 6,
       children: [
-        for (final (status, label, promiseLabel, color) in _entries(context))
+        for (final (status, label, promiseLabel) in _entries)
           if (!compact || status == LoggingStatus.skipped)
             MergeSemantics(
               child: Row(
                 spacing: 8,
                 children: [
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(
-                        SteadyRadii.indicator,
-                      ),
-                      border: Border.all(
-                        color: context.steadyColors.overlayTint(0.12),
-                      ),
+                  SizedBox(
+                    width: 16,
+                    height: 11,
+                    child: Center(
+                      child: CairnStone(status: status, width: 16, height: 11),
                     ),
-                    child: const SizedBox(width: 16, height: 7),
                   ),
                   Expanded(
                     child: Text(

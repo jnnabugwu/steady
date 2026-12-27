@@ -203,6 +203,7 @@ class _People extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final people = week.startingWith(memberId);
+    final tints = context.steadyColors.boulderTints;
     final cards = [
       for (final (i, person) in people.indexed)
         _PersonCard(
@@ -210,6 +211,8 @@ class _People extends StatelessWidget {
           week: week,
           person: person,
           isYou: person.memberId == memberId,
+          // Yours is the cairn's own grey; friends' have a faint tint.
+          tint: person.memberId == memberId ? null : tints[i % tints.length],
           today: today,
           received: waves[person.memberId],
           sent: sent,
@@ -253,6 +256,7 @@ class _PersonCard extends StatelessWidget {
     required this.week,
     required this.person,
     required this.isYou,
+    required this.tint,
     required this.today,
     required this.received,
     required this.sent,
@@ -263,6 +267,9 @@ class _PersonCard extends StatelessWidget {
   final GroupWeek week;
   final PersonWeek person;
   final bool isYou;
+
+  /// Their boulders' grey, or `null` for the cairn's own.
+  final Color? tint;
   final DateTime today;
   final ReceivedWave? received;
 
@@ -325,6 +332,12 @@ class _PersonCard extends StatelessWidget {
       child: CairnWeek(
         width: 132,
         quietGaps: true,
+        // Your own stack here is the one on Today.
+        seed: boulderSeed(
+          GroupsWeekCopy.daysOf(week).first,
+          who: isYou ? '' : person.memberId,
+        ),
+        color: tint,
         spokenLabel: GroupsWeekCopy.spokenStack(
           name: isYou ? null : person.name,
           week: week,

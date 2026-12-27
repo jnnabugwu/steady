@@ -2338,6 +2338,32 @@ values.
 
 ---
 
+## A day is a grey boulder, and its size says how it went (2026-12-27)
+
+**Decision:** the cairn's smooth teal bars become uneven grey boulders (#491), drawn in code in both
+looks. Partly is a smaller boulder; "Not today" is smaller still and darker, and still a boulder.
+Tonight's is a dashed outline until it's answered, then a slightly different grey. An earlier day with
+no answer has no boulder, only a faint place, where it used to have the same dashed outline as tonight.
+
+**Why:** the stones looked like progress bars. Rock is what a cairn is made of, and size reads at a
+glance without a color that could look like praise or blame.
+
+**The shape comes from the date,** through a small random number generator of our own, not `dart:math`'s,
+which may change between Dart versions. The same day is the same boulder on every launch and iPhone, and a
+test holds the numbers still.
+
+**Boulders settle.** A smaller one takes a shorter row, so nothing floats, and the letters and calories
+move with their day. The stack's box keeps one height (188, was 123), so Today's card is about 58 points
+taller and never jumps.
+
+**Friends are grey with a faint tint each,** as mocked, by their place in the group; your own is plain
+grey, the same boulders as on Today. A stronger color per person was the other choice.
+
+**Left alone:** Charles's three stones, his stickers and the app icon keep their colors. They're him, not
+a day.
+
+---
+
 ## Light and dark are two palettes, and pictures stay dark (2026-12-27)
 
 **Decision:** every color a screen uses has a dark and a light value (#488). The light ones come from

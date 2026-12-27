@@ -291,6 +291,7 @@ class _ItemRow extends StatelessWidget {
                 children: [
                   for (var i = 0; i < stones; i++)
                     WorkoutStone(
+                      seed: i,
                       mark: i < recorded
                           ? WorkoutMark.recorded
                           : i < recorded + yes

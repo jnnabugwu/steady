@@ -79,11 +79,9 @@ class CairnWeekCard extends ConsumerWidget {
     ].any((d) => !d.isBefore(weekStart) && d.isBefore(end));
   }
 
-  /// The cairn's height: 7 stones and 6 gaps, so the loading and error
-  /// states don't make the card jump when the week arrives.
-  static const double _cairnHeight =
-      CairnStone.height * DateTime.daysPerWeek +
-      CairnWeek.stoneGap * (DateTime.daysPerWeek - 1);
+  /// The cairn's height, so the loading and error states don't make the card
+  /// jump when the week arrives.
+  static const double _cairnHeight = CairnWeek.stackHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -300,6 +298,7 @@ class CairnWeekSummary extends StatelessWidget {
         CairnWeek(
           key: const Key('checkInCairn'),
           days: days,
+          seed: boulderSeed(first),
           promised: promised,
           onTodayPressed: onTodayPressed,
         ),
@@ -355,9 +354,6 @@ class _CairnSkeleton extends StatelessWidget {
   /// The width the cairn will take, with its calories column if known.
   final double cairnWidth;
 
-  /// The cairn's stone widths, top to bottom (CairnWeek's shapes).
-  static const _stoneWidths = <double>[58, 68, 76, 88, 84, 90, 100];
-
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -368,14 +364,14 @@ class _CairnSkeleton extends StatelessWidget {
           SizedBox(
             width: cairnWidth,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              spacing: CairnWeek.stoneGap,
+              mainAxisAlignment: MainAxisAlignment.end,
+              spacing: 2,
               children: [
-                for (final width in _stoneWidths)
+                for (final stone in CairnWeek.boulders.reversed)
                   SteadySkeleton.box(
-                    width: width,
-                    height: CairnStone.height,
-                    radius: CairnStone.height / 2,
+                    width: stone.width,
+                    height: stone.height - 2,
+                    radius: SteadyRadii.sm,
                   ),
               ],
             ),

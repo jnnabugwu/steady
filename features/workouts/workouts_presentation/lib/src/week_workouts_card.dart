@@ -212,6 +212,7 @@ class _View extends StatelessWidget {
               cells: [
                 for (final d in days)
                   WorkoutCell(
+                    seed: boulderSeed(d),
                     mark: item.recorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
                         : item.saidYes.any((a) => _sameDay(a.date, d)) ||
@@ -239,6 +240,7 @@ class _View extends StatelessWidget {
               cells: [
                 for (final d in days)
                   WorkoutCell(
+                    seed: boulderSeed(d),
                     mark: otherRecorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
                         : otherLogged.any((w) => _sameDay(w.date, d))

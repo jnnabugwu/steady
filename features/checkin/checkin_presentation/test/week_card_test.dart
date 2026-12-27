@@ -87,10 +87,16 @@ void main() {
         ],
       );
       // No day is "today" on a share image, so no day is drawn as still to
-      // come: every day keeps its stone.
+      // come: every day keeps its place.
       expect(cairn.days.where((d) => d.isToday), isEmpty);
       expect(cairn.semanticsLabel, contains('Friday at the bottom'));
-      expect(find.byType(CairnStone), findsNWidgets(7));
+      expect(
+        find.descendant(
+          of: find.byType(CairnWeek),
+          matching: find.byType(CairnStone),
+        ),
+        findsNWidgets(7),
+      );
       expect(find.byType(CairnLegend), findsOneWidget);
     });
 
@@ -145,7 +151,7 @@ void main() {
       // stone is the first day).
       final row = tester.getCenter(find.byKey(const Key('weekCardNumbers_0')));
       final stones = find.byType(CairnStone);
-      final bottomStone = tester.getCenter(stones.last);
+      final bottomStone = tester.getCenter(stones.first);
       expect(row.dy, moreOrLessEquals(bottomStone.dy, epsilon: 0.5));
       expect(tester.takeException(), isNull);
     });

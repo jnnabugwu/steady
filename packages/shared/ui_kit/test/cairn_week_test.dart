@@ -73,10 +73,8 @@ Widget _host(Widget child, {bool disableAnimations = false}) => ShadcnApp(
 );
 
 /// The stones on screen, bottom of the stack first.
-List<CairnStone> _stones(WidgetTester tester) {
-  final stones = tester.widgetList<CairnStone>(find.byType(CairnStone));
-  return stones.toList().reversed.toList();
-}
+List<CairnStone> _stones(WidgetTester tester) =>
+    tester.widgetList<CairnStone>(find.byType(CairnStone)).toList();
 
 /// Letters on screen, bottom of the stack first.
 List<String> _letters(WidgetTester tester) => tester
@@ -84,23 +82,22 @@ List<String> _letters(WidgetTester tester) => tester
       find.descendant(of: find.byType(CairnWeek), matching: find.byType(Text)),
     )
     .map((t) => t.data!)
-    .toList()
-    .reversed
     .toList();
 
 Color? _letterColor(WidgetTester tester, int fromBottom) => tester
     .widgetList<Text>(
       find.descendant(of: find.byType(CairnWeek), matching: find.byType(Text)),
     )
-    .toList()
-    .reversed
     .elementAt(fromBottom)
     .style
     ?.color;
 
+/// The stone at [fromBottom]: they're built bottom first.
+Finder _stoneAt(int fromBottom) => find.byType(CairnStone).at(fromBottom);
+
 /// The opacity of the drop-in wrapper around the stone at [fromBottom].
 double _stoneOpacity(WidgetTester tester, int fromBottom) {
-  final stone = find.byType(CairnStone).at(6 - fromBottom);
+  final stone = _stoneAt(fromBottom);
   final fade = tester.widget<FadeTransition>(
     find.ancestor(of: stone, matching: find.byType(FadeTransition)).first,
   );
@@ -125,66 +122,126 @@ void main() {
         LoggingStatus.logged,
         null,
       ]);
-      // The artboard's widths, bottom to top (the 4th is wider than the
-      // 3rd on purpose).
-      expect(_stones(tester).map((s) => s.width), [
-        100,
-        90,
-        84,
-        88,
-        76,
-        68,
-        58,
-      ]);
       // The bottom stone sits physically below the top one.
       expect(
-        tester.getCenter(find.byType(CairnStone).last).dy,
-        greaterThan(tester.getCenter(find.byType(CairnStone).first).dy),
+        tester.getCenter(_stoneAt(0)).dy,
+        greaterThan(tester.getCenter(_stoneAt(6)).dy),
       );
-      expect(tester.getSize(find.byType(CairnWeek)), const Size(150, 123));
+      expect(
+        tester.getSize(find.byType(CairnWeek)),
+        const Size(150, CairnWeek.stackHeight),
+      );
     });
 
-    testWidgets('fills logged and partial stones from the status ladder', (
+    testWidgets('partly is smaller, not today smaller still and darker', (
       tester,
     ) async {
       await tester.pumpWidget(
-        _host(const CairnStone(status: LoggingStatus.logged, width: 100)),
+        _host(
+          CairnWeek(
+            days: _week([
+              LoggingStatus.logged,
+              LoggingStatus.partial,
+              LoggingStatus.skipped,
+              LoggingStatus.logged,
+              LoggingStatus.logged,
+              LoggingStatus.logged,
+              LoggingStatus.logged,
+            ]),
+          ),
+        ),
       );
-      expect(
-        find.byType(CairnStone),
-        paints..rrect(color: SteadyColors.statusLogged),
-      );
-
-      await tester.pumpWidget(
-        _host(const CairnStone(status: LoggingStatus.partial, width: 100)),
-      );
-      expect(
-        find.byType(CairnStone),
-        paints..rrect(color: SteadyColors.statusPartial),
-      );
+      final boulders = tester
+          .widgetList<Boulder>(find.byType(Boulder))
+          .toList();
+      double share(int i) => boulders[i].width / CairnWeek.boulders[i].width;
+      expect(share(0), 1);
+      expect(share(1), closeTo(.72, .001));
+      expect(share(2), closeTo(.54, .001));
+      expect(boulders[0].color, SteadyColors.boulder);
+      expect(boulders[1].color, SteadyColors.boulder);
+      expect(boulders[2].color, SteadyColors.boulderQuiet);
+      // Tonight's, once answered.
+      expect(boulders[6].color, SteadyColors.boulderTonight);
     });
 
-    testWidgets('a skipped day is still a stone, with a faint border', (
+    testWidgets('a "Not today" is still a stone, a whole week of them too', (
       tester,
     ) async {
       await tester.pumpWidget(
         _host(CairnWeek(days: _week(List.filled(7, LoggingStatus.skipped)))),
       );
-      // Never removed: a whole week of skips is still seven stones.
-      expect(find.byType(CairnStone), findsNWidgets(7));
+      expect(find.byType(Boulder), findsNWidgets(7));
+      expect(tester.takeException(), isNull);
+    });
 
+    testWidgets('every boulder rests on the one below, whatever the days '
+        'held', (tester) async {
+      const l = LoggingStatus.logged;
+      const p = LoggingStatus.partial;
+      const s = LoggingStatus.skipped;
+      for (final statuses in <List<LoggingStatus?>>[
+        [l, l, l, l, l, l, l],
+        [l, p, s, l, null, p, s],
+        [s, null, null, p, l, s, l],
+      ]) {
+        await tester.pumpWidget(_host(CairnWeek(days: _week(statuses))));
+        final rects = [for (var i = 0; i < 7; i++) tester.getRect(_stoneAt(i))];
+        final week = tester.getRect(find.byType(CairnWeek));
+        expect(rects.first.bottom, closeTo(week.bottom, .01));
+        for (var i = 1; i < 7; i++) {
+          // Two empty places in a row are drawn apart.
+          if (statuses[i] == null && statuses[i - 1] == null) continue;
+          expect(
+            rects[i].bottom,
+            greaterThanOrEqualTo(rects[i - 1].top),
+            reason: '$statuses, stone $i floats',
+          );
+        }
+        expect(rects.last.top, greaterThanOrEqualTo(week.top));
+      }
+    });
+
+    testWidgets('an earlier day with no answer has no boulder and no outline', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        _host(const CairnStone(status: LoggingStatus.skipped, width: 100)),
+        _host(
+          CairnWeek(
+            days: _week([
+              LoggingStatus.logged,
+              null,
+              LoggingStatus.logged,
+              null,
+              null,
+              null,
+              null,
+            ], today: 3),
+          ),
+        ),
+      );
+      // Friday, Sunday and tonight's outline.
+      expect(find.byType(Boulder), findsNWidgets(3));
+    });
+
+    testWidgets('a day keeps its boulder: the seed is its place in time', (
+      tester,
+    ) async {
+      final friday = DateTime(2026, 12, 18);
+      await tester.pumpWidget(
+        _host(
+          CairnWeek(
+            days: _week(List.filled(7, LoggingStatus.logged)),
+            seed: boulderSeed(friday),
+          ),
+        ),
       );
       expect(
-        find.byType(CairnStone),
-        paints
-          ..rrect(color: SteadyColors.statusSkipped)
-          ..rrect(
-            style: PaintingStyle.stroke,
-            strokeWidth: 1,
-            color: const Color.fromRGBO(255, 255, 255, 0.14),
-          ),
+        tester.widgetList<Boulder>(find.byType(Boulder)).map((b) => b.seed),
+        [
+          for (var i = 0; i < 7; i++)
+            boulderSeed(DateTime(friday.year, friday.month, friday.day + i)),
+        ],
       );
     });
 
@@ -200,7 +257,8 @@ void main() {
           color: SteadyColors.accentTealTint(0.75),
         ),
       );
-      expect(find.byType(CairnStone), isNot(paints..rrect()));
+      // Nothing inside it: no face, no clip.
+      expect(find.byType(CairnStone), isNot(paints..clipPath()));
     });
 
     testWidgets("today's letter is teal, the others muted", (tester) async {
@@ -237,7 +295,10 @@ void main() {
       expect(_letterColor(tester, 3), SteadyColors.accentTealHover);
       expect(_letterColor(tester, 4), SteadyColors.textDisabled);
       // The stack keeps its height while the week fills.
-      expect(tester.getSize(find.byType(CairnWeek)), const Size(150, 123));
+      expect(
+        tester.getSize(find.byType(CairnWeek)),
+        const Size(150, CairnWeek.stackHeight),
+      );
     });
 
     testWidgets('works for a non-Friday anchor', (tester) async {
@@ -355,7 +416,7 @@ void main() {
         _host(CairnWeek(days: _artboardWeek(LoggingStatus.logged))),
       );
       expect(_stoneOpacity(tester, 6), 0);
-      double topY() => tester.getCenter(find.byType(CairnStone).first).dy;
+      double topY() => tester.getCenter(_stoneAt(6)).dy;
       final start = topY();
 
       await tester.pump(const Duration(milliseconds: 100));
@@ -370,7 +431,10 @@ void main() {
       // 1.6 stone heights in all.
       expect(start, lessThan(falling));
       expect(falling, lessThan(resting));
-      expect(resting - start, closeTo(1.6 * CairnStone.height, 0.01));
+      expect(
+        resting - start,
+        closeTo(1.6 * tester.getSize(_stoneAt(6)).height, 0.01),
+      );
       expect(_stones(tester).last.status, LoggingStatus.logged);
       // Other stones never animate.
       expect(_stoneOpacity(tester, 0), 1);
@@ -560,7 +624,7 @@ void _todayButtonTests() {
       );
     });
 
-    testWidgets('the button sits on today\'s row, at the top of the stack', (
+    testWidgets("the button covers today's stone, inside the stack", (
       tester,
     ) async {
       await pump(
@@ -569,8 +633,11 @@ void _todayButtonTests() {
       );
       final stack = tester.getRect(find.byType(CairnWeek));
       final button = tester.getRect(find.byKey(const Key('cairnTodayButton')));
-      expect(button.top, stack.top);
-      expect(button.height, greaterThanOrEqualTo(CairnStone.height));
+      final stone = tester.getRect(_stoneAt(6));
+      expect(button.height, greaterThanOrEqualTo(44));
+      expect(button.top, lessThanOrEqualTo(stone.top));
+      expect(button.bottom, greaterThanOrEqualTo(stone.bottom));
+      expect(button.top, greaterThanOrEqualTo(stack.top));
       expect(button.bottom, lessThanOrEqualTo(stack.bottom));
     });
   });

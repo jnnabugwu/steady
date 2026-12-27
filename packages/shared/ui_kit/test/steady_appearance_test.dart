@@ -105,6 +105,27 @@ void main() {
         expect(ladder[0], greaterThanOrEqualTo(3));
       });
 
+      test('a boulder stands out from the card, and a number on it', () {
+        // 3:1 for a shape that says something (WCAG 1.4.11): its face on
+        // dark, its shaded underside on light.
+        final light = look == Brightness.light;
+        for (final (name, grey) in [
+          ('boulder', c.boulder),
+          ('boulderTonight', c.boulderTonight),
+        ]) {
+          final edge = light
+              ? Color.from(
+                  alpha: 1,
+                  red: grey.r * .58,
+                  green: grey.g * .58,
+                  blue: grey.b * .58,
+                )
+              : grey;
+          expect(_contrast(edge, glass), greaterThanOrEqualTo(3), reason: name);
+        }
+        readable('onBoulder', c.onBoulder, 'a boulder', c.boulder);
+      });
+
       testWidgets('a delete button can be read', (tester) async {
         await tester.pumpWidget(
           _app(

@@ -9,9 +9,9 @@ import 'package:ui_kit/ui_kit.dart';
 /// glow, then the week's [CairnWeek] stack as the hero inside a glass card,
 /// with its [CairnLegend] below.
 ///
-/// Every day is a stone, whatever happened (product doc §1: no shame
-/// visuals, the stack never falls). A day with no check-in is the cairn's
-/// dashed outline stone.
+/// Every day checked in is a boulder, whatever happened (product doc §1: no
+/// shame visuals, the stack never falls). A day with no check-in is only a
+/// faint place in the stack.
 ///
 /// Calories and steps appear only when [showNumbers] is `true`, each beside
 /// its own day's stone; the share flow keeps it off unless the user opts in
@@ -70,6 +70,12 @@ class WeekCard extends StatelessWidget {
         ? [for (final day in data.days) _numbersFor(context, day)]
         : const <List<_Number>>[];
     final hasNumbers = numbers.any((n) => n.isNotEmpty);
+    final cairn = CairnWeek(
+      key: const Key('weekCardCairn'),
+      days: cairnDays,
+      promised: promised,
+      seed: boulderSeed(first),
+    );
 
     return ClipRect(
       child: ColoredBox(
@@ -130,14 +136,13 @@ class WeekCard extends StatelessWidget {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    CairnWeek(
-                                      key: const Key('weekCardCairn'),
-                                      days: cairnDays,
-                                      promised: promised,
-                                    ),
+                                    cairn,
                                     if (hasNumbers) ...[
                                       const SizedBox(width: 12),
-                                      _NumbersColumn(numbers: numbers),
+                                      _NumbersColumn(
+                                        numbers: numbers,
+                                        rowHeight: cairn.rowHeight,
+                                      ),
                                     ],
                                   ],
                                 ),
@@ -225,43 +230,46 @@ class _Number {
   final Color color;
 }
 
-/// Each day's opt-in numbers, one row per stone, laid out on the cairn's
-/// own row rhythm ([CairnStone.height] rows, [CairnWeek.stoneGap] apart,
-/// first day at the bottom) so a row sits level with its day's stone. A day
+/// Each day's opt-in numbers, one row per stone, in the cairn's own rows
+/// ([CairnWeek.rowHeight], first day at the bottom) so a row sits level with
+/// its day's stone. A day
 /// with no numbers keeps an empty row; nothing is invented for it.
 class _NumbersColumn extends StatelessWidget {
-  const _NumbersColumn({required this.numbers});
+  const _NumbersColumn({required this.numbers, required this.rowHeight});
 
   final List<List<_Number>> numbers;
+  final double Function(int index) rowHeight;
 
   static TextStyle _style(BuildContext context) => context.steadyType.eyebrow
       .copyWith(fontSize: 10, height: 1, letterSpacing: 0.2);
 
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.start,
-    spacing: CairnWeek.stoneGap,
-    children: [
-      for (var i = numbers.length - 1; i >= 0; i--)
-        SizedBox(
-          key: Key('weekCardNumbers_$i'),
-          height: CairnStone.height,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (j, number) in numbers[i].indexed) ...[
-                if (j > 0) Text(' · ', style: _style(context)),
-                Text(
-                  number.text,
-                  style: _style(context).copyWith(color: number.color),
-                  maxLines: 1,
-                  softWrap: false,
-                ),
+  Widget build(BuildContext context) => SizedBox(
+    height: CairnWeek.stackHeight,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.end,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = numbers.length - 1; i >= 0; i--)
+          SizedBox(
+            key: Key('weekCardNumbers_$i'),
+            height: rowHeight(i),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (j, number) in numbers[i].indexed) ...[
+                  if (j > 0) Text(' · ', style: _style(context)),
+                  Text(
+                    number.text,
+                    style: _style(context).copyWith(color: number.color),
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }

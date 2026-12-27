@@ -7,6 +7,7 @@ export 'src/steady_appearance.dart';
 export 'src/steady_palette.dart';
 export 'src/steady_theme.dart';
 export 'src/stickers/charles_sticker.dart';
+export 'src/widgets/boulder.dart';
 export 'src/widgets/cairn_week.dart';
 export 'src/widgets/dismiss_keyboard_on_tap.dart';
 export 'src/widgets/glass_card.dart';

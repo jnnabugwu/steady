@@ -150,6 +150,30 @@ abstract final class SteadyColors {
   /// Skipped.
   static const statusSkipped = Color(0xFF212827);
 
+  // The cairn's boulders (#491). How a day went is a boulder's size and
+  // grey, never a color.
+
+  /// A day's boulder.
+  static const boulder = Color(0xFF8B9494);
+
+  /// Tonight's boulder once it's answered: a slightly different grey.
+  static const boulderTonight = Color(0xFFA7B3B0);
+
+  /// A "Not today" boulder: smaller and darker, still a boulder.
+  static const boulderQuiet = Color(0xFF555E5D);
+
+  /// A number on a [boulder].
+  static const onBoulder = Color(0xFF07100E);
+
+  /// Friends' boulders in a group: greys with a faint tint, one a person.
+  static const boulderTints = [
+    Color(0xFF8E9790),
+    Color(0xFF989391),
+    Color(0xFF87919A),
+    Color(0xFF99958A),
+    Color(0xFF8F8E99),
+  ];
+
   // What light and dark each need their own of (#488).
 
   /// Behind a dialog: [bgBase] at 0.80.

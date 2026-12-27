@@ -47,6 +47,10 @@ class SteadyPalette {
     required this.statusLogged,
     required this.statusPartial,
     required this.statusSkipped,
+    required this.boulder,
+    required this.boulderTonight,
+    required this.boulderQuiet,
+    required this.onBoulder,
     required this.workout,
     required this.workoutDimmed,
     required this.onAccent,
@@ -97,6 +101,10 @@ class SteadyPalette {
     statusLogged: SteadyColors.statusLogged,
     statusPartial: SteadyColors.statusPartial,
     statusSkipped: SteadyColors.statusSkipped,
+    boulder: SteadyColors.boulder,
+    boulderTonight: SteadyColors.boulderTonight,
+    boulderQuiet: SteadyColors.boulderQuiet,
+    onBoulder: SteadyColors.onBoulder,
     workout: SteadyColors.workout,
     workoutDimmed: SteadyColors.workoutDimmed,
     onAccent: SteadyColors.bgBase,
@@ -151,6 +159,10 @@ class SteadyPalette {
     statusLogged: Color(0xFF3F857B),
     statusPartial: Color(0xFF96BFB7),
     statusSkipped: Color(0xFFDDE5E1),
+    boulder: SteadyColors.boulder,
+    boulderTonight: Color(0xFF8FA09C),
+    boulderQuiet: Color(0xFFB3BCB9),
+    onBoulder: SteadyColors.onBoulder,
     workout: Color(0xFF586840),
     workoutDimmed: Color(0x73586840),
     onAccent: Color(0xFFFFFFFF),
@@ -281,6 +293,18 @@ class SteadyPalette {
   /// [SteadyColors.statusSkipped].
   final Color statusSkipped;
 
+  /// [SteadyColors.boulder].
+  final Color boulder;
+
+  /// [SteadyColors.boulderTonight].
+  final Color boulderTonight;
+
+  /// [SteadyColors.boulderQuiet].
+  final Color boulderQuiet;
+
+  /// [SteadyColors.onBoulder].
+  final Color onBoulder;
+
   /// [SteadyColors.workout].
   final Color workout;
 
@@ -314,6 +338,9 @@ class SteadyPalette {
 
   /// The soft light at the top of Today, fading to nothing.
   final Color glow;
+
+  /// [SteadyColors.boulderTints]: the same in both looks.
+  List<Color> get boulderTints => SteadyColors.boulderTints;
 
   /// [accentTeal] at the given [alpha].
   Color accentTealTint(double alpha) => accentTeal.withValues(alpha: alpha);
@@ -361,6 +388,10 @@ class SteadyPalette {
     statusLogged,
     statusPartial,
     statusSkipped,
+    boulder,
+    boulderTonight,
+    boulderQuiet,
+    onBoulder,
     workout,
     workoutDimmed,
     onAccent,

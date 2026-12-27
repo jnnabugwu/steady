@@ -28,9 +28,9 @@ enum OnboardingStone {
 ///
 /// Built from [CairnStone], the same stone drawing as [CairnWeek] (and so
 /// Today and the share card), without the week's day letters or calories.
-/// [stones] holds one entry per slot, bottom first; widths, x-offsets and
-/// rotations are fixed per slot (the first seven are [CairnWeek]'s), never
-/// random, so the stack looks hand-balanced and stays stable.
+/// [stones] holds one entry per slot, bottom first; each slot's boulder is
+/// fixed, never random, so the stack stays the same. A skipped step's is
+/// dimmer, not smaller.
 ///
 /// When a slot goes from [OnboardingStone.pending] or
 /// [OnboardingStone.none] to placed or dimmed, its stone drops into place
@@ -50,33 +50,35 @@ class OnboardingCairn extends StatelessWidget {
   /// Overrides the default screen-reader label ([defaultSemanticsLabel]).
   final String? semanticsLabel;
 
-  /// The stone shapes, bottom to top: width, x-offset (px) and rotation
-  /// (degrees). The first seven are [CairnWeek]'s artboard values; the rest
-  /// keep narrowing so a ten-stone stack still tapers.
-  static const shapes = <({double width, double dx, double rotation})>[
-    (width: 100, dx: 0, rotation: 0),
-    (width: 90, dx: 4, rotation: -2),
-    (width: 84, dx: -3, rotation: 1.5),
-    (width: 88, dx: 2, rotation: -1),
-    (width: 76, dx: -4, rotation: 2),
-    (width: 68, dx: 3, rotation: -1.5),
-    (width: 58, dx: 0, rotation: 1),
-    (width: 52, dx: -2, rotation: -1),
-    (width: 46, dx: 2, rotation: 1.5),
-    (width: 40, dx: 0, rotation: -1),
+  /// The boulders, bottom to top: width and x-offset. They narrow all the
+  /// way up, so a ten-stone stack still tapers.
+  static const shapes = <({double width, double dx})>[
+    (width: 86, dx: 0),
+    (width: 79, dx: 3),
+    (width: 72, dx: -2),
+    (width: 73, dx: 2),
+    (width: 65, dx: -3),
+    (width: 58, dx: 2),
+    (width: 52, dx: 0),
+    (width: 47, dx: -2),
+    (width: 41, dx: 2),
+    (width: 35, dx: 0),
   ];
+
+  /// How far apart the stones sit.
+  static const _pitch = 18.0;
+
+  /// Each stone reaches down behind the one it rests on.
+  static const _stoneHeight = 20.0;
 
   /// The most stones a stack holds: one per entry in [shapes].
   static const maxStones = 10;
 
-  /// The stack's width: the widest stone plus room for the offsets and
-  /// rotations.
+  /// The stack's width: the widest stone plus room for the offsets.
   static const double width = 112;
 
   /// The height of a stack of [count] slots.
-  static double heightFor(int count) => count <= 0
-      ? 0
-      : count * CairnStone.height + (count - 1) * CairnWeek.stoneGap;
+  static double heightFor(int count) => math.max(0, count) * _pitch;
 
   /// The label read for [stones] when no [semanticsLabel] is given, e.g.
   /// "Your cairn: 4 stones, 1 of them dimmer for a skipped step. The next
@@ -121,11 +123,9 @@ class OnboardingCairn extends StatelessWidget {
         width: width,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: CairnWeek.stoneGap,
-          children: [
-            // Top to bottom, so the first slot lands at the bottom.
-            for (var i = stones.length - 1; i >= 0; i--) _slot(i),
-          ],
+          // Bottom up, so each stone is drawn over the one it rests on.
+          verticalDirection: VerticalDirection.up,
+          children: [for (var i = 0; i < stones.length; i++) _slot(i)],
         ),
       ),
     );
@@ -138,32 +138,45 @@ class OnboardingCairn extends StatelessWidget {
       // Keyed by slot, so a stack that grows a slot keeps each slot's drop
       // state with its own stone.
       key: ValueKey<int>(i),
-      height: CairnStone.height,
-      child: Center(
+      height: _pitch,
+      child: OverflowBox(
+        alignment: Alignment.bottomCenter,
+        minWidth: 0,
+        minHeight: 0,
+        maxHeight: double.infinity,
         // Same element per slot (positional state), so a slot's drop state
         // survives rebuilds; only its child changes.
         child: _StoneDrop(
           stone: stone,
           child: stone == OnboardingStone.none
-              ? SizedBox(width: shape.width, height: CairnStone.height)
+              ? const SizedBox.shrink()
               : Transform.translate(
-                  offset: Offset(shape.dx, 0),
-                  child: Transform.rotate(
-                    angle: shape.rotation * math.pi / 180,
-                    child: CairnStone(
-                      status: switch (stone) {
-                        OnboardingStone.placed => LoggingStatus.logged,
-                        OnboardingStone.dimmed => LoggingStatus.skipped,
-                        OnboardingStone.pending || OnboardingStone.none => null,
-                      },
-                      width: shape.width,
-                    ),
+                  offset: Offset(shape.dx, i == 0 ? 0 : _stoneHeight - _pitch),
+                  child: CairnStone(
+                    status: switch (stone) {
+                      OnboardingStone.placed => LoggingStatus.logged,
+                      OnboardingStone.dimmed => LoggingStatus.skipped,
+                      OnboardingStone.pending || OnboardingStone.none => null,
+                    },
+                    width: shape.width,
+                    height: i == 0 ? _pitch : _stoneHeight,
+                    seed: i + 1,
+                    scaled: false,
+                    load: i + 1 < stones.length && _isPlaced(stones[i + 1])
+                        ? (
+                            width: shapes[i + 1].width,
+                            dx: shapes[i + 1].dx - shape.dx,
+                          )
+                        : null,
                   ),
                 ),
         ),
       ),
     );
   }
+
+  static bool _isPlaced(OnboardingStone stone) =>
+      stone == OnboardingStone.placed || stone == OnboardingStone.dimmed;
 }
 
 /// Drops a slot's stone into place when it goes from pending or empty to

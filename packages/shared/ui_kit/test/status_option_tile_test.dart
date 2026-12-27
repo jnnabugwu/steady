@@ -81,24 +81,11 @@ void main() {
       expect(taps, 1);
     });
 
-    testWidgets('the swatch takes the status ladder colour', (tester) async {
-      for (final (status, colour) in [
-        (LoggingStatus.logged, SteadyColors.statusLogged),
-        (LoggingStatus.partial, SteadyColors.statusPartial),
-        (LoggingStatus.skipped, SteadyColors.statusSkipped),
-      ]) {
+    testWidgets('shows the stone the answer adds', (tester) async {
+      for (final status in LoggingStatus.values) {
         await tester.pumpWidget(tile(selected: false, status: status));
-        final swatch = tester.widget<DecoratedBox>(
-          find
-              .ancestor(
-                of: find.byWidgetPredicate(
-                  (w) => w is SizedBox && w.width == 22 && w.height == 9,
-                ),
-                matching: find.byType(DecoratedBox),
-              )
-              .first,
-        );
-        expect((swatch.decoration as BoxDecoration).color, colour);
+        final stone = tester.widget<CairnStone>(find.byType(CairnStone));
+        expect(stone.status, status);
       }
     });
 
