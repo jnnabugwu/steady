@@ -12,7 +12,7 @@ import 'package:ui_kit/ui_kit.dart';
 import 'helpers/fake_health_kit_repository.dart';
 import 'helpers/fake_metrics_repository.dart';
 
-/// The Week tab's weight row and the chips on its day cards (#351). The
+/// The Week tab's weight row, and the chips in Every day (#351). The
 /// history reads Health for the 30 days ending on the real today, so these
 /// days are relative to it.
 void main() {
@@ -50,6 +50,7 @@ void main() {
     WidgetTester tester,
     FakeHealthKitRepository fake, {
     bool weight = true,
+    bool everyDay = false,
   }) async {
     tester.view.physicalSize = const Size(390, 1600);
     tester.view.devicePixelRatio = 1;
@@ -62,12 +63,18 @@ void main() {
         ],
         child: ShadcnApp(
           theme: steadyTheme,
-          home: MetricsHistoryModule(
-            today: today,
-            onOpenSettings: () {},
-            onOpenMetric: (m, d) => openedMetrics.add((m, d)),
-            onOpenWeight: weight ? openedWeight.add : null,
-          ),
+          home: everyDay
+              ? EveryDayModule(
+                  today: today,
+                  onClosed: () {},
+                  onOpenMetric: (m, d) => openedMetrics.add((m, d)),
+                  onOpenWeight: weight ? openedWeight.add : null,
+                )
+              : MetricsHistoryModule(
+                  today: today,
+                  scene: const SizedBox.shrink(),
+                  onOpenWeight: weight ? () => openedWeight.add(null) : null,
+                ),
         ),
       ),
     );
@@ -80,15 +87,31 @@ void main() {
     await pump(tester, health());
 
     expect(find.byKey(const Key('historyWeightRow')), findsOneWidget);
-    expect(find.text('Weight · today'), findsOneWidget);
+    expect(find.text('82.5 kg'), findsOneWidget);
     expect(
-      tester.widget<Text>(find.byKey(const Key('historyWeightValue'))).data,
-      '82.5',
+      find.text(
+        'Weighed today · −1.5 kg since ${formatShortDay(twentyDaysAgo)}',
+      ),
+      findsOneWidget,
     );
-    expect(
-      tester.widget<Text>(find.byKey(const Key('historyWeightChange'))).data,
-      '−1.5 kg since ${formatShortDay(twentyDaysAgo)}',
-    );
+  });
+
+  testWidgets('a weigh-in from this week says its weekday, an older one its '
+      'date', (tester) async {
+    for (final (day, says) in [
+      (twoDaysAgo, RegExp(r'^Weighed \w+day$')),
+      (twentyDaysAgo, 'Weighed ${formatShortDay(twentyDaysAgo)}'),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await pump(
+        tester,
+        FakeHealthKitRepository(
+          weightUnit: WeightUnit.kilograms,
+          days: [HealthDayTotals(date: day, weightKg: 82.5)],
+        ),
+      );
+      expect(find.textContaining(says), findsOneWidget);
+    }
   });
 
   testWidgets('the weight row opens Weight on the current week', (
@@ -102,7 +125,7 @@ void main() {
 
   testWidgets('a day with a weigh-in has a weight chip that opens Weight on '
       'that day', (tester) async {
-    await pump(tester, health());
+    await pump(tester, health(), everyDay: true);
 
     // Today's card only: twoDaysAgo has no weigh-in, and twentyDaysAgo has
     // no card.
@@ -115,7 +138,7 @@ void main() {
   testWidgets('each metric chip opens its metric on its own day', (
     tester,
   ) async {
-    await pump(tester, health());
+    await pump(tester, health(), everyDay: true);
 
     await tester.tap(find.text('2,000 kcal eaten'));
     await tester.tap(find.text('4,000 steps'));
@@ -129,7 +152,7 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await pump(tester, health());
+    await pump(tester, health(), everyDay: true);
 
     final chip = find.widgetWithText(MetricAccentChip, '82.5 kg');
     expect(
@@ -151,7 +174,7 @@ void main() {
     tester,
   ) async {
     repository.onGetRange = (_, _) => Ok([DailyMetric(date: today)]);
-    await pump(tester, health());
+    await pump(tester, health(), everyDay: true);
 
     await tester.tap(find.text('No calories logged'));
     expect(openedMetrics, isEmpty);
@@ -159,11 +182,9 @@ void main() {
 
   testWidgets('weight is shown in the unit Health uses', (tester) async {
     await pump(tester, health(unit: WeightUnit.pounds));
+    expect(find.text('181.9 lb'), findsOneWidget);
 
-    expect(
-      tester.widget<Text>(find.byKey(const Key('historyWeightValue'))).data,
-      '181.9',
-    );
+    await pump(tester, health(unit: WeightUnit.pounds), everyDay: true);
     expect(find.widgetWithText(MetricAccentChip, '181.9 lb'), findsOneWidget);
   });
 
@@ -173,6 +194,8 @@ void main() {
     await pump(tester, health(), weight: false);
 
     expect(find.byKey(const Key('historyWeightRow')), findsNothing);
+
+    await pump(tester, health(), weight: false, everyDay: true);
     expect(find.widgetWithText(MetricAccentChip, '82.5 kg'), findsNothing);
     // The metric chips still open their metric.
     await tester.tap(find.text('4,000 steps'));
@@ -183,6 +206,8 @@ void main() {
     await pump(tester, FakeHealthKitRepository());
 
     expect(find.byKey(const Key('historyWeightRow')), findsNothing);
+
+    await pump(tester, FakeHealthKitRepository(), everyDay: true);
     expect(find.byType(MetricAccentChip), findsWidgets);
     expect(find.widgetWithText(MetricAccentChip, '82.5 kg'), findsNothing);
   });

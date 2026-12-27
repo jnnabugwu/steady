@@ -349,7 +349,7 @@ void main() {
         workout('walking', DateTime(2026, 12, 14, 12), minutes: 30),
       ];
       await pump(tester, WeekWorkoutsCard(day: monday, onEditPlan: () {}));
-      expect(find.text('WORKOUTS · DEC 11 – DEC 17'), findsOneWidget);
+      expect(find.text('Workouts this week'), findsOneWidget);
       // Three recorded plus one yes.
       expect(find.text('4 so far'), findsOneWidget);
       expect(find.byKey(const Key('weekWorkoutsRow_tennis')), findsOneWidget);

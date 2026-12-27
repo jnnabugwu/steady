@@ -39,9 +39,10 @@ enum AddSheetChoice {
 }
 
 /// The + sheet (#229, grouped in #310): three tiles under "Add food", then
-/// saved and recent foods, then four squares with cartoon icons (#432): "Log a
-/// workout", "Create a meal", "Talk to Charles" and "Having a craving?". The
-/// Cal AI import is no longer here: it's in Settings (#370).
+/// saved and recent foods, then four rows (#493): "Log a workout", "Create a
+/// meal", "Talk to Charles" and "Having a craving?". The week's stack and
+/// Charles stand at the top where there's room ([cairn]). The Cal AI import
+/// is no longer here: it's in Settings (#370).
 ///
 /// - **Photo** opens a short list in place: Snap a photo, Scan a barcode and
 ///   Read a label.
@@ -59,7 +60,7 @@ enum AddSheetChoice {
 /// [onSearchRequested] where searching isn't (#285), and
 /// [onWorkoutRequested] where the workout week isn't (#341), and
 /// [onCoachRequested] where the coach isn't (#432). The Photo tile goes when
-/// all three of its options are gone, and the squares left close up. The paid
+/// all three of its options are gone, and the rows left close up. The paid
 /// options (Snap a photo, Describe it, Talk to Charles) carry the Subscription
 /// badge while [needsSubscription]; opening them is free (the paywall comes at
 /// Estimate, or at starting a chat). Built from
@@ -80,8 +81,14 @@ class AddSheet extends StatefulWidget {
     this.onWorkoutRequested,
     this.needsSubscription = false,
     this.savedFoods,
+    this.cairn,
     super.key,
   });
+
+  /// The stack in the landscape at the top (#493), where there's room for
+  /// one, or `null` for no landscape. This package never imports checkin; the
+  /// app passes it.
+  final Widget? cairn;
 
   /// Saved and recent foods, logged in one tap (#237), or `null`.
   final Widget? savedFoods;
@@ -104,17 +111,17 @@ class AddSheet extends StatefulWidget {
   /// Add by hand.
   final VoidCallback onAddByHandRequested;
 
-  /// "Create a meal" (#368), or `null` for no square.
+  /// "Create a meal" (#368), or `null` for no row.
   final VoidCallback? onCreateMealRequested;
 
-  /// "Talk to Charles" (#432), or `null` for no square: where the coach
+  /// "Talk to Charles" (#432), or `null` for no row: where the coach
   /// isn't bound. This package never imports coach; the app wires it.
   final VoidCallback? onCoachRequested;
 
-  /// "Having a craving?", or `null` for no square.
+  /// "Having a craving?", or `null` for no row.
   final VoidCallback? onCravingRequested;
 
-  /// "Log a workout" (#341), or `null` for no square: where the workout week
+  /// "Log a workout" (#341), or `null` for no row: where the workout week
   /// isn't bound. This package never imports workouts; the app wires it.
   final VoidCallback? onWorkoutRequested;
 
@@ -144,175 +151,203 @@ class _AddSheetState extends State<AddSheet> {
     final search = widget.onSearchRequested;
     final barcode = widget.onBarcodeRequested;
     final label = widget.onLabelRequested;
-    final squares = [
+    final actions = [
       if (widget.onWorkoutRequested case final workout?)
-        _Square(
-          key: const Key('addSheetWorkout'),
-          icon: const CartoonDumbbell(),
+        (
+          key: 'addSheetWorkout',
+          icon: LucideIcons.dumbbell,
           title: 'Log a workout',
+          paid: false,
           onPressed: workout,
         ),
       if (widget.onCreateMealRequested case final createMeal?)
-        _Square(
-          key: const Key('addSheetCreateMeal'),
-          icon: const CartoonSaladBowl(),
+        (
+          key: 'addSheetCreateMeal',
+          icon: LucideIcons.soup,
           title: FoodLogCopy.createMeal,
+          paid: false,
           onPressed: createMeal,
         ),
       if (widget.onCoachRequested case final coach?)
-        _Square(
-          key: const Key('addSheetCoach'),
-          icon: const TalkingCharles(),
+        (
+          key: 'addSheetCoach',
+          icon: LucideIcons.messageSquare,
           title: 'Talk to Charles',
           paid: widget.needsSubscription,
           onPressed: coach,
         ),
       if (widget.onCravingRequested case final craving?)
-        _Square(
-          key: const Key('addSheetCraving'),
-          icon: const MeditatingCharles(size: 34),
+        (
+          key: 'addSheetCraving',
+          icon: LucideIcons.leaf,
           title: 'Having a craving?',
+          paid: false,
           onPressed: craving,
         ),
     ];
     final hasPhotoGroup = photo != null || barcode != null || label != null;
     final open = hasPhotoGroup || _open != _OpenGroup.photo ? _open : null;
-    // Opaque, unlike a glass card: it sits over Today, which mustn't show
-    // through the rows.
-    return DecoratedBox(
-      key: const Key('addSheet'),
-      decoration: BoxDecoration(
-        color: context.steadyColors.bgCard,
-        borderRadius: BorderRadius.circular(SteadyRadii.card),
-        border: Border.all(color: context.steadyColors.glassBorder),
-        boxShadow: [GlassTabBar.shadow(context)],
+    final group = [
+      if (open == _OpenGroup.photo) ...[
+        if (photo != null)
+          _Row(
+            key: const Key('addSheetPhoto'),
+            icon: LucideIcons.camera,
+            title: 'Snap a photo',
+            detail: 'Steady estimates it from the picture.',
+            paid: widget.needsSubscription,
+            onPressed: photo,
+          ),
+        if (barcode != null)
+          _Row(
+            key: const Key('addSheetBarcode'),
+            icon: LucideIcons.scanBarcode,
+            title: 'Scan a barcode',
+            detail: 'Look up a packaged food in Open Food Facts.',
+            onPressed: barcode,
+          ),
+        if (label != null)
+          _Row(
+            key: const Key('addSheetLabel'),
+            icon: LucideIcons.scanText,
+            title: 'Read a label',
+            detail: 'Point the camera at the Nutrition Facts.',
+            onPressed: label,
+          ),
+      ] else if (open == _OpenGroup.search) ...[
+        if (search != null)
+          _SearchField(key: const Key('addSheetSearch'), onPressed: search),
+        _Row(
+          key: const Key('addSheetByHand'),
+          icon: LucideIcons.pencil,
+          title: 'Add by hand',
+          detail: 'Type in the calories yourself.',
+          onPressed: widget.onAddByHandRequested,
+        ),
+      ],
+    ];
+    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.3;
+    final tiles = [
+      if (hasPhotoGroup)
+        _Tile(
+          key: const Key('addSheetPhotoGroup'),
+          icon: LucideIcons.camera,
+          title: 'Photo',
+          detail: 'Snap or scan',
+          expanded: open == _OpenGroup.photo,
+          wide: large,
+          onPressed: () => _toggle(_OpenGroup.photo),
+        ),
+      _Tile(
+        key: const Key('addSheetDescribe'),
+        icon: LucideIcons.mic,
+        title: 'Describe',
+        detail: 'Say or type',
+        paid: widget.needsSubscription,
+        wide: large,
+        onPressed: widget.onDescribeRequested,
       ),
+      _Tile(
+        key: const Key('addSheetSearchGroup'),
+        icon: LucideIcons.search,
+        title: 'Search',
+        detail: 'Find or add',
+        expanded: open == _OpenGroup.search,
+        wide: large,
+        onPressed: () => _toggle(_OpenGroup.search),
+      ),
+    ];
+    final cairn = SteadySheetScene.fits(context) ? widget.cairn : null;
+    final close = Semantics(
+      label: 'Close',
+      button: true,
+      excludeSemantics: true,
+      child: IconButton.ghost(
+        key: const Key('addSheetClose'),
+        icon: const Icon(LucideIcons.x),
+        onPressed: widget.onClosed,
+      ),
+    );
+    return SteadySheet(
+      key: const Key('addSheet'),
       // Scrolls when its rows are taller than the screen (a small iPhone,
       // with a group open and the large text sizes).
       child: SingleChildScrollView(
         key: const Key('addSheetScroll'),
-        padding: const EdgeInsets.fromLTRB(18, 14, 10, 18),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'Add food',
-                      style: context.steadyType.cardTitle,
-                    ),
-                  ),
-                ),
-                Semantics(
-                  label: 'Close',
-                  button: true,
-                  excludeSemantics: true,
-                  child: IconButton.ghost(
-                    key: const Key('addSheetClose'),
-                    icon: const Icon(LucideIcons.x),
-                    onPressed: widget.onClosed,
-                  ),
-                ),
-              ],
-            ),
+            if (cairn != null) SteadySheetScene(cairn: cairn, close: close),
             Padding(
-              padding: const EdgeInsets.only(right: 8, top: 4),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 8,
-                  children: [
-                    if (hasPhotoGroup)
-                      Expanded(
-                        child: _Tile(
-                          key: const Key('addSheetPhotoGroup'),
-                          icon: LucideIcons.camera,
-                          title: 'Photo',
-                          detail: 'Snap, scan, label',
-                          expanded: open == _OpenGroup.photo,
-                          onPressed: () => _toggle(_OpenGroup.photo),
+              padding: EdgeInsets.fromLTRB(20, cairn == null ? 14 : 8, 12, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        'Add food',
+                        style: context.steadyType.headline.copyWith(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    Expanded(
-                      child: _Tile(
-                        key: const Key('addSheetDescribe'),
-                        icon: LucideIcons.mic,
-                        title: 'Describe',
-                        detail: 'Say or type',
-                        paid: widget.needsSubscription,
-                        onPressed: widget.onDescribeRequested,
+                    ),
+                  ),
+                  if (cairn == null) close,
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              // One under the other once large text would break the words.
+              child: large
+                  ? Column(spacing: 8, children: tiles)
+                  : IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 8,
+                        children: [
+                          for (final tile in tiles) Expanded(child: tile),
+                        ],
                       ),
                     ),
-                    Expanded(
-                      child: _Tile(
-                        key: const Key('addSheetSearchGroup'),
-                        icon: LucideIcons.search,
-                        title: 'Search',
-                        detail: 'Find or add',
-                        expanded: open == _OpenGroup.search,
-                        onPressed: () => _toggle(_OpenGroup.search),
+            ),
+            const SizedBox(height: 8),
+            if (group.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(children: group),
+              )
+            else
+              ?widget.savedFoods,
+            if (actions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Column(
+                  children: [
+                    const Divider(),
+                    for (final a in actions)
+                      SteadyRow(
+                        key: Key(a.key),
+                        label: a.title,
+                        semanticsLabel: a.paid
+                            ? '${a.title}, ${PaidBadge.text}'
+                            : a.title,
+                        leading: Icon(
+                          a.icon,
+                          size: 22,
+                          color: context.steadyColors.accentTealHover,
+                        ),
+                        trailing: a.paid ? const PaidBadge(short: true) : null,
+                        divider: a != actions.last,
+                        onPressed: a.onPressed,
                       ),
-                    ),
                   ],
                 ),
               ),
-            ),
-            const SizedBox(height: 8),
-            if (open == _OpenGroup.photo) ...[
-              if (photo != null)
-                _Row(
-                  key: const Key('addSheetPhoto'),
-                  icon: LucideIcons.camera,
-                  title: 'Snap a photo',
-                  detail: 'Steady estimates it from the picture.',
-                  paid: widget.needsSubscription,
-                  onPressed: photo,
-                ),
-              if (barcode != null)
-                _Row(
-                  key: const Key('addSheetBarcode'),
-                  icon: LucideIcons.scanBarcode,
-                  title: 'Scan a barcode',
-                  detail: 'Look up a packaged food in Open Food Facts.',
-                  onPressed: barcode,
-                ),
-              if (label != null)
-                _Row(
-                  key: const Key('addSheetLabel'),
-                  icon: LucideIcons.scanText,
-                  title: 'Read a label',
-                  detail: 'Point the camera at the Nutrition Facts.',
-                  onPressed: label,
-                ),
-            ] else if (open == _OpenGroup.search) ...[
-              if (search != null)
-                _SearchField(
-                  key: const Key('addSheetSearch'),
-                  onPressed: search,
-                ),
-              _Row(
-                key: const Key('addSheetByHand'),
-                icon: LucideIcons.pencil,
-                title: 'Add by hand',
-                detail: 'Type in the calories yourself.',
-                onPressed: widget.onAddByHandRequested,
-              ),
-            ] else
-              ?widget.savedFoods,
-            if (squares.isNotEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.fromLTRB(0, 6, 8, 12),
-                child: Divider(),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: _Squares(squares),
-              ),
-            ],
+            const SizedBox(height: 12),
           ],
         ),
       ),
@@ -330,6 +365,7 @@ class _Tile extends StatelessWidget {
     required this.onPressed,
     this.expanded,
     this.paid = false,
+    this.wide = false,
     super.key,
   });
 
@@ -340,9 +376,42 @@ class _Tile extends StatelessWidget {
   final bool? expanded;
   final bool paid;
 
+  /// The whole width, with its icon beside the words.
+  final bool wide;
+
   @override
   Widget build(BuildContext context) {
     final isOpen = expanded ?? false;
+    final glyph = Icon(
+      icon,
+      size: 24,
+      color: isOpen
+          ? context.steadyColors.accentTeal
+          : context.steadyColors.textSecondary,
+    );
+    final mark = paid
+        ? const PaidBadge(short: true)
+        : expanded == null
+        ? null
+        : Icon(
+            isOpen ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+            size: 18,
+            color: context.steadyColors.textSecondary,
+          );
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 1,
+      children: [
+        Text(
+          title,
+          style: context.steadyType.body.copyWith(
+            color: context.steadyColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        Text(detail, style: context.steadyType.body.copyWith(fontSize: 13)),
+      ],
+    );
     return Semantics(
       button: true,
       expanded: expanded,
@@ -352,7 +421,7 @@ class _Tile extends StatelessWidget {
         onPressed: onPressed,
         mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 104),
+          constraints: BoxConstraints(minHeight: wide ? 64 : 104),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: isOpen
@@ -367,48 +436,23 @@ class _Tile extends StatelessWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 14, 10, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 10,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        icon,
-                        size: 24,
-                        color: isOpen
-                            ? context.steadyColors.accentTeal
-                            : context.steadyColors.textSecondary,
-                      ),
-                      const Spacer(),
-                      if (paid)
-                        const PaidBadge(short: true)
-                      else if (expanded != null)
-                        Icon(
-                          isOpen
-                              ? LucideIcons.chevronUp
-                              : LucideIcons.chevronDown,
-                          size: 18,
-                          color: context.steadyColors.textSecondary,
-                        ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 1,
-                    children: [
-                      Text(
-                        title,
-                        style: context.steadyType.body.copyWith(
-                          color: context.steadyColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      Text(detail, style: context.steadyType.body),
-                    ],
-                  ),
-                ],
-              ),
+              child: wide
+                  ? Row(
+                      spacing: 14,
+                      children: [
+                        glyph,
+                        Expanded(child: words),
+                        ?mark,
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 10,
+                      children: [
+                        Row(children: [glyph, const Spacer(), ?mark]),
+                        words,
+                      ],
+                    ),
             ),
           ),
         ),
@@ -426,7 +470,7 @@ class _SearchField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8, bottom: 6),
+    padding: const EdgeInsets.only(bottom: 6),
     child: Semantics(
       button: true,
       label: 'Search foods. Find a food or brand in Open Food Facts.',
@@ -470,92 +514,6 @@ class _SearchField extends StatelessWidget {
   );
 }
 
-/// The squares, two to a row. One on its own at the end takes the whole row,
-/// so there's never a gap.
-class _Squares extends StatelessWidget {
-  const _Squares(this.squares);
-
-  final List<Widget> squares;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    spacing: 8,
-    children: [
-      for (var i = 0; i < squares.length; i += 2)
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 8,
-            children: [
-              Expanded(child: squares[i]),
-              if (i + 1 < squares.length) Expanded(child: squares[i + 1]),
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-/// One of the squares: a cartoon over its title, which wraps rather than
-/// being cut off. Screen readers hear only the title (and the badge).
-class _Square extends StatelessWidget {
-  const _Square({
-    required this.icon,
-    required this.title,
-    required this.onPressed,
-    this.paid = false,
-    super.key,
-  });
-
-  final Widget icon;
-  final String title;
-  final VoidCallback onPressed;
-  final bool paid;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: paid ? '$title, ${PaidBadge.text}' : title,
-    excludeSemantics: true,
-    child: Clickable(
-      onPressed: onPressed,
-      mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
-      child: Container(
-        constraints: const BoxConstraints(minHeight: 80),
-        padding: const EdgeInsets.fromLTRB(12, 9, 10, 10),
-        decoration: BoxDecoration(
-          color: context.steadyColors.glassControlFill,
-          borderRadius: BorderRadius.circular(SteadyRadii.tile),
-          border: Border.all(color: context.steadyColors.glassControlBorder),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                icon,
-                const Spacer(),
-                if (paid) const PaidBadge(short: true),
-              ],
-            ),
-            Text(
-              title,
-              style: context.steadyType.body.copyWith(
-                height: 1.4,
-                color: context.steadyColors.textPrimary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
@@ -583,7 +541,7 @@ class _Row extends StatelessWidget {
         onPressed: onPressed,
         mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             spacing: 14,
             children: [
@@ -658,7 +616,12 @@ Future<AddSheetChoice?> showAddSheet(
     return Align(
       alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(12, 0, 12, padding.bottom + 12),
+        padding: EdgeInsets.fromLTRB(
+          12,
+          padding.top + 12,
+          12,
+          padding.bottom + 12,
+        ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
           child: builder(context, choose),

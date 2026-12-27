@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:groups_presentation/groups_presentation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 import 'helpers/groups_harness.dart';
 
@@ -15,8 +16,9 @@ void main() {
     final crew = await s.started();
     await s.pump(tester, s.home(groupId: crew.id));
     expect(find.text('Crew'), findsOneWidget);
-    expect(find.text('Maya'), findsOneWidget);
     expect(find.text('You'), findsOneWidget);
+    // Charles keeps them company.
+    expect(find.byType(SteadyTortoise), findsOneWidget);
     expect(find.text("It's quiet in here"), findsOneWidget);
     expect(find.text(GroupsCopy.quiet), findsOneWidget);
     await tapKey(tester, 'groupInvite');
@@ -32,6 +34,7 @@ void main() {
     await s.pump(tester, s.home(groupId: crew.id));
     expect(byKey('groupQuiet'), findsNothing);
     expect(find.text('Sam'), findsOneWidget);
+    expect(find.byType(SteadyTortoise), findsNothing);
     expect(byKey('groupInvite'), findsOneWidget);
   });
 
@@ -50,8 +53,8 @@ void main() {
         )
         .map((t) => t.data)
         .join('|');
-    expect(row(0), startsWith('Maya|You|'));
-    expect(row(1), startsWith('Sam|'));
+    expect(row(0), 'You');
+    expect(row(1), 'Sam');
   });
 
   testWidgets("a group they aren't in, any more or ever", (tester) async {

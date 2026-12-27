@@ -22,7 +22,8 @@ export 'src/metric_detail.dart'
 export 'src/metric_detail_module.dart' show MetricDetailModule;
 export 'src/metric_detail_parts.dart' show periodLabel;
 export 'src/metrics_history_controller.dart';
-export 'src/metrics_history_module.dart' show MetricsHistoryModule;
+export 'src/metrics_history_module.dart'
+    show EveryDayModule, MetricsHistoryModule;
 export 'src/providers.dart';
 export 'src/today_metrics.dart'
     show

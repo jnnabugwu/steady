@@ -269,7 +269,8 @@ steady/
 │   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contracts
 │   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule;
 │   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
-│   │                                # GroupView, GroupWeekView, GroupInviteModule, ManageGroupModule,
+│   │                                # GroupView, GroupWeekView, GroupShelves,
+│   │                                # PersonCairn, GroupInviteModule, ManageGroupModule,
 │   │                                # GroupRulesModule, GroupsNoticesView, GroupsSettingsCard and their
 │   │                                # controllers; GroupsWeekSync
 │   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
@@ -719,19 +720,20 @@ gears in Today's, Week's and Groups' headers go to `/settings`, no tab is lit th
 (`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
-scrolls when taller than the screen). **Grouped in 1.3.2 (#310):** three tiles under "Add food" (#432) in
-one row, about a third of the screen. **Photo** opens a short list in place (Snap a photo (#230)
+scrolls when taller than the screen). **Its top is a small landscape (#493)** with this week's boulders
+(`AddSheet.cairn`, which the app fills with checkin's `SmallWeekStack`), drawn by `ui_kit`'s `SteadySheet` and
+`SteadySheetScene` and left out on a short screen or with large text (`SteadySheetScene.fits`). **Grouped in
+1.3.2 (#310):** three tiles under "Add food" (#432) in one row, stacked with large text. **Photo** opens a short list in place (Snap a photo (#230)
 where `foodPhotosAvailableProvider` is `true`, Scan a barcode (#238), Read a label (#239));
 **Describe** goes straight to Log food; **Search** opens a search row (it looks like a field and
 opens Search foods (#285), where the typing happens) and Add by hand. One group is open at a time,
-and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows saved
+and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows "Again": saved
 and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
-chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. **Four squares at the bottom (#432)**, two to a row, with cartoon icons drawn in
-`ui_kit` (`steady_cartoons.dart`): Log a workout, Create a meal, Talk to Charles
-(`onCoachRequested`, `AddSheetChoice.coach`, `addCoach`; the badge while not subscribed; it opens
-`CoachRoute`, whose own cards ask for the subscription, then consent) and "Having a craving?" (iPhone).
-One whose callback is `null` is left out, and the last one alone takes the whole row (the Cal AI import
-left the sheet, #370). Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
+chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. **Four rows at the bottom (#432, #493)**,
+with line icons: Log a workout, Create a meal, Talk to Charles (`onCoachRequested`, `AddSheetChoice.coach`,
+`addCoach`; the badge while not subscribed; it opens `CoachRoute`, whose own cards ask for the subscription, then
+consent) and "Having a craving?" (iPhone). One whose callback is `null` is left out (the Cal AI import left the
+sheet, #370). Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
 session, on the root navigator over the shell) and `CoachTranscriptRoute`
 (`/coach/sessions/<id>`, a past session, read-only, also over the shell).
 `CheckInRoute` (`/checkin/<date>`) and `CravingRoute` (`/craving`, iPhone only) are nested
@@ -796,7 +798,7 @@ Charles's own, calm, nothing about weight, dieting or grinding; add new ones at 
 **Any PR that touches Today shows a
 before and after screenshot** (the `pr-screenshots` skill).
 
-**A metric's week and month (#345).** Today's rows ("So far today") and Week's tiles for Eaten,
+**A metric's week and month (#345).** Today's rows ("So far today") and Week's rows for Eaten,
 Burned and Steps have no bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
 `MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
 name goes home). It shows metrics' `MetricDetailModule`: Week (the app's Friday–Thursday week,
@@ -816,12 +818,11 @@ Highest / Lowest / Weigh-ins, the week before's average or week by week, and "Lo
 (`LogWeightRoute`). Apple Health's weight, read live in the person's unit (`healthWeightUnitProvider`),
 30 days before the period too for the change, never stored. Pure parts: `weight_detail.dart`; the
 pieces both detail screens share: `metric_detail_parts.dart`. On the Week tab a Weight row under the
-tiles (`historyWeightRow`) opens Weight on the current week, and every chip on a day card is a
-button (`MetricAccentChip.onPressed`, 44 px target, chevron) that opens its metric on the
-Friday–Thursday week holding that day with the day picked: `MetricsHistoryModule.onOpenMetric(metric,
-day)` and `onOpenWeight(day)`, `MetricDetailRoute.day` (`?day=yyyy-MM-dd`; a bad value is the current
-week), `MetricDetailModule.initialDay`. Today's tiles still open the current week. A day with only a
-weigh-in has no day card, so no weight chip.
+others (`historyWeightRow`) opens Weight on the current week. Every number on Every day (`/week/days`, `EveryDayModule`, #493)
+is a button that opens its metric on the Friday–Thursday week holding that day with the day picked:
+`EveryDayModule.onOpenMetric(metric, day)` and `onOpenWeight(day)`, `MetricDetailRoute.day` (`?day=yyyy-MM-dd`; a bad value is the current
+week), `MetricDetailModule.initialDay`. Today's and Week's rows open the current week. A day with only a
+weigh-in isn't in the list.
 
 **The weekly recap (#453).** `/recap` (`WeeklyRecapRoute`, top-level on the root navigator, iPhone only) is how
 the last finished Friday–Thursday week went: `WeeklyRecapPage` (`app/lib/weekly_recap_page.dart`) composes
@@ -831,19 +832,24 @@ matters more. The numbers are pure (`weekly_recap.dart`): averages leave out day
 from last Friday's weigh-in, or the closest to it, to this Friday's, or the latest. Health is read live over Today's
 window, never stored. A tile opens its metric on that week with no day picked (`MetricDetailRoute.week`, `?week=`).
 **The ways into it:** last week's stack on Today's far hill (`TodayCheckIn.onLastWeekRequested`), and
-`WeeklyRecapPill` (`app/lib/weekly_recap_pill.dart`) in `MetricsHistoryModule.recap`, above the Week tab's tiles. Both show
-only while `weeklyRecapPillShows` (a recap day, and last week has something), so it goes at midnight on Saturday.
+on the Week tab the same small stack plus a "How last week went" row (`MetricsHistoryModule.onOpenRecap`). All show
+only while `weeklyRecapShows` (`app/lib/weekly_recap_entry.dart`: a recap day, and last week has something), so
+they go at midnight on Saturday.
 **Sharing last week (#458):** the recap's "Share last week" opens the `StoryShareDialog` with last
 week's Thursday (Today has no such button since #492). For a day before this week the card's tiles are `RecapAverageTiles`
 (that week's averages, no bars) and its weight is `recapWeightChange`: the recap's own weigh-ins, a percentage only,
 "Friday to Friday" or "since Dec 19". This week's card keeps its bars. `story_shared` has `week` (`this`, `last`);
 the tap is `shareLastWeekFromRecap`.
 
-**The Week tab's tiles follow the same Friday–Thursday week (#457).** They average this week's finished days
-(`finishedDaysThisWeek`), under "This week · Fri, Dec 25 – Thu, Dec 31", and each says how many days it covers. Today
-is left out, since half a day pulls an average down, so there are no tiles on a Friday. The weight row's change starts
-at last Friday's weigh-in, or the closest (`weightRowFigures`), like the recap's. `MetricsHistoryModule.today` is the
-app's today.
+**The Week tab is one landscape (#493).** checkin's `WeekLandscape` is the scene (`MetricsHistoryModule.scene`): this
+week's boulders with each day and its answer in words beside them. Under it, plain rows: the recap (Friday and
+Saturday), the week's numbers, "Workouts this week", then "Weeks before" (`WeeksBefore`, the earlier weeks as small
+stacks) and "See every day" (`EveryDayRoute`, `/week/days`), where the day-by-day list went.
+
+**The Week tab's numbers follow the same Friday–Thursday week (#457).** They average this week's finished days
+(`finishedDaysThisWeek`), and say which ("Friday to Tuesday, 5 days"). Today is left out, since half a day pulls an
+average down, so a Friday says there's nothing to average yet. The weight row's change starts at last Friday's
+weigh-in, or the closest (`weightRowFigures`), like the recap's. `MetricsHistoryModule.today` is the app's today.
 
 **The notification center (#480), iPhone only.** `NotificationBell` (`TodayScreen.notifications`, beside
 the gear; Today only, always there, in a group or not) opens `NotificationsRoute` (`/notifications`,
@@ -863,7 +869,7 @@ another's.
   state. Groups that couldn't be read are not taken for none.
 
 **The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
-workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's tiles)
+workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's numbers)
 with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers
 plus Health's workouts, live, never stored); the app re-reads Health's workouts on every resume
 (`recordedWorkoutsProvider`). They show only with a plan or a workout this week, never a streak
@@ -1296,7 +1302,9 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   whenever they joined, with `wholeWeek: true` (#477): friends see it from the Friday of the week they
   joined, and the server shows no earlier week. Until it has had that field from someone, it shows them
   from the day they joined, which is what consent version 1 (1.4.0) said.
-- **`GroupWeekView`** shows everyone as a `CairnWeek`, two across: the person first, then by when they
+- **`GroupWeekView`** shows everyone's boulders standing on ground (`GroupShelves`, `PersonCairn`, #493): three to
+  a shelf, as many shelves as it takes (three for eight people), fewer across with large text. Tapping a friend's
+  stack opens the wave sheet, which shows that stack too. The person is first, then by when they
   joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
   with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
   its time (`LastGroupWeeks`, never written down).

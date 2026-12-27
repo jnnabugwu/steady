@@ -88,10 +88,12 @@ class WeekWorkoutsCard extends ConsumerWidget {
     );
   }
 
-  /// The 12 px above the card is the card's own, so where it shows nothing
-  /// the list that holds it keeps no gap.
-  Widget _spaced(Widget card) =>
-      Padding(padding: const EdgeInsets.only(top: 12), child: card);
+  /// The space above the card is the card's own, so where it shows nothing
+  /// the screen that holds it keeps no gap.
+  Widget _spaced(Widget card) => Padding(
+    padding: const EdgeInsets.only(top: SteadyFlatSections.spacing),
+    child: card,
+  );
 }
 
 class _View extends StatelessWidget {
@@ -107,7 +109,6 @@ class _View extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final window = state.week.window;
     final workouts = state.workouts;
     final others = [...state.week.other, ...state.week.unlinked];
     final days = [for (var i = 0; i < 7; i++) _dayAt(i)];
@@ -142,40 +143,21 @@ class _View extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  'Workouts · ${formatShortDate(window.first)} – '
-                          '${formatShortDate(window.last)}'
-                      .toUpperCase(),
-                  style: context.steadyType.eyebrow,
-                ),
-              ),
-              if (onEditPlan != null)
-                GestureDetector(
-                  key: const Key('weekWorkoutsEditPlan'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onEditPlan,
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 12, bottom: 8),
-                    child: Text(
-                      'Edit plan',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w500,
-                        color: context.steadyColors.accentTealHover,
-                      ),
-                    ),
+          SteadySectionTitle(
+            'Workouts this week',
+            trailing: onEditPlan == null
+                ? null
+                : SteadyLink(
+                    'Edit plan',
+                    key: const Key('weekWorkoutsEditPlan'),
+                    atEnd: true,
+                    onPressed: onEditPlan,
                   ),
-                ),
-            ],
           ),
           Text(
             '$done so far',
             key: const Key('weekWorkoutsHeadline'),
-            style: context.steadyType.cardTitle,
+            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           ExcludeSemantics(

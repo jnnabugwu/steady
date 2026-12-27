@@ -15,6 +15,7 @@ What each released version changed, and what's planned next, is in `docs/ROADMAP
       logging-status ladder, type scale, radius scale.
 - [x] `steadyTheme` (`ThemeData`/`ColorScheme`) built from those tokens, and `steadyLightTheme` (#488), light by day and dark from 6 PM with a switch in Settings (#489).
 - [x] Today as a landscape (#492): the scene, the answers always out, the empty Friday, sections with no cards. Not tried on a phone.
+- [x] Week, Groups, the wave sheet and the + sheet as landscapes (#493), with the day-by-day list at `/week/days`. Not tried on a phone.
 - [x] Base cross-feature widgets: `SteadyCard`, `MetricAccentChip`, `LoggingStatusIndicator`.
 - [x] The mascot (#176): `SteadyTortoise`, the "Cairn carrier", with its `mascot*` tokens;
       drop animation, reduced motion, the small form below 48 px, one semantics label.
@@ -470,7 +471,8 @@ Health, with opt-in reminders". Free; nothing calls a model.
   (Describe it, Add by hand, "Having a craving?", "Import a Cal AI PDF"). The Mac keeps its
   tabs and has no +. Today's "Having a craving?" section stays for this release.
 - [x] The + sheet's four squares (#432): Log a workout, Create a meal, Talk to Charles and
-  "Having a craving?", with cartoon icons drawn in `ui_kit`; the title is "Add food".
+  "Having a craving?", with cartoon icons drawn in `ui_kit`; the title is "Add food". Rows with
+  line icons since #493.
 - [x] The announcement on Today (#235): "Log food right here", in the tortoise's box, for
   people past onboarding with no food Steady saved in Apple Health (`hasLoggedFood`, the
   `hasSteadyFoodEntries` channel method: one sample read, by source). "Try it" opens the

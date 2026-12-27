@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:groups_domain/groups_domain.dart';
+import 'package:groups_presentation/src/group_shelves.dart';
 import 'package:groups_presentation/src/group_waves_controller.dart';
 import 'package:groups_presentation/src/group_week_controller.dart';
-import 'package:groups_presentation/src/groups_copy.dart';
 import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
@@ -16,8 +16,12 @@ import 'package:groups_presentation/src/your_stickers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// [group]'s week (#411): everyone's stones as a stack each, two across, the
-/// person first and then as people joined, with a Wave under each friend.
+/// [group]'s week (#411, #493): everyone's stones as a stack each in one
+/// landscape ([GroupShelves]), then today's waves from friends, each with
+/// Wave back.
+///
+/// Spans the screen, and insets its own words. The page behind it is the
+/// sky, and what follows it stands on its ground.
 ///
 /// Everything is the server's answer, the person's own stack too, so it's
 /// what their friends see. A day with no stone is a faint slot, whoever's it
@@ -128,301 +132,195 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
     return SteadyLoading(
       loading: loading.isLoading,
       label: GroupsWeekCopy.loading,
-      skeleton: const _WeekSkeleton(),
+      skeleton: const GroupShelvesSkeleton(),
       child: shown == null && !loading.hasError
           ? null
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 16,
               children: [
-                if (loading.hasError) ...[
-                  if (shown != null)
-                    Text(
-                      GroupsWeekCopy.lastLoaded(
-                        shown.loadedAt,
-                        use24Hour: MediaQuery.alwaysUse24HourFormatOf(context),
-                      ),
-                      key: const Key('groupWeekLastLoaded'),
-                      style: context.steadyType.body,
-                    ),
-                  GroupsProblem(
-                    loading.error,
-                    onConsentRequested: null,
-                    onTryAgain: loading.isLoading ? null : _readAgain,
-                  ),
-                ],
-                if (shown != null) ...[
-                  _People(
-                    week: shown.week,
-                    memberId: widget.memberId,
-                    today: today,
-                    waves: waves,
-                    sent: ref.watch(sentWavesProvider).value,
-                    onWave: (person) => unawaited(
-                      showWaveSheet(
-                        context,
-                        groupId: _groupId,
-                        memberId: person.memberId,
-                        name: person.name,
-                      ),
+                if (loading.hasError)
+                  _inset(
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 16,
+                      children: [
+                        if (shown != null)
+                          Text(
+                            GroupsWeekCopy.lastLoaded(
+                              shown.loadedAt,
+                              use24Hour: MediaQuery.alwaysUse24HourFormatOf(
+                                context,
+                              ),
+                            ),
+                            key: const Key('groupWeekLastLoaded'),
+                            style: context.steadyType.body,
+                          ),
+                        GroupsProblem(
+                          loading.error,
+                          onConsentRequested: null,
+                          onTryAgain: loading.isLoading ? null : _readAgain,
+                        ),
+                        const SizedBox.shrink(),
+                      ],
                     ),
                   ),
-                  Text(
-                    GroupsWeekCopy.whatAStoneMeans,
-                    key: const Key('groupWeekMeaning'),
-                    style: context.steadyType.body,
-                  ),
-                ],
+                if (shown != null) ..._week(shown.week, today, waves),
               ],
             ),
     );
   }
-}
 
-/// Everyone's card, two across; one across with large text, or for someone
-/// on their own.
-class _People extends StatelessWidget {
-  const _People({
-    required this.week,
-    required this.memberId,
-    required this.today,
-    required this.waves,
-    required this.sent,
-    required this.onWave,
-  });
-
-  final GroupWeek week;
-  final String? memberId;
-  final DateTime today;
-  final Map<String, ReceivedWave> waves;
-  final WavesSent? sent;
-  final void Function(PersonWeek person) onWave;
-
-  static const double _gap = 12;
-
-  @override
-  Widget build(BuildContext context) {
-    final people = week.startingWith(memberId);
-    final tints = context.steadyColors.boulderTints;
-    final cards = [
-      for (final (i, person) in people.indexed)
-        _PersonCard(
-          key: Key('groupMember_$i'),
-          week: week,
-          person: person,
-          isYou: person.memberId == memberId,
-          // Yours is the cairn's own grey; friends' have a faint tint.
-          tint: person.memberId == memberId ? null : tints[i % tints.length],
-          today: today,
-          received: waves[person.memberId],
-          sent: sent,
-          onWave: () => onWave(person),
-        ),
+  List<Widget> _week(
+    GroupWeek week,
+    DateTime today,
+    Map<String, ReceivedWave> waves,
+  ) {
+    final sent = ref.watch(sentWavesProvider).value;
+    final friends = [
+      for (final person in week.startingWith(widget.memberId))
+        if (person.memberId != widget.memberId) person,
     ];
-    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
-    if (large || cards.length == 1) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: _gap,
-        children: cards,
-      );
-    }
-    return Column(
-      spacing: _gap,
-      children: [
-        for (var i = 0; i < cards.length; i += 2)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: _gap,
-              children: [
-                Expanded(child: cards[i]),
-                Expanded(
-                  child: i + 1 < cards.length
-                      ? cards[i + 1]
-                      : const SizedBox.shrink(),
+    final canWave =
+        sent != null && friends.any((f) => !sent.waved.containsKey(f.memberId));
+    return [
+      GroupShelves(
+        week: week,
+        memberId: widget.memberId,
+        today: today,
+        sent: sent,
+        onWave: _wave,
+      ),
+      _inset(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final friend in friends)
+              if (waves[friend.memberId] case final received?)
+                _WaveRow(
+                  friend: friend,
+                  received: received,
+                  sent: sent,
+                  onWaveBack: () => _wave(friend),
                 ),
-              ],
+            if (canWave)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  GroupsWeekCopy.tapToWave,
+                  key: const Key('groupTapToWave'),
+                  style: context.steadyType.body,
+                ),
+              ),
+            const SizedBox(height: 12),
+            Text(
+              GroupsWeekCopy.whatAStoneMeans,
+              key: const Key('groupWeekMeaning'),
+              style: context.steadyType.body,
             ),
-          ),
-      ],
-    );
+          ],
+        ),
+      ),
+    ];
   }
+
+  void _wave(PersonWeek person) => unawaited(
+    showWaveSheet(
+      context,
+      groupId: _groupId,
+      memberId: person.memberId,
+      name: person.name,
+      ownId: widget.memberId,
+    ),
+  );
+
+  Widget _inset(Widget child) => GroupsInset(child: child);
 }
 
-/// One person: their name, their stack, whether they waved, and Wave.
-class _PersonCard extends StatelessWidget {
-  const _PersonCard({
-    required this.week,
-    required this.person,
-    required this.isYou,
-    required this.tint,
-    required this.today,
+/// "Sam waved at you", what came with it, and Wave back.
+class _WaveRow extends StatelessWidget {
+  const _WaveRow({
+    required this.friend,
     required this.received,
     required this.sent,
-    required this.onWave,
-    super.key,
+    required this.onWaveBack,
   });
 
-  final GroupWeek week;
-  final PersonWeek person;
-  final bool isYou;
-
-  /// Their boulders' grey, or `null` for the cairn's own.
-  final Color? tint;
-  final DateTime today;
-  final ReceivedWave? received;
+  final PersonWeek friend;
+  final ReceivedWave received;
 
   /// `null` until it's known who they waved at.
   final WavesSent? sent;
-  final VoidCallback onWave;
-
-  @override
-  Widget build(BuildContext context) => GlassCard(
-    padding: const EdgeInsets.all(14),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // The stack's sentence starts with whose it is.
-        ExcludeSemantics(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                person.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.steadyType.body.copyWith(
-                  color: context.steadyColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (isYou) Text(GroupsCopy.you, style: context.steadyType.body),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Center(child: _stack()),
-        if (received case final received?) ...[
-          const SizedBox(height: 12),
-          Text(
-            GroupsWeekCopy.wavedAtYou(person.name, today: received.isToday),
-            key: Key('groupWavedAtYou_${person.memberId}'),
-            style: context.steadyType.body.copyWith(
-              color: context.steadyColors.accentTealHover,
-            ),
-          ),
-          if (received.wave.extra case final extra?) ...[
-            const SizedBox(height: 4),
-            WaveExtraView(
-              extra,
-              key: Key('groupWaveCarried_${person.memberId}'),
-            ),
-          ],
-        ],
-        if (!isYou) ...[const SizedBox(height: 12), _button()],
-      ],
-    ),
-  );
-
-  Widget _stack() => FittedBox(
-    fit: BoxFit.scaleDown,
-    // The day letters sit in fixed rows; screen readers get the sentence.
-    child: MediaQuery.withNoTextScaling(
-      child: CairnWeek(
-        width: 132,
-        quietGaps: true,
-        // Your own stack here is the one on Today.
-        seed: boulderSeed(
-          GroupsWeekCopy.daysOf(week).first,
-          who: isYou ? '' : person.memberId,
-        ),
-        color: tint,
-        spokenLabel: GroupsWeekCopy.spokenStack(
-          name: isYou ? null : person.name,
-          week: week,
-          person: person,
-          today: today,
-        ),
-        days: [
-          for (final day in GroupsWeekCopy.daysOf(week))
-            CairnDay(
-              label: GroupsWeekCopy.weekday(day)[0],
-              fullName: GroupsWeekCopy.weekday(day),
-              isToday: day == today,
-              status: switch (person.stones[day]) {
-                GroupStone.logged => LoggingStatus.logged,
-                GroupStone.partial => LoggingStatus.partial,
-                null => null,
-              },
-            ),
-        ],
-      ),
-    ),
-  );
-
-  Widget _button() {
-    final id = person.memberId;
-    if (sent?.waved case final waved? when waved.containsKey(id)) {
-      return _Waved(name: person.name, extra: waved[id]);
-    }
-    final ready = sent != null && !sent!.sending.contains(id);
-    final onPressed = ready ? onWave : null;
-    return Semantics(
-      button: true,
-      enabled: ready,
-      label: GroupsWeekCopy.waveAt(person.name),
-      onTap: onPressed,
-      excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: OutlineButton(
-          key: Key('groupWave_$id'),
-          onPressed: onPressed,
-          child: const Center(child: Text(GroupsWeekCopy.wave)),
-        ),
-      ),
-    );
-  }
-}
-
-/// In Wave's place once they've waved at [name] today, with what they sent.
-class _Waved extends StatelessWidget {
-  const _Waved({required this.name, required this.extra});
-
-  final String name;
-  final WaveExtra? extra;
+  final VoidCallback onWaveBack;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: GroupsWeekCopy.wavedAt(name, extra: extra),
-      excludeSemantics: true,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 44),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          spacing: 2,
-          children: [
-            Text(GroupsWeekCopy.waved, style: context.steadyType.body),
-            if (extra case final extra?)
-              WaveExtraView(extra, align: TextAlign.center),
-          ],
+    final id = friend.memberId;
+    final colors = context.steadyColors;
+    final waved = sent?.waved.containsKey(id) ?? false;
+    final ready = sent != null && !sent!.sending.contains(id);
+    final large = MediaQuery.textScalerOf(context).scale(16) > 16 * 1.5;
+
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 2,
+      children: [
+        Text(
+          GroupsWeekCopy.wavedAtYou(friend.name, today: received.isToday),
+          key: Key('groupWavedAtYou_$id'),
+          style: context.steadyType.body.copyWith(
+            fontSize: 17,
+            height: 1.35,
+            fontWeight: FontWeight.w600,
+            color: colors.textPrimary,
+          ),
         ),
+        if (received.wave.extra case final extra?)
+          WaveExtraView(extra, key: Key('groupWaveCarried_$id')),
+      ],
+    );
+    // Under the stack too, where a screen reader hears it.
+    final Widget back = waved
+        ? ExcludeSemantics(
+            child: Text(
+              GroupsWeekCopy.waved,
+              style: context.steadyType.body.copyWith(
+                color: colors.accentTealHover,
+              ),
+            ),
+          )
+        : Semantics(
+            button: true,
+            enabled: ready,
+            label: '${GroupsWeekCopy.waveBack} at ${friend.name}',
+            onTap: ready ? onWaveBack : null,
+            excludeSemantics: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: PrimaryButton(
+                key: Key('groupWaveBack_$id'),
+                onPressed: ready ? onWaveBack : null,
+                child: const Text(GroupsWeekCopy.waveBack),
+              ),
+            ),
+          );
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.borderSubtleStrong)),
       ),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [words, back],
+            )
+          : Row(
+              spacing: 12,
+              children: [
+                Expanded(child: words),
+                back,
+              ],
+            ),
     );
   }
-}
-
-class _WeekSkeleton extends StatelessWidget {
-  const _WeekSkeleton();
-
-  @override
-  Widget build(BuildContext context) => const Row(
-    spacing: 12,
-    children: [
-      Expanded(child: SteadySkeleton.card(lines: 6)),
-      Expanded(child: SteadySkeleton.card(lines: 6)),
-    ],
-  );
 }

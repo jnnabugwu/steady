@@ -44,9 +44,9 @@ void main() {
           .upsert(today, caloriesEaten: caloriesEaten);
 
   group('the history screen', () {
-    // The history is the Week tab (`/week`); Today is checked below.
+    // Every day is behind the Week tab (`/week/days`); Today is checked below.
     Future<ProviderContainer> pumpApp(WidgetTester tester) async {
-      tester.platformDispatcher.defaultRouteNameTestValue = '/week';
+      tester.platformDispatcher.defaultRouteNameTestValue = '/week/days';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
       await tester.pumpWidget(
         ProviderScope(overrides: overrides(), child: const SteadyApp()),

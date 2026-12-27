@@ -119,22 +119,21 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
   Widget build(BuildContext context) {
     final groups = ref.watch(myGroupsProvider);
     return Scaffold(
+      // All sky; a landscape further down paints the ground.
+      backgroundColor: context.steadyColors.sky,
       child: SingleChildScrollView(
         key: const Key('groupsScroll'),
         // The shell's padding clears the tab bar (CLAUDE.md §5, "Tabs").
-        padding: EdgeInsets.fromLTRB(
-          18,
-          MediaQuery.paddingOf(context).top + 16,
-          18,
-          MediaQuery.paddingOf(context).bottom + 8,
+        padding: EdgeInsets.only(
+          top: MediaQuery.paddingOf(context).top + 16,
+          bottom: MediaQuery.paddingOf(context).bottom + 8,
         ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: GroupsPage.maxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+        child: SteadyFlatSections(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GroupsInset(
+                child: Row(
                   children: [
                     const Expanded(child: GroupsHeading(GroupsCopy.title)),
                     GlassIconButton(
@@ -145,15 +144,15 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                SteadyLoading(
-                  loading: groups.isLoading,
-                  label: GroupsCopy.loadingGroups,
-                  skeleton: const _HomeSkeleton(),
-                  child: _content(groups),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              SteadyLoading(
+                loading: groups.isLoading,
+                label: GroupsCopy.loadingGroups,
+                skeleton: const GroupsInset(child: _HomeSkeleton()),
+                child: _content(groups),
+              ),
+            ],
           ),
         ),
       ),
@@ -161,12 +160,13 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
   }
 
   Widget? _content(AsyncValue<MyGroups> groups) => switch (groups) {
-    AsyncValue(error: GroupsBannedFailure(:final appealCode)) =>
-      GroupsBannedView(
+    AsyncValue(error: GroupsBannedFailure(:final appealCode)) => GroupsInset(
+      child: GroupsBannedView(
         appealCode: appealCode,
         contactEmail: widget.contactEmail,
         onEmailRequested: widget.onEmailRequested,
       ),
+    ),
     // The server doesn't know them any more: they can start over.
     AsyncValue(error: final GroupsNotAMemberFailure gone) => _intro(
       notice: gone.message,
@@ -186,10 +186,12 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
     _ => null,
   };
 
-  Widget _problem(AsyncValue<MyGroups> groups) => GroupsProblem(
-    groups.error,
-    onConsentRequested: () => unawaited(widget.onConsentRequested()),
-    onTryAgain: groups.isLoading ? null : _readAgain,
+  Widget _problem(AsyncValue<MyGroups> groups) => GroupsInset(
+    child: GroupsProblem(
+      groups.error,
+      onConsentRequested: () => unawaited(widget.onConsentRequested()),
+      onTryAgain: groups.isLoading ? null : _readAgain,
+    ),
   );
 
   /// The switcher and the picked group. `null` while a group they just
@@ -215,7 +217,7 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          notices,
+          GroupsInset(child: notices),
           _intro(notice: notice),
         ],
       );
@@ -224,40 +226,40 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
       key: const Key('groupsList'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        notices,
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final (i, group) in mine.groups.indexed)
-              _GroupChip(
-                key: Key('groupsRow_$i'),
-                name: group.name,
-                selected: group.id == picked?.id,
-                onPressed: () => widget.onGroupRequested(group.id),
+        GroupsInset(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              notices,
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  for (final (i, group) in mine.groups.indexed)
+                    _GroupChip(
+                      key: Key('groupsRow_$i'),
+                      name: group.name,
+                      selected: group.id == picked?.id,
+                      onPressed: () => widget.onGroupRequested(group.id),
+                    ),
+                  GlassIconButton(
+                    key: const Key('groupsAdd'),
+                    icon: _adding ? LucideIcons.x : LucideIcons.plus,
+                    semanticLabel: _adding
+                        ? GroupsCopy.closeAdd
+                        : GroupsCopy.addGroup,
+                    onPressed: () => setState(() => _adding = !_adding),
+                  ),
+                ],
               ),
-            GlassIconButton(
-              key: const Key('groupsAdd'),
-              icon: _adding ? LucideIcons.x : LucideIcons.plus,
-              semanticLabel: _adding
-                  ? GroupsCopy.closeAdd
-                  : GroupsCopy.addGroup,
-              onPressed: () => setState(() => _adding = !_adding),
-            ),
-          ],
+              const SizedBox(height: 16),
+              if (_adding) ...[..._ways(), const SizedBox(height: 16)],
+              if (notice != null)
+                GroupsFieldProblem(notice, key: const Key('groupGone')),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
-        if (_adding) ...[
-          GlassCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _ways(),
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (notice != null)
-          GroupsFieldProblem(notice, key: const Key('groupGone')),
         if (picked != null)
           GroupView(
             key: const Key('groupScreen'),
@@ -294,27 +296,25 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       if (notice != null)
-        GroupsFieldProblem(notice, key: const Key('groupsProblem')),
-      const SizedBox(height: 24),
-      // Standing on the card.
-      const Padding(
-        padding: EdgeInsets.only(left: 20),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: SteadyTortoise(size: 96),
+        GroupsInset(
+          child: GroupsFieldProblem(notice, key: const Key('groupsProblem')),
+        ),
+      const SizedBox(height: 96),
+      const SteadyLandscape(
+        onSky: true,
+        child: GroupsInset(
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: SteadyTortoise(size: 96, stones: 0),
+          ),
         ),
       ),
-      GlassCard(
+      const SizedBox(height: 16),
+      GroupsInset(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                GroupsCopy.introTitle,
-                style: context.steadyType.cardTitle,
-              ),
-            ),
+            const SteadySectionTitle(GroupsCopy.introTitle),
             const SizedBox(height: 8),
             Text(GroupsCopy.intro, style: context.steadyType.body),
             const SizedBox(height: 20),
@@ -328,7 +328,7 @@ class _GroupsHomeModuleState extends ConsumerState<GroupsHomeModule> {
   );
 }
 
-/// One of their groups in the switcher: teal while it's the one shown.
+/// One of their groups in the switcher: filled while it's the one shown.
 class _GroupChip extends StatelessWidget {
   const _GroupChip({
     required this.name,
@@ -355,21 +355,14 @@ class _GroupChip extends StatelessWidget {
         ),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: selected
-              ? context.steadyColors.accentTealTint(0.18)
-              : context.steadyColors.glassControlFill,
-          border: Border.all(
-            color: selected
-                ? context.steadyColors.accentTealTint(0.4)
-                : context.steadyColors.glassControlBorder,
-          ),
-          borderRadius: BorderRadius.circular(GlassIconButton.size / 2),
+          color: selected ? context.steadyColors.glassControlBorder : null,
+          borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Text(
           name,
           style: context.steadyType.body.copyWith(
             color: selected
-                ? context.steadyColors.accentTealHover
+                ? context.steadyColors.textPrimary
                 : context.steadyColors.textSecondary,
             fontWeight: FontWeight.w600,
           ),

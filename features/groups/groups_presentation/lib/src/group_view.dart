@@ -37,47 +37,54 @@ class GroupView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alone = group.members.length <= 1;
-    final invite = GroupsButton.primary(
-      GroupsCopy.invite,
-      key: const Key('groupInvite'),
-      onPressed: onInviteRequested,
-    );
     return Column(
       key: const Key('groupScreen'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GroupWeekView(group: group, memberId: memberId),
-        const SizedBox(height: 16),
-        if (alone)
-          GlassCard(
-            key: const Key('groupQuiet'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Center(child: SteadyTortoise(size: 110)),
-                const SizedBox(height: 14),
-                Text(
-                  GroupsCopy.quietTitle,
-                  style: context.steadyType.cardTitle,
-                  textAlign: TextAlign.center,
+        GroupsInset(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (alone) ...[
+                const SizedBox(height: SteadyFlatSections.spacing),
+                Column(
+                  key: const Key('groupQuiet'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SteadySectionTitle(GroupsCopy.quietTitle),
+                    const SizedBox(height: 6),
+                    Text(GroupsCopy.quiet, style: context.steadyType.body),
+                    if (group.youRunIt) ...[
+                      const SizedBox(height: 18),
+                      GroupsButton.primary(
+                        GroupsCopy.invite,
+                        key: const Key('groupInvite'),
+                        onPressed: onInviteRequested,
+                      ),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  GroupsCopy.quiet,
-                  style: context.steadyType.body,
-                  textAlign: TextAlign.center,
-                ),
-                if (group.youRunIt) ...[const SizedBox(height: 18), invite],
               ],
-            ),
-          )
-        else if (group.youRunIt)
-          invite,
-        const SizedBox(height: 10),
-        GroupsButton.secondary(
-          GroupsManageCopy.manage,
-          key: const Key('groupManage'),
-          onPressed: onManageRequested,
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 28,
+                children: [
+                  if (!alone && group.youRunIt)
+                    SteadyLink(
+                      GroupsCopy.invite,
+                      key: const Key('groupInvite'),
+                      onPressed: onInviteRequested,
+                    ),
+                  SteadyLink(
+                    GroupsManageCopy.manage,
+                    key: const Key('groupManage'),
+                    onPressed: onManageRequested,
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ],
     );

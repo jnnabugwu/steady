@@ -13,8 +13,8 @@ abstract final class GroupsWeekCopy {
       "A stone means they showed up for what they're working on. Gaps happen. "
       'The next stone matters most.';
 
-  /// Waves at someone.
-  static const String wave = 'Wave';
+  /// How to wave, while there's a friend left to wave at.
+  static const String tapToWave = 'Tap a friend’s cairn to wave.';
 
   /// In the button's place for the rest of the day.
   static const String waved = 'Waved';

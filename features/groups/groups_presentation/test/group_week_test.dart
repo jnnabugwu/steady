@@ -47,8 +47,17 @@ void main() {
       day(2): GroupStone.partial,
     };
     await s.pump(tester, s.home());
-    final sentences = spoken(tester);
-    expect(sentences, hasLength(4));
+    // Drawn from the back of the landscape to the front.
+    expect(spoken(tester), hasLength(4));
+    String sentence(int place) => tester
+        .widget<CairnWeek>(
+          find.descendant(
+            of: byKey('groupMember_$place'),
+            matching: find.byType(CairnWeek),
+          ),
+        )
+        .spokenLabel!;
+    final sentences = [for (var i = 0; i < 4; i++) sentence(i)];
     expect(
       sentences[0],
       'Your stones this week: Friday no stone, Saturday no stone, Sunday no '
@@ -69,14 +78,15 @@ void main() {
       sentences[3],
       startsWith("Jo's stones this week: Friday full stone"),
     );
-    // Two across.
-    final [you, sam, alex, _] = [
+    // Three at the front, the next one on the hill behind them.
+    final [you, sam, alex, jo] = [
       for (var i = 0; i < 4; i++) tester.getTopLeft(byKey('groupMember_$i')),
     ];
     expect(you.dy, sam.dy);
     expect(sam.dx, greaterThan(you.dx));
-    expect(alex.dx, you.dx);
-    expect(alex.dy, greaterThan(you.dy));
+    expect(alex.dy, you.dy);
+    expect(alex.dx, greaterThan(sam.dx));
+    expect(jo.dy, lessThan(you.dy));
     expect(find.text(GroupsWeekCopy.whatAStoneMeans), findsOneWidget);
     // You can't wave at yourself.
     expect(byKey('groupWave_${await me()}'), findsNothing);
@@ -89,10 +99,11 @@ void main() {
     s.weeks.friendWaves(from: friend(crew, 'Sam'), to: await me(), day: day(4));
     await s.pump(tester, s.home());
     expect(
-      find.bySemanticsLabel(RegExp("^Sam's stones this week: ")),
+      find.bySemanticsLabel(
+        RegExp(r"^Sam's stones this week: .*\. Wave at Sam$"),
+      ),
       findsOneWidget,
     );
-    expect(find.bySemanticsLabel('Wave at Sam'), findsOneWidget);
     expect(find.bySemanticsLabel('Sam waved at you today'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
@@ -111,6 +122,19 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('VoiceOver reads the front shelf first', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await crewWith(['Sam', 'Alex', 'Jo']);
+    await s.pump(tester, s.home());
+    final read = [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (node.label.contains('stones this week'))
+          node.label.split(' ').first,
+    ];
+    expect(read, ['Your', "Sam's", "Alex's", "Jo's"]);
+    semantics.dispose();
+  });
+
   testWidgets('fits at three times the text size, one across', (tester) async {
     final crew = await crewWith(['Alexandria the long name']);
     s.weeks.friendWaves(
@@ -121,8 +145,8 @@ void main() {
     await s.pump(tester, s.home(), textScale: 3);
     expect(tester.takeException(), isNull);
     expect(
-      tester.getTopLeft(byKey('groupMember_1')).dy,
-      greaterThan(tester.getBottomLeft(byKey('groupMember_0')).dy),
+      tester.getTopLeft(byKey('groupMember_0')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(byKey('groupMember_1')).dy),
     );
     await tapKey(
       tester,
@@ -132,7 +156,8 @@ void main() {
     await tapKey(tester, 'waveLine_hopeTodaysGood');
     await tapKey(tester, 'waveSheetSend');
     expect(tester.takeException(), isNull);
-    expect(find.text('Waved'), findsOneWidget);
+    // Under their name, and where Wave back was.
+    expect(find.text('Waved'), findsNWidgets(2));
   });
 
   testWidgets('waving: one a day, and the button says it is done', (
@@ -147,12 +172,35 @@ void main() {
     await tapKey(tester, 'waveSheetSend');
     expect(byKey('waveSheet'), findsNothing);
     expect(find.text('Waved'), findsOneWidget);
-    expect(byKey(wave), findsNothing);
+    // Tapping them again does nothing.
+    await tapKey(tester, wave);
+    expect(byKey('waveSheet'), findsNothing);
     expect(s.weeks.calls.where((c) => c == 'wave'), hasLength(1));
     expect(
       s.weeks.sentWith(from: await me(), to: friend(crew, 'Sam'), day: day(4)),
       isNull,
     );
+  });
+
+  testWidgets("the friend's own stack is at the top of the sheet, where "
+      'there is room', (tester) async {
+    final crew = await crewWith(['Sam', 'Alex']);
+    await s.pump(tester, s.home());
+    CairnWeek stackIn(String key) => tester.widget(
+      find.descendant(of: byKey(key), matching: find.byType(CairnWeek)),
+    );
+    final alex = stackIn('groupMember_2');
+    await tapKey(tester, 'groupWave_${friend(crew, 'Alex')}');
+    final onSheet = stackIn('waveSheetStack');
+    expect(onSheet.spokenLabel, alex.spokenLabel);
+    expect(onSheet.color, alex.color);
+    expect(onSheet.seed, alex.seed);
+
+    tester.view.physicalSize = const Size(375, 667) * 3;
+    await tester.pumpAndSettle();
+    expect(byKey('waveSheetStack'), findsNothing);
+    await tapKey(tester, 'waveSheetClose');
+    expect(byKey('waveSheet'), findsNothing);
   });
 
   testWidgets('the sheet has every line, and one goes with the wave', (
@@ -180,9 +228,10 @@ void main() {
     expect(selected(WaveLine.rootingForYou), isTrue);
     expect(selected(WaveLine.thankYou), isFalse);
     await tapKey(tester, 'waveSheetSend');
-    expect(find.text('“Rooting for you”'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('You waved at Sam today: Rooting for you'),
+      find.bySemanticsLabel(
+        RegExp(r'You waved at Sam today: Rooting for you$'),
+      ),
       findsOneWidget,
     );
     expect(
@@ -238,7 +287,9 @@ void main() {
     );
     await tapKey(tester, 'waveSheetSend');
     expect(
-      find.bySemanticsLabel('You waved at Sam today: Dance with me sticker'),
+      find.bySemanticsLabel(
+        RegExp(r'You waved at Sam today: Dance with me sticker$'),
+      ),
       findsOneWidget,
     );
     expect(

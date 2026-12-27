@@ -468,7 +468,7 @@ void main() {
         'the history and write nothing', (tester) async {
       // Asked before (every 1.0 user): launch reads Health, never asks.
       health.status = HealthAuthorizationStatus.requested;
-      tester.platformDispatcher.defaultRouteNameTestValue = '/week';
+      tester.platformDispatcher.defaultRouteNameTestValue = '/week/days';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
       await tester.pumpWidget(
         ProviderScope(overrides: overrides(), child: const SteadyApp()),
@@ -493,6 +493,8 @@ void main() {
       expect(find.text('5,000 steps'), findsOneWidget);
 
       // Settings: "Refresh" reads Health again.
+      await tester.tap(find.byKey(const Key('everyDayBack')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('openSettingsButton')));
       await tester.pumpAndSettle();
       expect(find.text('Refresh'), findsOneWidget);
@@ -527,7 +529,7 @@ void main() {
         date: yesterday,
         caloriesEatenOther: 1700,
       );
-      tester.platformDispatcher.defaultRouteNameTestValue = '/week';
+      tester.platformDispatcher.defaultRouteNameTestValue = '/week/days';
       addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
       await tester.pumpWidget(
         ProviderScope(overrides: overrides(), child: const SteadyApp()),
