@@ -176,6 +176,65 @@ class SteadyPalette {
     glow: Color(0x4D8FC4BC),
   );
 
+  /// The colors [t] of the way from [a] to [b]: the fade at 6 PM (#489).
+  static SteadyPalette lerp(SteadyPalette a, SteadyPalette b, double t) {
+    if (t <= 0) return a;
+    if (t >= 1) return b;
+    Color mix(Color from, Color to) => Color.lerp(from, to, t)!;
+    return SteadyPalette(
+      bgBase: mix(a.bgBase, b.bgBase),
+      bgScreen: mix(a.bgScreen, b.bgScreen),
+      bgCard: mix(a.bgCard, b.bgCard),
+      bgChip: mix(a.bgChip, b.bgChip),
+      bgInput: mix(a.bgInput, b.bgInput),
+      bgInputAlt: mix(a.bgInputAlt, b.bgInputAlt),
+      borderSubtle: mix(a.borderSubtle, b.borderSubtle),
+      borderSubtleStrong: mix(a.borderSubtleStrong, b.borderSubtleStrong),
+      glassFill: mix(a.glassFill, b.glassFill),
+      glassBorder: mix(a.glassBorder, b.glassBorder),
+      glassHighlight: mix(a.glassHighlight, b.glassHighlight),
+      glassControlFill: mix(a.glassControlFill, b.glassControlFill),
+      glassControlBorder: mix(a.glassControlBorder, b.glassControlBorder),
+      tabBarFill: mix(a.tabBarFill, b.tabBarFill),
+      coachCardFill: mix(a.coachCardFill, b.coachCardFill),
+      coachCardBorder: mix(a.coachCardBorder, b.coachCardBorder),
+      textPrimary: mix(a.textPrimary, b.textPrimary),
+      textSecondary: mix(a.textSecondary, b.textSecondary),
+      textTertiary: mix(a.textTertiary, b.textTertiary),
+      textMuted: mix(a.textMuted, b.textMuted),
+      textDisabled: mix(a.textDisabled, b.textDisabled),
+      accentTeal: mix(a.accentTeal, b.accentTeal),
+      accentTealHover: mix(a.accentTealHover, b.accentTealHover),
+      caloriesEaten: mix(a.caloriesEaten, b.caloriesEaten),
+      caloriesEatenDimmed: mix(a.caloriesEatenDimmed, b.caloriesEatenDimmed),
+      caloriesBurned: mix(a.caloriesBurned, b.caloriesBurned),
+      caloriesBurnedDimmed: mix(a.caloriesBurnedDimmed, b.caloriesBurnedDimmed),
+      steps: mix(a.steps, b.steps),
+      stepsDimmed: mix(a.stepsDimmed, b.stepsDimmed),
+      protein: mix(a.protein, b.protein),
+      carbs: mix(a.carbs, b.carbs),
+      fat: mix(a.fat, b.fat),
+      statusLogged: mix(a.statusLogged, b.statusLogged),
+      statusPartial: mix(a.statusPartial, b.statusPartial),
+      statusSkipped: mix(a.statusSkipped, b.statusSkipped),
+      boulder: mix(a.boulder, b.boulder),
+      boulderTonight: mix(a.boulderTonight, b.boulderTonight),
+      boulderQuiet: mix(a.boulderQuiet, b.boulderQuiet),
+      onBoulder: mix(a.onBoulder, b.onBoulder),
+      workout: mix(a.workout, b.workout),
+      workoutDimmed: mix(a.workoutDimmed, b.workoutDimmed),
+      onAccent: mix(a.onAccent, b.onAccent),
+      scrim: mix(a.scrim, b.scrim),
+      sheetScrim: mix(a.sheetScrim, b.sheetScrim),
+      overlay: mix(a.overlay, b.overlay),
+      placeholder: mix(a.placeholder, b.placeholder),
+      shimmer: mix(a.shimmer, b.shimmer),
+      shadow: mix(a.shadow, b.shadow),
+      destructive: mix(a.destructive, b.destructive),
+      glow: mix(a.glow, b.glow),
+    );
+  }
+
   /// The palette for [brightness].
   static SteadyPalette forBrightness(Brightness brightness) =>
       brightness == Brightness.light ? light : dark;

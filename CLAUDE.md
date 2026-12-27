@@ -147,6 +147,7 @@ steady/
 │   │   ├── onboarding_promise.dart # screens 9 and 10: the promise, the evening reminder (§5)
 │   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
 │   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
+│   │   ├── appearance.dart         # light by day, dark from 6 PM, and the choice (§5)
 │   │   ├── screen_tracking.dart    # screen views + time on screen for usage events (§1)
 │   │   ├── story_share.dart        # the Story share card (1080×1920) from Today's week card
 │   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
@@ -1366,8 +1367,12 @@ Charles, the cartoons and the stickers. A painter takes its colors as arguments 
 included. Each color has a dark and a light value (`SteadyPalette.dark`, `.light`); `ui_kit`'s tests hold
 both to 4.5:1 for text. Pick by job: text on teal is `onAccent`, behind a dialog `scrim`, behind a sheet
 `sheetScrim`, a faint line or fill `overlayTint(alpha)` (white on dark, ink on light), a skeleton block
-`placeholder`. `appBrightnessProvider` picks the look, and **it's dark for everyone until #489**; see light
-in a debug build with `--dart-define=STEADY_LIGHT=true`. `SteadyAppearance` carries it above every dialog
+`placeholder`. **Light from 6:00 AM, dark from 6:00 PM (#489)**, on by default and
+whatever the iPhone is set to; Settings → Appearance turns that off for Match iPhone, Light or Dark
+(`app/lib/appearance.dart`, `AppearanceCard`; `appearance.json`, device-only, read before the first frame).
+`appLookProvider` owns the timer and the one-second fade (`SteadyLook`, at once with Reduce Motion or after
+being away); a camera screen holds the change until it closes (`keepsLook`: add a new one there). Tests are
+always dark unless they bind `launchAppearanceProvider`, and pin `appearanceClockProvider`. `SteadyAppearance` carries it above every dialog
 and sheet, with the status bar's text. Shared pictures and the camera for Dance with Charles are wrapped in
 `SteadyAlwaysDark`. A `ui_kit` golden runs in both looks (`goldenLooks`, `goldenPath`). Corners are
 `SteadyRadii` only, 4, 8, 16 or 32 (#490), and a dialog is a `SteadyAlertDialog`.

@@ -43,6 +43,7 @@ import 'package:reminder_presentation/reminder_presentation.dart'
         reminderSyncProvider;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/app_router.dart';
+import 'package:steady/appearance.dart';
 import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/early_coach_offer.dart';
@@ -86,6 +87,12 @@ Future<void> main() async {
       : null;
   // Built before runApp so the one-time migration below writes through the
   // same shared repository instance the app then uses.
+  // Read before the first frame, so the app never opens in the wrong colors.
+  const appearanceStore = FileAppearanceStore(appearanceFile);
+  final appearance = await appearanceStore.read().timeout(
+    const Duration(seconds: 1),
+    onTimeout: () => AppearanceSettings.initial,
+  );
   final container = ProviderContainer(
     overrides: [
       ...appProviderOverrides,
@@ -99,6 +106,8 @@ Future<void> main() async {
       notificationsSeenStoreProvider.overrideWithValue(
         FileNotificationsSeenStore(notificationsSeenFile),
       ),
+      appearanceStoreProvider.overrideWithValue(appearanceStore),
+      launchAppearanceProvider.overrideWithValue(appearance),
       if (postHog != null) postHogAnalyticsProvider.overrideWithValue(postHog),
     ],
   );
@@ -280,6 +289,11 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// It also starts [dailyMetricsRemoteRefreshProvider], so screens re-read
 /// the store when CloudKit syncs in another device's rows (#73).
 ///
+/// It also turns the app dark at 6 PM and light at 6 AM (#489,
+/// `appearance.dart`): [appLookProvider] keeps the time, and this looks again
+/// on every return to the foreground, when the iPhone's own light or dark
+/// setting changes, and when a camera screen that held the change closes.
+///
 /// It also refreshes Apple Health (iOS only, `health_access.dart`) once at
 /// launch and again on every return to the foreground: once Health's
 /// permission sheet has been shown, the screens showing Health values read
@@ -375,6 +389,8 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
       onPause: _screens.background,
       onResume: () {
         _screens.foreground();
+        // At once: nobody was looking when it turned 6.
+        ref.read(appLookProvider.notifier).checkLook(fade: false);
         unawaited(
           ref.read(accountStatusControllerProvider.notifier).recheckAccount(),
         );
@@ -421,6 +437,10 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
   }
 
   @override
+  void didChangePlatformBrightness() =>
+      ref.read(appLookProvider.notifier).checkLook();
+
+  @override
   Future<bool> didPushRouteInformation(RouteInformation routeInformation) {
     final link = routeInformation.uri;
     if (!isGroupInviteLink(link)) return SynchronousFuture(false);
@@ -443,7 +463,10 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
     if (!mounted || _router.routerDelegate.currentConfiguration.isEmpty) {
       return;
     }
-    _screens.show(analyticsScreenFor(_router.state.fullPath));
+    final screen = analyticsScreenFor(_router.state.fullPath);
+    _screens.show(screen);
+    final look = ref.read(appLookProvider.notifier);
+    keepsLook(screen) ? look.holdLook() : look.releaseLook();
   }
 
   /// Syncs the check-in reminder now, and again whenever an answer arrives
@@ -639,14 +662,27 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
 
   @override
   Widget build(BuildContext context) {
-    final brightness = ref.watch(appBrightnessProvider);
+    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return SteadyLook(
+      brightness: ref.watch(appBrightnessProvider),
+      fade: ref.watch(appLookProvider).fades && !still
+          ? SteadyLook.fadeDuration
+          : Duration.zero,
+      builder: _app,
+    );
+  }
+
+  Widget _app(
+    BuildContext context,
+    ThemeData theme,
+    Widget Function(BuildContext context, Widget child) surface,
+  ) {
     return ShadcnApp.router(
       title: 'Steady',
-      theme: brightness == Brightness.light ? steadyLightTheme : steadyTheme,
+      theme: theme,
       // Around every dialog and sheet too, not only the pages.
-      surfaceBuilder: (context, child) =>
-          SteadyAppearance(brightness: brightness, child: child),
-      routerConfig: ref.watch(routerProvider),
+      surfaceBuilder: surface,
+      routerConfig: _router,
       // An estimate that came back while Steady is on screen (#231): the
       // banner over every screen, at the top. Renders nothing otherwise.
       // Tapping outside a field closes the keyboard, on every screen (#382).

@@ -2364,15 +2364,35 @@ a day.
 
 ---
 
+## Light by day, dark from 6 PM (2026-12-27)
+
+**Decision:** Steady is light from 6:00 AM and dark from 6:00 PM, on the clock where the person is, on by
+default (#489). While it's on, the time decides even on an iPhone set to dark all day, so after the
+update those people see a light app until 6:00 PM. Settings → Appearance turns it off, for Match iPhone
+(what it starts on), Light or Dark.
+
+**The change fades over a second.** Any slower and text is hard to read halfway through. It's at once with
+Reduce Motion on, and when Steady was away at 6:00. Every color fades, not a picture of the screen, so
+scrolling and typing carry on.
+
+**A camera screen holds it.** Snap a photo and Dance with Charles keep the look they opened in until they
+close.
+
+**The clock is read again every 15 minutes** and on every return to Steady, since a new time zone moves
+6 PM without telling the app.
+
+**The launch screen can't follow the time.** iOS draws it before Steady runs, so it follows the iPhone's
+own setting instead of always being dark. Someone whose iPhone is dark all day sees a dark launch screen,
+then a light app, until 6:00 PM.
+
+---
+
 ## Light and dark are two palettes, and pictures stay dark (2026-12-27)
 
 **Decision:** every color a screen uses has a dark and a light value (#488). The light ones come from
 the "in the light" mockups: white cards on a pale ground, ink where dark mode has faint white, deeper
 metric colors, and one teal for text and buttons with white on it. The check-in stones run the other
 way in light: the quieter the day, the paler the stone.
-
-**Nobody sees light yet.** The app stays dark until #489 adds the change at 6 PM and the switch in
-Settings, so half of the redesign can't reach the App Store by itself.
 
 **Pictures people share stay dark** whatever the app is showing: the Story card, the week card, and
 the camera for Dance with Charles. A shared picture looks the same whoever made it and whenever.
