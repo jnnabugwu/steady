@@ -32,7 +32,7 @@ void main() {
   final tabBar = find.byKey(const Key('appTabBar'));
 
   List<String> tabLabels(WidgetTester tester) => [
-    for (final item in tester.widget<GlassTabBar>(tabBar).items) item.label,
+    for (final item in tester.widget<SteadyTabBar>(tabBar).items) item.label,
   ];
 
   Future<void> tapTab(WidgetTester tester, String label) async {
@@ -174,13 +174,13 @@ void main() {
       await pumpApp(tester, isIOS: false);
       expect(tabLabels(tester), ['Today', 'Week', 'Settings']);
       // No food logging on the Mac: no +, and Settings keeps its tab.
-      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
+      expect(find.byKey(const Key('tabBarAdd')), findsNothing);
       for (final tab in ['Week', 'Settings', 'Today']) {
         await tapTab(tester, tab);
         expect(find.byType(CoachHomeModule), findsNothing);
         expect(find.byType(CoachSessionModule), findsNothing);
       }
-      expect(tester.widget<GlassTabBar>(tabBar).selectedIndex, 0);
+      expect(tester.widget<SteadyTabBar>(tabBar).selectedIndex, 0);
     });
 
     testWidgets('Today has no coach nudge, even on a Friday with a full '
@@ -224,14 +224,14 @@ void main() {
     }
 
     int? selected(WidgetTester tester) =>
-        tester.widget<GlassTabBar>(tabBar).selectedIndex;
+        tester.widget<SteadyTabBar>(tabBar).selectedIndex;
 
     testWidgets('two tabs, Today and Week, and the + beside them', (
       tester,
     ) async {
       await pumpApp(tester, isIOS: true, food: true);
       expect(tabLabels(tester), ['Today', 'Week']);
-      expect(find.byKey(const Key('glassTabBarAdd')), findsOneWidget);
+      expect(find.byKey(const Key('tabBarAdd')), findsOneWidget);
       await tapTab(tester, 'Week');
       expect(selected(tester), 1);
     });
@@ -273,7 +273,7 @@ void main() {
 
     testWidgets('the + sheet: Talk to Charles opens the coach', (tester) async {
       final container = await pumpApp(tester, isIOS: true, food: true);
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetCoach');
       expect(find.byType(AddSheet), findsNothing);
       expect(location(container), '/coach');
@@ -289,7 +289,7 @@ void main() {
         'it was opened from', (tester) async {
       final container = await pumpApp(tester, isIOS: true, food: true);
       await tapTab(tester, 'Week');
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetCoach');
       expect(find.byType(CoachHomeModule), findsOneWidget);
       await leaveCoach(tester);
@@ -307,7 +307,7 @@ void main() {
         model: model,
         consentGiven: false,
       );
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetCoach');
       expect(find.byKey(const Key('coachStartChat')), findsNothing);
       await tapKey(tester, 'coachTurnOn');
@@ -352,7 +352,7 @@ void main() {
         food: true,
         subscription: InMemorySubscriptionRepository(),
       );
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       expect(
         find.descendant(
           of: find.byKey(const Key('addSheetCoach')),
@@ -367,7 +367,7 @@ void main() {
 
     testWidgets('the + sheet: Create a meal opens its screen', (tester) async {
       final container = await pumpApp(tester, isIOS: true, food: true);
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       expect(find.byKey(const Key('addSheetCreateMeal')), findsOneWidget);
       await tapKey(tester, 'addSheetCreateMeal');
       expect(find.byType(AddSheet), findsNothing);
@@ -386,7 +386,7 @@ void main() {
         food: true,
         cravings: true,
       );
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       expect(find.byType(AddSheet), findsOneWidget);
       // No Snap a photo row until it's built (#230).
       expect(find.byKey(const Key('addSheetPhoto')), findsNothing);
@@ -398,13 +398,13 @@ void main() {
       expect(find.byKey(const Key('foodLogDescribe')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetSearchGroup');
       await tapKey(tester, 'addSheetByHand');
       expect(find.byKey(const Key('foodLogByHand')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetSearchGroup');
       await tapKey(tester, 'addSheetSearch');
       expect(location(container), '/food/log');
@@ -415,7 +415,7 @@ void main() {
       expect(find.byKey(const Key('foodSearchScreen')), findsOneWidget);
 
       await tapKey(tester, 'foodLogClose');
-      await tapKey(tester, 'glassTabBarAdd');
+      await tapKey(tester, 'tabBarAdd');
       await tapKey(tester, 'addSheetClose');
       expect(find.byType(AddSheet), findsNothing);
     });
@@ -435,10 +435,10 @@ void main() {
         'and Settings, and no +', (tester) async {
       await pumpApp(tester, isIOS: true);
       expect(tabLabels(tester), ['Today', 'Week', 'Settings']);
-      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
+      expect(find.byKey(const Key('tabBarAdd')), findsNothing);
 
       await tapTab(tester, 'Settings');
-      expect(tester.widget<GlassTabBar>(tabBar).selectedIndex, 2);
+      expect(tester.widget<SteadyTabBar>(tabBar).selectedIndex, 2);
       expect(find.byKey(const Key('coachSettingsCard')), findsOneWidget);
     });
 

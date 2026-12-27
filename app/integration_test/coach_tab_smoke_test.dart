@@ -34,7 +34,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.tap(find.byKey(const Key('tabBarAdd')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('addSheetCoach')));
     await tester.tap(find.byKey(const Key('addSheetCoach')));

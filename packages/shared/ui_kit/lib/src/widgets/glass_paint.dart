@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 // Internal painters shared by the Native Glass widgets. Not exported from
@@ -39,48 +37,4 @@ class GlassHighlightPainter extends CustomPainter {
   @override
   bool shouldRepaint(GlassHighlightPainter oldDelegate) =>
       oldDelegate.radius != radius || oldDelegate.color != color;
-}
-
-/// Paints [shadow] only outside a rounded rect, like a CSS outer
-/// `box-shadow`. A plain [BoxShadow] in a [BoxDecoration] also paints under
-/// the box, which shows through a translucent fill (and gets picked up by a
-/// [BackdropFilter] above it) and darkens the surface.
-class OuterShadowPainter extends CustomPainter {
-  /// Creates an outer-only [shadow] for a surface with corner [radius].
-  const OuterShadowPainter({required this.radius, required this.shadow});
-
-  /// The surface's corner radius.
-  final double radius;
-
-  /// The shadow to paint outside the surface.
-  final BoxShadow shadow;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final surface = RRect.fromRectAndRadius(rect, Radius.circular(radius));
-    // How far past the surface the shadow can land: its blur, its offset,
-    // and any positive spread (a negative spread only pulls it in).
-    final reach =
-        shadow.blurRadius * 2 +
-        shadow.offset.distance +
-        math.max(0, shadow.spreadRadius);
-    final outside = Path.combine(
-      PathOperation.difference,
-      Path()..addRect(rect.inflate(reach)),
-      Path()..addRRect(surface),
-    );
-    canvas
-      ..save()
-      ..clipPath(outside)
-      ..drawRRect(
-        surface.shift(shadow.offset).inflate(shadow.spreadRadius),
-        shadow.toPaint(),
-      )
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(OuterShadowPainter oldDelegate) =>
-      oldDelegate.radius != radius || oldDelegate.shadow != shadow;
 }

@@ -81,13 +81,13 @@ void main() {
         }
       });
 
-      test('a label meets 4.5:1 on teal, and a selected tab on its pill', () {
+      test('a label meets 4.5:1 on teal, and a selected tab on the bar', () {
         readable('onAccent', c.onAccent, 'teal', c.accentTeal);
         readable(
           'accentTealHover',
           c.accentTealHover,
-          'the tab pill',
-          on(c.accentTealTint(0.18), on(c.tabBarFill, c.bgScreen)),
+          'the tab bar',
+          c.bgScreen,
         );
       });
 

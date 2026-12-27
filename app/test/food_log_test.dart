@@ -127,7 +127,7 @@ void main() {
 
   /// Log food, from the + beside the bar (#229): Describe it.
   Future<void> openLogFood(WidgetTester tester) async {
-    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.tap(find.byKey(const Key('tabBarAdd')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('addSheetDescribe')));
     await tester.pumpAndSettle();
@@ -381,7 +381,7 @@ void main() {
         'and /food/photo goes home', (tester) async {
       final container = await pumpApp(tester, coldStart: '/food/photo');
       expect(location(container), '/');
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       // Photo opens barcode and label, but no Snap a photo.
       await tapKey(tester, 'addSheetPhotoGroup');
@@ -400,7 +400,7 @@ void main() {
         photos: true,
         subscription: store,
       );
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
@@ -433,7 +433,7 @@ void main() {
         photos: true,
         subscription: InMemorySubscriptionRepository(),
       );
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
@@ -454,7 +454,7 @@ void main() {
         photos: true,
         subscription: store,
       );
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'addSheetPhotoGroup');
       await tapKey(tester, 'addSheetPhoto');
@@ -479,7 +479,7 @@ void main() {
       expect(saved.foods.values.single.name, 'Oats');
       expect(health.foodEntries, hasLength(1));
 
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       final id = saved.foods.values.single.id;
       // The portion is one pill that cycles: 1×, 1½×, 2×.
@@ -513,7 +513,7 @@ void main() {
         FoodItemDraft(name: 'Latte', kcal: 190),
       ], eatenAt: DateTime.now().subtract(const Duration(hours: 1)));
       await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'recentFood-0');
       expect(health.foodEntries, hasLength(2));
@@ -524,7 +524,7 @@ void main() {
         'screen', (tester) async {
       await saved.addSavedFood(const FoodItemDraft(name: 'Oats', kcal: 150));
       final container = await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'savedFoodsEdit');
       expect(location(container), '/food/saved');
@@ -545,7 +545,7 @@ void main() {
         'meal opens its screen', (tester) async {
       await saved.addSavedFood(const FoodItemDraft(name: 'Oats', kcal: 150));
       final container = await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'savedFoodsEdit');
       expect(find.text('What’s on the menu?'), findsOneWidget);
@@ -568,7 +568,7 @@ void main() {
     testWidgets('saving a meal sends its item count and where from, and '
         'never its name or a number', (tester) async {
       await pumpApp(tester);
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       await tester.pumpAndSettle();
       await tapKey(tester, 'addSheetCreateMeal');
       await tester.enterText(

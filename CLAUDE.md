@@ -140,7 +140,8 @@ steady/
 ├── app/                          # The Flutter app — iOS + macOS targets, one codebase
 │   ├── lib/
 │   │   ├── app_router.dart        # routerProvider + typed routes, wires feature callbacks (§5)
-│   │   ├── app_shell.dart          # AppShell: the tab branches under the floating GlassTabBar (§5)
+│   │   ├── app_shell.dart          # AppShell: the tab branches over the flat SteadyTabBar (§5);
+│   │   │                            # tab_swipe.dart: swiping between them
 │   │   ├── providers.dart          # appProviderOverrides: binds feature providers to impls (§9)
 │   │   ├── onboarding.dart         # once-per-launch onboarding decision; screen 2's
 │   │   │                            # answer (or About me's) for Today's cards (§5)
@@ -703,21 +704,22 @@ Whatever opens the link (a share card, a widget, a shortcut) only has to produce
 deep linking at all.
 
 **Tabs.** `AppShellRoute` is a typed `StatefulShellRoute` (`app/lib/app_router.dart`),
-laid out by `AppShell` (`app/lib/app_shell.dart`) with the floating `GlassTabBar` over
-its content. Four branches, each with its own navigation stack: Today
+laid out by `AppShell` (`app/lib/app_shell.dart`) with the flat `SteadyTabBar` over
+its content's bottom edge (#502). Four branches, each with its own navigation stack: Today
 (`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history), Groups (`/groups`,
 `GroupsRoute`, #431, below, "Groups") and Settings (`/settings`, `SettingsRoute`). **The coach has no tab (#433):** Talk to Charles (`/coach`, `CoachRoute`,
 iPhone only) is nested under `HomeRoute`, on the root navigator over the shell. The + sheet
 pushes it, so back returns to the tab the person was on, and a cold start has Today beneath
 it. `CoachRoute.redirect` sends `/coach` and everything under it home on the Mac, so no coach
 screen is ever built there. **On the iPhone the bar has three tabs (Today, Week, Groups) and a +
-beside it** (#229, #431): `visibleBranches(addSheet:, groups:)` drops Settings where
+in it** (#229, #431): `visibleBranches(addSheet:, groups:)` drops Settings where
 the + sheet exists (`foodLogSupportAvailableProvider`) and Groups where they aren't bound
-(`groupsSupportAvailableProvider`, the Mac), and `GlassTabBar.onAdd` draws the
-round teal + the bar's height beside it (the bar narrows; `AppShell.bottomInset` is
-unchanged, since both sit on one line). **Settings keeps its branch, with no tab**: the
+(`groupsSupportAvailableProvider`, the Mac), and `SteadyTabBar.onAdd` draws the
+teal + at its end. **A sideways swipe moves between the tabs** (`TabSwipe`), only from a tab's own page: on one
+opened from it (a check-in), a swipe isn't about the tabs. A row that scrolls sideways keeps its own drag. A swipe
+records no button tap, only the screen view. **Settings keeps its branch, with no tab**: the
 gears in Today's, Week's and Groups' headers go to `/settings`, no tab is lit there
-(`GlassTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
+(`SteadyTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
 a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
 no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
 scrolls when taller than the screen). **Its top is a small landscape (#493)** with this week's boulders

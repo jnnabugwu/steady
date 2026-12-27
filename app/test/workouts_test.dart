@@ -242,7 +242,7 @@ void main() {
   testWidgets('the + sheet logs a workout with no plan, and Undo takes it '
       'back', (tester) async {
     final container = await pumpApp(tester, addSheet: true, recording: true);
-    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.tap(find.byKey(const Key('tabBarAdd')));
     await tester.pumpAndSettle();
     await tapKey(tester, 'addSheetWorkout');
     expect(location(container), '/workouts/log');
@@ -288,7 +288,7 @@ void main() {
   testWidgets('"Log a workout" is not in the + sheet where the workout week '
       'is not bound', (tester) async {
     await pumpApp(tester, workouts: false, addSheet: true);
-    await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+    await tester.tap(find.byKey(const Key('tabBarAdd')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('addSheet')), findsOneWidget);
     expect(find.byKey(const Key('addSheetWorkout')), findsNothing);

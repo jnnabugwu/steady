@@ -23,8 +23,7 @@ enum GlassCardTint {
 ///
 /// The glass look comes from fills and borders only. A [GlassCard] never
 /// blurs what's behind it (no `BackdropFilter`), so a scrolling list of
-/// cards stays cheap; the floating `GlassTabBar` is the one surface that
-/// blurs (issue #64's performance note).
+/// cards stays cheap (issue #64's performance note).
 ///
 /// Inside a [SteadyFlatSections] it draws no card at all.
 ///
