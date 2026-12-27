@@ -1,8 +1,8 @@
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
-import 'package:ui_kit/src/steady_palette.dart';
 import 'package:ui_kit/src/design_tokens.dart';
-import 'package:ui_kit/src/widgets/glass_tab_bar.dart';
+import 'package:ui_kit/src/steady_palette.dart';
+import 'package:ui_kit/src/widgets/floating_surface.dart';
 import 'package:ui_kit/src/widgets/steady_landscape.dart';
 import 'package:ui_kit/src/widgets/steady_tortoise.dart';
 
@@ -23,7 +23,7 @@ class SteadySheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.bgScreen,
         borderRadius: radius,
-        boxShadow: [GlassTabBar.shadow(context)],
+        boxShadow: [FloatingSurface.shadow(context)],
       ),
       child: DecoratedBox(
         position: DecorationPosition.foreground,

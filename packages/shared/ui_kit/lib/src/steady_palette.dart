@@ -25,7 +25,7 @@ class SteadyPalette {
     required this.glassHighlight,
     required this.glassControlFill,
     required this.glassControlBorder,
-    required this.tabBarFill,
+    required this.floatingFill,
     required this.coachCardFill,
     required this.coachCardBorder,
     required this.textPrimary,
@@ -81,7 +81,7 @@ class SteadyPalette {
     glassHighlight: SteadyColors.glassHighlight,
     glassControlFill: SteadyColors.glassControlFill,
     glassControlBorder: SteadyColors.glassControlBorder,
-    tabBarFill: SteadyColors.tabBarFill,
+    floatingFill: SteadyColors.floatingFill,
     coachCardFill: SteadyColors.coachCardFill,
     coachCardBorder: SteadyColors.coachCardBorder,
     textPrimary: SteadyColors.textPrimary,
@@ -141,7 +141,7 @@ class SteadyPalette {
     glassHighlight: Color(0x00FFFFFF),
     glassControlFill: Color(0x0E15201E),
     glassControlBorder: Color(0x2415201E),
-    tabBarFill: Color(0xD9FFFFFF),
+    floatingFill: Color(0xD9FFFFFF),
     coachCardFill: Color(0x1A1D665D),
     coachCardBorder: Color(0x471D665D),
     textPrimary: Color(0xFF15201E),
@@ -201,7 +201,7 @@ class SteadyPalette {
       glassHighlight: mix(a.glassHighlight, b.glassHighlight),
       glassControlFill: mix(a.glassControlFill, b.glassControlFill),
       glassControlBorder: mix(a.glassControlBorder, b.glassControlBorder),
-      tabBarFill: mix(a.tabBarFill, b.tabBarFill),
+      floatingFill: mix(a.floatingFill, b.floatingFill),
       coachCardFill: mix(a.coachCardFill, b.coachCardFill),
       coachCardBorder: mix(a.coachCardBorder, b.coachCardBorder),
       textPrimary: mix(a.textPrimary, b.textPrimary),
@@ -294,8 +294,8 @@ class SteadyPalette {
   /// [SteadyColors.glassControlBorder].
   final Color glassControlBorder;
 
-  /// [SteadyColors.tabBarFill].
-  final Color tabBarFill;
+  /// [SteadyColors.floatingFill].
+  final Color floatingFill;
 
   /// [SteadyColors.coachCardFill].
   final Color coachCardFill;
@@ -439,7 +439,7 @@ class SteadyPalette {
     glassHighlight,
     glassControlFill,
     glassControlBorder,
-    tabBarFill,
+    floatingFill,
     coachCardFill,
     coachCardBorder,
     textPrimary,

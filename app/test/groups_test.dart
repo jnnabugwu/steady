@@ -20,7 +20,7 @@ import 'package:steady/main.dart';
 import 'package:steady/notifications.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
-import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
+import 'package:ui_kit/ui_kit.dart' show SteadyTabBar;
 
 /// `/groups` and the routes under it in the real app (#410).
 void main() {
@@ -154,10 +154,10 @@ void main() {
   group('the tab (#431)', () {
     final bar = find.byKey(const Key('appTabBar'));
     List<String> tabs(WidgetTester tester) => [
-      for (final tab in tester.widget<GlassTabBar>(bar).items) tab.label,
+      for (final tab in tester.widget<SteadyTabBar>(bar).items) tab.label,
     ];
     int? selected(WidgetTester tester) =>
-        tester.widget<GlassTabBar>(bar).selectedIndex;
+        tester.widget<SteadyTabBar>(bar).selectedIndex;
     Future<void> tapTab(WidgetTester tester, String label) async {
       await tester.tap(find.descendant(of: bar, matching: find.text(label)));
       await tester.pumpAndSettle();

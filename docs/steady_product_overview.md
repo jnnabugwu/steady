@@ -340,12 +340,12 @@ contrast.
 | `glass.border` | `rgba(255,255,255,0.08)` | Card and tile border, 1px |
 | `glass.highlight` | `rgba(255,255,255,0.06)` | 1px inner top highlight on cards (`inset 0 1px 0`) |
 | `glass.controlFill` | `rgba(255,255,255,0.06)` | Round icon button, secondary pill button |
-| `glass.controlBorder` | `rgba(255,255,255,0.10)` | Control and tab-bar border |
-| `tabBar.fill` | `rgba(28,34,33,0.72)` | Floating tab bar, over a 28px backdrop blur |
+| `glass.controlBorder` | `rgba(255,255,255,0.10)` | Control border |
+| `floating.fill` | `rgba(28,34,33,0.72)` | A box floating over a screen (an announcement), over a 28px backdrop blur |
 | `coach.fill` | `accent.teal.tint(0.10)` | Coach card fill (teal tint instead of white glass) |
 | `coach.border` | `accent.teal.tint(0.28)` | Coach card border |
 
-Cards also carry a 24px backdrop blur in the artboards; the tab bar adds a
+Cards also carry a 24px backdrop blur in the artboards; floating boxes add a
 `0 12px 32px rgba(0,0,0,0.45)` drop shadow.
 
 ### Text
@@ -439,7 +439,6 @@ Every corner is 4, 8, 16 or 32 (#490).
 | `option` | 16px | Check-in option buttons |
 | `textArea` | 16px | Text fields with several lines |
 | `pill` | 32px | Buttons and chips (a full pill up to 64px tall) |
-| `tabBar` | 32px | Floating tab bar (64px tall) |
 | `chatBubble` | `16px 16px 16px 8px` incoming, mirrored outgoing | |
 | `indicator` | 4px | Legend swatches |
 

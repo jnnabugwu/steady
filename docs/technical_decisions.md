@@ -2363,6 +2363,23 @@ Today and on a screen that still has cards, without a second version of it.
 
 ---
 
+## The tab bar is flat, and the tabs swipe (2026-12-27)
+
+**Decision:** the floating glass bar becomes a flat one (#502): edge to edge on the page's ground, a thin line on
+top, bigger labels, and the + as a pill inside it. Today's and Groups' icons are stacks of stones. Jordan picked it
+from both, side by side.
+
+**Why:** Today, Week and Groups have no cards since #494, so the bar was the last big box floating over them, and
+words were cut off behind its rounded edge.
+
+**A sideways swipe moves between the tabs.** The page follows the finger, but the next tab only comes in once it's
+let go: drawing it earlier would mean loading Week and Groups before anyone opens them. It works only from a tab's
+own page, so it never competes with swiping back from a check-in.
+
+**Labels grow up to 1.3 times** with the person's text size, since three of them and the + share a row.
+
+---
+
 ## Week, Groups and the sheets are landscapes too (2026-12-27)
 
 **Decision:** the same sky, ground and boulders as Today, with no cards, on the Week tab, a group's week, the wave

@@ -1,5 +1,5 @@
-/// The app shell: the tab branches with the floating [GlassTabBar] over
-/// them (issue #66). Routing lives in `app_router.dart`; this file only
+/// The app shell: the tab branches with the [SteadyTabBar] over their
+/// bottom edge (issue #66). Routing lives in `app_router.dart`; this file only
 /// lays the bar out and turns a tap into a branch switch.
 library;
 
@@ -9,17 +9,18 @@ import 'package:analytics/analytics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:steady/tab_swipe.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// Every tab, in branch order (`AppShellRoute`'s branches): Today, Week,
 /// Groups, Settings. Which show is [visibleBranches]': on the iPhone, with
-/// the + beside the bar, three (Today, Week, Groups). The coach has no tab
+/// the + in the bar, three (Today, Week, Groups). The coach has no tab
 /// since 1.4.0: it's Talk to Charles, opened from the + sheet (#433).
-const appShellTabs = <GlassTabItem>[
-  GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
-  GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
-  GlassTabItem(icon: LucideIcons.users, label: 'Groups'),
-  GlassTabItem(icon: LucideIcons.settings, label: 'Settings'),
+const appShellTabs = <SteadyTabItem>[
+  SteadyTabItem(icon: SteadyTabIcon.stack, label: 'Today'),
+  SteadyTabItem(icon: SteadyTabIcon.bars, label: 'Week'),
+  SteadyTabItem(icon: SteadyTabIcon.stacks, label: 'Groups'),
+  SteadyTabItem(icon: SteadyTabIcon.gear, label: 'Settings'),
 ];
 
 /// The button each tab records when tapped (usage sharing), in branch
@@ -53,22 +54,20 @@ List<int> visibleBranches({required bool addSheet, required bool groups}) => [
 ];
 
 /// Lays [navigationShell] (the current branch's navigator) out full-screen
-/// and floats the [GlassTabBar] over its bottom edge.
+/// with the [SteadyTabBar] over its bottom edge, and lets a sideways swipe
+/// move between the tabs ([TabSwipe]).
 ///
-/// **Content scrolls under the bar.** The branch fills the whole screen, so
-/// the bar's backdrop blur has the content behind it. Below the bar, the
+/// **The content reaches the screen's bottom edge,** behind the bar. The
 /// shell raises `MediaQuery.padding.bottom` (and `viewPadding.bottom`) to
-/// [bottomInset]: the bar's footprint plus the [contentGap] above it. Same
+/// [bottomInset]: the bar's height plus the [contentGap] above it. Same
 /// contract as a Material
 /// `Scaffold` with `extendBody`: a screen that wraps itself in `SafeArea`
 /// keeps its last card's buttons above the bar, and a scroll view that
 /// pads its end by `MediaQuery.paddingOf(context).bottom` scrolls under it
 /// and still stops with its last item clear of it.
 ///
-/// **The + beside the bar** ([onAddRequested], #229) opens the + sheet; the
-/// bar narrows for it, and [bottomInset] still clears both (the + is the
-/// bar's height, on the same line). `null` where there's no sheet (the
-/// Mac): no +, and the Settings tab stays.
+/// **The + in the bar** ([onAddRequested], #229) opens the + sheet. `null`
+/// where there's no sheet (the Mac): no +, and the Settings tab stays.
 class AppShell extends ConsumerWidget {
   /// Creates the shell around [navigationShell].
   const AppShell({
@@ -87,9 +86,6 @@ class AppShell extends ConsumerWidget {
   /// Opens the + sheet, or `null` for no +.
   final VoidCallback? onAddRequested;
 
-  /// The bar's gap from the screen's sides and bottom (the artboard's 18px).
-  static const double barMargin = 18;
-
   /// Breathing room between the bar's top and the end of the content.
   static const double contentGap = 16;
 
@@ -97,12 +93,19 @@ class AppShell extends ConsumerWidget {
   /// bottom inset (the home indicator) is [systemBottom]: the space the bar
   /// takes up from the bottom, plus [contentGap] above it.
   static double bottomInset(double systemBottom) =>
-      _barBottom(systemBottom) + GlassTabBar.height + contentGap;
+      SteadyTabBar.heightFor(systemBottom) + contentGap;
 
-  /// The bar sits [barMargin] above the screen's bottom edge, or on the
-  /// home indicator's inset where that's larger.
-  static double _barBottom(double systemBottom) =>
-      math.max(barMargin, systemBottom);
+  /// Whether the current branch shows its tab's own page, with nothing
+  /// opened over it. A swipe on a check-in opened from Today isn't about the
+  /// tabs, and from the left edge it goes back.
+  bool get _atTabRoot =>
+      navigationShell
+          .route
+          .branches[navigationShell.currentIndex]
+          .navigatorKey
+          .currentState
+          ?.canPop() ==
+      false;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -124,25 +127,28 @@ class AppShell extends ConsumerWidget {
                 bottom: math.max(media.viewPadding.bottom, inset),
               ),
             ),
-            child: navigationShell,
+            child: TabSwipe(
+              // From Settings, reached from a gear, there's no tab beside.
+              canSwipe: () => selected >= 0 && _atTabRoot,
+              hasTab: (step) =>
+                  selected + step >= 0 && selected + step < branches.length,
+              onSwiped: (step) =>
+                  navigationShell.goBranch(branches[selected + step]),
+              child: navigationShell,
+            ),
           ),
         ),
         Positioned(
           left: 0,
           right: 0,
           bottom: 0,
-          child: GlassTabBar(
+          child: SteadyTabBar(
             key: const Key('appTabBar'),
             items: [for (final i in branches) appShellTabs[i]],
             // Settings, reached from a gear, has no tab: none is lit.
             selectedIndex: selected < 0 ? null : selected,
             onAdd: onAddRequested,
-            margin: EdgeInsets.fromLTRB(
-              barMargin,
-              0,
-              barMargin,
-              _barBottom(systemBottom),
-            ),
+            bottomInset: systemBottom,
             // Re-tapping the current tab pops its stack back to the tab's
             // root (e.g. from a check-in back to Today).
             onSelected: (tab) {

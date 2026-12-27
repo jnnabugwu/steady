@@ -125,7 +125,7 @@ class _FoodLoggedBannerState extends ConsumerState<FoodLoggedBanner> {
           color: context.steadyColors.bgCard,
           borderRadius: BorderRadius.circular(SteadyRadii.tile),
           border: Border.all(color: context.steadyColors.glassBorder),
-          boxShadow: [GlassTabBar.shadow(context)],
+          boxShadow: [FloatingSurface.shadow(context)],
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),

@@ -57,7 +57,7 @@ void main() {
   final tabBar = find.byKey(const Key('appTabBar'));
 
   int? selectedTab(WidgetTester tester) =>
-      tester.widget<GlassTabBar>(tabBar).selectedIndex;
+      tester.widget<SteadyTabBar>(tabBar).selectedIndex;
 
   Future<void> tapTab(WidgetTester tester, String label) async {
     await tester.tap(find.descendant(of: tabBar, matching: find.text(label)));
@@ -159,7 +159,7 @@ void main() {
       await pumpApp(tester);
 
       expect(tabBar, findsOneWidget);
-      expect(tester.widget<GlassTabBar>(tabBar).items.map((i) => i.label), [
+      expect(tester.widget<SteadyTabBar>(tabBar).items.map((i) => i.label), [
         'Today',
         'Week',
         'Settings',
@@ -226,12 +226,91 @@ void main() {
       expect(location(container), '/');
     });
 
-    testWidgets('content gets bottom padding clear of the floating bar', (
-      tester,
-    ) async {
+    group('a sideways swipe', () {
+      const left = Offset(-300, 0);
+      const right = Offset(300, 0);
+
+      Future<void> swipe(
+        WidgetTester tester,
+        Offset by, {
+        double speed = 1000,
+      }) async {
+        await tester.flingFrom(const Offset(400, 300), by, speed);
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('moves to the tab beside it, and stops at the ends', (
+        tester,
+      ) async {
+        final container = await pumpApp(tester);
+        await swipe(tester, right);
+        expect(location(container), '/');
+        await swipe(tester, left);
+        expect(location(container), '/week');
+        expect(selectedTab(tester), 1);
+        await swipe(tester, left);
+        expect(location(container), '/settings');
+        await swipe(tester, left);
+        expect(location(container), '/settings');
+        await swipe(tester, right);
+        await swipe(tester, right);
+        expect(location(container), '/');
+        // Back where it belongs, not left part of the way.
+        expect(tester.getTopLeft(find.byType(TodayScreen)), Offset.zero);
+      });
+
+      testWidgets('a short, slow drag comes back; a long one goes', (
+        tester,
+      ) async {
+        final container = await pumpApp(tester);
+        await tester.timedDragFrom(
+          const Offset(600, 300),
+          const Offset(-120, 0),
+          const Duration(seconds: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(location(container), '/');
+        expect(tester.getTopLeft(find.byType(TodayScreen)), Offset.zero);
+        await tester.timedDragFrom(
+          const Offset(600, 300),
+          const Offset(-400, 0),
+          const Duration(seconds: 2),
+        );
+        await tester.pumpAndSettle();
+        expect(location(container), '/week');
+      });
+
+      testWidgets('does nothing on a page opened from a tab', (tester) async {
+        final container = await pumpApp(
+          tester,
+          coldStartLocation: '/checkin/2026-10-19',
+        );
+        await swipe(tester, left);
+        expect(location(container), '/checkin/2026-10-19');
+      });
+
+      testWidgets('with Reduce Motion on, nothing slides', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final container = await pumpApp(tester);
+        final finger = await tester.startGesture(const Offset(600, 300));
+        await finger.moveBy(const Offset(-50, 0));
+        await finger.moveBy(const Offset(-350, 0));
+        await tester.pump();
+        expect(tester.getTopLeft(find.byType(TodayScreen)), Offset.zero);
+        await finger.up();
+        await tester.pumpAndSettle();
+        expect(location(container), '/week');
+      });
+    });
+
+    testWidgets('content gets bottom padding clear of the bar', (tester) async {
       await pumpApp(tester);
 
-      final barTop = tester.getTopLeft(find.byType(GlassTabBar)).dy;
+      final barTop = tester.getTopLeft(find.byType(SteadyTabBar)).dy;
       final screenHeight =
           tester.view.physicalSize.height / tester.view.devicePixelRatio;
       final contentPadding = MediaQuery.paddingOf(
@@ -259,7 +338,7 @@ void main() {
     testWidgets("a check-in's buttons stay above the bar", (tester) async {
       await pumpApp(tester, coldStartLocation: '/checkin/2026-10-19');
 
-      final barTop = tester.getTopLeft(find.byType(GlassTabBar)).dy;
+      final barTop = tester.getTopLeft(find.byType(SteadyTabBar)).dy;
       for (final status in ['logged', 'partial', 'skipped']) {
         final button = find.byKey(Key('checkInButton_$status'));
         expect(tester.getBottomLeft(button).dy, lessThan(barTop));

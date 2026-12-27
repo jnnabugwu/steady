@@ -54,12 +54,12 @@ abstract final class SteadyColors {
   /// button ("Not tonight"), rgba(255,255,255,0.06).
   static const glassControlFill = Color.fromRGBO(255, 255, 255, 0.06);
 
-  /// Border for glass controls and the tab bar, rgba(255,255,255,0.10).
+  /// Border for glass controls, rgba(255,255,255,0.10).
   static const glassControlBorder = Color.fromRGBO(255, 255, 255, 0.10);
 
-  /// Floating tab bar fill, rgba(28,34,33,0.72), drawn over a 28px backdrop
-  /// blur.
-  static const tabBarFill = Color.fromRGBO(28, 34, 33, 0.72);
+  /// The fill of a box floating over a screen, rgba(28,34,33,0.72), drawn
+  /// over a 28px backdrop blur.
+  static const floatingFill = Color.fromRGBO(28, 34, 33, 0.72);
 
   /// Coach card fill: the teal tint at 0.10 ([accentTealTint]`(0.10)`).
   static const coachCardFill = Color.fromRGBO(109, 168, 160, 0.10);
@@ -458,9 +458,6 @@ abstract final class SteadyRadii {
 
   /// Pill buttons and chips: a full pill up to 64px tall.
   static const double pill = lg;
-
-  /// Floating tab bar (64px tall, so a full pill).
-  static const double tabBar = lg;
 
   /// Small marks (legend swatches).
   static const double indicator = xs;

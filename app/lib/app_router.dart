@@ -11,7 +11,7 @@
 ///
 /// **The shell** ([AppShellRoute], issue #66) is a typed
 /// `StatefulShellRoute` with one branch per tab of the floating
-/// [GlassTabBar] (`app_shell.dart`): Today (`/`, [HomeRoute]), Week
+/// [SteadyTabBar] (`app_shell.dart`): Today (`/`, [HomeRoute]), Week
 /// (`/week`, [WeekRoute]) and Settings (`/settings`, [SettingsRoute]). Each
 /// branch keeps its own navigation stack.
 ///
@@ -165,7 +165,7 @@ import 'package:steady/weekly_recap_entry.dart';
 import 'package:steady/weekly_recap_page.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
-import 'package:ui_kit/ui_kit.dart' show GlassIconButton, GlassTabBar;
+import 'package:ui_kit/ui_kit.dart' show GlassIconButton, SteadyTabBar;
 import 'package:workouts_domain/workouts_domain.dart' show LoggedWorkout;
 import 'package:workouts_presentation/workouts_presentation.dart';
 
@@ -201,7 +201,7 @@ GoRouter router(Ref ref) {
   return router;
 }
 
-/// The app shell: the tab branches under the floating [GlassTabBar]
+/// The app shell: the tab branches over the [SteadyTabBar]
 /// ([AppShell]). Branch order is tab order ([appShellTabs]).
 @TypedStatefulShellRoute<AppShellRoute>(
   branches: [

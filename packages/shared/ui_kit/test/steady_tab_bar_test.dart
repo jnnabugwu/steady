@@ -5,17 +5,17 @@ import 'package:ui_kit/ui_kit.dart';
 import 'helpers/harness.dart';
 
 const _items = [
-  GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
-  GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
-  GlassTabItem(icon: LucideIcons.messageCircle, label: 'Coach'),
-  GlassTabItem(icon: LucideIcons.settings, label: 'Settings'),
+  SteadyTabItem(icon: SteadyTabIcon.stack, label: 'Today'),
+  SteadyTabItem(icon: SteadyTabIcon.bars, label: 'Week'),
+  SteadyTabItem(icon: SteadyTabIcon.stacks, label: 'Groups'),
+  SteadyTabItem(icon: SteadyTabIcon.gear, label: 'Settings'),
 ];
 
 void main() {
   Widget bar({int selected = 0, ValueChanged<int>? onSelected}) => harness(
     SizedBox(
       width: 390,
-      child: GlassTabBar(
+      child: SteadyTabBar(
         items: _items,
         selectedIndex: selected,
         onSelected: onSelected ?? (_) {},
@@ -23,14 +23,38 @@ void main() {
     ),
   );
 
-  group('GlassTabBar', () {
-    testWidgets('is 64 tall, inset 18, and blurs behind itself', (
+  group('SteadyTabBar', () {
+    testWidgets('is flat and edge to edge, over the home indicator', (
       tester,
     ) async {
       await tester.pumpWidget(bar());
-      expect(find.byType(BackdropFilter), findsOneWidget);
-      final pill = tester.getSize(find.byType(BackdropFilter));
-      expect(pill, const Size(390 - 36, GlassTabBar.height));
+      expect(find.byType(BackdropFilter), findsNothing);
+      expect(
+        tester.getSize(find.byType(SteadyTabBar)),
+        Size(390, SteadyTabBar.heightFor(0)),
+      );
+      expect(SteadyTabBar.heightFor(0), 64);
+      expect(SteadyTabBar.heightFor(34), 86);
+    });
+
+    testWidgets('the labels fit at the largest text size', (tester) async {
+      await tester.pumpWidget(
+        harness(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(3.1)),
+            child: SizedBox(
+              width: 320,
+              child: SteadyTabBar(
+                items: _items.sublist(0, 3),
+                selectedIndex: 0,
+                onSelected: _ignore,
+                onAdd: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('each tab is a button with selected state', (tester) async {
@@ -47,7 +71,7 @@ void main() {
           hasTapAction: true,
         ),
       );
-      for (final label in ['Today', 'Coach', 'Settings']) {
+      for (final label in ['Today', 'Groups', 'Settings']) {
         expect(
           tester.getSemantics(find.bySemanticsLabel(label)),
           isSemantics(
@@ -67,7 +91,7 @@ void main() {
     testWidgets('tapping a tab reports its index', (tester) async {
       final taps = <int>[];
       await tester.pumpWidget(bar(onSelected: taps.add));
-      await tester.tap(find.text('Coach'));
+      await tester.tap(find.text('Groups'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Today'));
       await tester.pumpAndSettle();
@@ -91,39 +115,20 @@ void main() {
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     });
 
-    testWidgets('only the selected tab gets the teal pill', (tester) async {
+    testWidgets('only the selected tab is lit', (tester) async {
       await tester.pumpWidget(bar(selected: 2));
-      final fills = [
-        for (final item in _items)
-          (tester
-                      .widget<Clickable>(
-                        find
-                            .ancestor(
-                              of: find.text(item.label),
-                              matching: find.byType(Clickable),
-                            )
-                            .first,
-                      )
-                      .decoration!
-                      .resolve({})!
-                  as BoxDecoration)
-              .color,
-      ];
-      expect(fills[2], SteadyColors.accentTealTint(0.18));
-      expect(fills.where((c) => c == SteadyColors.accentTealTint(0.18)), [
-        SteadyColors.accentTealTint(0.18),
-      ]);
+      expect(_lit(tester, _items), ['Groups']);
     });
   });
 
-  group('the + beside the bar (#229)', () {
+  group('the + in the bar (#229)', () {
     const three = [
-      GlassTabItem(icon: LucideIcons.sun, label: 'Today'),
-      GlassTabItem(icon: LucideIcons.chartColumn, label: 'Week'),
-      GlassTabItem(icon: LucideIcons.messageCircle, label: 'Coach'),
+      SteadyTabItem(icon: SteadyTabIcon.stack, label: 'Today'),
+      SteadyTabItem(icon: SteadyTabIcon.bars, label: 'Week'),
+      SteadyTabItem(icon: SteadyTabIcon.stacks, label: 'Groups'),
     ];
 
-    testWidgets("is round, the bar's height, and the bar narrows for it", (
+    testWidgets('is a pill as tall as a tab, and the tabs make room for it', (
       tester,
     ) async {
       var adds = 0;
@@ -131,7 +136,7 @@ void main() {
         harness(
           SizedBox(
             width: 390,
-            child: GlassTabBar(
+            child: SteadyTabBar(
               items: three,
               selectedIndex: 0,
               onSelected: _ignore,
@@ -140,11 +145,14 @@ void main() {
           ),
         ),
       );
-      final add = tester.getSize(find.byKey(const Key('glassTabBarAdd')));
-      expect(add, const Size.square(GlassTabBar.height));
-      final pill = tester.getSize(find.byType(BackdropFilter));
-      expect(pill.width, 390 - 36 - GlassTabBar.height - GlassTabBar.addGap);
-      await tester.tap(find.byKey(const Key('glassTabBarAdd')));
+      final add = tester.getSize(find.byKey(const Key('tabBarAdd')));
+      expect(add, const Size(76, SteadyTabBar.tabHeight));
+      final last = tester.getRect(_button('Groups'));
+      expect(
+        last.right,
+        lessThan(tester.getRect(find.byKey(const Key('tabBarAdd'))).left),
+      );
+      await tester.tap(find.byKey(const Key('tabBarAdd')));
       expect(adds, 1);
       expect(find.bySemanticsLabel('Add'), findsOneWidget);
     });
@@ -158,7 +166,7 @@ void main() {
         harness(
           SizedBox(
             width: 390,
-            child: GlassTabBar(
+            child: SteadyTabBar(
               items: three,
               selectedIndex: 0,
               onSelected: _ignore,
@@ -179,7 +187,7 @@ void main() {
 
     testWidgets('without onAdd there is no +', (tester) async {
       await tester.pumpWidget(bar());
-      expect(find.byKey(const Key('glassTabBarAdd')), findsNothing);
+      expect(find.byKey(const Key('tabBarAdd')), findsNothing);
     });
 
     testWidgets('no tab selected (a place with no tab, like Settings)', (
@@ -189,7 +197,7 @@ void main() {
         harness(
           const SizedBox(
             width: 390,
-            child: GlassTabBar(
+            child: SteadyTabBar(
               items: three,
               selectedIndex: null,
               onSelected: _ignore,
@@ -197,27 +205,11 @@ void main() {
           ),
         ),
       );
-      for (final item in three) {
-        final fill =
-            (tester
-                        .widget<Clickable>(
-                          find
-                              .ancestor(
-                                of: find.text(item.label),
-                                matching: find.byType(Clickable),
-                              )
-                              .first,
-                        )
-                        .decoration!
-                        .resolve({})!
-                    as BoxDecoration)
-                .color;
-        expect(fill, isNot(SteadyColors.accentTealTint(0.18)));
-      }
+      expect(_lit(tester, three), isEmpty);
     });
   });
 
-  group('GlassTabBar golden', skip: goldenSkip, () {
+  group('SteadyTabBar golden', skip: goldenSkip, () {
     testWidgets('three tabs and the +, Today selected', (tester) async {
       await loadGoldenFonts();
       await tester.pumpWidget(
@@ -239,7 +231,7 @@ void main() {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: GlassTabBar(
+                child: SteadyTabBar(
                   items: _items.sublist(0, 3),
                   selectedIndex: 0,
                   onSelected: _ignore,
@@ -252,7 +244,7 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile(goldenPath('glass_tab_bar_add')),
+        matchesGoldenFile(goldenPath('tab_bar_add')),
       );
     }, variant: goldenLooks);
 
@@ -287,7 +279,7 @@ void main() {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: GlassTabBar(
+                child: SteadyTabBar(
                   items: _items,
                   selectedIndex: 0,
                   onSelected: _ignore,
@@ -299,10 +291,21 @@ void main() {
       );
       await expectLater(
         find.byKey(goldenKey),
-        matchesGoldenFile(goldenPath('glass_tab_bar')),
+        matchesGoldenFile(goldenPath('tab_bar')),
       );
     }, variant: goldenLooks);
   });
 }
 
 void _ignore(int _) {}
+
+Finder _button(String label) =>
+    find.ancestor(of: find.text(label), matching: find.byType(Clickable)).first;
+
+/// The labels in the teal of the current tab.
+List<String> _lit(WidgetTester tester, List<SteadyTabItem> items) => [
+  for (final item in items)
+    if (tester.widget<Text>(find.text(item.label)).style!.color ==
+        SteadyColors.accentTealHover)
+      item.label,
+];

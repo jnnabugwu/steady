@@ -42,18 +42,18 @@ class AnnouncementBox extends ConsumerWidget {
         key: const Key('announcementBox'),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.all(Radius.circular(SteadyRadii.card)),
-          boxShadow: [GlassTabBar.shadow(context)],
+          boxShadow: [FloatingSurface.shadow(context)],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(SteadyRadii.card),
           child: BackdropFilter(
             filter: ImageFilter.blur(
-              sigmaX: GlassTabBar.blurSigma,
-              sigmaY: GlassTabBar.blurSigma,
+              sigmaX: FloatingSurface.blurSigma,
+              sigmaY: FloatingSurface.blurSigma,
             ),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: context.steadyColors.tabBarFill,
+                color: context.steadyColors.floatingFill,
                 borderRadius: BorderRadius.circular(SteadyRadii.card),
                 border: Border.all(
                   color: context.steadyColors.glassControlBorder,

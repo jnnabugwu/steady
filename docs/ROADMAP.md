@@ -301,9 +301,10 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 - **A new look** (#494; not tried on a phone). Each day is a grey boulder, and Today, Week, Groups and the
   + sheet are one landscape instead of a stack of cards. Light by day and dark from 6 PM, with a switch in
   Settings → Appearance. Today's answers are always out, one tap to log. Week says each day in words, and its
-  day-by-day list is behind "See every day". Decision records: "A day is a grey boulder, and its size says how
+  day-by-day list is behind "See every day". The tab bar is flat, and a sideways swipe moves between the
+  tabs (#502). Decision records: "A day is a grey boulder, and its size says how
   it went", "Light by day, dark from 6 PM", "Today is a landscape, with no cards", "Week, Groups and the sheets
-  are landscapes too".
+  are landscapes too", "The tab bar is flat, and the tabs swipe".
 
 ---
 
