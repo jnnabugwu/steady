@@ -1408,8 +1408,8 @@ outline until it's answered and then a slightly different grey. An earlier day w
 faint place; the ones above settle onto what's there, inside a height that never changes (`CairnWeek.stackHeight`).
 **The shape comes from the date** (`boulderSeed(day, who:)`), so a past week never changes: pass
 `CairnWeek(seed: boulderSeed(firstDay))`, and don't touch the outlines or the random numbers in `boulder.dart`
-without knowing it redraws everyone's past. Friends' stacks have a faint tint each (`context.steadyColors.boulderTints`);
-your own is plain grey. Workouts from Health are boulders too (`WorkoutStone`, `WorkoutCell`). Charles's three stones,
+without knowing it redraws everyone's past. Friends' stacks have a stone color each, seven so no two in a
+group match (`context.steadyColors.boulderTints`): it says who, never how a day went. Your own is plain grey. Workouts from Health are boulders too (`WorkoutStone`, `WorkoutCell`). Charles's three stones,
 the stickers and the app icon keep their colors.
 
 **The mascot (#176).** `SteadyTortoise` (`ui_kit`) is the "Cairn carrier": a tortoise

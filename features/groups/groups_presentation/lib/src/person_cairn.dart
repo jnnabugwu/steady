@@ -4,8 +4,8 @@ import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 /// One person's week in a group as a stack (#411, #493), read out as a
-/// sentence. The person's own is the stack on Today; a friend's has a faint
-/// tint, by when they joined.
+/// sentence. The person's own is the stack on Today; a friend's has a
+/// stone color of its own, by when they joined.
 ///
 /// A day with no stone is a faint slot, whoever's it is and whatever the
 /// reason.

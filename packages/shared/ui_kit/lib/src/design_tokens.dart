@@ -173,13 +173,16 @@ abstract final class SteadyColors {
   /// The hill between the sky and the ground.
   static const hill = Color(0xFF1B2B29);
 
-  /// Friends' boulders in a group: greys with a faint tint, one a person.
+  /// Friends' boulders in a group, a stone color a person. Seven, since a
+  /// group has at most seven friends: no two ever match.
   static const boulderTints = [
-    Color(0xFF8E9790),
-    Color(0xFF989391),
-    Color(0xFF87919A),
-    Color(0xFF99958A),
-    Color(0xFF8F8E99),
+    Color(0xFF7C9C76), // moss
+    Color(0xFFB58870), // clay
+    Color(0xFF6F90B4), // slate blue
+    Color(0xFFB59C5E), // ochre
+    Color(0xFF9C84B2), // heather
+    Color(0xFFB67E90), // rose
+    Color(0xFF659C9E), // blue-green
   ];
 
   // What light and dark each need their own of (#488).

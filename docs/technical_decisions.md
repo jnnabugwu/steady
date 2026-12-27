@@ -2403,8 +2403,11 @@ test holds the numbers still.
 move with their day. The stack's box keeps one height (188, was 123), so Today's card is about 58 points
 taller and never jumps.
 
-**Friends are grey with a faint tint each,** as mocked, by their place in the group; your own is plain
-grey, the same boulders as on Today. A stronger color per person was the other choice.
+**Friends have a stone color each** (moss, clay, slate blue, ochre, heather, rose, blue-green), by their
+place in the group; your own is plain grey, the same boulders as on Today. The first version was a faint
+tint of grey, which was hard to tell apart and repeated after five people. Jordan picked these on 2026-12-27
+over brighter ones, which stopped looking like rock. There are seven, for the seven friends a full group has.
+The color says who it is, never how a day went.
 
 **Left alone:** Charles's three stones, his stickers and the app icon keep their colors. They're him, not
 a day.

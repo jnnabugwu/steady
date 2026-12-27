@@ -118,6 +118,13 @@ void main() {
     await crewWith([for (var i = 1; i < 8; i++) 'Friend $i']);
     await s.pump(tester, s.home());
     expect(find.byType(CairnWeek), findsNWidgets(8));
+    // A color each, none twice; the person's own has none.
+    final colors = [
+      for (final cairn in tester.widgetList<CairnWeek>(find.byType(CairnWeek)))
+        cairn.color,
+    ];
+    expect(colors.toSet(), hasLength(8));
+    expect(colors.where((color) => color == null), hasLength(1));
     await tester.ensureVisible(byKey('groupInvite'));
     expect(tester.takeException(), isNull);
   });

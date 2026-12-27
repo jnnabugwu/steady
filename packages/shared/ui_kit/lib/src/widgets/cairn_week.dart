@@ -101,7 +101,7 @@ class CairnWeek extends StatelessWidget {
   final int seed;
 
   /// The boulders' grey, or null for [SteadyPalette.boulder]: a friend's
-  /// tint ([SteadyColors.boulderTints]).
+  /// stone color ([SteadyColors.boulderTints]).
   final Color? color;
 
   /// Whether each day's letter shows beside its boulder. Without them, as in
