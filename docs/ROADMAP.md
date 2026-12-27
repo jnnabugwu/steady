@@ -298,6 +298,12 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   more for every seven stones, however long they take. The first week with a stone every day brings Full
   cairn. A cozy pack of five comes after the first ten (#475). Everyone in a group is asked to agree again, since the server keeps something new. Decision
   record: "Groups: a line or a sticker with a wave".
+- **A new look** (#494; not tried on a phone). Each day is a grey boulder, and Today, Week, Groups and the
+  + sheet are one landscape instead of a stack of cards. Light by day and dark from 6 PM, with a switch in
+  Settings → Appearance. Today's answers are always out, one tap to log. Week says each day in words, and its
+  day-by-day list is behind "See every day". Decision records: "A day is a grey boulder, and its size says how
+  it went", "Light by day, dark from 6 PM", "Today is a landscape, with no cards", "Week, Groups and the sheets
+  are landscapes too".
 
 ---
 

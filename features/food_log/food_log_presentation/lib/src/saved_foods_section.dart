@@ -227,35 +227,41 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
-          child: Divider(),
-        ),
         if (widget.compact) ...[
-          Row(
-            children: [
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    FoodLogCopy.savedAndRecent.toUpperCase(),
-                    style: context.steadyType.eyebrow,
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      FoodLogCopy.again,
+                      style: context.steadyType.body.copyWith(
+                        fontSize: 17,
+                        height: 1.3,
+                        fontWeight: FontWeight.w600,
+                        color: context.steadyColors.textPrimary,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              if ((savedFoods.isNotEmpty || savedMeals.isNotEmpty) &&
-                  query == null)
-                GhostButton(
-                  key: const Key('savedFoodsEdit'),
-                  onPressed: busy ? null : widget.onEditRequested,
-                  child: const Text(FoodLogCopy.editSaved),
+                if ((savedFoods.isNotEmpty || savedMeals.isNotEmpty) &&
+                    query == null)
+                  SteadyLink(
+                    FoodLogCopy.editSaved,
+                    key: const Key('savedFoodsEdit'),
+                    onPressed: busy ? null : widget.onEditRequested,
+                  ),
+                const SizedBox(width: 12),
+                PortionPill(
+                  portion: _portion,
+                  enabled: !busy,
+                  onChanged: (portion) => setState(() => _portion = portion),
                 ),
-              PortionPill(
-                portion: _portion,
-                enabled: !busy,
-                onChanged: (portion) => setState(() => _portion = portion),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
           SteadyLoading(
@@ -267,9 +273,9 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
                 : SingleChildScrollView(
                     key: const Key('savedFoodsChips'),
                     scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: Row(
-                      spacing: 6,
+                      spacing: 8,
                       children: [
                         for (final meal in savedMeals)
                           _FoodChip(
@@ -344,7 +350,7 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
           ),
           if (failed)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
               child: Text(
                 saved.hasError
                     ? FoodLogCopy.savedFoodsFailed
@@ -354,6 +360,10 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
               ),
             ),
         ] else ...[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(0, 6, 8, 6),
+            child: Divider(),
+          ),
           Row(
             children: [
               Expanded(

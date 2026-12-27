@@ -34,7 +34,7 @@ import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:steady/announcements.dart';
-import 'package:steady/weekly_recap_pill.dart';
+import 'package:steady/weekly_recap_entry.dart';
 
 part 'notifications.g.dart';
 
@@ -179,7 +179,7 @@ List<SteadyNotification> steadyNotifications(WidgetRef ref) {
           createdAt: meal.meal.createdAt,
           kcal: meal.meal.estimate!.totalKcal,
         ),
-    if (weeklyRecapPillShows(ref))
+    if (weeklyRecapShows(ref))
       RecapNotification(recapWeek(ref.watch(checkInTodayProvider))),
     for (final announcement
         in ref.watch(seenAnnouncementsProvider).value ?? const <Announcement>[])

@@ -285,14 +285,17 @@ void main() {
     semantics.dispose();
   });
 
-  // The Week tab's pill, and Today's small stack in the distance.
+  // Last week's small stack in the distance on Today and the Week tab, and
+  // the Week tab's first row.
   group('the way in', () {
-    final weekPill = find.byKey(const Key('weeklyRecapPill'));
+    final weekRow = find.byKey(const Key('weekRecapRow'));
+    final weekStack = find.byKey(const Key('weekLastWeek'));
     final lastWeek = find.byKey(const Key('todayLastWeek'));
 
-    for (final (tab, location, pill) in [
+    for (final (tab, location, wayIn) in [
       ('Today', '/', lastWeek),
-      ('Week', '/week', weekPill),
+      ('Week', '/week', weekRow),
+      ('Week, the stack', '/week', weekStack),
     ]) {
       for (final (name, now, shows) in [
         ('Thursday', DateTime(2026, 12, 24, 23, 59), false),
@@ -309,7 +312,7 @@ void main() {
             now: now,
             location: location,
           );
-          expect(pill, shows ? findsOneWidget : findsNothing);
+          expect(wayIn, shows ? findsOneWidget : findsNothing);
         });
       }
 
@@ -323,10 +326,9 @@ void main() {
           location: location,
           analytics: analytics,
         );
-        if (tab == 'Week') expect(find.text('Dec 18 – 24'), findsOneWidget);
-        expect(tester.getSize(pill).height, greaterThanOrEqualTo(44));
+        expect(tester.getSize(wayIn).height, greaterThanOrEqualTo(44));
 
-        await tester.tap(pill);
+        await tester.tap(wayIn);
         await tester.pumpAndSettle();
         expect(page, findsOneWidget);
         expect(
@@ -342,30 +344,19 @@ void main() {
 
         await tester.tap(find.byKey(const Key('recapBack')));
         await tester.pumpAndSettle();
-        expect(pill, findsOneWidget);
+        expect(wayIn, findsOneWidget);
       });
     }
 
-    testWidgets('the dates sit at the right, and it fits at large text', (
-      tester,
-    ) async {
-      // The test font's letters are an em wide: at 0.8 they fit in one line,
-      // as the real font does at 1.
+    testWidgets('the Week tab fits at large text', (tester) async {
       await pumpApp(
         tester,
         healthKit: health(),
         location: '/week',
-        textScale: 0.8,
+        textScale: 2,
       );
-      final gap =
-          tester.getRect(weekPill).right -
-          tester.getRect(find.text('Dec 18 – 24')).right;
-      expect(gap, lessThan(60));
-
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(tester.getSize(weekPill).height, greaterThan(52));
+      expect(weekRow, findsOneWidget);
     });
 
     testWidgets('nothing last week, nothing to open', (tester) async {
@@ -376,6 +367,11 @@ void main() {
         checkIns: false,
       );
       expect(lastWeek, findsNothing);
+
+      await tester.tap(find.text('Week'));
+      await tester.pumpAndSettle();
+      expect(weekRow, findsNothing);
+      expect(weekStack, findsNothing);
     });
 
     testWidgets('goes at midnight on Saturday with the app open', (

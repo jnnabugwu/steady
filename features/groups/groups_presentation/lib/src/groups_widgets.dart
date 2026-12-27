@@ -71,6 +71,30 @@ class GroupsPage extends StatelessWidget {
   );
 }
 
+/// [child] at the side margin, and phone-width, on a tab whose landscape
+/// spans the screen (#493).
+class GroupsInset extends StatelessWidget {
+  /// Creates the inset.
+  const GroupsInset({required this.child, super.key});
+
+  /// The words or buttons.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: GroupsPage.maxWidth),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: SteadyFlatSections.margin,
+        ),
+        child: child,
+      ),
+    ),
+  );
+}
+
 /// A screen's heading.
 class GroupsHeading extends StatelessWidget {
   /// Creates the heading.

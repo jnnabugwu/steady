@@ -84,8 +84,20 @@ void main() {
       },
     );
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
-    expect(find.text(newestSampleDay), findsOneWidget);
+    Future<void> seeEveryDay() async {
+      await tester.ensureVisible(find.byKey(const Key('weekEveryDay')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('weekEveryDay')));
+      await tester.pumpAndSettle();
+    }
 
+    await seeEveryDay();
+    expect(find.text(newestSampleDay), findsOneWidget);
+    await tester.tap(find.byKey(const Key('everyDayBack')));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('openSettingsButton')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('openSettingsButton')));
     await tester.pumpAndSettle();
 
@@ -120,7 +132,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(MetricsHistoryModule), findsOneWidget);
+    await seeEveryDay();
+    expect(find.byType(EveryDayModule), findsOneWidget);
     expect(find.text(newestSampleDay), findsNothing);
     expect(find.text('Mon, Jan 6 2025'), findsOneWidget);
   });

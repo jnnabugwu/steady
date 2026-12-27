@@ -19,21 +19,22 @@ final _sunday = DateTime(2026, 8, 16);
 
 void main() {
   late FakeMetricsRepository repository;
-  late int settingsRequests;
+  var closed = 0;
   final emptyText = find.text('No days yet. Log a meal with + to get started.');
 
   setUp(() {
     repository = FakeMetricsRepository();
-    settingsRequests = 0;
   });
 
   Future<void> pumpInScope(
     WidgetTester tester, {
     HealthKitRepository? health,
-    Widget? banner,
-    Widget? footer,
     Widget? workouts,
+    Widget? weeksBefore,
+    VoidCallback? onOpenRecap,
+    VoidCallback? onSeeEveryDay,
     DateTime? today,
+    bool everyDay = false,
   }) => tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -43,73 +44,63 @@ void main() {
       ],
       child: ShadcnApp(
         theme: steadyTheme,
-        home: MetricsHistoryModule(
-          today: today ?? _sunday,
-          onOpenSettings: () => settingsRequests++,
-          banner: banner,
-          footer: footer,
-          workouts: workouts,
-        ),
+        home: everyDay
+            ? EveryDayModule(today: today ?? _sunday, onClosed: () => closed++)
+            : MetricsHistoryModule(
+                today: today ?? _sunday,
+                scene: const SizedBox(key: Key('testScene'), height: 200),
+                workouts: workouts,
+                weeksBefore: weeksBefore,
+                onOpenRecap: onOpenRecap,
+                onSeeEveryDay: onSeeEveryDay,
+              ),
       ),
     ),
   );
 
   group('MetricsHistoryModule', () {
-    testWidgets('shows the banner slot above the history', (tester) async {
-      await pumpInScope(
-        tester,
-        banner: const SizedBox(key: Key('testBanner'), height: 40),
-      );
-      await tester.pumpAndSettle();
-
-      final banner = find.byKey(const Key('testBanner'));
-      expect(banner, findsOneWidget);
-      expect(
-        tester.getTopLeft(banner).dy,
-        lessThan(tester.getTopLeft(emptyText).dy),
-      );
-    });
-
-    testWidgets('pins the footer slot below the history', (tester) async {
-      await pumpInScope(
-        tester,
-        footer: const SizedBox(key: Key('testFooter'), height: 52),
-      );
-      await tester.pumpAndSettle();
-
-      final footer = find.byKey(const Key('testFooter'));
-      expect(footer, findsOneWidget);
-      expect(
-        tester.getTopLeft(footer).dy,
-        greaterThan(tester.getBottomLeft(emptyText).dy),
-      );
-    });
-
-    testWidgets('shows the workouts slot after the overview, before the days', (
-      tester,
-    ) async {
+    testWidgets('the scene, the recap, the numbers, the workouts, the weeks '
+        'before, then every day', (tester) async {
       repository.onGetRange = (_, _) =>
           Ok([DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 2000)]);
+      final opened = <String>[];
       await pumpInScope(
         tester,
         workouts: const SizedBox(key: Key('testWorkouts'), height: 40),
+        weeksBefore: const SizedBox(key: Key('testWeeksBefore'), height: 40),
+        onOpenRecap: () => opened.add('recap'),
+        onSeeEveryDay: () => opened.add('days'),
       );
       await tester.pumpAndSettle();
 
-      final slot = find.byKey(const Key('testWorkouts'));
-      expect(slot, findsOneWidget);
-      expect(
-        tester.getTopLeft(slot).dy,
-        greaterThanOrEqualTo(
-          tester.getBottomLeft(find.byKey(const Key('historyTile_eaten'))).dy,
-        ),
-      );
-      // Before the first day row.
-      final firstDay = find.textContaining('Aug 15').last;
-      expect(
-        tester.getBottomLeft(slot).dy,
-        lessThanOrEqualTo(tester.getTopLeft(firstDay).dy),
-      );
+      const keys = [
+        'testScene',
+        'weekRecapRow',
+        'historyTile_eaten',
+        'testWorkouts',
+        'testWeeksBefore',
+        'weekEveryDay',
+      ];
+      final tops = [
+        for (final key in keys) tester.getTopLeft(find.byKey(Key(key))).dy,
+      ];
+      expect(tops, [...tops]..sort());
+
+      for (final key in ['weekRecapRow', 'weekEveryDay']) {
+        await tester.ensureVisible(find.byKey(Key(key)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(Key(key)));
+      }
+      expect(opened, ['recap', 'days']);
+    });
+
+    testWidgets('no recap to open, and nowhere to see every day: no rows', (
+      tester,
+    ) async {
+      await pumpInScope(tester);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('weekRecapRow')), findsNothing);
+      expect(find.byKey(const Key('weekEveryDay')), findsNothing);
     });
 
     testWidgets('shows the workouts slot with no days too', (tester) async {
@@ -123,49 +114,24 @@ void main() {
       expect(find.byKey(const Key('testWorkouts')), findsOneWidget);
     });
 
-    testWidgets('adds no gap around a slot that shows nothing', (tester) async {
-      repository.onGetRange = (_, _) => Ok([
-        DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 2000),
-        DailyMetric(date: DateTime(2026, 8, 14), caloriesEaten: 1900),
-      ]);
-      await pumpInScope(tester);
-      await tester.pumpAndSettle();
-      final without = tester.getTopLeft(find.textContaining('Aug 14').last).dy;
-
-      await pumpInScope(tester, workouts: const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      expect(tester.getTopLeft(find.textContaining('Aug 14').last).dy, without);
-    });
-
     testWidgets('shows the skeleton and the bar while loading', (tester) async {
       final completer = Completer<Result<List<DailyMetric>>>();
       repository.onGetRange = (_, _) => completer.future;
 
       await pumpInScope(tester);
-      expect(find.text('Week'), findsOneWidget);
+      expect(find.byKey(const Key('testScene')), findsOneWidget);
       // Nothing for the first 300 ms.
       expect(find.byType(SteadyProgressBar), findsNothing);
       await tester.pump(SteadyLoading.delay);
       expect(find.byType(SteadyProgressBar), findsOneWidget);
       expect(find.byType(SteadySkeleton), findsWidgets);
-      expect(find.bySemanticsLabel('Loading your history'), findsOneWidget);
+      expect(find.bySemanticsLabel('Loading your week'), findsOneWidget);
 
       completer.complete(const Ok([]));
       await tester.pumpAndSettle();
       expect(find.byType(SteadyProgressBar), findsNothing);
       expect(find.byType(SteadySkeleton), findsNothing);
       expect(emptyText, findsOneWidget);
-    });
-
-    testWidgets('the gear button calls onOpenSettings', (tester) async {
-      await pumpInScope(tester);
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.byKey(const Key('openSettingsButton')));
-      await tester.pump();
-
-      expect(settingsRequests, 1);
-      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     });
 
     testWidgets('empty state points at the + and has no import button', (
@@ -179,47 +145,56 @@ void main() {
       expect(find.text('Import Cal AI PDF'), findsNothing);
     });
 
-    testWidgets('renders one row per day, newest first, under the week', (
-      tester,
-    ) async {
+    testWidgets('every day is a list of its own, newest first', (tester) async {
       repository.onGetRange = (_, _) => Ok([
         DailyMetric(date: DateTime(2026, 8, 14), caloriesEaten: 2000),
         DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 1330),
         DailyMetric(date: DateTime(2026, 8, 13)),
       ]);
 
-      await pumpInScope(tester);
+      await pumpInScope(tester, everyDay: true);
       await tester.pumpAndSettle();
 
-      expect(find.text('Sat, Aug 15 2026'), findsOneWidget);
       expect(find.text('1,330 kcal eaten'), findsOneWidget);
-      expect(find.text('Fri, Aug 14 2026'), findsOneWidget);
       expect(find.text('2,000 kcal eaten'), findsOneWidget);
-      expect(find.text('Thu, Aug 13 2026'), findsOneWidget);
       expect(find.text('No calories logged'), findsOneWidget);
-
-      // One week tile, for the only metric there is (no Health here).
-      expect(
-        find.text('THIS WEEK · FRI, AUG 14 – THU, AUG 20'),
-        findsOneWidget,
-      );
-      // Both finished days have calories: the tile says so.
-      expect(
-        find.bySemanticsLabel('Avg eaten, 1,665 kcal, avg of 2 days'),
-        findsOneWidget,
-      );
-      expect(find.text('avg of 2 days'), findsOneWidget);
-      expect(find.byKey(const Key('historyTile_burned')), findsNothing);
-      expect(find.byKey(const Key('historyTile_steps')), findsNothing);
-
       final sat = tester.getTopLeft(find.text('Sat, Aug 15 2026')).dy;
       final fri = tester.getTopLeft(find.text('Fri, Aug 14 2026')).dy;
       final thu = tester.getTopLeft(find.text('Thu, Aug 13 2026')).dy;
       expect(sat, lessThan(fri));
       expect(fri, lessThan(thu));
+
+      await tester.tap(find.byKey(const Key('everyDayBack')));
+      expect(closed, 1);
     });
 
-    group("the tiles average this week's finished days (#457)", () {
+    testWidgets('every day with none says so', (tester) async {
+      await pumpInScope(tester, everyDay: true);
+      await tester.pumpAndSettle();
+      expect(emptyText, findsOneWidget);
+    });
+
+    testWidgets('a row only for the metrics there are', (tester) async {
+      repository.onGetRange = (_, _) => Ok([
+        DailyMetric(date: DateTime(2026, 8, 14), caloriesEaten: 2000),
+        DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 1330),
+      ]);
+      await pumpInScope(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('A usual day this week'), findsOneWidget);
+      expect(find.text('Friday to Saturday, 2 days'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Average eaten, 1,665 cal, avg of 2 days'),
+        findsOneWidget,
+      );
+      // Both days have calories, so the row itself doesn't say so.
+      expect(find.text('avg of 2 days'), findsNothing);
+      expect(find.byKey(const Key('historyTile_burned')), findsNothing);
+      expect(find.byKey(const Key('historyTile_steps')), findsNothing);
+    });
+
+    group("the rows average this week's finished days (#457)", () {
       /// 2,000 on the Friday, 100 more each day after, and last week's 9,000.
       List<DailyMetric> daysTo(DateTime today, {Set<int> missing = const {}}) =>
           [
@@ -245,37 +220,63 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      testWidgets('Friday: none has finished, so no tiles and no label', (
+      testWidgets('Friday: none has finished, so a line says when they start', (
         tester,
       ) async {
         await pumpOn(tester, DateTime(2026, 8, 14));
-        expect(find.byType(MetricTile), findsNothing);
-        expect(find.byKey(const Key('historyWeekLabel')), findsNothing);
-        // The days are still there.
-        expect(find.text('Fri, Aug 14 2026'), findsOneWidget);
+        expect(find.byKey(const Key('historyTile_eaten')), findsNothing);
+        expect(find.byKey(const Key('weekAverageDays')), findsNothing);
+        expect(
+          find.text(
+            'This week’s averages start tomorrow, once Friday is done.',
+          ),
+          findsOneWidget,
+        );
       });
 
-      for (final (name, today, missing, average, days) in [
-        ('Saturday', DateTime(2026, 8, 15), <int>{}, '2,000', '1 day'),
-        ('Sunday', DateTime(2026, 8, 16), <int>{}, '2,050', '2 days'),
-        ('Thursday', DateTime(2026, 8, 20), <int>{}, '2,250', '6 days'),
+      for (final (name, today, missing, average, label, coverage) in [
+        (
+          'Saturday',
+          DateTime(2026, 8, 15),
+          <int>{},
+          '2,000 cal',
+          'Friday, 1 day',
+          null,
+        ),
+        (
+          'Sunday',
+          DateTime(2026, 8, 16),
+          <int>{},
+          '2,050 cal',
+          'Friday to Saturday, 2 days',
+          null,
+        ),
+        (
+          'Thursday',
+          DateTime(2026, 8, 20),
+          <int>{},
+          '2,250 cal',
+          'Friday to Wednesday, 6 days',
+          null,
+        ),
         (
           'Thursday, two missing',
           DateTime(2026, 8, 20),
           {15, 19},
-          '2,225',
-          '4 days',
+          '2,225 cal',
+          'Friday to Wednesday, 6 days',
+          'avg of 4 days',
         ),
       ]) {
         testWidgets('$name: today is left out', (tester) async {
           await pumpOn(tester, today, missing: missing);
-          final tile = tester.widget<MetricTile>(find.byType(MetricTile));
-          expect(tile.value, average);
-          expect(find.text('avg of $days'), findsOneWidget);
-          expect(
-            find.text('THIS WEEK · FRI, AUG 14 – THU, AUG 20'),
-            findsOneWidget,
+          final row = tester.widget<SteadyRow>(
+            find.byKey(const Key('historyTile_eaten')),
           );
+          expect(row.value, average);
+          expect(row.detail, coverage);
+          expect(find.text(label), findsOneWidget);
+          expect(find.byKey(const Key('weekNote')), findsNothing);
         });
       }
     });
@@ -312,7 +313,7 @@ void main() {
           ],
         );
 
-        await pumpInScope(tester, health: health);
+        await pumpInScope(tester, health: health, everyDay: true);
         await tester.pumpAndSettle();
 
         // Today has Health data but no stored row, and still shows.
@@ -321,25 +322,20 @@ void main() {
         expect(find.text('1,600 kcal burned'), findsOneWidget);
         expect(find.text('4,000 steps'), findsOneWidget);
         expect(find.text(formatDay(today)), findsOneWidget);
-        // A week tile per metric, averaged over the finished days that have
-        // it: today's 4,000 steps so far aren't in it.
-        final tiles = tester.widgetList<MetricTile>(find.byType(MetricTile));
+
+        // On the Week tab, a row per metric, averaged over the finished days
+        // that have it: today's 4,000 steps so far aren't in it.
+        await pumpInScope(tester, health: health);
+        await tester.pumpAndSettle();
+        final rows = tester.widgetList<SteadyRow>(find.byType(SteadyRow));
         expect(
-          [for (final t in tiles) (t.label, t.value, t.accent)],
+          [for (final r in rows) (r.label, r.value, r.detail)],
           [
-            ('Avg eaten', '1,900', MetricAccent.caloriesEaten),
-            ('Avg burned', '2,100', MetricAccent.caloriesBurned),
-            ('Avg steps', '9,500', MetricAccent.steps),
+            ('Eaten', '1,900 cal', null),
+            ('Burned', '2,100 cal', 'avg of 1 day'),
+            ('Steps', '9,500', 'avg of 1 day'),
           ],
         );
-        for (final (metric, days) in [
-          ('eaten', '2 days'),
-          ('burned', '1 day'),
-          ('steps', '1 day'),
-        ]) {
-          final caption = find.byKey(Key('historyTileCoverage_$metric'));
-          expect(tester.widget<Text>(caption).data, 'avg of $days');
-        }
         // No average over all history, today included (#457).
         expect(find.textContaining('last 30 days'), findsNothing);
         // The window is the last healthHistoryDays days, ending today.
@@ -355,6 +351,7 @@ void main() {
           health: FakeHealthKitRepository(
             days: [HealthDayTotals(date: today, steps: 42)],
           ),
+          everyDay: true,
         );
         await tester.pumpAndSettle();
 
@@ -374,7 +371,7 @@ void main() {
           ),
         ]);
 
-        await pumpInScope(tester);
+        await pumpInScope(tester, everyDay: true);
         await tester.pumpAndSettle();
 
         expect(find.text('1,800 kcal eaten'), findsOneWidget);
@@ -390,25 +387,12 @@ void main() {
         final health = FakeHealthKitRepository()
           ..failure = const PlatformChannelFailure('locked');
 
-        await pumpInScope(tester, health: health);
+        await pumpInScope(tester, health: health, everyDay: true);
         await tester.pumpAndSettle();
 
         expect(find.text('1,800 kcal eaten'), findsOneWidget);
         expect(find.textContaining('Something went wrong'), findsNothing);
       });
-    });
-
-    testWidgets('the header has the gear and no import button (#370)', (
-      tester,
-    ) async {
-      repository.onGetRange = (_, _) =>
-          Ok([DailyMetric(date: DateTime(2026, 8, 15), caloriesEaten: 1330)]);
-
-      await pumpInScope(tester);
-      await tester.pumpAndSettle();
-
-      expect(find.byKey(const Key('openSettingsButton')), findsOneWidget);
-      expect(find.byKey(const Key('importButton_header')), findsNothing);
     });
 
     testWidgets('renders the Failure and retries on tap', (tester) async {
@@ -425,7 +409,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repository.getRangeCalls, hasLength(2));
-      expect(find.text('Sat, Aug 15 2026'), findsOneWidget);
+      expect(find.text('1,330 cal'), findsOneWidget);
     });
   });
 

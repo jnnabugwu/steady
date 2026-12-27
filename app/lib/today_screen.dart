@@ -66,7 +66,7 @@ import 'package:steady/cal_ai_health_card.dart';
 import 'package:steady/daily_quote.dart';
 import 'package:steady/health_nudge.dart';
 import 'package:steady/onboarding.dart';
-import 'package:steady/weekly_recap_pill.dart';
+import 'package:steady/weekly_recap_entry.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_presentation/workouts_presentation.dart';
 
@@ -258,7 +258,7 @@ class TodayScreen extends ConsumerWidget {
                       // On Friday and Saturday, with a last week to show.
                       onLastWeekRequested:
                           onWeeklyRecapRequested != null &&
-                              weeklyRecapPillShows(ref)
+                              weeklyRecapShows(ref)
                           ? onWeeklyRecapRequested
                           : null,
                       onCheckInCompleted: onCheckInCompleted,

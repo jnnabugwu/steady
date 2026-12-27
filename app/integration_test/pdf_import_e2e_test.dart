@@ -80,7 +80,6 @@ void main() {
     print(
       'E2E: parsed ${expected.length} days, $entries entries from ${pdf.path}',
     );
-    final summary = '${expected.length} days';
 
     Future<Map<DateTime, int?>> stored(ProviderContainer container) async {
       final result = await container
@@ -134,7 +133,6 @@ void main() {
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
-    expect(find.textContaining(summary), findsOneWidget);
     expect(await stored(container()), expected);
 
     // Restart: a fresh ProviderScope, and the store reopened from disk.
@@ -142,7 +140,6 @@ void main() {
     await DailyMetricsStoreTestControl.useStore('e2e');
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.textContaining(summary), findsOneWidget);
     expect(await stored(container()), expected);
     // Surfaced in the run log as evidence of what reached SwiftData.
     // ignore: avoid_print

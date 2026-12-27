@@ -105,14 +105,18 @@ void main() {
     await tester.tap(find.text('Week'));
     await tester.pumpAndSettle();
     expect(find.byType(MetricsHistoryModule), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('weekEveryDay')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('weekEveryDay')));
+    await tester.pumpAndSettle();
     // The history's re-read goes over the store's platform channel, outside
     // the fake clock, so pumpAndSettle can return before it lands.
-    final sevenDays = find.textContaining('7 days');
+    final newestDay = find.text('Sun, Jan 12 2025');
     for (var i = 0; i < 50; i++) {
-      if (sevenDays.evaluate().isNotEmpty) break;
+      if (newestDay.evaluate().isNotEmpty) break;
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(sevenDays, findsOneWidget);
+    expect(newestDay, findsOneWidget);
 
     final container = ProviderScope.containerOf(
       tester.element(find.byType(SteadyApp)),
@@ -133,7 +137,10 @@ void main() {
     // ignore: avoid_print
     print('E2E sample: ${stored.length} days in SwiftData: $stored');
 
-    // Settings → Sample data → Remove sample days.
+    // Settings → Sample data → Remove sample days. The gear is on the Week tab,
+    // not on Every day.
+    await tester.tap(find.byKey(const Key('everyDayBack')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('openSettingsButton')));
     await tester.pumpAndSettle();
     final sampleCount = find.text(
@@ -159,10 +166,17 @@ void main() {
 
     await tester.tap(find.byKey(const Key('settingsBackButton')));
     await tester.pumpAndSettle();
+    // Wherever Back led, the days are gone from the list.
+    await tester.tap(find.text('Week'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('weekEveryDay')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('weekEveryDay')));
+    await tester.pumpAndSettle();
     for (var i = 0; i < 50; i++) {
-      if (sevenDays.evaluate().isEmpty) break;
+      if (newestDay.evaluate().isEmpty) break;
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(sevenDays, findsNothing);
+    expect(newestDay, findsNothing);
   });
 }

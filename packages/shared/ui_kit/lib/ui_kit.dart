@@ -27,6 +27,7 @@ export 'src/widgets/steady_loading.dart';
 export 'src/widgets/steady_progress_bar.dart';
 export 'src/widgets/steady_rows.dart';
 export 'src/widgets/steady_ruler_picker.dart';
+export 'src/widgets/steady_sheet.dart';
 export 'src/widgets/steady_skeleton.dart';
 export 'src/widgets/steady_staged_progress.dart';
 export 'src/widgets/steady_tortoise.dart';

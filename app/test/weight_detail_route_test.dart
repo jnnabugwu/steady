@@ -10,7 +10,7 @@ import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Weight's screen (`/metrics/weight`, #351) and the day-card chips that open
+/// Weight's screen (`/metrics/weight`, #351) and the chips in Every day that open
 /// a metric's week: the routes, and the Week tab's way in.
 void main() {
   final now = DateTime.now();
@@ -121,6 +121,12 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openEveryDay(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const Key('weekEveryDay')));
+      await tester.tap(find.byKey(const Key('weekEveryDay')));
+      await tester.pumpAndSettle();
+    }
+
     testWidgets('the weight row opens Weight on the current week', (
       tester,
     ) async {
@@ -141,6 +147,7 @@ void main() {
       await pumpApp(tester, health: health());
       await openWeek(tester);
 
+      await openEveryDay(tester);
       await tester.tap(find.widgetWithText(MetricAccentChip, '82.5 kg'));
       await tester.pumpAndSettle();
 
@@ -161,6 +168,7 @@ void main() {
       await pumpApp(tester, health: health());
       await openWeek(tester);
 
+      await openEveryDay(tester);
       await tester.tap(find.text('5,000 steps'));
       await tester.pumpAndSettle();
 

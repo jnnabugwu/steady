@@ -8,6 +8,8 @@ import 'package:groups_presentation/src/group_week_controller.dart';
 import 'package:groups_presentation/src/groups_week_copy.dart';
 import 'package:groups_presentation/src/groups_widgets.dart';
 import 'package:groups_presentation/src/my_groups_controller.dart';
+import 'package:groups_presentation/src/person_cairn.dart';
+import 'package:groups_presentation/src/providers.dart';
 import 'package:groups_presentation/src/wave_extra_view.dart';
 import 'package:groups_presentation/src/your_stickers.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -27,8 +29,13 @@ class WaveSheet extends ConsumerStatefulWidget {
     required this.groupId,
     required this.memberId,
     required this.name,
+    required this.ownId,
     super.key,
   });
+
+  /// The person's own member ID, so the friend's stack has the tint it has in
+  /// the group.
+  final String? ownId;
 
   /// The group it was opened from.
   final String groupId;
@@ -81,80 +88,100 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    // Closing meanwhile would hide a wave that failed.
-    canPop: !_sending,
-    // Opaque: it sits over the group's cards.
-    child: DecoratedBox(
-      key: const Key('waveSheet'),
-      decoration: BoxDecoration(
-        color: context.steadyColors.bgCard,
-        borderRadius: BorderRadius.circular(SteadyRadii.card),
-        border: Border.all(color: context.steadyColors.glassBorder),
-        boxShadow: [GlassTabBar.shadow(context)],
-      ),
-      child: SteadyLoading(
-        loading: _sending,
-        label: GroupsWeekCopy.sendingWave,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // With large text only Send wave stays put.
-            if (!_large) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
-                child: _heading(),
+  Widget build(BuildContext context) {
+    final stack = SteadySheetScene.fits(context) ? _stack() : null;
+    return PopScope(
+      // Closing meanwhile would hide a wave that failed.
+      canPop: !_sending,
+      child: SteadySheet(
+        key: const Key('waveSheet'),
+        child: SteadyLoading(
+          loading: _sending,
+          label: GroupsWeekCopy.sendingWave,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (stack != null)
+                SteadySheetScene(cairn: stack, close: _closeButton()),
+              // With large text only Send wave stays put.
+              if (!_large) ...[
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    stack == null ? 14 : 8,
+                    20,
+                    0,
+                  ),
+                  child: _heading(close: stack == null),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Flexible(
+                child: SingleChildScrollView(
+                  // Each tab from its top, and a problem that's up there.
+                  key: ValueKey((_tab, _large && _failure != null)),
+                  padding: EdgeInsets.fromLTRB(20, _large ? 14 : 0, 20, 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_large) ...[
+                        ..._problem(),
+                        _heading(close: true),
+                        const SizedBox(height: 14),
+                      ],
+                      ...switch (_tab) {
+                        _Tab.lines => [_lines()],
+                        _Tab.stickers => _stickers(),
+                      },
+                      const SizedBox(height: 14),
+                      Text(
+                        GroupsWeekCopy.oneADay,
+                        style: context.steadyType.body,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              const SizedBox(height: 14),
-            ],
-            Flexible(
-              child: SingleChildScrollView(
-                // Each tab from its top, and a problem that's up there.
-                key: ValueKey((_tab, _large && _failure != null)),
-                padding: EdgeInsets.fromLTRB(18, _large ? 14 : 0, 18, 4),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_large) ...[
-                      ..._problem(),
-                      _heading(),
-                      const SizedBox(height: 14),
-                    ],
-                    ...switch (_tab) {
-                      _Tab.lines => [_lines()],
-                      _Tab.stickers => _stickers(),
-                    },
-                    const SizedBox(height: 14),
-                    Text(
-                      GroupsWeekCopy.oneADay,
-                      style: context.steadyType.body,
-                      textAlign: TextAlign.center,
+                    if (!_large) ..._problem(),
+                    GroupsButton.primary(
+                      GroupsWeekCopy.sendWave,
+                      key: const Key('waveSheetSend'),
+                      onPressed: _sending ? null : _send,
                     ),
                   ],
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!_large) ..._problem(),
-                  GroupsButton.primary(
-                    GroupsWeekCopy.sendWave,
-                    key: const Key('waveSheetSend'),
-                    onPressed: _sending ? null : _send,
-                  ),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  /// The friend's own, as the group last showed it.
+  Widget? _stack() {
+    final week = ref.watch(lastGroupWeeksProvider)[widget.groupId]?.week;
+    final person = week?.people
+        .where((p) => p.memberId == widget.memberId)
+        .firstOrNull;
+    if (week == null || person == null) return null;
+    return PersonCairn(
+      key: const Key('waveSheetStack'),
+      week: week,
+      person: person,
+      memberId: widget.ownId,
+      today: ref.watch(groupsTodayProvider),
+      scale: const Size(.76, .74),
+    );
+  }
 
   void _close() => Navigator.of(context).maybePop();
 
@@ -172,8 +199,20 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
     ],
   ];
 
-  /// Whose wave it is, Close, and the tabs.
-  Widget _heading() => Column(
+  Widget _closeButton() => Semantics(
+    label: 'Close',
+    button: true,
+    excludeSemantics: true,
+    onTap: _sending ? null : _close,
+    child: IconButton.ghost(
+      key: const Key('waveSheetClose'),
+      icon: const Icon(LucideIcons.x),
+      onPressed: _sending ? null : _close,
+    ),
+  );
+
+  /// Whose wave it is, the tabs, and Close when the scene doesn't have it.
+  Widget _heading({required bool close}) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       Row(
@@ -183,21 +222,14 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
               header: true,
               child: Text(
                 GroupsWeekCopy.waveAt(widget.name),
-                style: context.steadyType.cardTitle,
+                style: context.steadyType.headline.copyWith(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
-          Semantics(
-            label: 'Close',
-            button: true,
-            excludeSemantics: true,
-            onTap: _sending ? null : _close,
-            child: IconButton.ghost(
-              key: const Key('waveSheetClose'),
-              icon: const Icon(LucideIcons.x),
-              onPressed: _sending ? null : _close,
-            ),
-          ),
+          if (close) _closeButton(),
         ],
       ),
       Text(
@@ -207,7 +239,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
       const SizedBox(height: 14),
       DecoratedBox(
         decoration: BoxDecoration(
-          color: context.steadyColors.bgScreen,
+          color: context.steadyColors.glassControlFill,
           borderRadius: BorderRadius.circular(SteadyRadii.pill),
         ),
         child: Padding(
@@ -445,7 +477,8 @@ Future<void> showWaveSheet(
   required String groupId,
   required String memberId,
   required String name,
+  required String? ownId,
 }) => showGroupsSheet<void>(
   context,
-  WaveSheet(groupId: groupId, memberId: memberId, name: name),
+  WaveSheet(groupId: groupId, memberId: memberId, name: name, ownId: ownId),
 );

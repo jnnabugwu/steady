@@ -2363,6 +2363,28 @@ Today and on a screen that still has cards, without a second version of it.
 
 ---
 
+## Week, Groups and the sheets are landscapes too (2026-12-27)
+
+**Decision:** the same sky, ground and boulders as Today, with no cards, on the Week tab, a group's week, the wave
+sheet and the + sheet (#493).
+
+**Week says each day in words** beside its boulder, so size is never the only sign. The week's averages are rows
+under it, and earlier weeks are small stacks.
+
+**The day-by-day list moved behind "See every day".** It's the longest part of the tab and the least opened from
+the top; nothing in it was removed.
+
+**A group stands three to a shelf.** The mock had up to six people. A group can have eight, so seven and eight add
+a third shelf: a row of four was too narrow for names. The order stays you first, then by when people joined.
+
+**The scene goes before the words do.** On a short screen or with large text the sheets drop their landscape and
+keep every button.
+
+**The + sheet's last four choices are rows,** not squares with cartoon icons: they're the smaller half of the
+sheet, and the squares outweighed "Add food".
+
+---
+
 ## A day is a grey boulder, and its size says how it went (2026-12-27)
 
 **Decision:** the cairn's smooth teal bars become uneven grey boulders (#491), drawn in code in both
@@ -2381,8 +2403,11 @@ test holds the numbers still.
 move with their day. The stack's box keeps one height (188, was 123), so Today's card is about 58 points
 taller and never jumps.
 
-**Friends are grey with a faint tint each,** as mocked, by their place in the group; your own is plain
-grey, the same boulders as on Today. A stronger color per person was the other choice.
+**Friends have a stone color each** (moss, clay, slate blue, ochre, heather, rose, blue-green), by their
+place in the group; your own is plain grey, the same boulders as on Today. The first version was a faint
+tint of grey, which was hard to tell apart and repeated after five people. Jordan picked these on 2026-12-27
+over brighter ones, which stopped looking like rock. There are seven, for the seven friends a full group has.
+The color says who it is, never how a day went.
 
 **Left alone:** Charles's three stones, his stickers and the app icon keep their colors. They're him, not
 a day.

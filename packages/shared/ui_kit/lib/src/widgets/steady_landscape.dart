@@ -13,6 +13,8 @@ class SteadyLandscape extends StatelessWidget {
   const SteadyLandscape({
     required this.child,
     this.hillHeight = lowHill,
+    this.underground = 0,
+    this.onSky = false,
     super.key,
   });
 
@@ -22,6 +24,15 @@ class SteadyLandscape extends StatelessWidget {
   /// How far the hill rises above the ground, at the left. From [highHill]
   /// it has room for something to stand on it.
   final double hillHeight;
+
+  /// How much of [child]'s bottom is below the ground's edge, such as the
+  /// names under a row of stacks.
+  final double underground;
+
+  /// Whether the page behind this is already the sky's color, for a screen
+  /// whose title and buttons come before it. Then only the hill and the
+  /// ground are painted, and the ground carries on under what follows.
+  final bool onSky;
 
   /// A hill in the distance.
   static const lowHill = 84.0;
@@ -42,6 +53,8 @@ class SteadyLandscape extends StatelessWidget {
         hill: colors.hill,
         ground: colors.bgScreen,
         hillHeight: hillHeight,
+        underground: underground,
+        onSky: onSky,
       ),
       child: Padding(
         padding: const EdgeInsets.only(bottom: groundDepth),
@@ -57,24 +70,34 @@ class _LandscapePainter extends CustomPainter {
     required this.hill,
     required this.ground,
     required this.hillHeight,
+    required this.underground,
+    required this.onSky,
   });
 
   final Color sky;
   final Color hill;
   final Color ground;
   final double hillHeight;
+  final double underground;
+  final bool onSky;
 
-  /// How far the sky carries on above.
+  /// How far the sky carries on above, and the ground below.
   static const _above = 1000.0;
+  static const _below = 5000.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final bottom = size.height;
-    final g = bottom - SteadyLandscape.groundDepth;
+    final g = bottom - SteadyLandscape.groundDepth - underground;
     final h = hillHeight;
+    if (!onSky) {
+      canvas.drawRect(
+        Rect.fromLTRB(0, -_above, w, bottom),
+        Paint()..color = sky,
+      );
+    }
     canvas
-      ..drawRect(Rect.fromLTRB(0, -_above, w, bottom), Paint()..color = sky)
       ..drawPath(
         Path()
           ..moveTo(0, g - h)
@@ -90,8 +113,8 @@ class _LandscapePainter extends CustomPainter {
           ..moveTo(0, g + 4)
           ..cubicTo(w * .28, g - 6, w * .67, g + 12, w, g + 2)
           // A pixel past the edge, so no seam shows under it.
-          ..lineTo(w, bottom + 1)
-          ..lineTo(0, bottom + 1)
+          ..lineTo(w, bottom + (onSky ? _below : 1))
+          ..lineTo(0, bottom + (onSky ? _below : 1))
           ..close(),
         Paint()..color = ground,
       );
@@ -102,5 +125,7 @@ class _LandscapePainter extends CustomPainter {
       old.sky != sky ||
       old.hill != hill ||
       old.ground != ground ||
-      old.hillHeight != hillHeight;
+      old.hillHeight != hillHeight ||
+      old.underground != underground ||
+      old.onSky != onSky;
 }

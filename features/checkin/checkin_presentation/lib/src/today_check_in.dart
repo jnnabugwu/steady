@@ -6,6 +6,7 @@ import 'package:checkin_presentation/src/check_in_controller.dart';
 import 'package:checkin_presentation/src/check_in_format.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:checkin_presentation/src/date_labels.dart';
+import 'package:checkin_presentation/src/last_week_stack.dart';
 import 'package:checkin_presentation/src/promise_editor.dart';
 import 'package:checkin_presentation/src/providers.dart';
 import 'package:checkin_presentation/src/week_card_controller.dart';
@@ -350,10 +351,7 @@ class _Scene extends ConsumerWidget {
   final VoidCallback? onLastWeekRequested;
 
   /// The mockup's boulders are wider and taller than the cairn's elsewhere.
-  static const _scale = Size(1.42, 1.78);
-
-  /// Last week's boulders, so far away.
-  static const _far = Size(.6, .46);
+  static const _scale = landscapeCairnScale;
 
   static const double _tortoise = 76;
 
@@ -393,9 +391,10 @@ class _Scene extends ConsumerWidget {
             left: 0,
             // Its foot, a little into the hill.
             bottom: SteadyLandscape.highHill * fit - 2,
-            child: _LastWeek(
+            child: LastWeekStack(
+              key: const Key('todayLastWeek'),
               weekStart: DateTime(friday.year, friday.month, friday.day - 7),
-              scale: _far * math.max(fit, .8),
+              fit: fit,
               onPressed: open,
             ),
           ),
@@ -483,83 +482,6 @@ class _Quote extends StatelessWidget {
               style: body.copyWith(fontSize: 14),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Last week's finished stack, far away on the hill: one button.
-class _LastWeek extends ConsumerWidget {
-  const _LastWeek({
-    required this.weekStart,
-    required this.scale,
-    required this.onPressed,
-  });
-
-  final DateTime weekStart;
-  final Size scale;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final data = ref.watch(weekCardControllerProvider(weekStart)).value;
-    if (data == null) return const SizedBox.shrink();
-    return Semantics(
-      container: true,
-      button: true,
-      label: 'Last week, open the recap',
-      excludeSemantics: true,
-      onTap: onPressed,
-      child: GestureDetector(
-        key: const Key('todayLastWeek'),
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: [
-            // Paler, as things far away are.
-            Opacity(
-              opacity: .55,
-              child: CairnWeek(
-                days: [
-                  for (final d in data.days)
-                    CairnDay(
-                      label: weekdayLetter(d.date),
-                      fullName: fullWeekday(d.date),
-                      status: d.status,
-                    ),
-                ],
-                width: 110 * scale.width + 8,
-                seed: boulderSeed(data.days.first.date),
-                letters: false,
-                scale: scale,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                spacing: 4,
-                children: [
-                  Text(
-                    'Last week',
-                    style: context.steadyType.body.copyWith(
-                      fontSize: 16,
-                      height: 1.35,
-                      color: context.steadyColors.textPrimary,
-                    ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 16,
-                    color: context.steadyColors.textPrimary,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

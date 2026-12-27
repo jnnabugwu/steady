@@ -213,8 +213,8 @@ void main() {
       expect(opened, [MetricKind.eaten]);
     });
 
-    testWidgets("the Week tab's tiles too, with no day", (tester) async {
-      final opened = <(MetricKind, DateTime?)>[];
+    testWidgets("the Week tab's rows too", (tester) async {
+      final opened = <MetricKind>[];
       await tester.pumpWidget(
         ProviderScope(
           overrides: [metricsRepositoryProvider.overrideWithValue(repository)],
@@ -222,8 +222,8 @@ void main() {
             theme: steadyTheme,
             home: MetricsHistoryModule(
               today: today,
-              onOpenSettings: () {},
-              onOpenMetric: (m, d) => opened.add((m, d)),
+              scene: const SizedBox.shrink(),
+              onOpenMetric: opened.add,
             ),
           ),
         ),
@@ -231,7 +231,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const Key('historyTile_eaten')));
-      expect(opened, [(MetricKind.eaten, null)]);
+      expect(opened, [MetricKind.eaten]);
     });
   });
 }

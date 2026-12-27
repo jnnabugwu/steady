@@ -7,7 +7,6 @@ import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/metrics_history_controller.dart';
 import 'package:metrics_presentation/src/weekly_recap.dart';
-import 'package:metrics_presentation/src/weekly_recap_cards.dart';
 import 'package:metrics_presentation/src/weight_detail.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -15,533 +14,357 @@ import 'package:ui_kit/ui_kit.dart';
 export 'package:metrics_presentation/src/metric_format.dart'
     show caloriesBurned, formatThousands;
 
-/// The metrics history screen: every imported day, newest first. It's the
-/// Week tab's screen, and its header also holds the settings (gear) button.
+/// The Week tab (#493): this week's stack, then what a usual day this week
+/// looked like, the workouts, the stacks of the weeks before, and the way to
+/// every day.
 ///
-/// Pass 02 ("Native Glass", issue #68): a 34px title with a round glass
-/// settings button, a [MetricTile] per metric for the seven
-/// days ending on the newest day (sparklines in the metric colours), then
-/// one glass card per day.
+/// Composed by the app layer (CLAUDE.md §2: features don't import each
+/// other): [scene], [workouts] and [weeksBefore] are other features'. The
+/// numbers are this package's. No cards: everything stands on the ground of
+/// the scene ([SteadyFlatSections]).
 ///
-/// Knows nothing about routing or settings (CLAUDE.md §5): the gear calls
-/// [onOpenSettings]. The Cal AI PDF import isn't here any more: it's in
-/// Settings (#370).
-///
-/// Built from `shadcn_flutter` and `ui_kit` widgets only, so it needs a
-/// `ShadcnApp` ancestor and no Material ones.
+/// Knows nothing about routing (CLAUDE.md §5), and is built from
+/// `shadcn_flutter` and `ui_kit` widgets only.
 ///
 /// **Apple Health (iPhone only).** Steps, burned calories and calories
 /// eaten (other apps' win over an imported day's, #138, and food logged in
 /// Steady adds to either, #199) come from
 /// [healthDayTotalsProvider], read live for the last [healthHistoryDays]
-/// days and merged into the stored days in memory ([mergeLiveHealth]); a
-/// day with Health data but no stored row still shows. They're never
-/// written to the iCloud-synced store (App Store 5.1.3(ii)). Where there's
-/// no Health (macOS), or Health fails, the history shows without them.
+/// days and merged into the stored days in memory ([mergeLiveHealth]).
+/// They're never written to the iCloud-synced store (App Store 5.1.3(ii)).
+/// Where there's no Health (macOS), or Health fails, the stored days show
+/// without them.
 class MetricsHistoryModule extends ConsumerWidget {
-  /// Creates the metrics history screen.
+  /// Creates the Week tab.
   const MetricsHistoryModule({
     required this.today,
-    required this.onOpenSettings,
-    this.banner,
-    this.footer,
+    required this.scene,
     this.workouts,
-    this.recap,
+    this.weeksBefore,
+    this.onOpenRecap,
+    this.onSeeEveryDay,
     this.onOpenMetric,
     this.onOpenWeight,
     super.key,
   });
 
-  /// A week tile, or a metric chip on a day card, was tapped (#345, #351):
-  /// open that metric's week and month, or `null` for tiles and chips that
-  /// aren't buttons. A tile passes no day (the current week, nothing
-  /// picked); a chip passes its day (the week holding it, with it picked).
-  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
-
-  /// The weight row, or a day card's weight chip, was tapped (#351): open
-  /// Weight, with the same `day` as [onOpenMetric]. `null` leaves the row
-  /// and the weight chips out (no Weight screen, as on the Mac).
-  final void Function(DateTime? day)? onOpenWeight;
-
-  /// Today, at local midnight: the app's today, so the week's tiles move at
+  /// Today, at local midnight: the app's today, so the week moves at
   /// midnight with everything else.
   final DateTime today;
 
-  /// Called when the user taps the settings (gear) button.
-  final void Function() onOpenSettings;
+  /// The top of the screen, title and gear included: checkin's
+  /// `WeekLandscape`. Owns its own padding, the status bar's too.
+  final Widget scene;
 
-  /// Optional widget shown above the history, below the app bar.
-  ///
-  /// The app layer composes it in (CLAUDE.md §2: features don't import each
-  /// other), for example the account feature's iCloud sync banner. It owns
-  /// its own padding and may render nothing.
-  final Widget? banner;
-
-  /// Optional widget pinned below the history, at the bottom of the screen
-  /// within thumb reach.
-  ///
-  /// Composed in by the app layer like [banner], for example the cravings
-  /// feature's "Having a craving?" button on iPhone. It owns its own
-  /// padding and may render nothing.
-  final Widget? footer;
-
-  /// Optional workout week view (#294), shown right under the week's tiles.
-  ///
-  /// Composed in by the app layer like [banner] (CLAUDE.md §2: features
-  /// don't import each other): workouts' `WeekWorkoutsCard`. It sizes to
-  /// nothing when there's nothing to show, and **owns the 12 px above it**
-  /// (the list has no separator around it). Shown with no days too, under
-  /// the import card.
+  /// The workout week view (#294), under the numbers: workouts'
+  /// `WeekWorkoutsCard`. It may size to nothing, and **owns the space above
+  /// it**.
   final Widget? workouts;
 
-  /// The way into last week's recap (#456), above the week's tiles, or
-  /// `null` for none. Composed in by the app layer like [banner]. It may
-  /// size to nothing, and **owns the space below it**.
-  final Widget? recap;
+  /// The stacks of earlier weeks: checkin's `WeeksBefore`. It spans the
+  /// screen, may size to nothing, and **owns the space above it**.
+  final Widget? weeksBefore;
+
+  /// "How last week went" tapped (#456), or `null` while there's no recap to
+  /// open.
+  final VoidCallback? onOpenRecap;
+
+  /// "See every day" tapped, or `null` for no such row.
+  final VoidCallback? onSeeEveryDay;
+
+  /// A row was tapped (#345): open that metric's week, or `null` for rows
+  /// that aren't buttons.
+  final void Function(MetricKind metric)? onOpenMetric;
+
+  /// The weight row was tapped (#351): open Weight on the current week.
+  /// `null` leaves the row out (no Weight screen, as on the Mac).
+  final VoidCallback? onOpenWeight;
+
+  /// Keeps the words phone-width on a wide window.
+  static const double maxWidth = 480;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final history = ref.watch(metricsHistoryControllerProvider);
-    final window = healthHistoryWindow(today);
-    // `.value` is `null` while loading and on error: the stored days show
-    // without Health values rather than waiting on, or failing with, it.
-    final health =
-        ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
-        const <DateTime, HealthDayTotals>{};
-    // Weight shows once its unit is known; until the Health sheet has been
-    // shown the unit read fails and there's no weight to show either.
-    final weightUnit = ref.watch(healthWeightUnitProvider).value;
-    final weights = onOpenWeight == null || weightUnit == null
-        ? null
-        : () {
-            final readings = weightReadings(health);
-            return (
-              readings: readings,
-              byDay: {for (final r in readings) r.day: r.kg},
-              unit: weightUnit,
-            );
-          }();
+    Widget inset(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: maxWidth),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SteadyFlatSections.margin,
+          ),
+          child: child,
+        ),
+      ),
+    );
 
     return Scaffold(
-      headers: [_Header(onOpenSettings: onOpenSettings)],
-      child: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ?banner,
-            Expanded(child: _body(ref, history, health, weights)),
-            ?footer,
-          ],
+      child: SingleChildScrollView(
+        key: const Key('weekScroll'),
+        padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+        child: SteadyFlatSections(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              scene,
+              const SizedBox(height: 12),
+              if (onOpenRecap case final open?)
+                inset(
+                  SteadyRow(
+                    key: const Key('weekRecapRow'),
+                    label: 'How last week went',
+                    detail: 'See your averages and weight',
+                    onPressed: open,
+                  ),
+                ),
+              inset(
+                _Numbers(
+                  today: today,
+                  onOpenMetric: onOpenMetric,
+                  onOpenWeight: onOpenWeight,
+                ),
+              ),
+              if (workouts case final view?) inset(view),
+              ?weeksBefore,
+              if (onSeeEveryDay case final open?) ...[
+                const SizedBox(height: 16),
+                inset(
+                  SteadyRow(
+                    key: const Key('weekEveryDay'),
+                    label: 'See every day',
+                    onPressed: open,
+                    divider: false,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _body(
-    WidgetRef ref,
-    AsyncValue<List<DailyMetric>> history,
-    Map<DateTime, HealthDayTotals> health,
-    _Weights? weights,
-  ) {
-    // The history's skeleton on the first read; a re-read (a sync, an
-    // import) keeps the days on screen under the bar
+/// The stored days with Apple Health's merged in, newest first, and the
+/// weigh-ins to show with them.
+({
+  AsyncValue<List<DailyMetric>> stored,
+  List<DailyMetric> days,
+  _Weights? weights,
+})
+_watchDays(WidgetRef ref, DateTime today, {required bool withWeight}) {
+  final stored = ref.watch(metricsHistoryControllerProvider);
+  final window = healthHistoryWindow(today);
+  // `.value` is `null` while loading and on error: the stored days show
+  // without Health values rather than waiting on, or failing with, it.
+  final health =
+      ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
+      const <DateTime, HealthDayTotals>{};
+  // Weight shows once its unit is known; until the Health sheet has been
+  // shown the unit read fails and there's no weight to show either.
+  final unit = ref.watch(healthWeightUnitProvider).value;
+  _Weights? weights;
+  if (withWeight && unit != null) {
+    final readings = weightReadings(health);
+    weights = (
+      readings: readings,
+      byDay: {for (final r in readings) r.day: r.kg},
+      unit: unit,
+    );
+  }
+  return (
+    stored: stored,
+    days: mergeLiveHealth(stored.value ?? const [], health),
+    weights: weights,
+  );
+}
+
+/// "A usual day this week": a row per metric, averaged over the finished
+/// days of this Friday–Thursday week (#457), then the latest weigh-in. On a
+/// Friday, when no day has finished, a line says when they start.
+class _Numbers extends ConsumerWidget {
+  const _Numbers({
+    required this.today,
+    required this.onOpenMetric,
+    required this.onOpenWeight,
+  });
+
+  final DateTime today;
+  final void Function(MetricKind metric)? onOpenMetric;
+  final VoidCallback? onOpenWeight;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:stored, :days, :weights) = _watchDays(
+      ref,
+      today,
+      withWeight: onOpenWeight != null,
+    );
+    // A re-read (a sync, an import) keeps the rows under the bar
     // (docs/ux_practices.md, "Loading").
     return SteadyLoading(
-      loading: history.isLoading,
-      label: 'Loading your history',
-      skeleton: const _HistorySkeleton(),
-      child: switch (history) {
+      loading: stored.isLoading,
+      label: 'Loading your week',
+      skeleton: const _RowsSkeleton(),
+      child: switch (stored) {
         AsyncError(:final error) => _ErrorState(
           message: error is Failure
               ? 'Something went wrong: ${error.message}'
               : 'Something went wrong',
           onRetry: () => ref.invalidate(metricsHistoryControllerProvider),
         ),
-        AsyncValue(:final value?) => switch (mergeLiveHealth(value, health)) {
-          final days when days.isEmpty => _EmptyState(workouts: workouts),
-          final days => _HistoryList(
-            today: today,
-            days: days,
-            workouts: workouts,
-            recap: recap,
-            onOpenMetric: onOpenMetric,
-            onOpenWeight: onOpenWeight,
-            weights: weights,
-          ),
-        },
+        AsyncValue(value: _?) => _rows(context, days, weights),
         _ => null,
       },
     );
   }
-}
 
-/// The Pass 02 screen header: the tab's name as the 34px title, then the round
-/// glass settings button.
-class _Header extends StatelessWidget {
-  const _Header({required this.onOpenSettings});
-
-  final void Function() onOpenSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 16, 18, 8),
-        child: Row(
-          children: [
-            Expanded(child: Text('Week', style: context.steadyType.headline)),
-            GlassIconButton(
-              key: const Key('openSettingsButton'),
-              icon: LucideIcons.settings,
-              semanticLabel: 'Settings',
-              onPressed: onOpenSettings,
+  Widget _rows(
+    BuildContext context,
+    List<DailyMetric> days,
+    _Weights? weights,
+  ) {
+    final finished = finishedDaysThisWeek(today);
+    final averages = [
+      for (final metric in MetricKind.values)
+        if (averageOver(metric, finished, days) case final average?)
+          (metric, average),
+    ];
+    final weight = weights == null
+        ? null
+        : weightRowFigures(weights.readings, today);
+    final note = days.isEmpty
+        ? 'No days yet. Log a meal with + to get started.'
+        : finished.isEmpty
+        ? 'This week’s averages start tomorrow, once Friday is done.'
+        : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (averages.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const SteadySectionTitle('A usual day this week'),
+          Text(
+            finishedDaysLabel(finished),
+            key: const Key('weekAverageDays'),
+            style: context.steadyType.body.copyWith(
+              color: context.steadyColors.textSecondary,
             ),
-          ],
-        ),
-      ),
+          ),
+          const SizedBox(height: 4),
+          for (final (i, (metric, average)) in averages.indexed)
+            _average(
+              context,
+              metric,
+              average,
+              finished.length,
+              divider: weight != null || i < averages.length - 1,
+            ),
+        ],
+        if (weight != null)
+          _WeightRow(
+            today: today,
+            figures: weight,
+            unit: weights!.unit,
+            onPressed: onOpenWeight!,
+          ),
+        if (note != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              note,
+              key: const Key('weekNote'),
+              style: context.steadyType.body,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _average(
+    BuildContext context,
+    MetricKind metric,
+    MetricAverage average,
+    int finished, {
+    required bool divider,
+  }) {
+    final number = formatThousands(average.value);
+    final value = metric == MetricKind.steps ? number : '$number cal';
+    // Only the days that have the metric are averaged. Said when that's not
+    // all of them.
+    final coverage = average.days == finished
+        ? null
+        : averageCoverage(average.days);
+    return SteadyRow(
+      key: Key('historyTile_${metric.name}'),
+      label: metric.title,
+      detail: coverage,
+      value: value,
+      valueColor: metric.accent.colorIn(context.steadyColors),
+      divider: divider,
+      onPressed: onOpenMetric == null ? null : () => onOpenMetric!(metric),
+      semanticsLabel:
+          'Average ${metric.title.toLowerCase()}, $value, '
+          '${averageCoverage(average.days)}',
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({this.workouts});
+/// "Friday to Tuesday, 5 days": which days the averages cover.
+@visibleForTesting
+String finishedDaysLabel(List<DateTime> days) => days.length == 1
+    ? '${_fullWeekdays[days.single.weekday - 1]}, 1 day'
+    : '${_fullWeekdays[days.first.weekday - 1]} to '
+          '${_fullWeekdays[days.last.weekday - 1]}, ${days.length} days';
 
-  /// The workout week view, under the card: a plan or a Health workout
-  /// shows before the first import too. Owns the space above it.
-  final Widget? workouts;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GlassCard(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Get started'.toUpperCase(),
-                    style: context.steadyType.eyebrow,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'No days yet. Log a meal with + to get started.',
-                    style: context.steadyType.cardTitle,
-                  ),
-                ],
-              ),
-            ),
-            ?workouts,
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// How many days an average covers: "avg of 3 days".
+@visibleForTesting
+String averageCoverage(int days) =>
+    'avg of $days ${days == 1 ? 'day' : 'days'}';
 
 class _ErrorState extends StatelessWidget {
   const _ErrorState({required this.message, required this.onRetry});
 
   final String message;
-  final void Function() onRetry;
+  final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(18),
-        child: GlassCard(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(message, style: context.steadyType.body),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 44,
-                child: Button(
-                  key: const Key('retryButton'),
-                  style: _glassPillStyle(context),
-                  alignment: Alignment.center,
-                  onPressed: onRetry,
-                  child: const Text('Retry', style: _pillLabel),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Pill button labels: 15px, weight 600, as on the Pass 02 artboard.
-const _pillLabel = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
-
-/// The Pass 02 secondary pill ("Not tonight" on the artboard): shadcn's
-/// secondary button on the glass control fill and border.
-AbstractButtonStyle _glassPillStyle(BuildContext context) =>
-    const ButtonStyle.secondary()
-        .withBackgroundColor(
-          color: context.steadyColors.glassControlFill,
-          hoverColor: context.steadyColors.glassControlBorder,
-        )
-        .withBorder(
-          border: Border.all(color: context.steadyColors.glassControlBorder),
-        );
-
-/// The history's skeleton: the week's label and its three tiles, then a few
-/// day rows (a date and its chips).
-class _HistorySkeleton extends StatelessWidget {
-  const _HistorySkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      physics: const NeverScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: SteadySkeleton.line(widthFactor: 0.55, height: 10),
-          ),
-          const SizedBox(height: 10),
-          const Row(
-            spacing: 8,
-            children: [
-              Expanded(child: SteadySkeleton.box(height: 75)),
-              Expanded(child: SteadySkeleton.box(height: 75)),
-              Expanded(child: SteadySkeleton.box(height: 75)),
-            ],
-          ),
-          for (var i = 0; i < 4; i++) ...[
-            const SizedBox(height: 12),
-            const SteadySkeleton.card(
-              padding: EdgeInsets.fromLTRB(18, 14, 18, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SteadySkeleton.line(width: 120, height: 14),
-                  SizedBox(height: 12),
-                  Row(
-                    spacing: 8,
-                    children: [
-                      SteadySkeleton.box(
-                        width: 124,
-                        height: 28,
-                        radius: SteadyRadii.pill,
-                      ),
-                      SteadySkeleton.box(
-                        width: 96,
-                        height: 28,
-                        radius: SteadyRadii.pill,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryList extends StatelessWidget {
-  const _HistoryList({
-    required this.today,
-    required this.days,
-    this.workouts,
-    this.recap,
-    this.onOpenMetric,
-    this.onOpenWeight,
-    this.weights,
-  });
-
-  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
-  final void Function(DateTime? day)? onOpenWeight;
-
-  final DateTime today;
-
-  /// Weigh-ins and their unit, or `null` where there's no weight to show.
-  final _Weights? weights;
-
-  /// The way into last week's recap, above the overview, or `null`.
-  final Widget? recap;
-
-  /// The workout week view, after the overview, or `null`.
-  final Widget? workouts;
-
-  /// Newest first, non-empty. In-memory merge of stored rows and live
-  /// Health values: display only.
-  final List<DailyMetric> days;
-
-  @override
-  Widget build(BuildContext context) {
-    // No separators: the workouts slot may size to nothing, and a separator
-    // around it would leave a gap. It owns the space above it; each day row
-    // pads its own top.
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-      itemCount: days.length + (workouts == null ? 1 : 2),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ?recap,
-              _Overview(
-                today: today,
-                days: days,
-                onOpenMetric: onOpenMetric,
-                onOpenWeight: onOpenWeight,
-                weights: weights,
-              ),
-            ],
-          );
-        }
-        if (workouts case final view? when index == 1) return view;
-        return Padding(
-          padding: const EdgeInsets.only(top: 12),
-          child: _DayRow(
-            day: days[index - (workouts == null ? 1 : 2)],
-            onOpenMetric: onOpenMetric,
-            onOpenWeight: onOpenWeight,
-            weights: weights,
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// The week at the top of the history (#457): one [MetricTile] per metric,
-/// averaged over the finished days of this Friday–Thursday week, then the
-/// weight row. No tiles on a Friday, when no day has finished. What follows
-/// owns the space above it.
-class _Overview extends StatelessWidget {
-  const _Overview({
-    required this.today,
-    required this.days,
-    this.onOpenMetric,
-    this.onOpenWeight,
-    this.weights,
-  });
-
-  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
-  final void Function(DateTime? day)? onOpenWeight;
-  final _Weights? weights;
-  final DateTime today;
-
-  /// Newest first, non-empty.
-  final List<DailyMetric> days;
-
-  @override
-  Widget build(BuildContext context) {
-    final finished = finishedDaysThisWeek(today);
-    final tiles = [
-      for (final metric in MetricKind.values)
-        if (averageOver(metric, finished, days) case final average?)
-          _tile(context, metric, average),
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.only(top: 12),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (tiles.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              'This week · '
-                      '${recapWeekLabel(metricPeriod(MetricRange.week, today))}'
-                  .toUpperCase(),
-              key: const Key('historyWeekLabel'),
-              style: context.steadyType.eyebrow,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                Expanded(child: i < tiles.length ? tiles[i] : const SizedBox()),
-              ],
-            ],
-          ),
-        ],
-        if (weights case final w? when onOpenWeight != null)
-          if (weightRowFigures(w.readings, today) case final figures?) ...[
-            if (tiles.isNotEmpty) const SizedBox(height: 12),
-            _WeightRow(
-              today: today,
-              figures: figures,
-              unit: w.unit,
-              onPressed: () => onOpenWeight!(null),
-            ),
-          ],
+        Text(message, style: context.steadyType.body),
+        SteadyLink('Retry', key: const Key('retryButton'), onPressed: onRetry),
       ],
-    );
-  }
-
-  Widget _tile(BuildContext context, MetricKind metric, MetricAverage average) {
-    final value = formatThousands(average.value);
-    final label = 'Avg ${metric.title.toLowerCase()}';
-    // "steps" would only repeat the label.
-    final unit = metric == MetricKind.steps ? null : metric.unit;
-    // The average divides by the days that have the metric. This week is
-    // never full, today being left out, so it always says how many.
-    final coverage = averageCoverage(average.days);
-    final tile = MetricTile(
-      key: Key('historyTile_${metric.name}'),
-      label: label,
-      value: value,
-      unit: unit,
-      accent: metric.accent,
-      showSparkline: false,
-      onPressed: onOpenMetric == null
-          ? null
-          : () => onOpenMetric!(metric, null),
-      semanticLabel: '$label, $value${unit == null ? '' : ' $unit'}, $coverage',
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        tile,
-        const SizedBox(height: 6),
-        ExcludeSemantics(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              coverage,
-              key: Key('historyTileCoverage_${metric.name}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.steadyType.body.copyWith(
-                fontSize: 12,
-                color: context.steadyColors.textTertiary,
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+    ),
+  );
 }
 
-/// How many days a week tile's average covers: "avg of 3 days".
-@visibleForTesting
-String averageCoverage(int days) =>
-    'avg of $days ${days == 1 ? 'day' : 'days'}';
+/// The title and three rows, while the days are first read.
+class _RowsSkeleton extends StatelessWidget {
+  const _RowsSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SizedBox(height: 18),
+      SteadySkeleton.line(width: 190, height: 20),
+      SizedBox(height: 12),
+      SteadySkeleton.line(width: 150, height: 12),
+      SizedBox(height: 24),
+      SteadySkeleton.line(height: 14),
+      SizedBox(height: 34),
+      SteadySkeleton.line(height: 14),
+      SizedBox(height: 34),
+      SteadySkeleton.line(height: 14),
+      SizedBox(height: 18),
+    ],
+  );
+}
 
 /// Weigh-ins from Apple Health and the unit to show them in.
 typedef _Weights = ({
@@ -550,9 +373,8 @@ typedef _Weights = ({
   WeightUnit unit,
 });
 
-/// The weight row under the week's tiles (#351): the latest weigh-in, its
-/// day and its change since last Friday's (or the closest). A button that
-/// opens Weight on the current week. Neutral: no colour for up or down.
+/// The latest weigh-in, its day and its change since last Friday's (or the
+/// closest). Opens Weight. Neutral: no colour for up or down.
 class _WeightRow extends StatelessWidget {
   const _WeightRow({
     required this.today,
@@ -569,11 +391,14 @@ class _WeightRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final weight = formatWeight(figures.latest.kg, unit);
-    final day = figures.latest.day == today
+    final day = figures.latest.day;
+    // A weekday alone would read as this week's.
+    final weighed = day == today
         ? 'today'
-        : _weekdays[figures.latest.day.weekday - 1];
-    final change = figures.change;
-    final changeText = switch (change) {
+        : day.isAfter(DateTime(today.year, today.month, today.day - 7))
+        ? _fullWeekdays[day.weekday - 1]
+        : formatShortDay(day);
+    final change = switch (figures.change) {
       null => null,
       final c when formatWeightChange(c.deltaKg, unit).zero =>
         'Same as ${formatShortDay(c.since)}',
@@ -582,83 +407,115 @@ class _WeightRow extends StatelessWidget {
             '${formatWeightChange(c.deltaKg, unit).unit} '
             'since ${formatShortDay(c.since)}',
     };
-    return Semantics(
-      button: true,
-      label:
+    return SteadyRow(
+      key: const Key('historyWeightRow'),
+      label: 'Weight',
+      detail: 'Weighed $weighed${change == null ? '' : ' · $change'}',
+      value: '${weight.value} ${weight.unit}',
+      divider: false,
+      onPressed: onPressed,
+      semanticsLabel:
           'Weight, ${weight.value} ${weight.unit} '
-          '${day == 'today' ? day : 'on $day'}'
-          '${changeText == null ? '' : ', $changeText'}. Opens weight.',
-      onTap: onPressed,
-      child: ExcludeSemantics(
-        child: GestureDetector(
-          key: const Key('historyWeightRow'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onPressed,
-          child: GlassCard(
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-            child: Row(
-              spacing: 12,
-              children: [
-                Icon(
-                  LucideIcons.scale,
-                  size: 18,
-                  color: context.steadyColors.textSecondary,
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 1,
-                    children: [
-                      Text(
-                        'Weight · $day',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: context.steadyColors.textSecondary,
-                        ),
-                      ),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        spacing: 5,
-                        children: [
-                          Text(
-                            weight.value,
-                            key: const Key('historyWeightValue'),
-                            style: context.steadyType.metricValue.copyWith(
-                              fontSize: 20,
-                            ),
-                          ),
-                          Text(
-                            weight.unit,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: context.steadyColors.textTertiary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (changeText != null)
-                  Text(
-                    changeText,
-                    key: const Key('historyWeightChange'),
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.steadyColors.textSecondary,
-                    ),
-                  ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  size: 14,
-                  color: context.steadyColors.textTertiary,
-                ),
-              ],
+          '${weighed == 'today' ? weighed : 'on $weighed'}'
+          '${change == null ? '' : ', $change'}. Opens weight.',
+    );
+  }
+}
+
+/// Every day there is, newest first, with its numbers (#493): the Week tab's
+/// "See every day".
+///
+/// The same days and the same live Health reads as [MetricsHistoryModule]. A
+/// day with Health data but no stored row still shows.
+class EveryDayModule extends ConsumerWidget {
+  /// Creates the list.
+  const EveryDayModule({
+    required this.today,
+    required this.onClosed,
+    this.onOpenMetric,
+    this.onOpenWeight,
+    super.key,
+  });
+
+  /// The app's today, at local midnight.
+  final DateTime today;
+
+  /// Back was tapped.
+  final VoidCallback onClosed;
+
+  /// A number was tapped (#351): open that metric on the week holding the
+  /// day, with it picked. `null` for numbers that aren't buttons.
+  final void Function(MetricKind metric, DateTime day)? onOpenMetric;
+
+  /// A day's weight was tapped: the same for Weight. `null` leaves weights
+  /// out.
+  final void Function(DateTime day)? onOpenWeight;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final (:stored, :days, :weights) = _watchDays(
+      ref,
+      today,
+      withWeight: onOpenWeight != null,
+    );
+    return Scaffold(
+      headers: [
+        AppBar(
+          title: const Text('Every day'),
+          leading: [
+            Semantics(
+              label: 'Back',
+              button: true,
+              child: IconButton.ghost(
+                key: const Key('everyDayBack'),
+                icon: const Icon(LucideIcons.chevronLeft),
+                onPressed: onClosed,
+              ),
+            ),
+          ],
+        ),
+      ],
+      child: SteadyLoading(
+        loading: stored.isLoading,
+        label: 'Loading your days',
+        skeleton: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: SteadyFlatSections.margin),
+          child: _RowsSkeleton(),
+        ),
+        child: switch (stored) {
+          AsyncError(:final error) => Padding(
+            padding: const EdgeInsets.all(SteadyFlatSections.margin),
+            child: _ErrorState(
+              message: error is Failure
+                  ? 'Something went wrong: ${error.message}'
+                  : 'Something went wrong',
+              onRetry: () => ref.invalidate(metricsHistoryControllerProvider),
             ),
           ),
-        ),
+          AsyncValue(value: _?) when days.isEmpty => Padding(
+            padding: const EdgeInsets.all(SteadyFlatSections.margin),
+            child: Text(
+              'No days yet. Log a meal with + to get started.',
+              style: context.steadyType.body,
+            ),
+          ),
+          AsyncValue(value: _?) => ListView.builder(
+            padding: EdgeInsets.fromLTRB(
+              SteadyFlatSections.margin,
+              0,
+              SteadyFlatSections.margin,
+              MediaQuery.paddingOf(context).bottom + 16,
+            ),
+            itemCount: days.length,
+            itemBuilder: (context, i) => _DayRow(
+              day: days[i],
+              onOpenMetric: onOpenMetric,
+              onOpenWeight: onOpenWeight,
+              weights: weights,
+            ),
+          ),
+          _ => null,
+        },
       ),
     );
   }
@@ -673,8 +530,8 @@ class _DayRow extends StatelessWidget {
   });
 
   final DailyMetric day;
-  final void Function(MetricKind metric, DateTime? day)? onOpenMetric;
-  final void Function(DateTime? day)? onOpenWeight;
+  final void Function(MetricKind metric, DateTime day)? onOpenMetric;
+  final void Function(DateTime day)? onOpenWeight;
   final _Weights? weights;
 
   @override
@@ -692,8 +549,13 @@ class _DayRow extends StatelessWidget {
         '$amount on ${formatShortDayWithWeekday(date)}. '
         'Opens ${metric.title} for that week.';
 
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+    return Container(
+      padding: const EdgeInsets.only(top: 16, bottom: 10),
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: context.steadyColors.borderSubtleStrong),
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -766,6 +628,15 @@ class _DayRow extends StatelessWidget {
 }
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _fullWeekdays = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
 const _months = [
   'Jan',
   'Feb',

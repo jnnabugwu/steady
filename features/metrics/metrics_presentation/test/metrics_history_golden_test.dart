@@ -16,7 +16,7 @@ import 'helpers/golden.dart';
 /// a logged zero and one with nothing logged. No Apple Health, as on the
 /// Mac: Health is read relative to today, which would make the golden
 /// change daily. The widget tests cover the Health tiles.
-Widget historyScene() {
+Widget historyScene({bool everyDay = false}) {
   const eaten = [1840, 2010, null, 0, 1950, 2230, 1610, 1780, 1905];
   return _scene(
     FakeMetricsRepository(
@@ -28,6 +28,7 @@ Widget historyScene() {
           ),
       ]),
     ),
+    everyDay: everyDay,
   );
 }
 
@@ -41,21 +42,37 @@ Widget errorScene() => _scene(
   ),
 );
 
-Widget _scene(MetricsRepository repository) => ProviderScope(
-  overrides: [metricsRepositoryProvider.overrideWithValue(repository)],
-  child: ShadcnApp(
-    theme: steadyTheme,
-    home: MetricsHistoryModule(
-      today: DateTime(2026, 10, 22),
-      onOpenSettings: () {},
+Widget _scene(MetricsRepository repository, {bool everyDay = false}) {
+  final today = DateTime(2026, 10, 22);
+  return ProviderScope(
+    overrides: [metricsRepositoryProvider.overrideWithValue(repository)],
+    child: ShadcnApp(
+      theme: steadyTheme,
+      home: everyDay
+          ? EveryDayModule(
+              today: today,
+              onClosed: () {},
+              onOpenMetric: (_, _) {},
+            )
+          : MetricsHistoryModule(
+              today: today,
+              // Checkin's landscape goes here; its own goldens cover it.
+              scene: const SteadyLandscape(
+                child: SizedBox(height: 220, width: double.infinity),
+              ),
+              onOpenRecap: () {},
+              onSeeEveryDay: () {},
+              onOpenMetric: (_) {},
+            ),
     ),
-  ),
-);
+  );
+}
 
 void main() {
   group('MetricsHistoryModule goldens', () {
     for (final (name, scene) in [
       ('metrics_history', historyScene),
+      ('metrics_every_day', () => historyScene(everyDay: true)),
       ('metrics_history_empty', emptyScene),
       ('metrics_history_error', errorScene),
     ]) {
@@ -68,7 +85,7 @@ void main() {
           await tester.pumpWidget(scene());
           await tester.pumpAndSettle();
           await expectLater(
-            find.byType(MetricsHistoryModule),
+            find.byType(ShadcnApp),
             matchesGoldenFile('goldens/$name.png'),
           );
         });

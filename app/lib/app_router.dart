@@ -137,6 +137,7 @@ import 'package:pdf_import_presentation/pdf_import_presentation.dart';
 import 'package:reminder_presentation/reminder_presentation.dart'
     show CheckInReminderSettingsCard;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' show LucideIcons;
 import 'package:steady/about_card.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/app_shell.dart';
@@ -160,11 +161,11 @@ import 'package:steady/story_share.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/today_screen.dart';
 import 'package:steady/usage_sharing_card.dart';
+import 'package:steady/weekly_recap_entry.dart';
 import 'package:steady/weekly_recap_page.dart';
-import 'package:steady/weekly_recap_pill.dart';
 import 'package:steady/workout_reminders.dart';
 import 'package:subscription_presentation/subscription_presentation.dart';
-import 'package:ui_kit/ui_kit.dart' show GlassTabBar;
+import 'package:ui_kit/ui_kit.dart' show GlassIconButton, GlassTabBar;
 import 'package:workouts_domain/workouts_domain.dart' show LoggedWorkout;
 import 'package:workouts_presentation/workouts_presentation.dart';
 
@@ -236,7 +237,12 @@ GoRouter router(Ref ref) {
       ],
     ),
     TypedStatefulShellBranch<WeekBranch>(
-      routes: [TypedGoRoute<WeekRoute>(path: '/week')],
+      routes: [
+        TypedGoRoute<WeekRoute>(
+          path: '/week',
+          routes: [TypedGoRoute<EveryDayRoute>(path: 'days')],
+        ),
+      ],
     ),
     TypedStatefulShellBranch<GroupsBranch>(
       routes: [
@@ -318,6 +324,7 @@ Future<void> _openAddSheet(BuildContext context) async {
     context,
     builder: (context, choose) => Consumer(
       builder: (context, ref, _) => AddSheet(
+        cairn: SmallWeekStack(today: ref.watch(checkInTodayProvider)),
         savedFoods: SavedFoodsSection(
           compact: true,
           onLogged: (food) {
@@ -694,55 +701,57 @@ void _invalidateImportReaders(ProviderContainer container) => container
   ..invalidate(todayMetricsProvider)
   ..invalidate(weekCardControllerProvider);
 
-/// `/week`, the Week tab: the metrics history ([MetricsHistoryModule]), every
-/// imported day with the latest week's tiles. A placeholder for the week
-/// view proper. Its header has the gear, which goes to Settings (the Cal AI
-/// import is in Settings too, #370).
+/// `/week`, the Week tab ([MetricsHistoryModule]): this week's stack, a
+/// usual day's numbers, the workouts and the weeks before (#493).
 class WeekRoute extends GoRouteData with $WeekRoute {
   /// Creates the Week route.
   const WeekRoute();
 
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    final container = ProviderScope.containerOf(context, listen: false);
+    void openRecap() =>
+        _openWeeklyRecap(context, AnalyticsButton.recapFromWeek);
     return Consumer(
-      builder: (context, ref, _) => MetricsHistoryModule(
-        today: ref.watch(checkInTodayProvider),
-        // The workout week (#294), under the week's tiles: renders nothing
-        // where it isn't bound (the Mac). "Edit plan" opens the plan screen.
-        workouts: Consumer(
-          builder: (context, ref, _) => WeekWorkoutsCard(
-            day: ref.watch(checkInTodayProvider),
+      builder: (context, ref, _) {
+        final today = ref.watch(checkInTodayProvider);
+        // Last week's recap (#456), on Friday and Saturday: from its stack
+        // on the far hill, and from the first row.
+        final recap = weeklyRecapShows(ref);
+        return MetricsHistoryModule(
+          today: today,
+          scene: WeekLandscape(
+            today: today,
+            maxWidth: MetricsHistoryModule.maxWidth,
+            onLastWeekRequested: recap ? openRecap : null,
+            trailing: GlassIconButton(
+              key: const Key('openSettingsButton'),
+              icon: LucideIcons.settings,
+              semanticLabel: 'Settings',
+              onPressed: () {
+                _tapped(context, AnalyticsButton.weekSettings);
+                const SettingsRoute().go(context);
+              },
+            ),
+          ),
+          onOpenRecap: recap ? openRecap : null,
+          // The workout week (#294): renders nothing where it isn't bound
+          // (the Mac). "Edit plan" opens the plan screen.
+          workouts: WeekWorkoutsCard(
+            day: today,
             onEditPlan: () =>
                 unawaited(const WorkoutPlanRoute().push<void>(context)),
           ),
-        ),
-        // Last week's recap (#456), on Friday and Saturday: the same pill as
-        // Today's, with the space under it.
-        recap: Consumer(
-          builder: (context, ref, _) => weeklyRecapPillShows(ref)
-              ? Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: WeeklyRecapPill(
-                    onPressed: () => _openWeeklyRecap(
-                      context,
-                      AnalyticsButton.recapFromWeek,
-                    ),
-                  ),
-                )
-              : const SizedBox.shrink(),
-        ),
-        onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
-        // Weight (#351) is Apple Health's, so only where there's a Health to
-        // read: the Mac has no weight row, no weight chips and no screen.
-        onOpenWeight: container.read(metricsHealthKitRepositoryProvider) == null
-            ? null
-            : (day) => _openMetric(context, null, day: day),
-        onOpenSettings: () {
-          _tapped(context, AnalyticsButton.weekSettings);
-          const SettingsRoute().go(context);
-        },
-      ),
+          // Last week isn't shown twice.
+          weeksBefore: WeeksBefore(today: today, skipLastWeek: recap),
+          onSeeEveryDay: () => const EveryDayRoute().go(context),
+          onOpenMetric: (metric) => _openMetric(context, metric),
+          // Weight (#351) is Apple Health's, so only where there's a Health
+          // to read: the Mac has no weight row and no screen.
+          onOpenWeight: ref.watch(metricsHealthKitRepositoryProvider) == null
+              ? null
+              : () => _openMetric(context, null),
+        );
+      },
     );
   }
 
@@ -757,6 +766,25 @@ class WeekRoute extends GoRouteData with $WeekRoute {
     await const ImportRoute().push<void>(context);
     _invalidateImportReaders(container);
   }
+}
+
+/// `/week/days`, every day's numbers ([EveryDayModule]), inside the Week tab
+/// (#493).
+class EveryDayRoute extends GoRouteData with $EveryDayRoute {
+  /// Creates the route.
+  const EveryDayRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => Consumer(
+    builder: (context, ref, _) => EveryDayModule(
+      today: ref.watch(checkInTodayProvider),
+      onClosed: () => const WeekRoute().go(context),
+      onOpenMetric: (metric, day) => _openMetric(context, metric, day: day),
+      onOpenWeight: ref.watch(metricsHealthKitRepositoryProvider) == null
+          ? null
+          : (day) => _openMetric(context, null, day: day),
+    ),
+  );
 }
 
 /// `/settings`, Settings (a tab on the Mac; on the iPhone, reached from the

@@ -22,6 +22,8 @@ void main() {
     bool workout = false,
     bool meal = false,
     Widget? savedFoods,
+    Widget? cairn,
+    MediaQueryData media = const MediaQueryData(size: Size(390, 844)),
   }) async {
     await pumpFood(
       tester,
@@ -29,20 +31,24 @@ void main() {
       Scaffold(
         child: Align(
           alignment: Alignment.bottomCenter,
-          child: AddSheet(
-            needsSubscription: needsSubscription,
-            savedFoods: savedFoods,
-            onPhotoRequested: photo ? () => picked.add('photo') : null,
-            onDescribeRequested: () => picked.add('describe'),
-            onSearchRequested: search ? () => picked.add('search') : null,
-            onBarcodeRequested: barcode ? () => picked.add('barcode') : null,
-            onLabelRequested: label ? () => picked.add('label') : null,
-            onAddByHandRequested: () => picked.add('byHand'),
-            onCravingRequested: craving ? () => picked.add('craving') : null,
-            onCoachRequested: coach ? () => picked.add('coach') : null,
-            onCreateMealRequested: meal ? () => picked.add('meal') : null,
-            onWorkoutRequested: workout ? () => picked.add('workout') : null,
-            onClosed: () => picked.add('closed'),
+          child: MediaQuery(
+            data: media,
+            child: AddSheet(
+              needsSubscription: needsSubscription,
+              savedFoods: savedFoods,
+              cairn: cairn,
+              onPhotoRequested: photo ? () => picked.add('photo') : null,
+              onDescribeRequested: () => picked.add('describe'),
+              onSearchRequested: search ? () => picked.add('search') : null,
+              onBarcodeRequested: barcode ? () => picked.add('barcode') : null,
+              onLabelRequested: label ? () => picked.add('label') : null,
+              onAddByHandRequested: () => picked.add('byHand'),
+              onCravingRequested: craving ? () => picked.add('craving') : null,
+              onCoachRequested: coach ? () => picked.add('coach') : null,
+              onCreateMealRequested: meal ? () => picked.add('meal') : null,
+              onWorkoutRequested: workout ? () => picked.add('workout') : null,
+              onClosed: () => picked.add('closed'),
+            ),
           ),
         ),
       ),
@@ -75,7 +81,7 @@ void main() {
   });
 
   testWidgets(
-    'closed: three tiles and the craving square; the lists are not built',
+    'closed: three tiles and the craving row; the lists are not built',
     (tester) async {
       await pump(tester, photo: true, search: true, barcode: true, label: true);
       for (final key in [
@@ -186,8 +192,8 @@ void main() {
     );
   });
 
-  // Every combination of missing squares: none is ever an empty space.
-  const squares = [
+  // Every combination of missing rows: none is ever an empty space.
+  const rows = [
     ('addSheetWorkout', 'Log a workout', 'workout'),
     ('addSheetCreateMeal', 'Create a meal', 'meal'),
     ('addSheetCoach', 'Talk to Charles', 'coach'),
@@ -195,13 +201,13 @@ void main() {
   ];
   for (var mask = 0; mask < 16; mask++) {
     final bound = [
-      for (final (i, square) in squares.indexed)
-        if (mask & (1 << i) != 0) square,
+      for (final (i, row) in rows.indexed)
+        if (mask & (1 << i) != 0) row,
     ];
     final names = bound.isEmpty
         ? 'none'
-        : bound.map((square) => square.$3).join(', ');
-    testWidgets('squares bound: $names', (tester) async {
+        : bound.map((row) => row.$3).join(', ');
+    testWidgets('rows bound: $names', (tester) async {
       await pump(
         tester,
         workout: mask & 1 != 0,
@@ -209,46 +215,43 @@ void main() {
         coach: mask & 4 != 0,
         craving: mask & 8 != 0,
       );
-      for (final square in squares) {
-        expect(shown(square.$1), bound.contains(square), reason: square.$1);
+      for (final row in rows) {
+        expect(shown(row.$1), bound.contains(row), reason: row.$1);
       }
-      // No squares, no divider for them either.
+      // No rows, no divider for them either.
       expect(
         find.byType(Divider),
         bound.isEmpty ? findsNothing : findsOneWidget,
       );
       if (bound.isEmpty) return;
 
+      // One under the other, each a full-width target.
       final rects = [
-        for (final square in bound) tester.getRect(find.byKey(Key(square.$1))),
+        for (final row in bound) tester.getRect(find.byKey(Key(row.$1))),
       ];
-      final left = rects.first.left;
-      final right = rects.length > 1 ? rects[1].right : rects.first.right;
       for (final (i, rect) in rects.indexed) {
-        final alone = i.isEven && i == rects.length - 1;
-        if (i.isEven) expect(rect.left, left, reason: 'square $i');
-        if (i.isOdd || alone) expect(rect.right, right, reason: 'square $i');
-        if (i.isOdd) {
-          expect(rect.top, rects[i - 1].top);
-          expect(rect.height, rects[i - 1].height);
-          expect(rect.left - rects[i - 1].right, 8);
-        }
-        if (i >= 2) expect(rect.top - rects[i - 2].bottom, 8);
+        expect(rect.left, rects.first.left);
+        expect(rect.right, rects.first.right);
+        expect(rect.height, greaterThanOrEqualTo(44));
+        if (i > 0) expect(rect.top, rects[i - 1].bottom);
       }
 
-      for (final square in bound) {
-        await tapKey(tester, square.$1);
+      for (final row in bound) {
+        await tapKey(tester, row.$1);
       }
-      expect(picked, [for (final square in bound) square.$3]);
+      expect(picked, [for (final row in bound) row.$3]);
     });
   }
 
-  testWidgets('each square reads as its title, and Talk to Charles says when '
+  testWidgets('each row reads as its title, and Talk to Charles says when '
       'it needs a subscription', (tester) async {
     final semantics = tester.ensureSemantics();
     await pump(tester, workout: true, meal: true, coach: true);
-    for (final (key, title, _) in squares) {
-      expect(tester.getSemantics(find.byKey(Key(key))).label, title);
+    for (final (key, title, _) in rows) {
+      expect(
+        tester.getSemantics(find.byKey(Key(key))).getSemanticsData().label,
+        title,
+      );
     }
     await pump(
       tester,
@@ -274,7 +277,7 @@ void main() {
   });
 
   testWidgets('on a small iPhone at large text the sheet scrolls to the last '
-      'square', (tester) async {
+      'row', (tester) async {
     await pump(
       tester,
       photo: true,
@@ -295,12 +298,32 @@ void main() {
     expect(picked, ['craving']);
   });
 
-  testWidgets('no craving square where it is not bound', (tester) async {
+  testWidgets('the landscape is at the top where there is room: not on a '
+      'short iPhone, nor with large text', (tester) async {
+    const cairn = SizedBox(key: Key('cairnSlot'), width: 60, height: 90);
+    for (final (size, text, there) in [
+      (const Size(390, 844), 1.0, true),
+      (const Size(375, 667), 1.0, false),
+      (const Size(390, 844), 1.6, false),
+    ]) {
+      await pump(
+        tester,
+        photo: true,
+        cairn: cairn,
+        media: MediaQueryData(size: size, textScaler: TextScaler.linear(text)),
+      );
+      expect(shown('cairnSlot'), there, reason: '$size at $text');
+      expect(find.byKey(const Key('addSheetClose')), findsOneWidget);
+      expect(find.byType(SteadyTortoise), findsNWidgets(there ? 1 : 0));
+    }
+  });
+
+  testWidgets('no craving row where it is not bound', (tester) async {
     await pump(tester, craving: false);
     expect(shown('addSheetCraving'), isFalse);
   });
 
-  testWidgets('the squares and close call their callbacks', (tester) async {
+  testWidgets('the rows and close call their callbacks', (tester) async {
     await pump(tester);
     for (final key in ['addSheetCraving', 'addSheetClose']) {
       await tapKey(tester, key);
@@ -311,7 +334,7 @@ void main() {
   });
 
   testWidgets('saved and recent foods show closed, hide while a group is '
-      'open, and sit above the squares (#237, #310)', (tester) async {
+      'open, and sit above the rows (#237, #310)', (tester) async {
     await pump(
       tester,
       search: true,

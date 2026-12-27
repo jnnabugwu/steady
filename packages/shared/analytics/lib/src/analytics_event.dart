@@ -93,6 +93,9 @@ enum AnalyticsScreen {
   /// `/week`, the Week tab.
   week,
 
+  /// `/week/days`, every day's numbers (#493; never which day or number).
+  everyDay,
+
   /// `/import`, the Cal AI PDF import.
   import,
 
@@ -315,7 +318,7 @@ enum AnalyticsButton {
   /// "Weekly recap" on Today, under the cairn (#456).
   recapFromToday,
 
-  /// "Weekly recap" at the top of the Week tab (#456).
+  /// Last week's stack, or "How last week went", on the Week tab (#456).
   recapFromWeek,
 
   /// The Coach tab's "Start a chat".

@@ -849,6 +849,9 @@ abstract final class FoodLogCopy {
   /// The + sheet's section.
   static const savedAndRecent = 'Saved and recent';
 
+  /// The same section in the + sheet's one row (#493).
+  static const again = 'Again';
+
   /// Its saved foods.
   static const saved = 'Saved';
 
