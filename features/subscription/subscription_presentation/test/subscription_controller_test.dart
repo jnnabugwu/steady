@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,13 +13,18 @@ import 'helpers.dart';
 
 void main() {
   late InMemorySubscriptionRepository store;
-  setUp(() => store = InMemorySubscriptionRepository(clock: () => testNow));
+  late RecordingAnalytics analytics;
+  setUp(() {
+    store = InMemorySubscriptionRepository(clock: () => testNow);
+    analytics = RecordingAnalytics();
+  });
 
   ProviderContainer container({bool supported = true}) =>
       ProviderContainer.test(
         overrides: [
           subscriptionRepositoryProvider.overrideWithValue(store),
           subscriptionSupportAvailableProvider.overrideWithValue(supported),
+          analyticsProvider.overrideWithValue(analytics),
         ],
       );
 
@@ -30,6 +37,71 @@ void main() {
     final needsIt = c.read(coachNeedsSubscriptionProvider);
     return needsIt;
   }
+
+  group('purchase_not_finished', () {
+    Future<SubscriptionStatusController> controller() async {
+      final c = container();
+      await c.read(subscriptionStatusControllerProvider.future);
+      return c.read(subscriptionStatusControllerProvider.notifier);
+    }
+
+    test('each failed purchase says why, once', () async {
+      const reasons = <(Failure, PurchaseNotFinishedReason)>[
+        (SubscriptionCancelledFailure(), PurchaseNotFinishedReason.cancelled),
+        (SubscriptionPendingFailure(), PurchaseNotFinishedReason.pending),
+        (SubscriptionNotAllowedFailure(), PurchaseNotFinishedReason.notAllowed),
+        (
+          SubscriptionStoreUnavailableFailure(),
+          PurchaseNotFinishedReason.storeUnavailable,
+        ),
+        (
+          SubscriptionNotConfiguredFailure(),
+          PurchaseNotFinishedReason.notConfigured,
+        ),
+        (UnknownFailure('boom'), PurchaseNotFinishedReason.other),
+      ];
+      final c = await controller();
+      for (final (failure, why) in reasons) {
+        analytics.events.clear();
+        store.failNextWith = failure;
+        // A second tap joins the first: one purchase, one event.
+        await Future.wait([
+          c.purchaseSubscription(SubscriptionPlan.monthly),
+          c.purchaseSubscription(SubscriptionPlan.monthly),
+        ]);
+        expect(analytics.events, [
+          AnalyticsEvent.purchaseNotFinished(
+            what: PurchaseAttempt.buy,
+            why: why,
+          ),
+        ]);
+      }
+    });
+
+    test('subscribing or restoring one records nothing', () async {
+      final c = await controller();
+      await c.purchaseSubscription(SubscriptionPlan.monthly);
+      await c.restoreSubscription();
+      expect(analytics.events, isEmpty);
+    });
+
+    test('a restore that finds nothing, and a code that fails', () async {
+      final c = await controller();
+      await c.restoreSubscription();
+      store.failNextWith = const SubscriptionStoreUnavailableFailure();
+      await c.redeemOfferCode();
+      expect(analytics.events, [
+        AnalyticsEvent.purchaseNotFinished(
+          what: PurchaseAttempt.restore,
+          why: PurchaseNotFinishedReason.notActive,
+        ),
+        AnalyticsEvent.purchaseNotFinished(
+          what: PurchaseAttempt.code,
+          why: PurchaseNotFinishedReason.storeUnavailable,
+        ),
+      ]);
+    });
+  });
 
   group('coachNeedsSubscription', () {
     test('never subscribed: yes', () async {

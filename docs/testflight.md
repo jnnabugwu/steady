@@ -258,6 +258,10 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **Checked 2026-12-26 (the notification center, #480): no new answer.** The `notifications` screen and the
   `openNotifications`, `openNotification` and `notificationsGroups` taps are fixed labels, Product
   Interaction already declared for Analytics. Never which notification, or who it was about.
+- **Checked 2026-12-27 (purchases, estimates and notification taps): no new answer.**
+  `purchase_not_finished` (`what`, `reason`), `food_estimate_started` (`photo`), `food_estimate_finished`
+  (`photo`, `result`) and `notification_opened` (`kind`) are yes/nos and fixed labels, Product Interaction
+  already declared for Analytics. Never a price, a plan, a transaction, a meal or a number.
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 

@@ -62,6 +62,7 @@ import UserNotifications
     SteadyFoodPhoto.register(with: engineBridge.pluginRegistry)
     SteadySticker.register(with: engineBridge.pluginRegistry)
     SteadyReview.register(with: engineBridge.pluginRegistry)
+    SteadyNotificationOpens.register(with: engineBridge.pluginRegistry)
     SteadyDanceVideo.register(with: engineBridge.pluginRegistry)
     SteadyStoryVideo.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SteadyInstallChannel") {
@@ -265,6 +266,53 @@ private enum SteadyAccountChannel {
           FlutterError(code: "openSettingsFailed", message: "Could not open Settings", details: nil))
       }
     }
+  }
+}
+
+/// Which kinds of notification were tapped, for usage events: the
+/// `steady/notification_opens` platform channel, iOS only. The Dart side is
+/// `lib/notification_opens.dart`; change both together. Each notification
+/// channel's delegate records its own kind.
+///
+/// Methods:
+/// - `takeOpened` returns the kinds tapped since the last call, as
+///   `[String]` (`NotificationKind`'s names in `packages/shared/analytics`),
+///   and forgets them.
+///
+/// iOS → Dart: `opened`, no arguments.
+///
+/// Only the kind is kept, never what the notification said.
+enum SteadyNotificationOpens {
+  private static let openedKey = "steady.notificationOpens"
+  private static var channel: FlutterMethodChannel?
+
+  static func register(with registry: FlutterPluginRegistry) {
+    guard let registrar = registry.registrar(forPlugin: "SteadyNotificationOpens") else {
+      return
+    }
+    let channel = FlutterMethodChannel(
+      name: "steady/notification_opens", binaryMessenger: registrar.messenger())
+    self.channel = channel
+    channel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "takeOpened":
+        let opened = UserDefaults.standard.stringArray(forKey: openedKey) ?? []
+        UserDefaults.standard.removeObject(forKey: openedKey)
+        result(opened)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  /// Records a tap on the notification itself; its buttons and dismissing it
+  /// don't open Steady. Kept in `UserDefaults`, since a tap can launch Steady
+  /// before the Flutter engine runs.
+  static func record(_ response: UNNotificationResponse, kind: String) {
+    guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+    let opened = UserDefaults.standard.stringArray(forKey: openedKey) ?? []
+    UserDefaults.standard.set(opened + [kind], forKey: openedKey)
+    DispatchQueue.main.async { channel?.invokeMethod("opened", arguments: nil) }
   }
 }
 

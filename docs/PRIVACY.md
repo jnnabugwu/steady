@@ -534,7 +534,13 @@ any time.
   or the day, and there is no calorie field (the same Fitness-for-analytics line on the App Privacy label covers it); and, from the version with My meals, when you save a meal, how many foods it has and whether it is new or a change, and when you log a saved meal, how many foods it saved, the amount you picked (half, one, one and a half or two) and whether you tapped it as a chip or in a list, never its name, a food's name or any number of calories or grams; and, from the version with weekly promises, when you save one, whether it's a first one, last week's again, a new one or a change to this week's, never its words; and, when you copy
   a sticker or send it to the share sheet, which sticker it was (one of nine fixed names) and
   whether you copied or shared it, never what it says, its colour or a number on it; and, from the version with the Charles videos, whether you allowed the camera, the microphone and adding to Photos when asked, and, when you film one, which dance, which camera (front or back), whether it has sound and how many seconds long it is, and when you share it, the dance, whether it was filmed or chosen and whether the share finished, never anything in the video or where it went. From version 1.4.0, also: that you started a group, joined one (and whether an invite link
-  filled the code in), left one, unlocked a sticker (never which one or how many) or waved at someone (and whether with a line, a sticker or neither, never which one), never which group, who, a name, a code or an ID. Never a workout's type,
+  filled the code in), left one, unlocked a sticker (never which one or how many) or waved at someone (and whether with a line, a sticker or neither, never which one), never which group, who, a name, a code or an ID. From version 1.4.1, also: when buying, restoring or redeeming a
+  code for the subscription doesn't end with one, which of the three it was and why (such as closed, waiting for
+  approval, or the App Store unavailable), never a plan, a price or an ID; when you ask for a food estimate, whether
+  it was a photo or a description, and whether it came back with food, came back with none, or failed and why (such
+  as no connection or the day's limit), never the photo, your words, what you ate or a number in it; and, when you
+  tap a notification from Steady, which kind it was (check-in reminder, morning or evening workout reminder, food
+  estimate or wave), never what it said or who it was from. Never a workout's type,
   name, time, duration or energy, or a day. Each event also carries the app version, the iPhone model, the iOS
   version, language and time zone, and a random ID made for this install.
 - **What's never sent:** your calories, steps, weight or any other Health value (workouts

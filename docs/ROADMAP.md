@@ -308,6 +308,8 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 - **Asking for a review** (not tried on a phone). Apple's own review prompt, after the third stone and once
   more 27 stones later, never after "Not today". Settings → Rate Steady opens the App Store's review page any
   time. Decision record: "Asking for a review, after three stones".
+- **Usage events for how things end:** a purchase that didn't go through, how a food estimate ended and which
+  notification was tapped. Labels only. Decision record: "Usage events for how things end".
 
 ---
 

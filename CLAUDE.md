@@ -127,6 +127,9 @@
   recorded where `app_router.dart` wires each callback) are events too, from 1.1.2. `app/lib/usage_sharing.dart` sets
   PostHog up only when the build has a key (`--dart-define=POSTHOG_KEY`) and the install's
   source is known (App Store, TestFlight or debug), checked at runtime (`steady/install`).
+  A purchase that doesn't end subscribed (`purchase_not_finished`), how a food estimate ends
+  (`food_estimate_started`, `food_estimate_finished`) and a tapped notification
+  (`notification_opened`) are events too, from 1.4.1.
   On by default, with a switch in Settings → Usage sharing. No session replay. A new event
   goes in `AnalyticsEvent`, and in `docs/PRIVACY.md`'s list. Decision record:
   `docs/technical_decisions.md`, "Usage events from App Store builds too".
@@ -1913,6 +1916,11 @@ permission; the pick comes back as an upright JPEG with no metadata, through Ima
 reads HEIC) and marking a file excluded from backup. The camera itself is the `camera` plugin
 (`PluginFoodCamera`, `food_log_presentation`). The Dart side is `MethodChannelFoodPhotoSource`
 in `food_log_data`.
+
+**Which notifications were tapped** is `SteadyNotificationOpens` (`AppDelegate.swift`) on
+`steady/notification_opens`, for the `notification_opened` usage event: each notification delegate records
+its own kind, kept in `UserDefaults` until Dart takes them (`app/lib/notification_opens.dart`). A new kind of
+notification calls it too, and adds its name to `NotificationKind`; a test compares the two.
 
 **Speech-to-text's native code** (#201) is `app/ios/Runner/SpeechChannel.swift` on
 `steady/speech` and `steady/speech/events`, runner-adjacent like HealthKit. It checks

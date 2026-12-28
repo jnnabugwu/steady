@@ -195,6 +195,7 @@ private final class FoodEstimateNotificationDelegate: NSObject,
   ) {
     if isEstimate(response.notification) {
       SteadyFoodEstimates.record(response)
+      SteadyNotificationOpens.record(response, kind: "foodEstimate")
       completionHandler()
     } else if let previous,
       previous.responds(

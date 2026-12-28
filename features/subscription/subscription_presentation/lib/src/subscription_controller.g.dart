@@ -23,6 +23,10 @@ part of 'subscription_controller.dart';
 /// subscription, and the paywall shows each failure its own way. Only an
 /// `Ok` replaces the state.
 ///
+/// It records `purchase_not_finished` for each one that didn't leave the
+/// subscription active, wherever it was tapped, even if its screen has
+/// closed since.
+///
 /// `keepAlive`: app-scoped, like the consent answer; the app re-reads it on
 /// every return to the foreground ([refreshSubscription]), since a renewal,
 /// a cancellation or a refund happens outside the app.
@@ -45,6 +49,10 @@ final subscriptionStatusControllerProvider =
 /// in the state: a cancelled purchase sheet says nothing about the
 /// subscription, and the paywall shows each failure its own way. Only an
 /// `Ok` replaces the state.
+///
+/// It records `purchase_not_finished` for each one that didn't leave the
+/// subscription active, wherever it was tapped, even if its screen has
+/// closed since.
 ///
 /// `keepAlive`: app-scoped, like the consent answer; the app re-reads it on
 /// every return to the foreground ([refreshSubscription]), since a renewal,
@@ -70,6 +78,10 @@ final class SubscriptionStatusControllerProvider
   /// subscription, and the paywall shows each failure its own way. Only an
   /// `Ok` replaces the state.
   ///
+  /// It records `purchase_not_finished` for each one that didn't leave the
+  /// subscription active, wherever it was tapped, even if its screen has
+  /// closed since.
+  ///
   /// `keepAlive`: app-scoped, like the consent answer; the app re-reads it on
   /// every return to the foreground ([refreshSubscription]), since a renewal,
   /// a cancellation or a refund happens outside the app.
@@ -93,7 +105,7 @@ final class SubscriptionStatusControllerProvider
 }
 
 String _$subscriptionStatusControllerHash() =>
-    r'780eb980100549d6b5491ac027f3955ab9b58fc3';
+    r'43d4efd85f227a3829a5785a24a85a0c5aab1721';
 
 /// Where this Apple Account stands with the coach's subscription, as every
 /// screen reads it: the paywall, the Coach tab, the nudge's way in and
@@ -109,6 +121,10 @@ String _$subscriptionStatusControllerHash() =>
 /// in the state: a cancelled purchase sheet says nothing about the
 /// subscription, and the paywall shows each failure its own way. Only an
 /// `Ok` replaces the state.
+///
+/// It records `purchase_not_finished` for each one that didn't leave the
+/// subscription active, wherever it was tapped, even if its screen has
+/// closed since.
 ///
 /// `keepAlive`: app-scoped, like the consent answer; the app re-reads it on
 /// every return to the foreground ([refreshSubscription]), since a renewal,

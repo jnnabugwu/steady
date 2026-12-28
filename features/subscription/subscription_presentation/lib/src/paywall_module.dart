@@ -34,8 +34,8 @@ import 'package:ui_kit/ui_kit.dart';
 /// nobody agrees to send data for a feature they haven't chosen. Knows
 /// nothing about routing or the coach (CLAUDE.md §5): [onSubscribed] after
 /// a purchase or restore that left the subscription active, [onNotNow] for
-/// "Not now" or the close button, [onLinkRequested] to open a link. Sends
-/// no analytics events.
+/// "Not now" or the close button, [onLinkRequested] to open a link. Records
+/// no usage events: [SubscriptionStatusController] does.
 class PaywallModule extends ConsumerStatefulWidget {
   /// Creates the paywall.
   const PaywallModule({

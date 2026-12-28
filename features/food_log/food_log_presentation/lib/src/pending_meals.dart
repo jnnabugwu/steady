@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter/foundation.dart';
 import 'package:food_log_domain/food_log_domain.dart';
@@ -176,6 +177,9 @@ class PendingMeals extends _$PendingMeals {
     }
     if (started case Ok(value: final meal)) {
       if (spoken) _spoken.add(meal.id);
+      ref
+          .read(analyticsProvider)
+          .record(AnalyticsEvent.foodEstimateStarted(photo: _isPhoto(meal)));
       unawaited(_send(meal));
       // Its row shows before the screen closes.
       await _refresh();
@@ -307,12 +311,19 @@ class PendingMeals extends _$PendingMeals {
           if (!ref.mounted) return;
           switch (ready) {
             case Ok(value: final readyMeal):
+              _finished(
+                meal,
+                estimate.notFood || estimate.items.isEmpty
+                    ? FoodEstimateResult.nothingFound
+                    : FoodEstimateResult.ready,
+              );
               // Back: the photo has done its job.
               await _deletePhoto(meal);
               await _announce(readyMeal);
             case Err(:final failure):
               // Back, but this iPhone couldn't keep it: the row says so,
               // with Try again (the same request, counted once).
+              _finished(meal, FoodEstimateResult.notSaved);
               _failures[meal.id] = FoodEstimateServerFailure(
                 message: FoodLogCopy.couldntKeepEstimate,
                 cause: failure is PendingEstimateStorageFailure
@@ -337,6 +348,7 @@ class PendingMeals extends _$PendingMeals {
               typed is FoodEstimateServerFailure;
           if (ref.read(foodAppOnScreenProvider)() || !mayHaveBeenStopped) {
             _failures[meal.id] = typed;
+            _finished(meal, _resultOf(typed));
           }
       }
     }
@@ -348,6 +360,36 @@ class PendingMeals extends _$PendingMeals {
     _sending.removeWhere((key, _) => key == meal.id);
     await _refresh();
   }
+
+  static bool _isPhoto(PendingEstimate meal) =>
+      meal.kind == FoodEstimateKind.photo;
+
+  /// Records how [meal]'s estimate ended, as its row on Today says it.
+  void _finished(PendingEstimate meal, FoodEstimateResult result) => ref
+      .read(analyticsProvider)
+      .record(
+        AnalyticsEvent.foodEstimateFinished(
+          photo: _isPhoto(meal),
+          result: result,
+        ),
+      );
+
+  static FoodEstimateResult _resultOf(FoodEstimateFailure failure) =>
+      switch (failure) {
+        FoodEstimateConsentNotGivenFailure() => FoodEstimateResult.noConsent,
+        FoodEstimateTurnedOffFailure() => FoodEstimateResult.turnedOff,
+        FoodEstimateDeviceNotVerifiedFailure() =>
+          FoodEstimateResult.deviceNotVerified,
+        FoodEstimateNotSubscribedFailure() => FoodEstimateResult.notSubscribed,
+        FoodEstimateDeviceLimitFailure() => FoodEstimateResult.deviceLimit,
+        FoodEstimateOfflineFailure() => FoodEstimateResult.offline,
+        FoodEstimateRateLimitedFailure() => FoodEstimateResult.dailyLimit,
+        FoodEstimateRefusalFailure() => FoodEstimateResult.refused,
+        FoodEstimateBadRequestFailure(cause: FoodPhotoGoneFailure()) =>
+          FoodEstimateResult.photoGone,
+        FoodEstimateBadRequestFailure() => FoodEstimateResult.badRequest,
+        FoodEstimateServerFailure() => FoodEstimateResult.server,
+      };
 
   /// The request for [meal]: its words, or its photo from the store.
   Future<Result<FoodEstimateRequest>> _requestOf(PendingEstimate meal) async {

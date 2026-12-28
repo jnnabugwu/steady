@@ -266,6 +266,11 @@ private final class WorkoutReminderNotificationDelegate: NSObject,
   ) {
     if isWorkoutReminder(response.notification) {
       SteadyWorkoutReminder.record(response)
+      let evening =
+        response.notification.request.content.categoryIdentifier
+        == SteadyWorkoutReminder.eveningCategory
+      SteadyNotificationOpens.record(
+        response, kind: evening ? "workoutEvening" : "workoutMorning")
       completionHandler()
     } else if let previous,
       previous.responds(
