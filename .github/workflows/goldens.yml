@@ -7,6 +7,9 @@ name: Goldens
 # and cancels the job after 15 minutes ("not acquired by Runner"); that says
 # nothing about the code, and mustn't hold up `test`. Re-run it, or run
 # scripts/test-goldens.sh on a Mac.
+#
+# Only for changes a picture can show: `screens` decides on Linux
+# (scripts/goldens-needed.sh), and the Mac job is skipped when it says no.
 
 on:
   pull_request:
@@ -15,6 +18,7 @@ on:
       - '**/pubspec.yaml'
       - '**/test/goldens/**'
       - scripts/test-goldens.sh
+      - scripts/goldens-needed.sh
       - .github/workflows/goldens.yml
   push:
     branches: [main]
@@ -26,8 +30,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  screens:
+    name: goldens needed?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Look for screen changes
+        id: check
+        shell: bash # pipefail: a check that breaks fails, never skips.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: ./scripts/goldens-needed.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
   goldens:
     name: goldens (macOS)
+    needs: screens
+    if: needs.screens.outputs.needed == 'true'
     runs-on: macos-latest
     timeout-minutes: 20
     steps:
