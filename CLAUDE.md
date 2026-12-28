@@ -1033,8 +1033,9 @@ on) show only when screen 5 made a plan, wired to the reminders like the plan sc
 (`onWorkoutRemindersChosen`, `onWorkoutRemindersRead`; "Planning the week", above).
 
 **The promise and the evening reminder (#403).** Screen 9 is `PromiseScreen` and screen 10
-`CairnReminderScreen` where `OnboardingModule.promise` (`OnboardingPromise`, callbacks only) is given,
-wired in `app/lib/onboarding_promise.dart`; without it, "Your first week" and the plain cairn show, with
+`CairnReminderScreen` where `OnboardingModule.promise` (`OnboardingPromise`, callbacks only) is given.
+Screen 10 also asks "How's today going so far?" (#512, `OnboardingCheckIn`): optional, saved at once through
+Today's own `CheckInController`, so that day's evening reminder is left out like any answered day's. Wired in `app/lib/onboarding_promise.dart`; without it, "Your first week" and the plain cairn show, with
 the workout switches on screen 9. The reminder is on by default there and iOS is asked on "Go to Today"
 only; finishing marks the promise and reminder announcements seen.
 

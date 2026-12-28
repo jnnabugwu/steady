@@ -110,8 +110,7 @@ abstract final class OnboardingCopy {
 
   /// Screen 5's reason line where the activities and weekends are all it
   /// asks (no workout week on this device, and About me).
-  static const weekReason =
-      'Shown on your Week, and used by Charles, your AI coach.';
+  static const weekReason = 'Saved on this iPhone.';
 
   /// Screen 5's reason line with the plan's times a week to set.
   static const weekFrequencyReason = 'How often do you want to do each one?';
@@ -172,8 +171,9 @@ abstract final class OnboardingCopy {
   /// Screen 6's title.
   static const hardPartsTitle = 'What gets in the way of logging?';
 
-  /// Screen 6's reason line.
-  static const hardPartsReason = 'Pick any. Charles plans around them.';
+  /// Screen 6's reason line. Says nothing about Charles: he isn't sent these
+  /// answers until #173.
+  static const hardPartsReason = 'Pick any. Saved on this iPhone.';
 
   /// Screen 6's rows.
   static String hardPart(HardPart part) => switch (part) {
@@ -190,9 +190,10 @@ abstract final class OnboardingCopy {
   /// Screen 7's title.
   static const voiceTitle = 'How should Charles talk to you?';
 
-  /// Screen 7's reason line.
+  /// Screen 7's reason line. True until #173 sends the voice.
   static const voiceReason =
-      'Pick one to hear it. You can change it later in Settings.';
+      'Pick one to hear it. Charles can’t use it yet, so Steady keeps your '
+      'pick for when he can.';
 
   /// Screen 7's rows.
   static String voice(CoachVoice voice) => switch (voice) {
@@ -249,7 +250,7 @@ abstract final class OnboardingCopy {
       'it sends anything.';
 
   /// The optional note's label.
-  static const noteLabel = 'Anything else Charles should know?';
+  static const noteLabel = 'A note for Charles, for when he can read it';
 
   /// The optional note's placeholder.
   static const notePlaceholder = 'Optional, e.g. I work nights twice a month';
@@ -315,6 +316,23 @@ abstract final class OnboardingCopy {
   /// Screen 10's line.
   static const cairnNext = 'Tonight’s check-in adds the next.';
 
+  /// Screen 10's line once today has its stone.
+  static const cairnToday = 'That’s today’s stone.';
+
+  /// Screen 10's question (#512).
+  static const checkInTitle = 'How’s today going so far?';
+
+  /// The line under it: answering is optional, and never final.
+  static const checkInReason =
+      'You can change it later, or wait until tonight.';
+
+  /// The line under it once there's an answer.
+  static const checkInSaved = 'You can change it on Today.';
+
+  /// Shown when the check-in couldn't be saved.
+  static const checkInSaveFailed =
+      'Couldn’t save that. Try again, or answer on Today.';
+
   /// Screen 10's second line: skipped steps left stones too.
   static const cairnSkipped = 'Steps you skipped count too.';
 
@@ -324,14 +342,18 @@ abstract final class OnboardingCopy {
   /// The evening reminder's line: why, before iOS asks.
   static const eveningReminderDetail = 'Answer it without opening Steady.';
 
+  /// The evening reminder's line once today has an answer: a day that has
+  /// one isn't asked about.
+  static const eveningReminderTomorrow =
+      'Starts tomorrow. Answer it without opening Steady.';
+
   /// The evening reminder's time.
   static const eveningReminderTime = 'Reminder time';
 
   /// Screen 10's button.
   static const goToToday = 'Go to Today';
 
-  // Settings → About me (#172). Screen 7 promises "You can change it later
-  // in Settings", so the row and the screen are both called [aboutMeTitle].
+  // Settings → About me (#172).
 
   /// The Settings row's and the editor's title.
   static const aboutMeTitle = 'About me';
@@ -363,6 +385,10 @@ abstract final class OnboardingCopy {
 
   /// The editor's coach voice section (screen 7's question). Paid.
   static const aboutMeVoiceHeading = 'Charles’s voice';
+
+  /// The line under the voice's and the note's headings, until #173.
+  static const aboutMeNotSentYet =
+      'Charles can’t use this yet. Steady keeps it for when he can.';
 
   /// About me's activities line when a workout plan sets them (#293).
   static const aboutMeActivitiesFromPlan = 'From your workout plan.';

@@ -1,8 +1,12 @@
 // Screens 9 and 10 where there are weekly promises (#403).
+import 'dart:async';
+
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onboarding_domain/onboarding_domain.dart';
 import 'package:onboarding_presentation/onboarding_presentation.dart';
+import 'package:onboarding_presentation/src/onboarding_widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 import 'package:workouts_domain/workouts_domain.dart';
@@ -18,6 +22,9 @@ void main() {
   late bool saves;
   late bool allowed;
   String? made;
+  late List<CheckInStatus> checkedIn;
+  CheckInStatus? today;
+  late Future<bool> Function() checkInSaves;
 
   setUp(() {
     saved = [];
@@ -27,6 +34,9 @@ void main() {
     saves = true;
     allowed = true;
     made = null;
+    checkedIn = [];
+    today = null;
+    checkInSaves = () async => true;
   });
 
   Future<void> pump(
@@ -86,6 +96,19 @@ void main() {
                       return allowed;
                     },
                     turnOff: () async => turnedOff++,
+                  ),
+                  checkIn: OnboardingCheckIn(
+                    load: () async => today,
+                    save: (status) {
+                      checkedIn.add(status);
+                      return checkInSaves();
+                    },
+                    label: (status, {required promised}) => switch (status) {
+                      CheckInStatus.logged =>
+                        promised ? 'Kept it' : 'Went well',
+                      CheckInStatus.partial => 'Partly',
+                      CheckInStatus.skipped => 'Not today',
+                    },
                   ),
                 ),
               ),
@@ -218,6 +241,108 @@ void main() {
     ) async {
       await pump(tester, OnboardingStep.cairn, plan: true);
       expect(byKey('onboardingReminderMorning'), findsOneWidget);
+    });
+  });
+
+  group("screen 10's check-in (#512)", () {
+    List<OnboardingStone> stones(WidgetTester tester) =>
+        tester.widget<OnboardingCairn>(byKey('onboardingFinalCairn')).stones;
+    bool selected(WidgetTester tester, CheckInStatus status) => tester
+        .widget<OnboardingChip>(byKey('onboardingCheckIn_${status.name}'))
+        .selected;
+
+    for (final status in CheckInStatus.values) {
+      testWidgets('${status.name} is saved at once and places a full stone', (
+        tester,
+      ) async {
+        await pump(tester, OnboardingStep.cairn);
+        expect(stones(tester).last, OnboardingStone.pending);
+
+        await tap(tester, 'onboardingCheckIn_${status.name}');
+
+        expect(checkedIn, [status]);
+        expect(stones(tester).last, OnboardingStone.placed);
+        expect(selected(tester, status), isTrue);
+        expect(find.text(OnboardingCopy.cairnToday), findsOneWidget);
+        expect(finished, 0);
+      });
+    }
+
+    testWidgets('once answered, the reminder says it starts tomorrow', (
+      tester,
+    ) async {
+      await pump(tester, OnboardingStep.cairn);
+      expect(find.text(OnboardingCopy.eveningReminderDetail), findsOneWidget);
+      await tap(tester, 'onboardingCheckIn_logged');
+      expect(find.text(OnboardingCopy.eveningReminderTomorrow), findsOneWidget);
+    });
+
+    testWidgets('finishing without an answer saves none', (tester) async {
+      await pump(tester, OnboardingStep.cairn);
+      await tap(tester, 'onboardingContinue');
+      expect(checkedIn, isEmpty);
+      expect(finished, 1);
+    });
+
+    testWidgets('an answer can be changed; the same one is not saved twice', (
+      tester,
+    ) async {
+      await pump(tester, OnboardingStep.cairn);
+      await tap(tester, 'onboardingCheckIn_skipped');
+      await tap(tester, 'onboardingCheckIn_skipped');
+      await tap(tester, 'onboardingCheckIn_logged');
+      expect(checkedIn, [CheckInStatus.skipped, CheckInStatus.logged]);
+      expect(selected(tester, CheckInStatus.skipped), isFalse);
+    });
+
+    testWidgets('with a promise it names it, and the first answer is Kept it', (
+      tester,
+    ) async {
+      made = 'Water first';
+      await pump(tester, OnboardingStep.cairn);
+      expect(find.text('Your promise: Water first'), findsOneWidget);
+      expect(find.text('Kept it'), findsOneWidget);
+    });
+
+    testWidgets('without one, it is Went well', (tester) async {
+      await pump(tester, OnboardingStep.cairn);
+      expect(byKey('onboardingCheckInPromise'), findsNothing);
+      expect(find.text('Went well'), findsOneWidget);
+    });
+
+    testWidgets('a day already answered shows its answer', (tester) async {
+      today = CheckInStatus.partial;
+      await pump(tester, OnboardingStep.cairn);
+      expect(selected(tester, CheckInStatus.partial), isTrue);
+      expect(stones(tester).last, OnboardingStone.placed);
+    });
+
+    testWidgets('a failed save says so, leaves no stone, and finishing works', (
+      tester,
+    ) async {
+      checkInSaves = () async => false;
+      await pump(tester, OnboardingStep.cairn);
+      await tap(tester, 'onboardingCheckIn_logged');
+      expect(find.text(OnboardingCopy.checkInSaveFailed), findsOneWidget);
+      expect(stones(tester).last, OnboardingStone.pending);
+      expect(selected(tester, CheckInStatus.logged), isFalse);
+
+      await tap(tester, 'onboardingContinue');
+      expect(finished, 1);
+    });
+
+    testWidgets('nothing else can be tapped while it saves', (tester) async {
+      final saving = Completer<bool>();
+      checkInSaves = () => saving.future;
+      await pump(tester, OnboardingStep.cairn);
+      await tap(tester, 'onboardingCheckIn_logged');
+      await tap(tester, 'onboardingCheckIn_partial');
+      expect(checkedIn, [CheckInStatus.logged]);
+      expect(canContinue(tester), isFalse);
+
+      saving.complete(true);
+      await tester.pumpAndSettle();
+      expect(canContinue(tester), isTrue);
     });
   });
 

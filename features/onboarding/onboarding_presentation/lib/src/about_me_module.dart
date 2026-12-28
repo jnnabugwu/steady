@@ -300,6 +300,7 @@ class _EditorState extends ConsumerState<_Editor> {
         _Section(
           key: const Key('aboutMeVoice'),
           title: OnboardingCopy.aboutMeVoiceHeading,
+          reason: OnboardingCopy.aboutMeNotSentYet,
           paid: true,
           child: OnboardingChoiceList<CoachVoice>(
             keyPrefix: _keyPrefix,
@@ -315,6 +316,7 @@ class _EditorState extends ConsumerState<_Editor> {
         _Section(
           key: const Key('aboutMeNote'),
           title: OnboardingCopy.aboutMeNoteHeading,
+          reason: OnboardingCopy.aboutMeNotSentYet,
           paid: true,
           child: AboutMeNoteField(
             fieldKey: const Key('aboutMeNoteField'),

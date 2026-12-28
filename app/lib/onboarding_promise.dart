@@ -1,11 +1,12 @@
-/// Onboarding's promise and evening reminder (#403), wired to the check-in
-/// and reminder features. Onboarding sees neither (CLAUDE.md §5).
+/// Onboarding's promise, check-in (#512) and evening reminder (#403), wired
+/// to the check-in and reminder features. Onboarding sees neither (CLAUDE.md §5).
 library;
 
 import 'package:analytics/analytics.dart' show ReminderAnsweredFrom;
 import 'package:announcements_presentation/announcements_presentation.dart'
     show announcementRepositoryProvider;
-import 'package:checkin_domain/checkin_domain.dart' show weekPromiseMaxLength;
+import 'package:checkin_domain/checkin_domain.dart'
+    show CheckInStatus, weekPromiseMaxLength;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
@@ -38,6 +39,47 @@ OnboardingPromise? onboardingPromiseFor(ProviderContainer container) {
     reminder: container.read(reminderSupportAvailableProvider)
         ? _reminder(container)
         : null,
+    checkIn: _checkIn(container),
+  );
+}
+
+/// Today's check-in, through the same controller as Today's, so it's the
+/// same save, usage event, reminder change and groups sync.
+OnboardingCheckIn _checkIn(ProviderContainer container) {
+  // Read at each use: midnight can pass on this screen.
+  CheckInControllerProvider today() =>
+      checkInControllerProvider(container.read(checkInTodayProvider));
+  Future<CheckInStatus?> read(CheckInControllerProvider day) async {
+    try {
+      return await container.read(day.future);
+    } on Object {
+      return null;
+    }
+  }
+
+  return OnboardingCheckIn(
+    load: () {
+      final day = today();
+      return _holding(container, day, () => read(day));
+    },
+    save: (status) {
+      final day = today();
+      return _holding(container, day, () async {
+        await read(day);
+        await container.read(day.notifier).logCheckIn(status);
+        final saved = container.read(day);
+        if (saved is! AsyncData<CheckInStatus?> || saved.value != status) {
+          return false;
+        }
+        container.invalidate(
+          weekCardControllerProvider(
+            weekCardStart(container.read(checkInTodayProvider)),
+          ),
+        );
+        return true;
+      });
+    },
+    label: checkInLabel,
   );
 }
 
