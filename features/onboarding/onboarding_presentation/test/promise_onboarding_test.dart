@@ -268,15 +268,6 @@ void main() {
       });
     }
 
-    testWidgets('once answered, the reminder says it starts tomorrow', (
-      tester,
-    ) async {
-      await pump(tester, OnboardingStep.cairn);
-      expect(find.text(OnboardingCopy.eveningReminderDetail), findsOneWidget);
-      await tap(tester, 'onboardingCheckIn_logged');
-      expect(find.text(OnboardingCopy.eveningReminderTomorrow), findsOneWidget);
-    });
-
     testWidgets('finishing without an answer saves none', (tester) async {
       await pump(tester, OnboardingStep.cairn);
       await tap(tester, 'onboardingContinue');

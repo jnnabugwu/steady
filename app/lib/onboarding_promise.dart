@@ -107,6 +107,8 @@ OnboardingReminder _reminder(ProviderContainer container) {
       );
       await controller.turnOnCheckInReminder(
         from: ReminderAnsweredFrom.onboarding,
+        // Screen 10's check-in is about today so far (#512).
+        askAgainOn: container.read(checkInTodayProvider),
       );
       return container.read(settings).value?.settings.enabled ?? false;
     }),

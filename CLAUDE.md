@@ -1035,7 +1035,7 @@ on) show only when screen 5 made a plan, wired to the reminders like the plan sc
 **The promise and the evening reminder (#403).** Screen 9 is `PromiseScreen` and screen 10
 `CairnReminderScreen` where `OnboardingModule.promise` (`OnboardingPromise`, callbacks only) is given.
 Screen 10 also asks "How's today going so far?" (#512, `OnboardingCheckIn`): optional, saved at once through
-Today's own `CheckInController`, so that day's evening reminder is left out like any answered day's.
+Today's own `CheckInController`, and that evening's reminder still comes (`ReminderSettings.askAgainOn`), until they answer again.
 Wired in `app/lib/onboarding_promise.dart`; without it, "Your first week" and the plain cairn show, with
 the workout switches on screen 9. The reminder is on by default there and iOS is asked on "Go to Today"
 only; finishing marks the promise and reminder announcements seen.
@@ -1697,8 +1697,8 @@ Screen 3's answer (where the person heard about Steady) is never stored: it's on
 `onboarding_source` event.
 
 **The check-in reminder is device-only too** (#211). `FileReminderSettingsRepository`
-(`reminder_data`) keeps `reminder.json` (`{"version": 1, "enabled", "hour", "minute"}`) next
-to `onboarding.json`; missing or unreadable reads as off. An answer given on the notification
+(`reminder_data`) keeps `reminder.json` (`{"version": 1, "enabled", "hour", "minute", "askAgainOn"?}`; the last is the day of onboarding's
+check-in, asked about that evening anyway) next to `onboarding.json`; missing or unreadable reads as off. An answer given on the notification
 waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) until
 `ReminderSync` saves it as that day's check-in through the shared store, so it syncs like any
 other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody

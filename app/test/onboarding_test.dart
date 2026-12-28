@@ -343,10 +343,16 @@ void main() {
         expect(find.byType(TodayScreen), findsOneWidget);
         expect(promises.saved[week]?.text, 'Read a page');
         expect(byKey('weekPromise'), findsOneWidget);
+        final now = DateTime.now();
         final stored = await reminder.read() as Ok<ReminderSettings>;
         expect(
           stored.value,
-          const ReminderSettings(enabled: true, hour: 20, minute: 30),
+          ReminderSettings(
+            enabled: true,
+            hour: 20,
+            minute: 30,
+            askAgainOn: DateTime(now.year, now.month, now.day),
+          ),
         );
       });
 
@@ -354,6 +360,7 @@ void main() {
         tester,
       ) async {
         final analytics = await sharing(InstallSource.testFlight);
+        final reminder = InMemoryReminderSettingsRepository();
         final container = await pumpApp(
           tester,
           InMemoryOnboardingRepository(
@@ -361,7 +368,7 @@ void main() {
           ),
           analytics: analytics,
           promises: InMemoryPromiseRepository(),
-          reminder: InMemoryReminderSettingsRepository(),
+          reminder: reminder,
         );
         await tapKey(tester, 'onboardingCheckIn_partial');
         final now = DateTime.now();
@@ -382,6 +389,12 @@ void main() {
         expect(find.byType(TodayScreen), findsOneWidget);
         expect(byKey('todayAnswered'), findsOneWidget);
         expect(byKey('checkInPicker'), findsNothing);
+        // Answered so far, and still asked about this evening.
+        final settings = await reminder.read() as Ok<ReminderSettings>;
+        expect(
+          settings.value.askAgainOn,
+          DateTime(now.year, now.month, now.day),
+        );
       });
 
       testWidgets('both turned down: the reminder is stored off, and Today '

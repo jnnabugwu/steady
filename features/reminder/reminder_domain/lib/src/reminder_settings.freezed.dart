@@ -15,7 +15,10 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ReminderSettings {
 
- bool get enabled; int get hour; int get minute;
+ bool get enabled; int get hour; int get minute;/// A day (local midnight) that's asked about in the evening even though
+/// it has a check-in: the one from onboarding was only about the day so
+/// far (#512). Checking in again that day clears it.
+ DateTime? get askAgainOn;
 /// Create a copy of ReminderSettings
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +30,20 @@ $ReminderSettingsCopyWith<ReminderSettings> get copyWith => _$ReminderSettingsCo
 @override
 bool operator ==(Object other) {
   final _this = this as ReminderSettings;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReminderSettings&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.hour, _this.hour) || other.hour == _this.hour)&&(identical(other.minute, _this.minute) || other.minute == _this.minute));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReminderSettings&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.hour, _this.hour) || other.hour == _this.hour)&&(identical(other.minute, _this.minute) || other.minute == _this.minute)&&(identical(other.askAgainOn, _this.askAgainOn) || other.askAgainOn == _this.askAgainOn));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ReminderSettings;
-  return Object.hash(runtimeType,_this.enabled,_this.hour,_this.minute);
+  return Object.hash(runtimeType,_this.enabled,_this.hour,_this.minute,_this.askAgainOn);
 }
 
 @override
 String toString() {
   final _this = this as ReminderSettings;
-  return 'ReminderSettings(enabled: ${_this.enabled}, hour: ${_this.hour}, minute: ${_this.minute})';
+  return 'ReminderSettings(enabled: ${_this.enabled}, hour: ${_this.hour}, minute: ${_this.minute}, askAgainOn: ${_this.askAgainOn})';
 }
 
 
@@ -51,7 +54,7 @@ abstract mixin class $ReminderSettingsCopyWith<$Res>  {
   factory $ReminderSettingsCopyWith(ReminderSettings value, $Res Function(ReminderSettings) _then) = _$ReminderSettingsCopyWithImpl;
 @useResult
 $Res call({
- bool enabled, int hour, int minute
+ bool enabled, int hour, int minute, DateTime? askAgainOn
 });
 
 
@@ -68,12 +71,13 @@ class _$ReminderSettingsCopyWithImpl<$Res>
 
 /// Create a copy of ReminderSettings
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? hour = null,Object? minute = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? enabled = null,Object? hour = null,Object? minute = null,Object? askAgainOn = freezed,}) {
   return _then(ReminderSettings(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,hour: null == hour ? _self.hour : hour // ignore: cast_nullable_to_non_nullable
 as int,minute: null == minute ? _self.minute : minute // ignore: cast_nullable_to_non_nullable
-as int,
+as int,askAgainOn: freezed == askAgainOn ? _self.askAgainOn : askAgainOn // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 
@@ -158,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enabled,  int hour,  int minute)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool enabled,  int hour,  int minute,  DateTime? askAgainOn)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ReminderSettings() when $default != null:
-return $default(_that.enabled,_that.hour,_that.minute);case _:
+return $default(_that.enabled,_that.hour,_that.minute,_that.askAgainOn);case _:
   return orElse();
 
 }
@@ -179,10 +183,10 @@ return $default(_that.enabled,_that.hour,_that.minute);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enabled,  int hour,  int minute)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool enabled,  int hour,  int minute,  DateTime? askAgainOn)  $default,) {final _that = this;
 switch (_that) {
 case _ReminderSettings():
-return $default(_that.enabled,_that.hour,_that.minute);case _:
+return $default(_that.enabled,_that.hour,_that.minute,_that.askAgainOn);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +203,10 @@ return $default(_that.enabled,_that.hour,_that.minute);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enabled,  int hour,  int minute)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool enabled,  int hour,  int minute,  DateTime? askAgainOn)?  $default,) {final _that = this;
 switch (_that) {
 case _ReminderSettings() when $default != null:
-return $default(_that.enabled,_that.hour,_that.minute);case _:
+return $default(_that.enabled,_that.hour,_that.minute,_that.askAgainOn);case _:
   return null;
 
 }
@@ -214,12 +218,16 @@ return $default(_that.enabled,_that.hour,_that.minute);case _:
 
 
 class _ReminderSettings extends ReminderSettings {
-  const _ReminderSettings({required this.enabled, required this.hour, required this.minute}): assert(hour >= 0 && hour < 24, 'hour is 0 to 23'),assert(minute >= 0 && minute < 60, 'minute is 0 to 59'),super._();
+  const _ReminderSettings({required this.enabled, required this.hour, required this.minute, this.askAgainOn}): assert(hour >= 0 && hour < 24, 'hour is 0 to 23'),assert(minute >= 0 && minute < 60, 'minute is 0 to 59'),super._();
   
 
 @override final  bool enabled;
 @override final  int hour;
 @override final  int minute;
+/// A day (local midnight) that's asked about in the evening even though
+/// it has a check-in: the one from onboarding was only about the day so
+/// far (#512). Checking in again that day clears it.
+@override final  DateTime? askAgainOn;
 
 /// Create a copy of ReminderSettings
 /// with the given fields replaced by the non-null parameter values.
@@ -231,18 +239,18 @@ _$ReminderSettingsCopyWith<_ReminderSettings> get copyWith => __$ReminderSetting
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReminderSettings&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.hour, hour) || other.hour == hour)&&(identical(other.minute, minute) || other.minute == minute));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReminderSettings&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.hour, hour) || other.hour == hour)&&(identical(other.minute, minute) || other.minute == minute)&&(identical(other.askAgainOn, askAgainOn) || other.askAgainOn == askAgainOn));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,enabled,hour,minute);
+    return Object.hash(runtimeType,enabled,hour,minute,askAgainOn);
 }
 
 @override
 String toString() {
-    return 'ReminderSettings(enabled: $enabled, hour: $hour, minute: $minute)';
+    return 'ReminderSettings(enabled: $enabled, hour: $hour, minute: $minute, askAgainOn: $askAgainOn)';
 }
 
 
@@ -253,7 +261,7 @@ abstract mixin class _$ReminderSettingsCopyWith<$Res> implements $ReminderSettin
   factory _$ReminderSettingsCopyWith(_ReminderSettings value, $Res Function(_ReminderSettings) _then) = __$ReminderSettingsCopyWithImpl;
 @override @useResult
 $Res call({
- bool enabled, int hour, int minute
+ bool enabled, int hour, int minute, DateTime? askAgainOn
 });
 
 
@@ -270,12 +278,13 @@ class __$ReminderSettingsCopyWithImpl<$Res>
 
 /// Create a copy of ReminderSettings
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? enabled = null,Object? hour = null,Object? minute = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? enabled = null,Object? hour = null,Object? minute = null,Object? askAgainOn = freezed,}) {
   return _then(_ReminderSettings(
 enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,hour: null == hour ? _self.hour : hour // ignore: cast_nullable_to_non_nullable
 as int,minute: null == minute ? _self.minute : minute // ignore: cast_nullable_to_non_nullable
-as int,
+as int,askAgainOn: freezed == askAgainOn ? _self.askAgainOn : askAgainOn // ignore: cast_nullable_to_non_nullable
+as DateTime?,
   ));
 }
 

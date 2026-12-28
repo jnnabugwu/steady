@@ -342,11 +342,6 @@ abstract final class OnboardingCopy {
   /// The evening reminder's line: why, before iOS asks.
   static const eveningReminderDetail = 'Answer it without opening Steady.';
 
-  /// The evening reminder's line once today has an answer: a day that has
-  /// one isn't asked about.
-  static const eveningReminderTomorrow =
-      'Starts tomorrow. Answer it without opening Steady.';
-
   /// The evening reminder's time.
   static const eveningReminderTime = 'Reminder time';
 

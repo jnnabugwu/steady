@@ -76,7 +76,6 @@ List<String> _everyString() => [
   OnboardingCopy.promiseContinue,
   OnboardingCopy.eveningReminder,
   OnboardingCopy.eveningReminderDetail,
-  OnboardingCopy.eveningReminderTomorrow,
   OnboardingCopy.eveningReminderTime,
   OnboardingCopy.firstWeekTitle,
   OnboardingCopy.firstWeekReason,

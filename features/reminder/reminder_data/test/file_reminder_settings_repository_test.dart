@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:failures/failures.dart';
@@ -29,6 +30,34 @@ void main() {
     expect(await FileReminderSettingsRepository(file).read(), isOkWith(on));
     expect(File('${file.path}.tmp').existsSync(), isFalse);
   });
+
+  test('the day to ask about again is kept, by its date', () async {
+    final asked = ReminderSettings(
+      enabled: true,
+      hour: 20,
+      minute: 30,
+      askAgainOn: DateTime(2026, 12, 2),
+    );
+    await FileReminderSettingsRepository(file).save(asked);
+    expect(
+      jsonDecode(await file.readAsString()),
+      containsPair('askAgainOn', '2026-12-02'),
+    );
+    expect(await FileReminderSettingsRepository(file).read(), isOkWith(asked));
+  });
+
+  for (final day in ['"soon"', '"2026-02-30"', '7', 'null']) {
+    test('a day to ask about again of $day reads as none', () async {
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        '{"version":1,"enabled":true,"hour":21,"minute":15,"askAgainOn":$day}',
+      );
+      expect(
+        await FileReminderSettingsRepository(file).read(),
+        isOkWith(const ReminderSettings(enabled: true, hour: 21, minute: 15)),
+      );
+    });
+  }
 
   for (final (name, bytes) in [
     ('not JSON', 'nope'.codeUnits),

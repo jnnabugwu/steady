@@ -313,10 +313,7 @@ class _CairnReminderScreenState extends State<CairnReminderScreen> {
                             ),
                           ),
                           Text(
-                            _today == null
-                                ? OnboardingCopy.eveningReminderDetail
-                                : OnboardingCopy.eveningReminderTomorrow,
-                            key: const Key('onboardingEveningReminderLine'),
+                            OnboardingCopy.eveningReminderDetail,
                             style: context.steadyType.body.copyWith(
                               color: context.steadyColors.textTertiary,
                             ),

@@ -63,7 +63,7 @@ dimmer one.
 | 7 | Your coach's voice | Gentle / Direct / Playful. The coach answers "I skipped logging Saturday" in the chosen voice, from text written in advance (no API call). | `voice` |
 | 8 | Meet the coach | The existing consent screen, plus an optional line: "Anything else the coach should know?" (about 200 characters). | consent; `note` |
 | 9 | One promise for this week (#403) | A few suggestions, or the person's own words, or Skip. | this week's promise (`promises.json`) |
-| 10 | Your cairn | The stones placed so far, with the tortoise beside them. "How's today going so far?" with the check-in's own three answers (#512): optional, saved at once as today's real check-in, and its stone lands on the cairn. Without an answer, "Tonight's check-in adds the next." The evening reminder, on by default, with its time; iOS is asked on "Go to Today". | `reminder.json` |
+| 10 | Your cairn | The stones placed so far, with the tortoise beside them. "How's today going so far?" with the check-in's own three answers (#512): optional, saved at once as today's real check-in, and its stone lands on the cairn. The reminder still asks that evening, since this answer is only about the day so far. Without an answer, "Tonight's check-in adds the next." The evening reminder, on by default, with its time; iOS is asked on "Go to Today". | `reminder.json` |
 
 **Where screen 3's answer goes (decided 2026-11-17): PostHog.** One anonymous event,
 `onboarding_source`, whose only property is a fixed code (`friend`, `instagram`, `reddit`,
