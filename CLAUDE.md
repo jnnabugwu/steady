@@ -1801,6 +1801,15 @@ Connect on 2026-12-19 (`docs/testflight.md` §6). Decision record:
 200) next to `announcements.json`: ids made of random IDs and days, never a name or a number. Missing or
 unreadable reads as nothing seen. The notifications themselves are never stored.
 
+**When Steady asked for a review is device-only too.** `FileReviewAskedStore` (`app/lib/review_prompt.dart`)
+keeps `review_prompt.json` (`{"version": 1, "askedAt": [3, 30]}`: how many stones there were at each ask)
+next to `announcements.json`. Unreadable, or a failed write, asks nothing. `ReviewPrompt.stoneSaved` shows
+Apple's own prompt (`steady/review`, `ReviewChannel.swift`) after a check-in on Today: at 3 stones ever
+("Not today" counts as one), once more 27 later, then never. Not after "Not today", not over an announcement, a new sticker
+or another screen, and not on a test build. Never put a question of our own in front of it (App Review
+5.6.1), and never call it from a button: Settings → Rate Steady (`RateSteadyCard`) opens the App Store
+instead. Decision record: `docs/technical_decisions.md`, "Asking for a review, after three stones".
+
 **Which announcements were seen is device-only too.** `FileAnnouncementRepository`
 (`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
 `onboarding.json`; missing or unreadable reads as nothing seen.

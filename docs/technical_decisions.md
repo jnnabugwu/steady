@@ -7,6 +7,27 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Asking for a review, after three stones (2026-12-27)
+
+**Decided:** Steady asks for an App Store review right after the third stone lands, once more 27 stones
+later, then never again.
+
+- **Three stones, ever.** Someone has come back on three days by then. A missed day or a new week doesn't
+  start the count again, and "Not today" counts, since it's a stone too.
+- **Never after "Not today".** Asking a favor after a hard day isn't Steady. The next better day asks.
+- **Apple's prompt only.** App Review (5.6.1) allows no prompt of our own, so Charles doesn't ask "Do you
+  like Steady?" first, and nobody is sorted by their answer. Apple shows it at most three times a year and
+  never says whether it did.
+- **Nothing underneath it.** An announcement, a new sticker or another screen means it waits for the next
+  check-in on Today. An answer from the lock screen doesn't ask.
+- **Not on a test build.** Apple shows nothing in TestFlight, so asking would only use up the ask.
+- **Settings → Rate Steady** opens the App Store's review page. It isn't Apple's prompt, because a button
+  that may do nothing looks broken.
+
+People who already have three stones are asked after their next good check-in once they update.
+
+---
+
 ## A notification center, for what happened (2026-12-26)
 
 **Decision:** Today has a bell beside the gear, and waves moved into it (#480). It replaces the wave line

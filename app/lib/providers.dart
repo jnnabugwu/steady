@@ -181,6 +181,7 @@ import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/groups_sync.dart';
 import 'package:steady/notifications.dart';
+import 'package:steady/review_prompt.dart';
 import 'package:steady/sticker_pasteboard.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/usage_sharing.dart';
@@ -505,6 +506,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Stickers (#314): a PNG on the pasteboard, local only.
     stickerPasteboardProvider.overrideWithValue(
       MethodChannelStickerPasteboard(),
+    ),
+    // Apple's review prompt, and Settings' "Rate Steady".
+    reviewRequesterProvider.overrideWithValue(
+      const MethodChannelReviewRequester(),
     ),
     // The Story card's dancing video (#316): encoded on the phone.
     storyVideoEncoderProvider.overrideWithValue(

@@ -343,6 +343,10 @@ enum AnalyticsButton {
   /// Settings' "About me" row.
   aboutMe,
 
+  /// Settings' "Write a review", to the App Store. Never whether one was
+  /// written.
+  rateSteady,
+
   /// "Share this week" on Today (the Story share card).
   shareStory,
 
