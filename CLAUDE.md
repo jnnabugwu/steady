@@ -809,7 +809,7 @@ ending today), paged back with ‹ ›, a bar a day with the average line, a tap
 highest, lowest and total, the week before (Week) or week by week (Month). Burned stacks active on
 resting. Health is read live for the window (`healthDayTotalsProvider`, `mergeLiveHealth`), never
 stored; a day with nothing is a stub, never a zero, and nothing is called a goal or a miss. The
-Story card's tiles keep their bars (`todayMetricTileRow`, for that card only).
+Story card's tiles have none either (#505, `todayMetricTileRow`, for that card only): the same tiles as last week's card.
 
 **Weight, and chips that open their week (#351).** `/metrics/weight` (`MetricDetailRoute` with
 `metric: weight`; goes home where there's no Health, the Mac) shows metrics' `WeightDetailModule`:
@@ -840,7 +840,7 @@ they go at midnight on Saturday.
 **Sharing last week (#458):** the recap's "Share last week" opens the `StoryShareDialog` with last
 week's Thursday (Today has no such button since #492). For a day before this week the card's tiles are `RecapAverageTiles`
 (that week's averages, no bars) and its weight is `recapWeightChange`: the recap's own weigh-ins, a percentage only,
-"Friday to Friday" or "since Dec 19". This week's card keeps its bars. `story_shared` has `week` (`this`, `last`);
+"Friday to Friday" or "since Dec 19". This week's card draws the same tiles, with the day's numbers. `story_shared` has `week` (`this`, `last`);
 the tap is `shareLastWeekFromRecap`.
 
 **The Week tab is one landscape (#493).** checkin's `WeekLandscape` is the scene (`MetricsHistoryModule.scene`): this

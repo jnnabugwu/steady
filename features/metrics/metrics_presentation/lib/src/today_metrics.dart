@@ -404,7 +404,7 @@ Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
     value: today == null ? '—' : formatThousands(today),
     unit: today == null ? null : metric.unit,
     accent: metric.accent,
-    dailyValues: values,
+    showSparkline: false,
     semanticLabel: today == null ? '${metric.label}, nothing today' : null,
   );
 }
