@@ -401,9 +401,8 @@ void main() {
     });
 
     test('a blank note is never written to the file', () async {
-      await FileOnboardingRepository(
-        file,
-      ).saveAboutMe(const AboutMe(note: '  '));
+      await FileOnboardingRepository(file)
+          .saveAboutMe(const AboutMe(note: '  '));
       final aboutMe = onDisk()['aboutMe']! as Map<String, Object?>;
       expect(aboutMe.containsKey('note'), isFalse);
     });

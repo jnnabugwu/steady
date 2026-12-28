@@ -1,5 +1,6 @@
 /// Onboarding's promise, check-in (#512) and evening reminder (#403), wired
-/// to the check-in and reminder features. Onboarding sees neither (CLAUDE.md §5).
+/// to the check-in and reminder features. Onboarding sees neither
+/// (CLAUDE.md §5).
 library;
 
 import 'package:analytics/analytics.dart' show ReminderAnsweredFrom;
