@@ -40,7 +40,6 @@ class WorkoutSetupCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: 10,
         children: [
-          Text(WorkoutCopy.inviteEyebrow, style: context.steadyType.eyebrow),
           Text(WorkoutCopy.inviteTitle, style: context.steadyType.cardTitle),
           Text(WorkoutCopy.inviteBody, style: context.steadyType.body),
           Wrap(
@@ -275,7 +274,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
         child: PrimaryButton(
           key: const Key('workoutSetupContinue'),
           onPressed: () => unawaited(_continue()),
-          child: const Text(WorkoutCopy.continueLabel),
+          child: const Center(child: Text(WorkoutCopy.continueLabel)),
         ),
       ),
       SizedBox(
@@ -283,7 +282,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
         child: GhostButton(
           key: const Key('workoutSetupWhyNotNow'),
           onPressed: widget.onLeft,
-          child: const Text(WorkoutCopy.notNow),
+          child: const Center(child: Text(WorkoutCopy.notNow)),
         ),
       ),
     ],
@@ -303,7 +302,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
     return Column(
       key: const Key('workoutSetupPlanStep'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: 24,
       children: [
         Text(
           fromList ? WorkoutCopy.setupFromList : WorkoutCopy.setupFromHealth,
@@ -317,7 +316,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
           onChanged: (items) => setState(() => _items = items),
         ),
         if (fromList && _items.length < workoutPlanMaxItems) ...[
-          const WorkoutEyebrow(WorkoutCopy.quickPicksHeading),
+          const WorkoutHeading(WorkoutCopy.quickPicksHeading),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -361,7 +360,7 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
           child: PrimaryButton(
             key: const Key('workoutSetupSave'),
             onPressed: named ? () => unawaited(_save()) : null,
-            child: const Text(WorkoutCopy.saveMyWeek),
+            child: const Center(child: Text(WorkoutCopy.saveMyWeek)),
           ),
         ),
       ],

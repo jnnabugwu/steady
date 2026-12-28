@@ -142,20 +142,11 @@ class _WaveNotificationsSettingsState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              WaveNotificationsCopy.title,
-              style: context.steadyType.cardTitle,
-            ),
-          ),
-          const SizedBox(height: 8),
+          _switch(view.on),
           Text(
             WaveNotificationsCopy.description,
             style: context.steadyType.body,
           ),
-          const SizedBox(height: 12),
-          _switch(view.on),
           ...switch (view.block) {
             null => const [],
             WaveNotificationsBlock.notAsked => _blocked(
@@ -199,14 +190,20 @@ class _WaveNotificationsSettingsState
           children: [
             Expanded(
               child: Text(
-                WaveNotificationsCopy.switchLabel,
-                style: context.steadyType.body,
+                WaveNotificationsCopy.title,
+                style: context.steadyType.body.copyWith(
+                  fontSize: 16,
+                  color: context.steadyColors.textPrimary,
+                ),
               ),
             ),
-            Switch(
-              key: const Key('waveNotificationsSwitch'),
-              value: on,
-              onChanged: _busy ? null : _toggle,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Switch(
+                key: const Key('waveNotificationsSwitch'),
+                value: on,
+                onChanged: _busy ? null : _toggle,
+              ),
             ),
           ],
         ),
@@ -222,13 +219,11 @@ class _WaveNotificationsSettingsState
   }) => [
     _line(text),
     const SizedBox(height: 12),
-    ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 44),
-      child: OutlineButton(
-        key: Key(key),
-        onPressed: _busy ? null : onPressed,
-        child: Text(label),
-      ),
+    SteadyLink(
+      label,
+      key: Key(key),
+      onPressed: _busy ? null : onPressed,
+      chevron: true,
     ),
   ];
 

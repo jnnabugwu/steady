@@ -14,8 +14,7 @@ abstract final class PromiseCopy {
   static const title = 'One promise for this week';
 
   /// Under the title.
-  static const subtitle =
-      'Small enough to keep on a bad day. You can change it any time.';
+  static const subtitle = 'Pick something you can keep on a bad day.';
 
   /// The field's placeholder.
   static const hint = 'I will…';
@@ -155,10 +154,14 @@ class _PromiseEditorState extends State<_PromiseEditor> {
                             style: context.steadyType.body,
                           ),
                         ),
-                        Switch(
-                          key: const Key('promiseRemindSwitch'),
-                          value: _remind,
-                          onChanged: (value) => setState(() => _remind = value),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 44),
+                          child: Switch(
+                            key: const Key('promiseRemindSwitch'),
+                            value: _remind,
+                            onChanged: (value) =>
+                                setState(() => _remind = value),
+                          ),
                         ),
                       ],
                     ),

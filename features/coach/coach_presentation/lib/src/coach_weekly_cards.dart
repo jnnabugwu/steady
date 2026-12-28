@@ -155,11 +155,11 @@ class CoachNudgeCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
-          const _CoachHeader(trailing: 'Weekly check-in'),
+          const _CoachHeader(),
           if (failure == null)
             Text(
-              'Your weekly check-in for $label is ready: about 5 minutes '
-              'on your check-ins, steps, and one small thing to try.',
+              'Your weekly check-in for $label is ready. It takes about '
+              '5 minutes.',
               key: const Key('coachNudgeText'),
               style: context.steadyType.body,
             )
@@ -235,11 +235,9 @@ class CoachWeeklyCard extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             week.allowed
-                ? 'Look back on $label: your check-ins, then steps, then one '
-                      'small thing to try. About 5 minutes.'
+                ? 'Look back on $label with Charles. About 5 minutes.'
                 : 'The weekly check-in needs at least four days with a '
-                      'check-in, so there’s enough to talk about. $label '
-                      'had fewer. A chat works any time.',
+                      'check-in. $label had fewer.',
             key: const Key('coachWeeklyText'),
             style: context.steadyType.body,
           ),
@@ -250,7 +248,7 @@ class CoachWeeklyCard extends ConsumerWidget {
               child: OutlineButton(
                 key: const Key('coachStartWeekly'),
                 onPressed: onWeeklyRequested,
-                child: const Center(child: Text('Start the check-in')),
+                child: const Center(child: Text('Start weekly check-in')),
               ),
             ),
           ],
@@ -260,11 +258,9 @@ class CoachWeeklyCard extends ConsumerWidget {
   }
 }
 
-/// Charles's face and name over a card, and [trailing] on the right.
+/// Charles's face and name over a card.
 class _CoachHeader extends StatelessWidget {
-  const _CoachHeader({required this.trailing});
-
-  final String trailing;
+  const _CoachHeader();
 
   @override
   Widget build(BuildContext context) => Row(
@@ -276,11 +272,6 @@ class _CoachHeader extends StatelessWidget {
         style: context.steadyType.body.copyWith(
           color: context.steadyColors.textPrimary,
         ),
-      ),
-      const Spacer(),
-      Text(
-        trailing,
-        style: context.steadyType.eyebrow.copyWith(letterSpacing: 0),
       ),
     ],
   );

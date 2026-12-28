@@ -284,10 +284,6 @@ class CalAiHealthCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 4,
             children: [
-              Text(
-                'Cal AI + Apple Health'.toUpperCase(),
-                style: context.steadyType.eyebrow,
-              ),
               Semantics(
                 header: true,
                 child: Text(
@@ -298,8 +294,7 @@ class CalAiHealthCard extends ConsumerWidget {
             ],
           ),
           Text(
-            'Days you log in Cal AI can show here without a PDF import. '
-            'Two steps:',
+            'What you log in Cal AI shows here once both steps are done.',
             style: context.steadyType.body,
           ),
           const _Step(
@@ -312,15 +307,8 @@ class CalAiHealthCard extends ConsumerWidget {
             number: 2,
             text: asked
                 ? calAiAllowStep
-                : 'In Steady, tap “Allow Apple Health” below and turn on '
+                : 'In Steady, tap “Allow” below and turn on '
                       'Dietary Energy.',
-          ),
-          Text(
-            'Importing a Cal AI PDF still works too.',
-            style: context.steadyType.body.copyWith(
-              fontSize: 13,
-              color: context.steadyColors.textMuted,
-            ),
           ),
           Row(
             spacing: 10,
@@ -336,7 +324,7 @@ class CalAiHealthCard extends ConsumerWidget {
                             .read(healthAccessControllerProvider.notifier)
                             .requestHealthAccess(),
                       ),
-                      child: const Center(child: Text('Allow Apple Health')),
+                      child: const Center(child: Text('Allow')),
                     ),
                   ),
                 ),

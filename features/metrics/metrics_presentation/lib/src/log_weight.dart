@@ -215,6 +215,7 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
     return Scaffold(
       headers: [
         AppBar(
+          backgroundColor: context.steadyColors.bgScreen,
           title: const Text('Log weight'),
           leading: [
             Semantics(
@@ -255,10 +256,8 @@ class _LogWeightModuleState extends ConsumerState<LogWeightModule> {
               const SizedBox(height: 16),
               Text(
                 latestKg == null && _picked == null
-                    ? 'Slide the ruler to your weight. It’s saved to Apple '
-                          'Health.'
-                    : 'Saved to Apple Health, where Steady reads your weight '
-                          'from.',
+                    ? 'Slide the ruler to your weight.'
+                    : '',
                 key: const Key('logWeightHint'),
                 textAlign: TextAlign.center,
                 style: _captionStyle(context),

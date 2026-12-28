@@ -11,12 +11,12 @@ abstract final class GroupsCopy {
   static const String loadingGroups = 'Loading your groups';
 
   /// The heading for someone in no group.
-  static const String introTitle = 'Stack with friends';
+  static const String introTitle = 'Check in with friends';
 
   /// What a group is.
   static const String intro =
-      "See each other's stones for the week, and wave when someone shows up. "
-      'Up to 8 people, invite only.';
+      "See each other's stones for the week and wave. Up to 8 people, "
+      'invite only.';
 
   /// Under the ways in: what friends see, and what they never do. The
   /// consent screen has all of it.
@@ -106,8 +106,7 @@ abstract final class GroupsCopy {
 
   /// Who a code lets in, and where to turn it off.
   static const String anyone =
-      "Anyone with this code can join and see the group's stones. Turn it "
-      'off any time in Manage group.';
+      "Anyone with this code can join and see the group's stones.";
 
   /// The share sheet couldn't open.
   static const String shareFailed =
@@ -135,14 +134,14 @@ abstract final class GroupsCopy {
   static const String you = 'You';
 
   /// Marks whoever runs the group.
-  static const String runsGroup = 'Runs this group';
+  static const String runsGroup = 'runs this group';
 
   /// The card's title when they're the only one in the group.
-  static const String quietTitle = "It's quiet in here";
+  static const String quietTitle = 'Nobody else is here yet';
 
   /// Under it.
   static const String quiet =
-      "Your friends' stones show up here once they join.";
+      "Your friends' stones appear here when they join.";
 
   /// The limit screen's title: the server's number, in words.
   static String limitTitle(int? limit) => switch (limit) {

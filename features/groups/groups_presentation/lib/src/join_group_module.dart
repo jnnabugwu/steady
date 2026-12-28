@@ -55,7 +55,7 @@ class JoinGroupModule extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GroupsPage(
-    title: GroupsCopy.title,
+    title: GroupsCopy.joinTitle,
     onBack: onBack,
     busy: ref.watch(joinGroupControllerProvider).isLoading,
     child: GroupEntryGate(
@@ -169,7 +169,6 @@ class _JoinFormState extends ConsumerState<_JoinForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
         children: [
-          const GroupsHeading(GroupsCopy.joinTitle),
           GroupsField(
             fieldKey: const Key('joinGroupCode'),
             label: GroupsCopy.code,

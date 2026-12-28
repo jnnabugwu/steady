@@ -65,33 +65,23 @@ class WorkoutsSettingsCard extends ConsumerWidget {
           Text(WorkoutCopy.settingsTitle, style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
           Text(
-            '${summary ?? WorkoutCopy.settingsNoPlan} '
-            '${WorkoutCopy.settingsStorage}',
+            summary ?? WorkoutCopy.settingsNoPlan,
             key: const Key('workoutsSettingsSummary'),
             style: context.steadyType.body,
           ),
-          const SizedBox(height: 16),
+
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: 28,
             children: [
-              SizedBox(
-                height: 44,
-                child: OutlineButton(
-                  key: const Key('workoutsSettingsEdit'),
-                  onPressed: onEditPlanRequested,
-                  child: Text(
-                    hasPlan ? WorkoutCopy.editPlan : WorkoutCopy.setUpPlan,
-                  ),
-                ),
+              SteadyLink(
+                hasPlan ? WorkoutCopy.editPlan : WorkoutCopy.setUpPlan,
+                key: const Key('workoutsSettingsEdit'),
+                onPressed: onEditPlanRequested,
               ),
-              SizedBox(
-                height: 44,
-                child: GhostButton(
-                  key: const Key('workoutsSettingsWhatCounts'),
-                  onPressed: hasPlan ? onWhatCountsRequested : null,
-                  child: const Text(WorkoutCopy.whatCounts),
-                ),
+              SteadyLink(
+                WorkoutCopy.whatCounts,
+                key: const Key('workoutsSettingsWhatCounts'),
+                onPressed: hasPlan ? onWhatCountsRequested : null,
               ),
             ],
           ),

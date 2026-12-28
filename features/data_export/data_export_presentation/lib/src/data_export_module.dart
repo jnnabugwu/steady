@@ -49,137 +49,131 @@ class DataExportModule extends ConsumerWidget {
     final hasSavedFoods = ref.watch(exportSavedFoodRepositoryProvider) != null;
     final hasPromises = ref.watch(exportPromiseRepositoryProvider) != null;
 
-    return Scaffold(
-      headers: [_Header(onBack: onBack)],
-      child: SafeArea(
-        top: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final section in sections) ...[
-                    section,
-                    const SizedBox(height: 12),
-                  ],
-                  GlassCard(
-                    // Nothing new to show while exporting: the bar on the
-                    // card, the buttons disabled at their size
-                    // (docs/ux_practices.md, "Loading").
-                    child: SteadyLoading(
-                      loading: export.isLoading,
-                      label: 'Exporting your data',
-                      barOffset: SteadyLoading.barOffsetInPadding(18),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Your data'.toUpperCase(),
-                            style: context.steadyType.eyebrow,
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Export your data',
-                            style: context.steadyType.cardTitle,
-                          ),
-                          const SizedBox(height: 8),
-                          // Where it lives: synced data is in iCloud
-                          // (CloudKit); coach conversations never leave the
-                          // iPhone except in its own device backup
-                          // (CLAUDE.md §7, §11).
-                          Text(
-                            hasCoach
-                                ? 'Steady keeps your daily metrics and '
-                                      'check-ins in your iCloud account, and '
-                                      'conversations with Charles only on '
-                                      'this iPhone. Save a copy so you keep '
-                                      'them even if you lose access to that '
-                                      'account or this iPhone.'
-                                : 'Steady keeps your data in your iCloud '
-                                      'account. Save a copy so you keep it '
-                                      'even if you lose access to that '
-                                      'account.',
-                            key: const Key('exportStorageLine'),
-                            style: context.steadyType.body,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            (hasCoach
-                                    ? 'Includes daily metrics and check-ins. '
-                                          'The JSON file also includes each '
-                                          "conversation's date, type and "
-                                          'summary, but not the conversation '
-                                          'itself.'
-                                    : 'Includes daily metrics and '
-                                          'check-ins.') +
-                                (hasSavedFoods
-                                    ? ' Your saved foods and meals are in '
-                                          'the JSON file too.'
-                                    : '') +
-                                (hasPromises
-                                    ? ' So are your weekly promises.'
-                                    : ''),
-                            key: const Key('exportContentsLine'),
-                            style: context.steadyType.body.copyWith(
-                              fontSize: 13,
-                              color: context.steadyColors.textMuted,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [_Header(onBack: onBack)],
+        child: SafeArea(
+          top: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                SteadyFlatSections.margin,
+                8,
+                SteadyFlatSections.margin,
+                24,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final section in sections) section,
+                    GlassCard(
+                      // Nothing new to show while exporting: the bar on the
+                      // card, the buttons disabled at their size
+                      // (docs/ux_practices.md, "Loading").
+                      child: SteadyLoading(
+                        loading: export.isLoading,
+                        label: 'Exporting your data',
+                        barOffset: SteadyLoading.barOffsetInPadding(18),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Export your data',
+                              style: context.steadyType.cardTitle,
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final format in ExportFormat.values) ...[
-                                if (format.index > 0) const SizedBox(height: 8),
-                                _ExportButton(
-                                  format: format,
-                                  // Disabled while an export (or its share
-                                  // sheet) is in flight; the controller also
-                                  // ignores exports then.
-                                  enabled: !export.isLoading,
-                                  onExport: (origin) => unawaited(
-                                    ref
-                                        .read(
-                                          dataExportControllerProvider.notifier,
-                                        )
-                                        .exportData(
-                                          format,
-                                          sharePositionOrigin: origin,
-                                        ),
+                            const SizedBox(height: 8),
+                            // Where it lives: synced data is in iCloud
+                            // (CloudKit); coach conversations never leave the
+                            // iPhone except in its own device backup
+                            // (CLAUDE.md §7, §11).
+                            Text(
+                              hasCoach
+                                  ? 'Daily numbers and check-ins are in your '
+                                        'iCloud account. Cravings, workouts, '
+                                        'saved foods and conversations with '
+                                        'Charles stay on this iPhone, and in '
+                                        'its iCloud Backup if you use one.'
+                                  : 'Daily numbers and check-ins are in your '
+                                        'iCloud account.',
+                              key: const Key('exportStorageLine'),
+                              style: context.steadyType.body,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'The CSV has daily numbers and check-ins.' +
+                                  (hasCoach || hasSavedFoods || hasPromises
+                                      ? ' The JSON adds ' +
+                                            [
+                                              if (hasPromises) 'promises',
+                                              if (hasSavedFoods)
+                                                'saved foods and meals',
+                                              if (hasCoach)
+                                                'summaries of your '
+                                                    'conversations with Charles',
+                                            ].join(', ') +
+                                            '.'
+                                      : ''),
+                              key: const Key('exportContentsLine'),
+                              style: context.steadyType.body,
+                            ),
+                            const SizedBox(height: 16),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final format in ExportFormat.values) ...[
+                                  if (format.index > 0)
+                                    const SizedBox(height: 8),
+                                  _ExportButton(
+                                    format: format,
+                                    // Disabled while an export (or its share
+                                    // sheet) is in flight; the controller also
+                                    // ignores exports then.
+                                    enabled: !export.isLoading,
+                                    onExport: (origin) => unawaited(
+                                      ref
+                                          .read(
+                                            dataExportControllerProvider
+                                                .notifier,
+                                          )
+                                          .exportData(
+                                            format,
+                                            sharePositionOrigin: origin,
+                                          ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
-                          ),
-                          KeyedSubtree(
-                            key: const Key('exportStatus'),
-                            child: switch (export) {
-                              AsyncLoading() => const SizedBox.shrink(),
-                              AsyncData(value: null) => const SizedBox.shrink(),
-                              AsyncData(:final value?) => _Status(
-                                _receiptMessage(value),
-                              ),
-                              AsyncError(error: final Failure failure) =>
-                                _Status(
-                                  'Export failed: ${failure.message}. '
-                                  'Nothing was exported.',
+                            ),
+                            KeyedSubtree(
+                              key: const Key('exportStatus'),
+                              child: switch (export) {
+                                AsyncLoading() => const SizedBox.shrink(),
+                                AsyncData(value: null) =>
+                                  const SizedBox.shrink(),
+                                AsyncData(:final value?) => _Status(
+                                  _receiptMessage(value),
                                 ),
-                              AsyncError() => const _Status(
-                                'Export failed. Nothing was exported.',
-                              ),
-                            },
-                          ),
-                        ],
+                                AsyncError(error: final Failure failure) =>
+                                  _Status(
+                                    'Export failed: ${failure.message}. '
+                                    'Nothing was exported.',
+                                  ),
+                                AsyncError() => const _Status(
+                                  'Export failed. Nothing was exported.',
+                                ),
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -237,13 +231,13 @@ class _Header extends StatelessWidget {
           children: [
             GlassIconButton(
               key: const Key('settingsBackButton'),
-              icon: LucideIcons.arrowLeft,
+              icon: LucideIcons.chevronLeft,
               semanticLabel: 'Back',
               onPressed: onBack,
             ),
             const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Text('Settings', style: context.steadyType.headline),
             ),
           ],
@@ -305,8 +299,6 @@ class _ExportButton extends StatelessWidget {
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(LucideIcons.download, size: 16),
-        const SizedBox(width: 8),
         Text('Export ${format.name.toUpperCase()}', style: _pillLabel),
       ],
     );
@@ -315,8 +307,9 @@ class _ExportButton extends StatelessWidget {
     return SizedBox(
       height: 44,
       child: switch (format) {
-        ExportFormat.csv => PrimaryButton(
+        ExportFormat.csv => Button(
           key: key,
+          style: _glassPillStyle(context),
           onPressed: onPressed,
           alignment: Alignment.center,
           child: label,

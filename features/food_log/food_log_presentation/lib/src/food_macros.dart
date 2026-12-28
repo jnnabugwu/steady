@@ -30,74 +30,24 @@ class FoodMacroChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chips = [
-      if (totals.protein case final grams?)
-        ('Protein', grams, context.steadyColors.protein),
-      if (totals.carbs case final grams?)
-        ('Carbs', grams, context.steadyColors.carbs),
-      if (totals.fat case final grams?)
-        ('Fat', grams, context.steadyColors.fat),
+      if (totals.protein case final grams?) ('Protein', grams),
+      if (totals.carbs case final grams?) ('Carbs', grams),
+      if (totals.fat case final grams?) ('Fat', grams),
     ];
     if (chips.isEmpty) return const SizedBox.shrink();
     final texts = [
-      for (final (label, grams, _) in chips) '$label ${foodGramsLabel(grams)}',
+      for (final (label, grams) in chips) '$label ${foodGramsLabel(grams)}',
     ];
     final prefix = semanticsPrefix;
     return Semantics(
       label: prefix == null ? texts.join(', ') : '$prefix: ${texts.join(', ')}',
       excludeSemantics: true,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final (i, (label, _, colour)) in chips.indexed)
-            _MacroChip(
-              key: Key('foodMacro$label'),
-              text: texts[i],
-              colour: colour,
-            ),
-        ],
+      child: Text(
+        texts.join(', '),
+        style: context.steadyType.body.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
-}
-
-/// One total in a glass pill, with its swatch.
-class _MacroChip extends StatelessWidget {
-  const _MacroChip({required this.text, required this.colour, super.key});
-
-  final String text;
-  final Color colour;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.steadyColors.glassControlFill,
-      borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: context.steadyColors.glassControlBorder),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [
-          SizedBox.square(
-            dimension: 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-            ),
-          ),
-          Text(
-            text,
-            style: TextStyle(
-              fontFamilyFallback: SteadyType.fontFamilyFallback,
-              fontSize: 13,
-              color: context.steadyColors.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

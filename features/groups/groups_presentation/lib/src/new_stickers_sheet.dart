@@ -99,14 +99,6 @@ class NewStickersSheet extends StatelessWidget {
                 key: const Key('newStickersDone'),
                 onPressed: () => Navigator.of(context).pop(false),
               ),
-            if (moreToCome) ...[
-              const SizedBox(height: 14),
-              Text(
-                GroupsWeekCopy.everySevenStones,
-                style: context.steadyType.body,
-                textAlign: TextAlign.center,
-              ),
-            ],
           ],
         ),
       ),

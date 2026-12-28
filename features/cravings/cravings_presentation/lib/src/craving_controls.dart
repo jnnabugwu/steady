@@ -144,8 +144,14 @@ class CravingIntensityPicker extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Mild', style: context.steadyType.eyebrow),
-              Text('Strong', style: context.steadyType.eyebrow),
+              Text(
+                'Mild',
+                style: context.steadyType.body.copyWith(fontSize: 13),
+              ),
+              Text(
+                'Strong',
+                style: context.steadyType.body.copyWith(fontSize: 13),
+              ),
             ],
           ),
         ),

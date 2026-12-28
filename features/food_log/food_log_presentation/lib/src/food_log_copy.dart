@@ -260,7 +260,7 @@ abstract final class FoodLogCopy {
     if (values.proteinGrams case final g?) 'Protein ${_grams(g)} g',
     if (values.carbsGrams case final g?) 'Carbs ${_grams(g)} g',
     if (values.fatGrams case final g?) 'Fat ${_grams(g)} g',
-  ].join(' · ');
+  ].join(', ');
 
   /// The macros Open Food Facts doesn't have, to add on the review.
   static String productNotRecorded(ProductNutrients values) {
@@ -391,15 +391,13 @@ abstract final class FoodLogCopy {
   static const searchOpenFoodFacts = 'Search Open Food Facts';
 
   /// Under the field, before anything is searched.
-  static const searchHowTo =
-      'Your saved and recent foods show as you type. Search to look in Open '
-      'Food Facts too.';
+  static const searchHowTo = 'Saved and recent foods show as you type.';
 
   /// The bar's label while Open Food Facts is searched.
   static const searchingOpenFoodFacts = 'Searching Open Food Facts';
 
   /// Over Open Food Facts' results.
-  static const inOpenFoodFacts = 'In Open Food Facts';
+  static const inOpenFoodFacts = 'Open Food Facts';
 
   /// Under Open Food Facts' results: where the data comes from.
   static const searchCredit =
@@ -432,7 +430,7 @@ abstract final class FoodLogCopy {
               '${_mL.hasMatch(serving ?? '') ? 'mL' : 'g'}'
         : '${foodNumber(perServing!.round())} cal per serving';
     final brand = hit.brand;
-    return brand == null || brand == hit.displayName ? kcal : '$brand · $kcal';
+    return brand == null || brand == hit.displayName ? kcal : '$brand, $kcal';
   }
 
   static final _mL = RegExp(r'\d\s*ml\b', caseSensitive: false);
@@ -517,10 +515,10 @@ abstract final class FoodLogCopy {
   static const typedByHand = 'Added by hand.';
 
   /// Edit an entry.
-  static const edit = 'Edit';
+  static const edit = 'Edit food';
 
   /// Delete an entry.
-  static const deleteFromHealth = 'Delete from Apple Health';
+  static const deleteFromHealth = 'Delete food';
 
   /// Asked before deleting.
   static const deleteConfirm = 'Delete this from Apple Health?';
@@ -557,9 +555,7 @@ abstract final class FoodLogCopy {
 
   /// The card with nothing logged today, once logging opens from the +
   /// beside the tab bar (#229).
-  static const nothingYetPlus =
-      'Tap + to describe a meal or add it by hand. Steady saves it to Apple '
-      'Health.';
+  static const nothingYetPlus = 'Tap + to log a meal.';
 
   /// The card's button.
   static const logFood = 'Log food';
@@ -593,7 +589,7 @@ abstract final class FoodLogCopy {
   /// A ready meal's row, under its items: "About 640 · not counted until
   /// you check it". Nothing reaches a total before the review.
   static String readyRow(int kcal) =>
-      'About ${foodNumber(kcal)} · not counted until you check it';
+      'About ${foodNumber(kcal)} cal. Counts once you check it.';
 
   /// A ready meal's button, in its row and in the banner.
   static const reviewEstimate = 'Review';
@@ -657,7 +653,7 @@ abstract final class FoodLogCopy {
   static const foodMode = 'Food';
 
   /// Before iOS's camera sheet.
-  static const cameraIntroTitle = 'Take a photo of your meal';
+  static const cameraIntroTitle = 'Use the camera?';
 
   /// What the photo is for, and how long it's kept: while its estimate
   /// waits (a failed one keeps it for Try again), a day at most.
@@ -853,10 +849,10 @@ abstract final class FoodLogCopy {
   static const again = 'Again';
 
   /// Its saved foods.
-  static const saved = 'Saved';
+  static const saved = 'Saved foods';
 
   /// Its recent foods.
-  static const recent = 'Recent';
+  static const recent = 'Recent foods';
 
   // --- See all: saved foods and meals (#369) ---
 

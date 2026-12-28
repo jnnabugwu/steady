@@ -54,45 +54,50 @@ class AboutMeModule extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final editor = ref.watch(aboutMeControllerProvider);
-    return Scaffold(
-      headers: [
-        AppBar(
-          leading: [
-            Semantics(
-              label: OnboardingCopy.back,
-              button: true,
-              child: IconButton.ghost(
-                key: const Key('aboutMeBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: onBack,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            leading: [
+              Semantics(
+                label: OnboardingCopy.back,
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('aboutMeBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: onBack,
+                ),
               ),
+            ],
+            title: const Text(OnboardingCopy.aboutMeTitle),
+          ),
+        ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: OnboardingPage.maxWidth,
             ),
-          ],
-          title: const Text(OnboardingCopy.aboutMeTitle),
-        ),
-      ],
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: OnboardingPage.maxWidth),
-          // The answers' cards as a skeleton on the first read; a re-read
-          // keeps the editor (and the note being typed) under the bar
-          // (docs/ux_practices.md, "Loading").
-          child: SteadyLoading(
-            loading: editor.isLoading,
-            label: 'Loading your answers',
-            skeleton: const _AboutMeSkeleton(),
-            child: switch (editor) {
-              AsyncError() => _ReadFailed(
-                loading: editor.isLoading,
-                onTryAgain: () => ref.invalidate(aboutMeControllerProvider),
-              ),
-              AsyncValue(:final value?) => _Editor(
-                state: value,
-                onAboutMeChanged: onAboutMeChanged,
-                planActivities: planActivities,
-              ),
-              _ => null,
-            },
+            // The answers' cards as a skeleton on the first read; a re-read
+            // keeps the editor (and the note being typed) under the bar
+            // (docs/ux_practices.md, "Loading").
+            child: SteadyLoading(
+              loading: editor.isLoading,
+              label: 'Loading your answers',
+              skeleton: const _AboutMeSkeleton(),
+              child: switch (editor) {
+                AsyncError() => _ReadFailed(
+                  loading: editor.isLoading,
+                  onTryAgain: () => ref.invalidate(aboutMeControllerProvider),
+                ),
+                AsyncValue(:final value?) => _Editor(
+                  state: value,
+                  onAboutMeChanged: onAboutMeChanged,
+                  planActivities: planActivities,
+                ),
+                _ => null,
+              },
+            ),
           ),
         ),
       ),
@@ -192,7 +197,7 @@ class _EditorState extends ConsumerState<_Editor> {
   /// its state however far it's scrolled.
   Widget _list(AboutMe aboutMe, double bottomPadding) => SingleChildScrollView(
     key: const Key('aboutMeList'),
-    padding: EdgeInsets.fromLTRB(20, 8, 20, bottomPadding),
+    padding: EdgeInsets.fromLTRB(24, 8, 24, bottomPadding),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -310,7 +315,6 @@ class _EditorState extends ConsumerState<_Editor> {
         _Section(
           key: const Key('aboutMeNote'),
           title: OnboardingCopy.aboutMeNoteHeading,
-          reason: OnboardingCopy.noteLabel,
           paid: true,
           child: AboutMeNoteField(
             fieldKey: const Key('aboutMeNoteField'),
@@ -344,7 +348,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.only(bottom: SteadyFlatSections.spacing),
     child: GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

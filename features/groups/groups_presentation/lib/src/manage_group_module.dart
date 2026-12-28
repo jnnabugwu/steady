@@ -187,9 +187,9 @@ class _ManageGroupModuleState extends ConsumerState<ManageGroupModule> {
     return Column(
       key: const Key('manageGroup'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 16,
+      spacing: SteadyFlatSections.spacing,
       children: [
-        GroupsHeading(group.name),
+        if (running == null) GroupsHeading(group.name),
         if (notRunner) ..._problem(state, state.failed!),
         _NameCard(
           key: const Key('manageYourName'),
@@ -265,10 +265,12 @@ class _ManageGroupModuleState extends ConsumerState<ManageGroupModule> {
         GroupsRow(
           key: Key('managePerson_$i'),
           label: member.name,
-          about: [
-            if (member.id == mine.memberId) GroupsCopy.you,
-            if (member.runsGroup) GroupsCopy.runsGroup,
-          ].join(' · '),
+          about: _sentence(
+            [
+              if (member.id == mine.memberId) GroupsCopy.you,
+              if (member.runsGroup) GroupsCopy.runsGroup,
+            ].join(', '),
+          ),
           onPressed: member.id == mine.memberId
               ? null
               : () => setState(() => _open = member.id),
@@ -360,7 +362,7 @@ class _ManageGroupModuleState extends ConsumerState<ManageGroupModule> {
   Widget _reportGroup(FriendGroup group) => Column(
     key: const Key('manageReport'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
+    spacing: SteadyFlatSections.spacing,
     children: [GroupsHeading(group.name), GroupReportForm.group(group.id)],
   );
 
@@ -373,7 +375,7 @@ class _ManageGroupModuleState extends ConsumerState<ManageGroupModule> {
   }) => Column(
     key: const Key('managePerson'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
+    spacing: SteadyFlatSections.spacing,
     children: member == null
         ? [
             GroupsFieldProblem(
@@ -401,6 +403,9 @@ class _ManageGroupModuleState extends ConsumerState<ManageGroupModule> {
 }
 
 /// A name that can be changed, with its own Save.
+String _sentence(String text) =>
+    text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
+
 class _NameCard extends StatefulWidget {
   const _NameCard({
     required this.fieldKey,

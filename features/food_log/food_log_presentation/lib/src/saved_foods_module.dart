@@ -161,169 +161,168 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
         (name: f.name, row: f.id == _editing ? _editor(f) : _row(f)),
       for (final m in shownMeals) (name: m.name, row: _mealRow(m)),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: const Text(FoodLogCopy.savedFoodsTitle),
-          leading: [
-            Semantics(
-              label: FoodLogCopy.back,
-              button: true,
-              excludeSemantics: true,
-              child: IconButton.ghost(
-                key: const Key('savedFoodsBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: _writing ? null : widget.onBack,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: const Text(FoodLogCopy.savedFoodsTitle),
+            leading: [
+              Semantics(
+                label: FoodLogCopy.back,
+                button: true,
+                excludeSemantics: true,
+                child: IconButton.ghost(
+                  key: const Key('savedFoodsBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: _writing ? null : widget.onBack,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    key: const Key('savedFoodsScreen'),
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
-                    children: [
-                      _menuHeader(),
-                      const SizedBox(height: 12),
-                      Semantics(
-                        label: FoodLogCopy.pickItemsSearch,
-                        textField: true,
-                        child: TextField(
-                          key: const Key('seeAllSearch'),
-                          controller: _query,
-                          placeholder: const Text(FoodLogCopy.seeAllSearch),
-                          inputFormatters: const [
-                            CodePointLimit(foodSearchMaxLength),
-                          ],
-                          onChanged: (_) => setState(() {}),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      key: const Key('savedFoodsScreen'),
+                      padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
+                      children: [
+                        _menuHeader(),
+                        const SizedBox(height: 12),
+                        Semantics(
+                          label: FoodLogCopy.pickItemsSearch,
+                          textField: true,
+                          child: TextField(
+                            key: const Key('seeAllSearch'),
+                            controller: _query,
+                            placeholder: const Text(FoodLogCopy.seeAllSearch),
+                            inputFormatters: const [
+                              CodePointLimit(foodSearchMaxLength),
+                            ],
+                            onChanged: (_) => setState(() {}),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              children: [
-                                _tabButton(
-                                  const Key('seeAllTab-all'),
-                                  FoodLogCopy.seeAllAll,
-                                  _Tab.all,
-                                ),
-                                _tabButton(
-                                  const Key('seeAllTab-meals'),
-                                  FoodLogCopy.myMeals,
-                                  _Tab.meals,
-                                ),
-                                _tabButton(
-                                  const Key('seeAllTab-foods'),
-                                  FoodLogCopy.seeAllFoods,
-                                  _Tab.foods,
-                                ),
-                              ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  _tabButton(
+                                    const Key('seeAllTab-all'),
+                                    FoodLogCopy.seeAllAll,
+                                    _Tab.all,
+                                  ),
+                                  _tabButton(
+                                    const Key('seeAllTab-meals'),
+                                    FoodLogCopy.myMeals,
+                                    _Tab.meals,
+                                  ),
+                                  _tabButton(
+                                    const Key('seeAllTab-foods'),
+                                    FoodLogCopy.seeAllFoods,
+                                    _Tab.foods,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (_canLog)
+                              PortionPill(
+                                portion: _portion,
+                                enabled: !_writing,
+                                onChanged: (p) => setState(() => _portion = p),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        SteadyLoading(
+                          loading:
+                              foods.isLoading ||
+                              mealsRead.isLoading ||
+                              _writing ||
+                              logging.isLoading,
+                          label: _writing
+                              ? FoodLogCopy.savingLabel
+                              : logging.isLoading
+                              ? FoodLogCopy.loggingLabel
+                              : FoodLogCopy.savedFoodsTitle,
+                          skeleton: const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            spacing: 10,
+                            children: [
+                              SteadySkeleton.line(widthFactor: 0.6),
+                              SteadySkeleton.line(widthFactor: 0.4),
+                              SteadySkeleton.line(widthFactor: 0.5),
+                            ],
+                          ),
+                          child: switch (foods) {
+                            AsyncError(:final error) when list == null => Text(
+                              FoodLogCopy.saveProblem(error),
+                              key: const Key('savedFoodsError'),
+                              style: context.steadyType.body,
+                            ),
+                            _ when list == null => null,
+                            _ when rows.isEmpty => Text(
+                              _emptyText(query.isNotEmpty),
+                              key: const Key('savedFoodsEmpty'),
+                              style: context.steadyType.body,
+                            ),
+                            _ => Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [for (final r in rows) r.row],
+                            ),
+                          },
+                        ),
+                        if (logging case AsyncError(:final error)) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            FoodLogCopy.saveProblem(error),
+                            key: const Key('seeAllLogProblem'),
+                            style: context.steadyType.body.copyWith(
+                              color: context.steadyColors.textPrimary,
                             ),
                           ),
-                          if (_canLog)
-                            PortionPill(
-                              portion: _portion,
-                              enabled: !_writing,
-                              onChanged: (p) => setState(() => _portion = p),
+                          if (error is FoodLogWriteDeniedFailure &&
+                              widget.onOpenSettings != null)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: OutlineButton(
+                                key: const Key('seeAllOpenSettings'),
+                                onPressed: widget.onOpenSettings,
+                                child: const Text(FoodLogCopy.openSettings),
+                              ),
                             ),
                         ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        FoodLogCopy.savedFoodsNote,
-                        style: _caption(context),
-                      ),
-                      const SizedBox(height: 8),
-                      SteadyLoading(
-                        loading:
-                            foods.isLoading ||
-                            mealsRead.isLoading ||
-                            _writing ||
-                            logging.isLoading,
-                        label: _writing
-                            ? FoodLogCopy.savingLabel
-                            : logging.isLoading
-                            ? FoodLogCopy.loggingLabel
-                            : FoodLogCopy.savedFoodsTitle,
-                        skeleton: const Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 10,
-                          children: [
-                            SteadySkeleton.line(widthFactor: 0.6),
-                            SteadySkeleton.line(widthFactor: 0.4),
-                            SteadySkeleton.line(widthFactor: 0.5),
-                          ],
-                        ),
-                        child: switch (foods) {
-                          AsyncError(:final error) when list == null => Text(
-                            FoodLogCopy.saveProblem(error),
-                            key: const Key('savedFoodsError'),
-                            style: context.steadyType.body,
-                          ),
-                          _ when list == null => null,
-                          _ when rows.isEmpty => Text(
-                            _emptyText(query.isNotEmpty),
-                            key: const Key('savedFoodsEmpty'),
-                            style: context.steadyType.body,
-                          ),
-                          _ => Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [for (final r in rows) r.row],
-                          ),
-                        },
-                      ),
-                      if (logging case AsyncError(:final error)) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          FoodLogCopy.saveProblem(error),
-                          key: const Key('seeAllLogProblem'),
-                          style: context.steadyType.body.copyWith(
-                            color: context.steadyColors.textPrimary,
-                          ),
-                        ),
-                        if (error is FoodLogWriteDeniedFailure &&
-                            widget.onOpenSettings != null)
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: OutlineButton(
-                              key: const Key('seeAllOpenSettings'),
-                              onPressed: widget.onOpenSettings,
-                              child: const Text(FoodLogCopy.openSettings),
-                            ),
-                          ),
                       ],
-                    ],
-                  ),
-                ),
-                if (widget.onCreateMealRequested != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlineButton(
-                        key: const Key('seeAllCreateMeal'),
-                        leading: const Icon(LucideIcons.layers, size: 18),
-                        onPressed: _writing
-                            ? null
-                            : widget.onCreateMealRequested,
-                        child: const Text(FoodLogCopy.createMeal),
-                      ),
                     ),
                   ),
-              ],
+                  if (widget.onCreateMealRequested != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 4, 22, 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlineButton(
+                          key: const Key('seeAllCreateMeal'),
+                          onPressed: _writing
+                              ? null
+                              : widget.onCreateMealRequested,
+                          child: const Center(
+                            child: Text(FoodLogCopy.createMeal),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -368,7 +367,7 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
   );
 
   Widget _tabButton(Key key, String label, _Tab tab) => _tab == tab
-      ? PrimaryButton(key: key, onPressed: () {}, child: Text(label))
+      ? SecondaryButton(key: key, onPressed: () {}, child: Text(label))
       : OutlineButton(
           key: key,
           onPressed: () => setState(() => _tab = tab),
@@ -413,11 +412,10 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                         ),
                       ),
                     ),
-                    const _MealTag(),
                   ],
                 ),
                 Text(
-                  '${FoodLogCopy.mealDetail(meal.items.length)} · $kcal',
+                  '${FoodLogCopy.mealDetail(meal.items.length)}, $kcal',
                   style: _caption(context),
                 ),
               ],
@@ -482,7 +480,7 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
                   ),
                 ),
                 Text(
-                  food.amount == null ? kcal : '${food.amount} · $kcal',
+                  food.amount == null ? kcal : '${food.amount}, $kcal',
                   style: _caption(context),
                 ),
                 if (macros != null) Text(macros, style: _caption(context)),
@@ -580,30 +578,5 @@ class _SavedFoodsModuleState extends ConsumerState<SavedFoodsModule> {
     fontFamilyFallback: SteadyType.fontFamilyFallback,
     fontSize: 13,
     color: context.steadyColors.textMuted,
-  );
-}
-
-/// The small "Meal" tag next to a meal's name in the All list.
-class _MealTag extends StatelessWidget {
-  const _MealTag();
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.steadyColors.glassControlFill,
-      borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: context.steadyColors.glassControlBorder),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      child: Text(
-        FoodLogCopy.mealTag,
-        style: TextStyle(
-          fontFamilyFallback: SteadyType.fontFamilyFallback,
-          fontSize: 12,
-          color: context.steadyColors.textSecondary,
-        ),
-      ),
-    ),
   );
 }

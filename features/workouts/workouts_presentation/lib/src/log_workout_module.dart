@@ -224,7 +224,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
       onBack: _saving ? null : widget.onBack,
       screenKey: const Key('logWorkoutScreen'),
       children: [
-        const WorkoutEyebrow(WorkoutCopy.logWhat),
+        const WorkoutHeading(WorkoutCopy.logWhat),
         const SizedBox(height: 10),
         SteadyLoading(
           loading: data.isLoading,
@@ -319,7 +319,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                         ),
                     ],
                     const SizedBox(height: 22),
-                    const WorkoutEyebrow(WorkoutCopy.logWhen),
+                    const WorkoutHeading(WorkoutCopy.logWhen),
                     const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
@@ -343,7 +343,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    const WorkoutEyebrow(WorkoutCopy.logMinutesLabel),
+                    const WorkoutHeading(WorkoutCopy.logMinutesLabel),
                     const SizedBox(height: 10),
                     Semantics(
                       label: WorkoutCopy.logMinutesLabel,
@@ -397,7 +397,7 @@ class _LogWorkoutModuleState extends ConsumerState<LogWorkoutModule> {
                         onPressed: _saving || choice == null || minutesBad
                             ? null
                             : () => unawaited(_log()),
-                        child: const Text(WorkoutCopy.logButton),
+                        child: const Center(child: Text(WorkoutCopy.logButton)),
                       ),
                     ),
                     const SizedBox(height: 14),

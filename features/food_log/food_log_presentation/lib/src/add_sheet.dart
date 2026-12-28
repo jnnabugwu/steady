@@ -155,7 +155,7 @@ class _AddSheetState extends State<AddSheet> {
       if (widget.onWorkoutRequested case final workout?)
         (
           key: 'addSheetWorkout',
-          icon: LucideIcons.dumbbell,
+          art: const CartoonDumbbell(),
           title: 'Log a workout',
           paid: false,
           onPressed: workout,
@@ -163,7 +163,7 @@ class _AddSheetState extends State<AddSheet> {
       if (widget.onCreateMealRequested case final createMeal?)
         (
           key: 'addSheetCreateMeal',
-          icon: LucideIcons.soup,
+          art: const CartoonSaladBowl(),
           title: FoodLogCopy.createMeal,
           paid: false,
           onPressed: createMeal,
@@ -171,7 +171,7 @@ class _AddSheetState extends State<AddSheet> {
       if (widget.onCoachRequested case final coach?)
         (
           key: 'addSheetCoach',
-          icon: LucideIcons.messageSquare,
+          art: const TalkingCharles(),
           title: 'Talk to Charles',
           paid: widget.needsSubscription,
           onPressed: coach,
@@ -179,7 +179,7 @@ class _AddSheetState extends State<AddSheet> {
       if (widget.onCravingRequested case final craving?)
         (
           key: 'addSheetCraving',
-          icon: LucideIcons.leaf,
+          art: const MeditatingCharles(size: 34),
           title: 'Having a craving?',
           paid: false,
           onPressed: craving,
@@ -194,7 +194,6 @@ class _AddSheetState extends State<AddSheet> {
             key: const Key('addSheetPhoto'),
             icon: LucideIcons.camera,
             title: 'Snap a photo',
-            detail: 'Steady estimates it from the picture.',
             paid: widget.needsSubscription,
             onPressed: photo,
           ),
@@ -203,7 +202,6 @@ class _AddSheetState extends State<AddSheet> {
             key: const Key('addSheetBarcode'),
             icon: LucideIcons.scanBarcode,
             title: 'Scan a barcode',
-            detail: 'Look up a packaged food in Open Food Facts.',
             onPressed: barcode,
           ),
         if (label != null)
@@ -211,7 +209,6 @@ class _AddSheetState extends State<AddSheet> {
             key: const Key('addSheetLabel'),
             icon: LucideIcons.scanText,
             title: 'Read a label',
-            detail: 'Point the camera at the Nutrition Facts.',
             onPressed: label,
           ),
       ] else if (open == _OpenGroup.search) ...[
@@ -221,7 +218,6 @@ class _AddSheetState extends State<AddSheet> {
           key: const Key('addSheetByHand'),
           icon: LucideIcons.pencil,
           title: 'Add by hand',
-          detail: 'Type in the calories yourself.',
           onPressed: widget.onAddByHandRequested,
         ),
       ],
@@ -232,8 +228,7 @@ class _AddSheetState extends State<AddSheet> {
         _Tile(
           key: const Key('addSheetPhotoGroup'),
           icon: LucideIcons.camera,
-          title: 'Photo',
-          detail: 'Snap or scan',
+          title: 'Camera',
           expanded: open == _OpenGroup.photo,
           wide: large,
           onPressed: () => _toggle(_OpenGroup.photo),
@@ -242,7 +237,6 @@ class _AddSheetState extends State<AddSheet> {
         key: const Key('addSheetDescribe'),
         icon: LucideIcons.mic,
         title: 'Describe',
-        detail: 'Say or type',
         paid: widget.needsSubscription,
         wide: large,
         onPressed: widget.onDescribeRequested,
@@ -251,7 +245,6 @@ class _AddSheetState extends State<AddSheet> {
         key: const Key('addSheetSearchGroup'),
         icon: LucideIcons.search,
         title: 'Search',
-        detail: 'Find or add',
         expanded: open == _OpenGroup.search,
         wide: large,
         onPressed: () => _toggle(_OpenGroup.search),
@@ -335,11 +328,7 @@ class _AddSheetState extends State<AddSheet> {
                         semanticsLabel: a.paid
                             ? '${a.title}, ${PaidBadge.text}'
                             : a.title,
-                        leading: Icon(
-                          a.icon,
-                          size: 22,
-                          color: context.steadyColors.accentTealHover,
-                        ),
+                        leading: a.art,
                         trailing: a.paid ? const PaidBadge(short: true) : null,
                         divider: a != actions.last,
                         onPressed: a.onPressed,
@@ -361,7 +350,6 @@ class _Tile extends StatelessWidget {
   const _Tile({
     required this.icon,
     required this.title,
-    required this.detail,
     required this.onPressed,
     this.expanded,
     this.paid = false,
@@ -371,7 +359,6 @@ class _Tile extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String detail;
   final VoidCallback onPressed;
   final bool? expanded;
   final bool paid;
@@ -398,41 +385,29 @@ class _Tile extends StatelessWidget {
             size: 18,
             color: context.steadyColors.textSecondary,
           );
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 1,
-      children: [
-        Text(
-          title,
-          style: context.steadyType.body.copyWith(
-            color: context.steadyColors.textPrimary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        Text(detail, style: context.steadyType.body.copyWith(fontSize: 13)),
-      ],
+    final words = Text(
+      title,
+      style: context.steadyType.body.copyWith(
+        color: context.steadyColors.textPrimary,
+        fontWeight: FontWeight.w600,
+      ),
     );
     return Semantics(
       button: true,
       expanded: expanded,
-      label: paid ? '$title, ${PaidBadge.text}. $detail' : '$title. $detail',
+      label: paid ? '$title, ${PaidBadge.text}' : title,
       excludeSemantics: true,
       child: Clickable(
         onPressed: onPressed,
         mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: wide ? 64 : 104),
+          constraints: BoxConstraints(minHeight: wide ? 64 : 88),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: isOpen
                   ? context.steadyColors.coachCardFill
                   : context.steadyColors.glassControlFill,
               borderRadius: BorderRadius.circular(SteadyRadii.tile),
-              border: Border.all(
-                color: isOpen
-                    ? context.steadyColors.accentTeal
-                    : context.steadyColors.glassControlBorder,
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 14, 10, 12),
@@ -518,7 +493,6 @@ class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
     required this.title,
-    required this.detail,
     required this.onPressed,
     this.paid = false,
     super.key,
@@ -526,14 +500,13 @@ class _Row extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String detail;
   final VoidCallback onPressed;
   final bool paid;
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: paid ? '$title, ${PaidBadge.text}. $detail' : '$title. $detail',
+    label: paid ? '$title, ${PaidBadge.text}' : title,
     excludeSemantics: true,
     child: ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
@@ -560,26 +533,19 @@ class _Row extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 2,
+                child: Row(
+                  spacing: 8,
                   children: [
-                    Row(
-                      spacing: 8,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            title,
-                            style: context.steadyType.body.copyWith(
-                              color: context.steadyColors.textPrimary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
+                    Flexible(
+                      child: Text(
+                        title,
+                        style: context.steadyType.body.copyWith(
+                          color: context.steadyColors.textPrimary,
+                          fontWeight: FontWeight.w600,
                         ),
-                        if (paid) const PaidBadge(),
-                      ],
+                      ),
                     ),
-                    Text(detail, style: context.steadyType.body),
+                    if (paid) const PaidBadge(),
                   ],
                 ),
               ),

@@ -226,6 +226,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
     return Scaffold(
       headers: [
         AppBar(
+          backgroundColor: context.steadyColors.bgScreen,
           leading: [
             Semantics(
               label: 'Close',
@@ -348,7 +349,7 @@ class _PaywallModuleState extends ConsumerState<PaywallModule> {
                   const SizedBox(height: 10),
                   SizedBox(
                     height: 52,
-                    child: OutlineButton(
+                    child: GhostButton(
                       key: const Key('paywallNotNow'),
                       onPressed: _busy ? null : widget.onNotNow,
                       child: const Center(child: Text(PaywallCopy.notNow)),
@@ -473,7 +474,7 @@ class _PlanTile extends StatelessWidget {
             border: Border.all(
               color: selected
                   ? context.steadyColors.accentTeal
-                  : context.steadyColors.glassBorder,
+                  : context.steadyColors.glassBorder.withValues(alpha: 0),
             ),
           ),
           child: Padding(
@@ -487,10 +488,11 @@ class _PlanTile extends StatelessWidget {
                     spacing: 4,
                     children: [
                       Text(name, style: context.steadyType.cardTitle),
-                      Text(
-                        detail,
-                        style: context.steadyType.body.copyWith(fontSize: 13),
-                      ),
+                      if (detail.isNotEmpty)
+                        Text(
+                          detail,
+                          style: context.steadyType.body.copyWith(fontSize: 13),
+                        ),
                       if (perMonth != null)
                         Text(
                           perMonth,

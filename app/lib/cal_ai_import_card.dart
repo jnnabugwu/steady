@@ -29,19 +29,15 @@ class CalAiImportCard extends StatelessWidget {
           Text('Cal AI import', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
           Text(
-            'Bring in days from a Cal AI PDF export. It’s read on this '
-            'iPhone, and nothing is uploaded.',
+            'Bring in days from a Cal AI PDF. It’s read on this iPhone.',
             style: context.steadyType.body,
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 44,
-            child: OutlineButton(
-              key: const Key('calAiImportButton'),
-              leading: const Icon(LucideIcons.fileUp),
-              onPressed: onImportRequested,
-              child: const Text('Import Cal AI PDF'),
-            ),
+
+          SteadyLink(
+            'Import Cal AI PDF',
+            key: const Key('calAiImportButton'),
+            onPressed: onImportRequested,
+            chevron: true,
           ),
         ],
       ),

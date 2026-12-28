@@ -121,54 +121,63 @@ class AppleHealthCard extends ConsumerWidget {
             Text(
               status,
               key: const Key('appleHealthStatus'),
-              style: context.steadyType.body,
+              style: context.steadyType.body.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
             if (detail != null) ...[
               const SizedBox(height: 8),
               Text(detail, style: context.steadyType.body),
             ],
             if (eaten != null) ...[
-              const SizedBox(height: 14),
-              Text(
-                'Calories eaten',
-                style: context.steadyType.body.copyWith(
-                  color: context.steadyColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 eaten,
                 key: const Key('appleHealthCaloriesEaten'),
                 style: context.steadyType.body,
               ),
             ],
-            const SizedBox(height: 16),
+            if (authorization != HealthAuthorizationStatus.requested)
+              const SizedBox(height: 16),
             if (hasButton)
-              PrimaryButton(
-                key: const Key('connectAppleHealthButton'),
-                leading: const Icon(LucideIcons.heartPulse),
-                // Not asked yet: this is one of the places that ask
-                // (`health_access.dart`). Asked: re-read.
-                onPressed: busy
-                    ? null
-                    : () {
-                        final access = ref.read(
-                          healthAccessControllerProvider.notifier,
-                        );
-                        unawaited(
-                          authorization == HealthAuthorizationStatus.requested
-                              ? access.refreshHealthData()
-                              : access.requestHealthAccess(),
-                        );
-                      },
-                child: Text(buttonLabel),
-              ),
+              if (authorization == HealthAuthorizationStatus.requested)
+                SteadyLink(
+                  buttonLabel,
+                  key: const Key('connectAppleHealthButton'),
+                  onPressed: busy
+                      ? null
+                      : () {
+                          final access = ref.read(
+                            healthAccessControllerProvider.notifier,
+                          );
+                          unawaited(
+                            authorization == HealthAuthorizationStatus.requested
+                                ? access.refreshHealthData()
+                                : access.requestHealthAccess(),
+                          );
+                        },
+                )
+              else
+                PrimaryButton(
+                  key: const Key('connectAppleHealthButton'),
+                  onPressed: busy
+                      ? null
+                      : () {
+                          final access = ref.read(
+                            healthAccessControllerProvider.notifier,
+                          );
+                          unawaited(
+                            authorization == HealthAuthorizationStatus.requested
+                                ? access.refreshHealthData()
+                                : access.requestHealthAccess(),
+                          );
+                        },
+                  child: Text(buttonLabel),
+                ),
             if (offerOpenHealth) ...[
-              const SizedBox(height: 10),
-              OutlineButton(
+              SteadyLink(
+                'Open Health',
                 key: const Key('appleHealthOpenHealthButton'),
-                leading: const Icon(LucideIcons.externalLink),
                 onPressed: () {
                   ref
                       .read(analyticsProvider)
@@ -179,7 +188,7 @@ class AppleHealthCard extends ConsumerWidget {
                       );
                   unawaited(ref.read(appLinkOpenerProvider)(healthAppUri));
                 },
-                child: const Text('Open Health'),
+                chevron: true,
               ),
               const SizedBox(height: 8),
               Text(healthWorkoutsSourceLine, style: context.steadyType.body),
@@ -231,10 +240,7 @@ class AppleHealthCard extends ConsumerWidget {
         ),
         _ => (
           'Connected',
-          'Steady reads your last $healthHistoryDays days of steps, burned '
-              'calories, weight and calories eaten from Apple Health each '
-              "time you open it, and only shows them here: it doesn't store "
-              'them or sync them to your other devices.',
+          'Steady reads your last $healthHistoryDays days each time you open it and doesn’t store them.',
         ),
       },
     };
@@ -254,9 +260,7 @@ class AppleHealthCard extends ConsumerWidget {
     HealthAuthorizationStatus.requested => switch (days) {
       null => null,
       final days when days.values.any((d) => d.caloriesEatenOther != null) =>
-        'From Apple Health, logged by Cal AI or another app. On a day '
-            'another app logged calories there, Steady shows them instead '
-            'of an imported total.',
+        'Calories other apps log there replace that day’s Cal AI import.',
       _ =>
         'From your Cal AI PDF imports. To get them without a PDF: '
             '$calAiConnectStep $calAiAllowStep',

@@ -53,9 +53,7 @@ class TodayWeightCard extends StatelessWidget {
     final onLog = onLogWeight;
     final row = SteadyRow(
       label: 'Weight trend',
-      detail:
-          '$todayLine. The trend smooths out the last '
-          '$healthHistoryDays days.',
+      detail: todayLine,
       value: '${trend.value} ${trend.unit}',
       semanticsLabel: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
       divider: false,
@@ -86,7 +84,6 @@ class TodayLogWeightCard extends StatelessWidget {
     return SteadyRow(
       key: const Key('todayLogWeightCard'),
       label: 'Weight',
-      detail: 'Log a weigh-in. It’s saved to Apple Health.',
       trailing: _LogWeight(onPressed: onLogWeight),
       divider: false,
     );

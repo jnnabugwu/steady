@@ -211,12 +211,6 @@ class _GroupWeekViewState extends ConsumerState<GroupWeekView> {
                   style: context.steadyType.body,
                 ),
               ),
-            const SizedBox(height: 12),
-            Text(
-              GroupsWeekCopy.whatAStoneMeans,
-              key: const Key('groupWeekMeaning'),
-              style: context.steadyType.body,
-            ),
           ],
         ),
       ),

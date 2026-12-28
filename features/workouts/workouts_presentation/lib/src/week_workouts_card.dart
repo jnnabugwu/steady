@@ -112,26 +112,7 @@ class _View extends StatelessWidget {
     final workouts = state.workouts;
     final others = [...state.week.other, ...state.week.unlinked];
     final days = [for (var i = 0; i < 7; i++) _dayAt(i)];
-    final totalSeconds = workouts.fold<int>(
-      0,
-      (sum, w) => sum + w.durationSeconds,
-    );
-    final energy = [
-      for (final w in workouts)
-        if (w.activeKcal != null) w.activeKcal!,
-    ];
-    final energyTotal = energy.fold<int>(0, (a, b) => a + b);
-    final energyText = energy.isEmpty
-        ? ''
-        : ' · ${formatThousandsInt(energyTotal)} kcal burned in them';
-    // A type not chosen for yet counts toward nothing (workouts_domain), so
-    // the unlinked ones stay in the Other row and out of this number.
     final logged = state.week.allLogged;
-    final done = state.hasPlan
-        ? state.week.items.fold<int>(0, (s, i) => s + i.count) +
-              state.week.other.length +
-              state.week.otherLogged.length
-        : workouts.length + logged.length;
     // The Other row (or the only row, with no plan): what Health recorded
     // that counts toward no item, and what was logged by hand to none.
     final otherRecorded = state.hasPlan ? others : workouts;
@@ -153,11 +134,6 @@ class _View extends StatelessWidget {
                     atEnd: true,
                     onPressed: onEditPlan,
                   ),
-          ),
-          Text(
-            '$done so far',
-            key: const Key('weekWorkoutsHeadline'),
-            style: context.steadyType.body,
           ),
           const SizedBox(height: 16),
           ExcludeSemantics(
@@ -237,45 +213,44 @@ class _View extends StatelessWidget {
               ],
             ),
           const SizedBox(height: 12),
-          const Wrap(
+          Wrap(
             spacing: 16,
             runSpacing: 8,
             children: [
-              _LegendEntry(mark: WorkoutMark.recorded, label: 'Apple Health'),
-              _LegendEntry(mark: WorkoutMark.saidYes, label: 'Logged by you'),
-              _LegendEntry(mark: WorkoutMark.empty, label: 'Planned day'),
+              // Only what the rows above draw.
+              if (workouts.isNotEmpty)
+                const _LegendEntry(
+                  mark: WorkoutMark.recorded,
+                  label: 'Apple Health',
+                ),
+              if (logged.isNotEmpty ||
+                  state.week.items.any((i) => i.saidYes.isNotEmpty))
+                const _LegendEntry(
+                  mark: WorkoutMark.saidYes,
+                  label: 'Logged by you',
+                ),
+              if (state.week.items.any(
+                (i) => days.any((d) => i.item.plannedOn(d.weekday)),
+              ))
+                const _LegendEntry(
+                  mark: WorkoutMark.empty,
+                  label: 'Planned day',
+                ),
             ],
           ),
-          const SizedBox(height: 14),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: context.steadyColors.borderSubtleStrong),
-              ),
+          if (workouts.isEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Nothing recorded in Apple Health yet this week.',
+              key: const Key('weekWorkoutsTotals'),
+              style: context.steadyType.body.copyWith(fontSize: 14),
             ),
-            child: const SizedBox(height: 1),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            workouts.isEmpty
-                ? 'Nothing recorded in Apple Health yet this week.'
-                : '${workouts.length} recorded · '
-                      '${formatWorkoutDuration(totalSeconds)}'
-                      '$energyText',
-            key: const Key('weekWorkoutsTotals'),
-            style: context.steadyType.body.copyWith(fontSize: 14),
-          ),
+          ],
           for (final w in workouts.reversed) ...[
             const SizedBox(height: 10),
             _WorkoutLine(workout: w),
           ],
           if (logged.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              WorkoutCopy.loggedTotals(logged.length),
-              key: const Key('weekWorkoutsLoggedTotals'),
-              style: context.steadyType.body.copyWith(fontSize: 14),
-            ),
             for (final w in logged.reversed) ...[
               const SizedBox(height: 10),
               _LoggedLine(workout: w),
@@ -404,7 +379,7 @@ class _WorkoutLine extends StatelessWidget {
     final parts = [
       formatWeekdayDate(start),
       formatWorkoutDuration(workout.durationSeconds),
-      if (workout.activeKcal != null) '${workout.activeKcal} kcal',
+      if (workout.activeKcal != null) '${workout.activeKcal} cal',
       ?workout.sourceName,
     ];
     return Column(
@@ -419,7 +394,7 @@ class _WorkoutLine extends StatelessWidget {
           ),
         ),
         Text(
-          parts.join(' · '),
+          parts.join(', '),
           style: context.steadyType.body.copyWith(
             fontSize: 13,
             color: context.steadyColors.textTertiary,
@@ -466,7 +441,6 @@ class _LoggedLineState extends ConsumerState<_LoggedLine> {
     final parts = [
       formatWeekdayDate(w.date),
       if (w.minutes != null) '${w.minutes} min',
-      'logged by you',
     ];
     return Row(
       key: Key('weekLogged_${w.id}'),
@@ -483,7 +457,7 @@ class _LoggedLineState extends ConsumerState<_LoggedLine> {
                 ),
               ),
               Text(
-                _failed ? "Couldn't delete it. Try again." : parts.join(' · '),
+                _failed ? "Couldn't delete it. Try again." : parts.join(', '),
                 style: context.steadyType.body.copyWith(
                   fontSize: 13,
                   color: context.steadyColors.textTertiary,

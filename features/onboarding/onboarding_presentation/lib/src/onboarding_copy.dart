@@ -37,7 +37,7 @@ abstract final class OnboardingCopy {
   static const firstStoneTitle = 'Place your first stone';
 
   /// Screen 1's line.
-  static const firstStoneReason = 'Log more days, without the guilt.';
+  static const firstStoneReason = 'Each stone is a day you checked in.';
 
   /// Screen 1's hint, before the stone is placed.
   static const firstStoneHint =
@@ -60,7 +60,7 @@ abstract final class OnboardingCopy {
   static const trackingTitle = 'How do you track what you eat?';
 
   /// Screen 2's reason line.
-  static const trackingReason = 'So Today shows the right thing.';
+  static const trackingReason = 'This changes what Today shows.';
 
   /// Screen 2's rows.
   static String tracking(FoodTracking tracking) => switch (tracking) {
@@ -75,7 +75,7 @@ abstract final class OnboardingCopy {
   static const sourceTitle = 'Where did you hear about Steady?';
 
   /// Screen 3's reason line.
-  static const sourceReason = 'It helps a small app know what’s working.';
+  static const sourceReason = 'Optional. It’s sent without your name.';
 
   // 4. Apple Health
 
@@ -87,16 +87,14 @@ abstract final class OnboardingCopy {
   /// never saves its values, so they never reach Steady's iCloud sync
   /// (CLAUDE.md §7).
   static const healthReason =
-      'Steps, energy, calories eaten and your workouts show up on Today. '
-      'Steady reads them live and doesn’t keep the numbers, so they never '
-      'go into Steady’s iCloud sync. Only the workout types you add to '
-      'your plan are saved, on this phone.';
+      'See your steps, energy, calories eaten and workouts on Today. Steady '
+      'reads them live and doesn’t keep the numbers.';
 
   /// The caption over the sample tiles.
   static const healthPreviewCaption = 'A sample of Today';
 
   /// The sample workouts card's small heading (#293).
-  static const healthSampleWeek = 'This week · Fri–Thu';
+  static const healthSampleWeek = 'This week';
 
   /// The sample workouts card's title.
   static const healthSampleWorkouts = 'Workouts';
@@ -106,8 +104,8 @@ abstract final class OnboardingCopy {
 
   /// The sample workouts card's rows: a name and its progress line.
   static const healthSampleRows = <(String, String)>[
-    ('Tennis', '2 of 3 · from Apple Watch'),
-    ('Lift', '2 of 2 · one you said yes to'),
+    ('Tennis', '2 of 3'),
+    ('Lift', '2 of 2'),
     ('Plyometrics', '1 of 2'),
   ];
 
@@ -122,13 +120,10 @@ abstract final class OnboardingCopy {
   /// Screen 5's reason line where the activities and weekends are all it
   /// asks (no workout week on this device, and About me).
   static const weekReason =
-      'What do you want to do each week? So your week shows it, and ideas '
-      'from Charles, your AI coach, fit your days.';
+      'Shown on your Week, and used by Charles, your AI coach.';
 
   /// Screen 5's reason line with the plan's times a week to set.
-  static const weekFrequencyReason =
-      'What do you want to do each week, and how often? So your week shows '
-      'it, and ideas from Charles, your AI coach, fit your days.';
+  static const weekFrequencyReason = 'How often do you want to do each one?';
 
   /// Screen 5's group of workout types Apple Health has recorded.
   static const fromHealthHeading = 'From your Apple Health';
@@ -139,7 +134,7 @@ abstract final class OnboardingCopy {
   /// What a recorded type's row says about the last 90 days.
   static String recordedWorkouts(int count, int? perWeek) {
     final n = count == 1 ? '1 workout' : '$count workouts';
-    return perWeek == null ? n : '$n · about $perWeek a week';
+    return perWeek == null ? n : '$n, about $perWeek a week';
   }
 
   /// A row's number: times a week, or "—" when it isn't in the plan.
@@ -187,8 +182,7 @@ abstract final class OnboardingCopy {
   static const hardPartsTitle = 'What gets in the way of logging?';
 
   /// Screen 6's reason line.
-  static const hardPartsReason =
-      'Pick any. Charles plans around them, without judging.';
+  static const hardPartsReason = 'Pick any. Charles plans around them.';
 
   /// Screen 6's rows.
   static String hardPart(HardPart part) => switch (part) {
@@ -260,9 +254,8 @@ abstract final class OnboardingCopy {
 
   /// Screen 8's intro.
   static const meetCoachIntro =
-      'He talks about your check-ins, steps and what gets in the way. He '
-      'never sets calorie targets or weight goals, and Steady asks before it '
-      'sends anything.';
+      'He never sets calorie targets or weight goals, and Steady asks before '
+      'it sends anything.';
 
   /// The optional note's label.
   static const noteLabel = 'Anything else Charles should know?';
@@ -279,8 +272,7 @@ abstract final class OnboardingCopy {
   static const promiseTitle = 'One promise for this week';
 
   /// Screen 9's reason line.
-  static const promiseReason =
-      'Small enough to keep on a bad day. You can change it any time.';
+  static const promiseReason = 'Pick something you can keep on a bad day.';
 
   /// The heading over the field.
   static const promiseOwn = 'Or write your own';
@@ -298,11 +290,11 @@ abstract final class OnboardingCopy {
 
   /// Screen 9's reason line.
   static const firstWeekReason =
-      'A few small things to try, from your answers. None of them are rules.';
+      'A few small things to try, from your answers.';
 
   /// The reminders' heading on screen 9, shown only when screen 5 made a
   /// plan (#293). Both start off.
-  static const remindersHeading = 'Workout reminders, if you’d like them';
+  static const remindersHeading = 'Workout reminders';
 
   /// The morning reminder's title.
   static const reminderMorning = 'Morning';
@@ -322,7 +314,7 @@ abstract final class OnboardingCopy {
       'Notifications are off for Steady. You can turn them on in Settings.';
 
   /// Screen 9's button.
-  static const firstWeekContinue = 'Sounds good';
+  static const firstWeekContinue = 'Continue';
 
   // 10. Your cairn
 
@@ -333,14 +325,13 @@ abstract final class OnboardingCopy {
   static const cairnNext = 'Tonight’s check-in adds the next.';
 
   /// Screen 10's second line: skipped steps left stones too.
-  static const cairnSkipped = 'A skipped step still placed a stone.';
+  static const cairnSkipped = 'Steps you skipped count too.';
 
   /// Screen 10's evening reminder, on until switched off (#396, #403).
   static const eveningReminder = 'Remind me each evening';
 
   /// The evening reminder's line: why, before iOS asks.
-  static const eveningReminderDetail =
-      'One notification you can answer without opening Steady.';
+  static const eveningReminderDetail = 'Answer it without opening Steady.';
 
   /// The evening reminder's time.
   static const eveningReminderTime = 'Reminder time';
@@ -355,14 +346,10 @@ abstract final class OnboardingCopy {
   static const aboutMeTitle = 'About me';
 
   /// The Settings row's line under [aboutMeTitle].
-  static const aboutMeRowDetail =
-      'How you track food, your week, what gets in the way, and '
-      'Charles’s voice.';
+  static const aboutMeRowDetail = 'Your answers from when you started.';
 
   /// The editor's line under its title.
-  static const aboutMeIntro =
-      'What you told Steady when you started. Change anything, any time. '
-      'Tap a chosen answer again to clear it.';
+  static const aboutMeIntro = 'Tap a chosen answer again to clear it.';
 
   /// Shown in the editor when a save failed, instead of [saveFailed] (which
   /// points to Settings, where the person already is). True to what the
@@ -387,8 +374,7 @@ abstract final class OnboardingCopy {
   static const aboutMeVoiceHeading = 'Charles’s voice';
 
   /// About me's activities line when a workout plan sets them (#293).
-  static const aboutMeActivitiesFromPlan =
-      'Set by your workout plan, so the two stay in step.';
+  static const aboutMeActivitiesFromPlan = 'From your workout plan.';
 
   /// The editor's note section (screen 8's note, labelled [noteLabel]).
   /// Paid.

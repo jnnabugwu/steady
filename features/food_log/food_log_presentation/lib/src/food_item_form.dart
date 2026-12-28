@@ -231,8 +231,6 @@ class _FoodItemFormState extends State<FoodItemForm> {
             key: const Key('foodItemKcalRange'),
             style: context.steadyType.body,
           ),
-        if (!widget.nameRequired)
-          Text(FoodLogCopy.macrosOptional, style: _labelStyle(context)),
         Row(
           spacing: 8,
           crossAxisAlignment: CrossAxisAlignment.start,

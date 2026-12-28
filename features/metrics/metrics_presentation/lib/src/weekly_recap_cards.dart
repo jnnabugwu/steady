@@ -50,6 +50,31 @@ class RecapAverageTiles extends StatelessWidget {
           (kind: kind, average: average),
     ];
     if (averages.isEmpty) return const SizedBox.shrink();
+    // On the recap itself, rows like Today's and the Week tab's.
+    if (onOpen != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SteadySectionTitle('A usual day'),
+          for (final (:kind, :average) in averages)
+            SteadyRow(
+              key: Key('recapAverage_${kind.name}'),
+              label: kind.title,
+              value: kind == MetricKind.steps
+                  ? formatThousands(average.value)
+                  : '${formatThousands(average.value)} ${kind.unit}',
+              valueColor: kind.accent.colorIn(context.steadyColors),
+              onPressed: () => onOpen(kind),
+              divider: kind != averages.last.kind,
+              semanticsLabel:
+                  'Average ${kind.title.toLowerCase()}, '
+                  '${formatThousands(average.value)} ${kind.unit} a day over '
+                  '${average.days == 1 ? '1 day' : '${average.days} days'}. '
+                  'Opens that week.',
+            ),
+        ],
+      );
+    }
     return Row(
       spacing: 8,
       children: [
@@ -109,63 +134,38 @@ class RecapWeightCard extends StatelessWidget {
     final canLog =
         onLogWeight != null && !weight.toIsFriday && weight.to.day != today;
 
+    SteadyRow weighIn(WeightReading reading, String label) {
+      final shown = formatWeight(reading.kg, unit);
+      return SteadyRow(
+        label: label,
+        detail: reading.day == today ? 'Today' : longDay(reading.day),
+        value: '${shown.value} ${shown.unit}',
+        divider: change != null || reading != weight.to,
+      );
+    }
+
     return GlassCard(
       key: const Key('recapWeightCard'),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          MergeSemantics(
-            child: Row(
-              spacing: 8,
-              children: [
-                Icon(
-                  LucideIcons.scale,
-                  size: 16,
-                  color: context.steadyColors.textSecondary,
-                ),
-                Expanded(child: Text('Weight', style: _labelStyle(context))),
-                if (change != null)
-                  Text(
-                    change.zero ? 'Same' : '${change.value} ${change.unit}',
-                    key: const Key('recapWeightChange'),
-                    style: _labelStyle(context).copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: context.steadyColors.textPrimary,
-                    ),
-                  ),
-              ],
+          const SteadySectionTitle('Weight'),
+          if (from != null)
+            weighIn(
+              from,
+              weight.fromIsFriday ? 'Last Friday' : 'Closest to last Friday',
             ),
+          weighIn(
+            weight.to,
+            weight.toIsFriday ? 'This Friday' : 'Last weigh-in',
           ),
-          const SizedBox(height: 12),
-          Row(
-            spacing: 10,
-            children: [
-              if (from != null) ...[
-                Expanded(
-                  child: _weighIn(
-                    context,
-                    from,
-                    weight.fromIsFriday
-                        ? 'Last Friday'
-                        : 'Closest to last Friday',
-                  ),
-                ),
-                Icon(
-                  LucideIcons.arrowRight,
-                  size: 16,
-                  color: context.steadyColors.textMuted,
-                ),
-              ],
-              Expanded(
-                child: _weighIn(
-                  context,
-                  weight.to,
-                  weight.toIsFriday ? 'This Friday' : 'Last weigh-in',
-                ),
-              ),
-            ],
-          ),
+          if (change != null)
+            SteadyRow(
+              key: const Key('recapWeightChange'),
+              label: 'Change',
+              value: change.zero ? 'Same' : '${change.value} ${change.unit}',
+              divider: false,
+            ),
           if (canLog) ...[
             const SizedBox(height: 14),
             // A least height, not a fixed one, so large text still fits.
@@ -182,45 +182,4 @@ class RecapWeightCard extends StatelessWidget {
       ),
     );
   }
-
-  Widget _weighIn(BuildContext context, WeightReading reading, String label) {
-    final shown = formatWeight(reading.kg, unit);
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 2,
-        children: [
-          Text(label, style: _labelStyle(context)),
-          Text.rich(
-            TextSpan(
-              text: shown.value,
-              style: context.steadyType.metricValue,
-              children: [
-                TextSpan(
-                  text: ' ${shown.unit}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    letterSpacing: 0,
-                    color: context.steadyColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            reading.day == today ? 'Today' : longDay(reading.day),
-            style: _labelStyle(context)
-                .copyWith(color: context.steadyColors.textMuted),
-          ),
-        ],
-      ),
-    );
-  }
-
-  static TextStyle _labelStyle(BuildContext context) => TextStyle(
-    fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 13,
-    color: context.steadyColors.textSecondary,
-  );
 }

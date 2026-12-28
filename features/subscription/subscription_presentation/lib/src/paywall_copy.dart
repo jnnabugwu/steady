@@ -11,14 +11,11 @@ abstract final class PaywallCopy {
   /// The screen's title where there's no food logging (the Mac). No price
   /// in it: the billed price is the most prominent price on the screen
   /// (App Store 3.1.2).
-  static const title =
-      'Charles, your AI coach, is part of Steady’s subscription';
+  static const title = 'Talk to Charles, your AI coach';
 
   /// The screen's title where food logging exists (the iPhone, 1.2.0): the
   /// subscription is the coach and food estimates.
-  static const titleWithFood =
-      'Charles, your AI coach, and food estimates are part of Steady’s '
-      'subscription';
+  static const titleWithFood = 'Charles, your AI coach, and food estimates';
 
   /// The title for a build with or without [foodEstimates].
   static String titleFor({required bool foodEstimates}) =>
@@ -37,27 +34,21 @@ abstract final class PaywallCopy {
   /// What the subscription includes: the decision's limits, in Charles's name
   /// since 1.4.0 (#433).
   static const includes =
-      'Up to 15 messages a day with Charles, your AI coach, plus your weekly '
-      'check-in with him.';
+      'Up to 15 messages a day with Charles, and a weekly check-in.';
 
   /// Food estimates, the subscription's other part (1.2.0), word for word
   /// from docs/technical_decisions.md, "Voice food logging writes to Apple
   /// Health, and is paid", item 6. Shown only where food logging exists
   /// (`PaywallModule.foodEstimates`).
   static const foodEstimates =
-      'Snap or describe a meal and Steady estimates it: up to 5 photos and 15 '
-      'descriptions a day.';
+      'Calorie estimates for up to 5 meal photos and 15 descriptions a day.';
 
   /// What stays free, so nobody thinks the app itself is being sold.
-  static const staysFree =
-      'Everything else stays free: your daily check-in, Today, the Week '
-      'tab, Cal AI imports, craving support and export.';
+  static const staysFree = 'Everything else in Steady stays free.';
 
   /// What stays free where food logging exists: adding food by hand too.
   static const staysFreeWithFood =
-      'Everything else stays free: your daily check-in, adding food by hand, '
-      'scanning barcodes and labels, food search, saved foods, Today, the '
-      'Week tab, craving support and export.';
+      'Everything else in Steady stays free, including adding food by hand, barcodes, labels and food search.';
 
   /// What stays free for a build with or without [foodEstimates].
   static String staysFreeFor({required bool foodEstimates}) =>
@@ -251,9 +242,8 @@ abstract final class PaywallCopy {
   /// price ("$4.99 a month").
   static String planDetail(SubscriptionPlanOffer offer) =>
       switch (offer.freeTrial) {
-        final trial? when trial.offered =>
-          '${length(trial.length)} free, then ${billed(offer)}',
-        _ => billed(offer),
+        final trial? when trial.offered => '${length(trial.length)} free',
+        _ => '',
       };
 
   /// The small print under the button for the chosen plan: exactly what's

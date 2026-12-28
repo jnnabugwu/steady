@@ -91,7 +91,7 @@ class _GroupInviteModuleState extends ConsumerState<GroupInviteModule> {
     final name = ref.watch(myGroupsProvider).value?.byId(widget.groupId)?.name;
     final busy = invite.isLoading;
     return GroupsPage(
-      title: GroupsCopy.title,
+      title: GroupsCopy.invite,
       onBack: widget.onDone,
       child: SteadyLoading(
         loading: busy,
@@ -120,7 +120,6 @@ class _GroupInviteModuleState extends ConsumerState<GroupInviteModule> {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: 16,
     children: [
-      const GroupsHeading(GroupsCopy.invite),
       ...children,
       GroupsButton.secondary(
         GroupsCopy.done,

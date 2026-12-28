@@ -16,7 +16,7 @@ String workoutManyLabel(int count) => '$count×';
 /// The row's summary: "2 of 3" up to seven, "8 this week · 5 planned" past
 /// it. Never "extra" or "over": only what was done and what was planned.
 String workoutCountSummary(PlanItemWeek item) => isManyWorkouts(item.count)
-    ? '${item.count} this week · ${item.item.timesPerWeek} planned'
+    ? '${item.count} this week, ${item.item.timesPerWeek} planned'
     : '${item.count} of ${item.item.timesPerWeek}';
 
 /// What a screen reader says for a row, "Lift: 8 this week, 5 planned" past

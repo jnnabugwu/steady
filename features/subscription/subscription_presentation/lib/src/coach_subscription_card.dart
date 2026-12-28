@@ -29,10 +29,13 @@ class CoachSubscriptionCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: [
-          Text(
-            lapsed ? 'Your subscription has ended' : 'Talk it through',
-            style: context.steadyType.cardTitle,
-          ),
+          if (lapsed)
+            Text(
+              'Your subscription has ended',
+              style: context.steadyType.cardTitle,
+            )
+          else
+            const SizedBox.shrink(),
           Text(
             lapsed
                 ? 'Subscribe again to talk with Charles. Your past '

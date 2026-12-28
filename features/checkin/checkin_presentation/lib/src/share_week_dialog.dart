@@ -145,10 +145,6 @@ class _ShareWeekDialogState extends ConsumerState<ShareWeekDialog> {
                   spacing: 4,
                   children: [
                     Text(
-                      'Share card'.toUpperCase(),
-                      style: context.steadyType.eyebrow,
-                    ),
-                    Text(
                       'Share your week',
                       style: context.steadyType.cardTitle,
                     ),

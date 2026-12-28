@@ -135,12 +135,6 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
                         _Tab.lines => [_lines()],
                         _Tab.stickers => _stickers(),
                       },
-                      const SizedBox(height: 14),
-                      Text(
-                        GroupsWeekCopy.oneADay,
-                        style: context.steadyType.body,
-                        textAlign: TextAlign.center,
-                      ),
                     ],
                   ),
                 ),
@@ -305,7 +299,7 @@ class _WaveSheetState extends ConsumerState<WaveSheet> {
         _stickerGrid(yours, across: 3),
         const SizedBox(height: 18),
       ],
-      const _SectionTitle(GroupsWeekCopy.betterTogether),
+      if (yours.isNotEmpty) const _SectionTitle(GroupsWeekCopy.betterTogether),
       _stickerGrid(WaveSticker.betterTogether, across: 2),
     ];
   }
@@ -455,7 +449,7 @@ class _Tile extends StatelessWidget {
             border: Border.all(
               color: picked
                   ? context.steadyColors.accentTeal
-                  : context.steadyColors.glassControlBorder,
+                  : Colors.transparent,
             ),
           ),
           child: Center(

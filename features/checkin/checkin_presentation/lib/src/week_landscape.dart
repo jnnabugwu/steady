@@ -224,10 +224,6 @@ class _Title extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 6,
             children: [
-              Text(
-                'Friday to Thursday',
-                style: context.steadyType.body.copyWith(fontSize: 16),
-              ),
               Semantics(
                 header: true,
                 child: Text(

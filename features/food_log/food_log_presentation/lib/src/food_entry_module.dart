@@ -100,62 +100,65 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
     final found = entry.value;
     final title = found?.name ?? FoodLogCopy.unnamedFood;
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: Text(entry.hasValue && found != null ? title : ''),
-          leading: [
-            Semantics(
-              label: FoodLogCopy.backToToday,
-              button: true,
-              excludeSemantics: true,
-              child: IconButton.ghost(
-                key: const Key('foodEntryBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: write.isLoading ? null : widget.onBack,
-              ),
-            ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              key: const Key('foodEntryScreen'),
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-              children: [
-                SteadyLoading(
-                  loading: entry.isLoading,
-                  label: 'Loading this food',
-                  skeleton: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 10,
-                    children: [
-                      SteadySkeleton.line(widthFactor: 0.6),
-                      SteadySkeleton.line(widthFactor: 0.4),
-                      SteadySkeleton.line(widthFactor: 0.7),
-                    ],
-                  ),
-                  child: switch (entry) {
-                    AsyncError(:final error) when !entry.hasValue => Text(
-                      FoodLogCopy.saveProblem(error),
-                      key: const Key('foodEntryError'),
-                      style: context.steadyType.body,
-                    ),
-                    _ when !entry.hasValue => null,
-                    _ when found == null || _deleted => Text(
-                      FoodLogCopy.entryGone,
-                      key: const Key('foodEntryGone'),
-                      style: context.steadyType.body,
-                    ),
-                    _ when _editing => _editor(found, now, write),
-                    _ => _details(found, now, write),
-                  },
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(entry.hasValue && found != null ? title : ''),
+            leading: [
+              Semantics(
+                label: FoodLogCopy.backToToday,
+                button: true,
+                excludeSemantics: true,
+                child: IconButton.ghost(
+                  key: const Key('foodEntryBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: write.isLoading ? null : widget.onBack,
                 ),
-              ],
+              ),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                key: const Key('foodEntryScreen'),
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+                children: [
+                  SteadyLoading(
+                    loading: entry.isLoading,
+                    label: 'Loading this food',
+                    skeleton: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 10,
+                      children: [
+                        SteadySkeleton.line(widthFactor: 0.6),
+                        SteadySkeleton.line(widthFactor: 0.4),
+                        SteadySkeleton.line(widthFactor: 0.7),
+                      ],
+                    ),
+                    child: switch (entry) {
+                      AsyncError(:final error) when !entry.hasValue => Text(
+                        FoodLogCopy.saveProblem(error),
+                        key: const Key('foodEntryError'),
+                        style: context.steadyType.body,
+                      ),
+                      _ when !entry.hasValue => null,
+                      _ when found == null || _deleted => Text(
+                        FoodLogCopy.entryGone,
+                        key: const Key('foodEntryGone'),
+                        style: context.steadyType.body,
+                      ),
+                      _ when _editing => _editor(found, now, write),
+                      _ => _details(found, now, write),
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -186,14 +189,6 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
           foodDayTimeLabel(entry.loggedAt, now: now),
           key: const Key('foodEntryTime'),
           style: context.steadyType.body,
-        ),
-        const SizedBox(height: 6),
-        Text(FoodLogCopy.savedBySteady, style: _caption(context)),
-        Text(
-          entry.estimated
-              ? FoodLogCopy.estimatedAndChecked
-              : FoodLogCopy.typedByHand,
-          style: _caption(context),
         ),
         if (write case AsyncError(:final error)) ...[
           const SizedBox(height: 10),
@@ -237,7 +232,9 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
                     onPressed: busy
                         ? null
                         : () => setState(() => _confirmingDelete = true),
-                    child: const Text(FoodLogCopy.deleteFromHealth),
+                    child: const Center(
+                      child: Text(FoodLogCopy.deleteFromHealth),
+                    ),
                   ),
                 ),
               ] else ...[
@@ -316,7 +313,7 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
                   onPressed: busy
                       ? null
                       : () => setState(() => _editing = false),
-                  child: const Text(FoodLogCopy.cancel),
+                  child: const Center(child: Text(FoodLogCopy.cancel)),
                 ),
               ),
             ],
@@ -349,11 +346,5 @@ class _FoodEntryModuleState extends ConsumerState<FoodEntryModule> {
           ),
       ],
     ),
-  );
-
-  static TextStyle _caption(BuildContext context) => TextStyle(
-    fontFamilyFallback: SteadyType.fontFamilyFallback,
-    fontSize: 13,
-    color: context.steadyColors.textMuted,
   );
 }

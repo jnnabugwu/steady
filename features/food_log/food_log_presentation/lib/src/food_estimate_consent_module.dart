@@ -69,6 +69,7 @@ class FoodEstimateConsentModule extends ConsumerWidget {
     return Scaffold(
       headers: [
         AppBar(
+          backgroundColor: context.steadyColors.bgScreen,
           leading: [
             Semantics(
               label: 'Close',

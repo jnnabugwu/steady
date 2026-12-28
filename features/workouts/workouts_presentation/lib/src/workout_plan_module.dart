@@ -105,8 +105,6 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
       onBack: _saving ? null : widget.onBack,
       screenKey: const Key('workoutPlanScreen'),
       children: [
-        const WorkoutEyebrow(WorkoutCopy.planHeading),
-        const SizedBox(height: 10),
         SteadyLoading(
           loading: data.isLoading || _saving,
           label: _saving ? WorkoutCopy.saving : WorkoutCopy.loading,
@@ -144,13 +142,6 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
                     _draft = items;
                     _saved = false;
                   }),
-                  detailFor: (item) {
-                    final types = [
-                      for (final e in stored.links.entries)
-                        if (e.value == item.id) workoutTypeName(e.key),
-                    ];
-                    return types.isEmpty ? null : WorkoutCopy.linked(types);
-                  },
                 ),
                 if (!named)
                   Text(
@@ -177,7 +168,7 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
                     onPressed: _saving || !changed || !named
                         ? null
                         : () => unawaited(_save()),
-                    child: const Text(WorkoutCopy.savePlan),
+                    child: const Center(child: Text(WorkoutCopy.savePlan)),
                   ),
                 ),
                 SizedBox(
@@ -185,7 +176,7 @@ class _WorkoutPlanModuleState extends ConsumerState<WorkoutPlanModule> {
                   child: OutlineButton(
                     key: const Key('workoutWhatCounts'),
                     onPressed: _saving ? null : widget.onWhatCountsRequested,
-                    child: const Text(WorkoutCopy.whatCounts),
+                    child: const Center(child: Text(WorkoutCopy.whatCounts)),
                   ),
                 ),
                 if (widget.onRemindersChanged case final onChanged?) ...[

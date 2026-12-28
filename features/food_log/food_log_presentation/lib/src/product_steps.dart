@@ -113,9 +113,7 @@ class _ProductAmountStepState extends State<ProductAmountStep> {
             style: context.steadyType.cardTitle,
           ),
         ),
-        const SizedBox(height: 4),
-        Text(FoodLogCopy.barcode(product.code), style: _caption(context)),
-        const SizedBox(height: 14),
+        const SizedBox(height: 8),
         GlassCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

@@ -23,6 +23,12 @@ class SteadyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (SteadyFlatSections.of(context)) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: SteadyFlatSections.spacing),
+        child: child,
+      );
+    }
     return GlassCard(
       padding: padding ?? const EdgeInsets.all(16),
       child: child,

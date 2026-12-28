@@ -147,6 +147,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
   Widget build(BuildContext context) => Scaffold(
     headers: [
       AppBar(
+        backgroundColor: context.steadyColors.bgScreen,
         title: const Text(FoodLogCopy.pickItemsTitle),
         leading: [
           Semantics(
@@ -295,7 +296,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
             onPressed: _picked.isEmpty
                 ? null
                 : () => widget.onDone(_picked.values.toList()),
-            child: Text(FoodLogCopy.addNItems(_picked.length)),
+            child: Center(child: Text(FoodLogCopy.addNItems(_picked.length))),
           ),
         ),
       ],
@@ -305,7 +306,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
   Widget _tabButton(Key key, String label, _PickerTab tab) {
     final selected = _tab == tab;
     return selected
-        ? PrimaryButton(key: key, onPressed: () {}, child: Text(label))
+        ? SecondaryButton(key: key, onPressed: () {}, child: Text(label))
         : OutlineButton(
             key: key,
             onPressed: () => setState(() => _tab = tab),
@@ -344,7 +345,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
                         ),
                       ),
                       Text(
-                        draft.amount == null ? kcal : '${draft.amount} · $kcal',
+                        draft.amount == null ? kcal : '${draft.amount}, $kcal',
                         style: _caption(context),
                       ),
                     ],
@@ -394,8 +395,7 @@ class _MealItemPickerState extends ConsumerState<MealItemPicker> {
         OutlineButton(
           key: const Key('mealPickerAllFoodsSubmit'),
           onPressed: canSearch ? () => unawaited(_search()) : null,
-          leading: const Icon(LucideIcons.search, size: 16),
-          child: const Text(FoodLogCopy.searchOpenFoodFacts),
+          child: const Center(child: Text(FoodLogCopy.searchOpenFoodFacts)),
         ),
         const SizedBox(height: 12),
         SteadyLoading(

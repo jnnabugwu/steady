@@ -317,24 +317,34 @@ class _PlanState extends State<_Plan> {
   Widget build(BuildContext context) {
     final chips = _chips;
     final hasHealth = _health.isNotEmpty;
-    return OnboardingPage(
-      title: OnboardingCopy.weekTitle,
-      reason: OnboardingCopy.weekFrequencyReason,
-      saveFailed: widget.saveFailed,
-      primaryLabel: OnboardingCopy.continueLabel,
-      onPrimary: _answered && !widget.busy ? _continue : null,
-      onSkip: widget.busy ? null : widget.onSkip,
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          OnboardingGroupHeading(
-            hasHealth
-                ? OnboardingCopy.fromHealthHeading
-                : OnboardingCopy.activitiesHeading,
-          ),
-          const SizedBox(height: 10),
-          if (hasHealth)
-            for (final row in _health) ...[
+    return SteadyFlatSections(
+      child: OnboardingPage(
+        title: OnboardingCopy.weekTitle,
+        reason: OnboardingCopy.weekFrequencyReason,
+        saveFailed: widget.saveFailed,
+        primaryLabel: OnboardingCopy.continueLabel,
+        onPrimary: _answered && !widget.busy ? _continue : null,
+        onSkip: widget.busy ? null : widget.onSkip,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OnboardingGroupHeading(
+              hasHealth
+                  ? OnboardingCopy.fromHealthHeading
+                  : OnboardingCopy.activitiesHeading,
+            ),
+            const SizedBox(height: 10),
+            if (hasHealth)
+              for (final row in _health) ...[
+                _PlanRow(
+                  row: row,
+                  onFewer: () => _step(row, -1),
+                  onMore: () => _step(row, 1),
+                  canAdd: !_full || row.times != null,
+                ),
+                const SizedBox(height: 8),
+              ],
+            for (final row in _own) ...[
               _PlanRow(
                 row: row,
                 onFewer: () => _step(row, -1),
@@ -343,58 +353,50 @@ class _PlanState extends State<_Plan> {
               ),
               const SizedBox(height: 8),
             ],
-          for (final row in _own) ...[
-            _PlanRow(
-              row: row,
-              onFewer: () => _step(row, -1),
-              onMore: () => _step(row, 1),
-              canAdd: !_full || row.times != null,
-            ),
-            const SizedBox(height: 8),
-          ],
-          const SizedBox(height: 6),
-          if (hasHealth) ...[
-            const OnboardingGroupHeading(OnboardingCopy.somethingElseHeading),
-            const SizedBox(height: 10),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final a in chips)
-                OnboardingChip(
-                  key: Key('onboardingOption_${a.name}'),
-                  label: OnboardingCopy.activity(a),
-                  selected: _ownFor(a) != null,
-                  onPressed: _ownFor(a) == null && _full
-                      ? null
-                      : () => _toggleChip(a),
-                ),
+            const SizedBox(height: 6),
+            if (hasHealth) ...[
+              const OnboardingGroupHeading(OnboardingCopy.somethingElseHeading),
+              const SizedBox(height: 10),
             ],
-          ),
-          if (_full) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final a in chips)
+                  OnboardingChip(
+                    key: Key('onboardingOption_${a.name}'),
+                    label: OnboardingCopy.activity(a),
+                    selected: _ownFor(a) != null,
+                    onPressed: _ownFor(a) == null && _full
+                        ? null
+                        : () => _toggleChip(a),
+                  ),
+              ],
+            ),
+            if (_full) ...[
+              const SizedBox(height: 10),
+              Text(
+                OnboardingCopy.planFull,
+                key: const Key('onboardingPlanFull'),
+                style: context.steadyType.body.copyWith(
+                  color: context.steadyColors.textTertiary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 28),
+            const OnboardingGroupHeading(OnboardingCopy.weekendsHeading),
             const SizedBox(height: 10),
-            Text(
-              OnboardingCopy.planFull,
-              key: const Key('onboardingPlanFull'),
-              style: context.steadyType.body.copyWith(
-                color: context.steadyColors.textTertiary,
+            OnboardingChoiceList<WeekendShape>(
+              options: WeekendShape.values,
+              label: OnboardingCopy.weekends,
+              isSelected: (weekends) => weekends == _weekends,
+              // Tapping the chosen one again clears it.
+              onPressed: (weekends) => setState(
+                () => _weekends = _weekends == weekends ? null : weekends,
               ),
             ),
           ],
-          const SizedBox(height: 28),
-          const OnboardingGroupHeading(OnboardingCopy.weekendsHeading),
-          const SizedBox(height: 10),
-          OnboardingChoiceList<WeekendShape>(
-            options: WeekendShape.values,
-            label: OnboardingCopy.weekends,
-            isSelected: (weekends) => weekends == _weekends,
-            // Tapping the chosen one again clears it.
-            onPressed: (weekends) => setState(
-              () => _weekends = _weekends == weekends ? null : weekends,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

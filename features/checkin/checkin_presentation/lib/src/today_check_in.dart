@@ -310,12 +310,6 @@ class _Question extends StatelessWidget {
             ],
           )
         else ...[
-          if (newWeek)
-            Text(
-              'A new week, and a clear spot for it.',
-              key: const Key('todayNewWeek'),
-              style: body,
-            ),
           if (make != null)
             SteadyLink(
               PromiseCopy.make,

@@ -8,14 +8,14 @@ import 'package:ui_kit/ui_kit.dart';
 class GroupsSection extends StatelessWidget {
   /// Creates the card.
   const GroupsSection({
-    required this.title,
     required this.children,
+    this.title,
     this.hint,
     super.key,
   });
 
   /// The heading.
-  final String title;
+  final String? title;
 
   /// Under it.
   final String? hint;
@@ -29,15 +29,16 @@ class GroupsSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: context.steadyType.cardTitle.copyWith(
-              color: context.steadyColors.textPrimary,
+        if (title case final title?)
+          Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: context.steadyType.cardTitle.copyWith(
+                color: context.steadyColors.textPrimary,
+              ),
             ),
           ),
-        ),
         if (hint case final hint?) Text(hint, style: context.steadyType.body),
         ...children,
       ],

@@ -2783,8 +2783,7 @@ class ImportRoute extends GoRouteData with $ImportRoute {
       // iPhone only: Cal AI can feed calories through Apple Health (#138).
       pickNote: container.read(healthKitRepositoryProvider) == null
           ? null
-          : 'On iPhone, connect Cal AI to Apple Health and you won’t need '
-                'the PDF: days you log in Cal AI show up by themselves.',
+          : 'If Cal AI is connected to Apple Health, you don’t need this PDF.',
     );
   }
 }

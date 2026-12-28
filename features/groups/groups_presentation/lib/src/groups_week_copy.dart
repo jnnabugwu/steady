@@ -14,7 +14,7 @@ abstract final class GroupsWeekCopy {
       'The next stone matters most.';
 
   /// How to wave, while there's a friend left to wave at.
-  static const String tapToWave = 'Tap a friend’s cairn to wave.';
+  static const String tapToWave = 'Tap a friend’s stones to wave.';
 
   /// In the button's place for the rest of the day.
   static const String waved = 'Waved';
@@ -34,8 +34,7 @@ abstract final class GroupsWeekCopy {
   };
 
   /// Under the sheet's title. Nothing has to be picked.
-  static String addSomething(String name) =>
-      'Add a line or a sticker if you like. Only $name sees it.';
+  static String addSomething(String name) => 'Only $name sees it.';
 
   /// The sheet's two tabs.
   static const String lines = 'Lines';

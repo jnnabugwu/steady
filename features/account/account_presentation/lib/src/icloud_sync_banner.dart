@@ -59,21 +59,11 @@ class ICloudSyncBanner extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: _CloudBadge(),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'iCloud sync'.toUpperCase(),
-                    style: context.steadyType.eyebrow,
-                  ),
-                  const SizedBox(height: 4),
                   Text(
                     _headline(status),
                     key: const Key('iCloudBanner_title'),
@@ -87,8 +77,7 @@ class ICloudSyncBanner extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    "Your data stays on this device and won't sync to your "
-                    'other devices.',
+                    "Your data stays on this iPhone and won't sync.",
                     key: const Key('iCloudBanner_body'),
                     style: context.steadyType.body.copyWith(
                       fontSize: 14,
@@ -149,30 +138,3 @@ AbstractButtonStyle _glassPillStyle(BuildContext context) =>
         .withBorder(
           border: Border.all(color: context.steadyColors.glassControlBorder),
         );
-
-/// A 32px round badge holding the cloud-off glyph, tinted teal like the
-/// coach avatar on the Pass 02 artboard. Decorative: the title says it.
-class _CloudBadge extends StatelessWidget {
-  const _CloudBadge();
-
-  @override
-  Widget build(BuildContext context) {
-    return ExcludeSemantics(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: context.steadyColors.accentTealTint(0.16),
-          shape: BoxShape.circle,
-          border: Border.all(color: context.steadyColors.coachCardBorder),
-        ),
-        child: SizedBox.square(
-          dimension: 32,
-          child: Icon(
-            LucideIcons.cloudOff,
-            size: 16,
-            color: context.steadyColors.accentTealHover,
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -21,26 +21,23 @@ abstract final class GroupsManageCopy {
   static const String saved = 'Saved.';
 
   /// Under the person's own name.
-  static const String yourNameHint =
-      "It's the same in every group you're in. Changing it here changes it "
-      'in all of them.';
+  static const String yourNameHint = "Changes in every group you're in.";
 
   /// The heading over who's in the group.
   static const String people = 'People';
 
   /// Under it, for whoever runs the group.
   static const String peopleHintRunning =
-      'Tap someone to report their name or remove them.';
+      'Tap a name to report or remove someone.';
 
   /// Under it, for everyone else.
-  static const String peopleHint = 'Tap someone to report their name.';
+  static const String peopleHint = 'Tap a name to report it.';
 
   /// The heading over the invite code.
   static const String invite = 'Invite code';
 
   /// No code works.
-  static const String noInvite =
-      'No code works right now, so nobody new can join.';
+  static const String noInvite = 'No code is active.';
 
   /// Turns the code off.
   static const String turnOffInvite = 'Turn off the code';
@@ -50,8 +47,8 @@ abstract final class GroupsManageCopy {
 
   /// Under it.
   static const String awayHint =
-      "Someone who doesn't open Steady for this long leaves the group. This "
-      'includes you. They can rejoin with an invite.';
+      "Anyone who doesn't open Steady for this long leaves the group, "
+      'including you.';
 
   /// [count] months, in words.
   static String months(int count) => count == 1 ? '1 month' : '$count months';
