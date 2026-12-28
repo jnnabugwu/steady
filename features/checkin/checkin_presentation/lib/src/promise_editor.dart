@@ -37,9 +37,7 @@ abstract final class PromiseCopy {
   /// Promises to start from.
   static const suggestions = [
     'Walk for 10 minutes after dinner',
-    'Drink a glass of water when I wake up',
-    'Be in bed by 11',
-    'Eat one meal sitting down',
+    'Log all my food',
   ];
 }
 

@@ -99,9 +99,9 @@ void main() {
     await saveMeals();
     await pump(tester);
     expect(find.text('Pasta'), findsNothing);
-    expect(find.text('8:10 AM · Described'), findsOneWidget);
-    expect(find.text('10:00 AM · By hand'), findsOneWidget);
-    expect(find.text('11:40 AM · Described'), findsOneWidget);
+    expect(find.text('8:10 AM'), findsOneWidget);
+    expect(find.text('10:00 AM'), findsOneWidget);
+    expect(find.text('11:40 AM'), findsOneWidget);
     expect(find.text('about 350'), findsOneWidget);
     expect(find.text('190'), findsOneWidget);
     expect(find.text('Food'), findsOneWidget);
@@ -122,13 +122,7 @@ void main() {
   ) async {
     await pump(tester, withButton: false);
     expect(find.byKey(const Key('foodTodayLogFood')), findsNothing);
-    expect(
-      find.text(
-        'Tap + to describe a meal or add it by hand. Steady saves it to '
-        'Apple Health.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Tap + to log a meal.'), findsOneWidget);
   });
 
   testWidgets('compact (Cal AI): a Log food row, never telling them not to '
@@ -223,7 +217,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       final row = find.byKey(Key('foodTodayPending-$id'));
       expect(row, findsOneWidget);
-      expect(find.text('9:00 AM · Described'), findsOneWidget);
+      expect(find.text('9:00 AM'), findsOneWidget);
       expect(
         find.descendant(of: row, matching: find.byType(SteadyProgressBar)),
         findsOneWidget,
@@ -255,7 +249,7 @@ void main() {
       );
       await pump(tester);
       expect(find.text('Burrito bowl'), findsOneWidget);
-      expect(find.text('About 640 · not counted until you check it'), findsOne);
+      expect(find.text('About 640 cal. Counts once you check it.'), findsOne);
       expect(find.byKey(const Key('foodTodayEmpty')), findsNothing);
       await tapKey(tester, 'foodTodayPendingReview-$id');
       expect(reviews, [id]);
@@ -324,7 +318,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(unlocks, 0);
       expect(fakes.estimator.sent.map((r) => r.requestId), [id, id]);
-      expect(find.text('About 300 · not counted until you check it'), findsOne);
+      expect(find.text('About 300 cal. Counts once you check it.'), findsOne);
     });
 
     testWidgets('refused for no subscription: Try again unlocks first; '
@@ -375,7 +369,7 @@ void main() {
       );
       await pump(tester);
       expect(find.byKey(Key('foodTodayPending-$id')), findsOneWidget);
-      expect(find.text('Yesterday, 11:30 PM · Described'), findsOneWidget);
+      expect(find.text('Yesterday, 11:30 PM'), findsOneWidget);
     });
 
     testWidgets('waiting meals that can’t be read: the card says so', (
@@ -398,13 +392,11 @@ void main() {
   });
 
   group("the day's macros (#232)", () {
-    testWidgets('under the title, each labelled, with its swatch; never a '
+    testWidgets('under the title, each labelled; never a '
         'target or what is left', (tester) async {
       await saveMeals();
       await pump(tester, macros: (protein: 96.4, carbs: 182, fat: 7.5));
-      expect(find.text('Protein 96 g'), findsOneWidget);
-      expect(find.text('Carbs 182 g'), findsOneWidget);
-      expect(find.text('Fat 7.5 g'), findsOneWidget);
+      expect(find.text('Protein 96 g, Carbs 182 g, Fat 7.5 g'), findsOneWidget);
       // Under the title, above the first meal.
       final macros = tester.getTopLeft(
         find.byKey(const Key('foodTodayMacros')),
@@ -413,25 +405,7 @@ void main() {
         macros.dy,
         greaterThan(tester.getTopLeft(find.text('Food today')).dy),
       );
-      expect(
-        macros.dy,
-        lessThan(tester.getTopLeft(find.text('8:10 AM · Described')).dy),
-      );
-      Color swatch(String key) {
-        final box = tester.widget<DecoratedBox>(
-          find
-              .descendant(
-                of: find.byKey(Key(key)),
-                matching: find.byType(DecoratedBox),
-              )
-              .last,
-        );
-        return (box.decoration as BoxDecoration).color!;
-      }
-
-      expect(swatch('foodMacroProtein'), SteadyColors.protein);
-      expect(swatch('foodMacroCarbs'), SteadyColors.carbs);
-      expect(swatch('foodMacroFat'), SteadyColors.fat);
+      expect(macros.dy, lessThan(tester.getTopLeft(find.text('8:10 AM')).dy));
       expect(
         find.bySemanticsLabel(
           'Eaten today: Protein 96 g, Carbs 182 g, Fat 7.5 g',
@@ -467,7 +441,7 @@ void main() {
       );
       expect(find.byKey(const Key('foodTodayCard')), findsOneWidget);
       expect(find.text('Food today'), findsOneWidget);
-      expect(find.text('Carbs 120 g'), findsOneWidget);
+      expect(find.textContaining('Carbs 120 g'), findsOneWidget);
       expect(find.textContaining('Cal AI'), findsNothing);
     });
   });
@@ -495,7 +469,7 @@ void main() {
   });
 
   group('a meal logged from a saved meal (#369)', () {
-    testWidgets('is titled with the meal name, items underneath', (
+    testWidgets('is titled with the meal name, its time underneath', (
       tester,
     ) async {
       await fakes.log.saveMeal(
@@ -515,7 +489,7 @@ void main() {
           (w) => w.key.toString().contains('foodTodayMealCaption-'),
         ),
       );
-      expect(caption.data, 'Rice, Grilled chicken · 8:10 AM · meal');
+      expect(caption.data, '8:10 AM');
     });
 
     testWidgets('food from no meal keeps its time and how it was logged', (

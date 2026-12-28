@@ -72,16 +72,17 @@ void main() {
     await pump(tester, health());
 
     expect(text(tester, 'metricPeriodLabel'), 'Dec 11 – 17');
-    expect(text(tester, 'metricReadoutLabel'), 'Latest · Mon, Dec 14');
+    expect(text(tester, 'metricReadoutLabel'), 'Latest, Mon, Dec 14');
     expect(text(tester, 'metricReadoutValue'), '82.5');
     expect(text(tester, 'metricReadoutSub'), '−0.5 kg since Wed, Dec 9');
-    // Highest Sat, lowest Mon, three of four days so far.
-    expect(find.text('82.8'), findsOneWidget);
+    // Highest Sat, lowest Mon.
+    expect(find.text('82.8 kg'), findsOneWidget);
     expect(find.text('Highest'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('of 4 days'), findsOneWidget);
     // The week before, Dec 4 – 10: 84 and 83.
-    expect(text(tester, 'weightWeekBefore'), '83.5 kg average');
+    expect(
+      tester.widget<SteadyRow>(find.byKey(const Key('weightWeekBefore'))).value,
+      '83.5 kg',
+    );
   });
 
   testWidgets('reads 30 days before the period, for its change', (
@@ -96,11 +97,10 @@ void main() {
     ));
   });
 
-  testWidgets('days to come are empty slots with no point', (tester) async {
+  testWidgets('days to come have no point', (tester) async {
     await pump(tester, health());
 
     for (final i in [4, 5, 6]) {
-      expect(find.byKey(Key('weightSlot_$i')), findsOneWidget);
       expect(find.byKey(Key('weightPoint_$i')), findsNothing);
     }
     // Only weigh-ins have a point: Fri, Sat and Mon.
@@ -121,7 +121,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('weightPoint_1')));
     await tester.pump();
-    expect(text(tester, 'metricReadoutLabel'), 'Latest · Mon, Dec 14');
+    expect(text(tester, 'metricReadoutLabel'), 'Latest, Mon, Dec 14');
   });
 
   testWidgets('Month shows the 30 days, week by week', (tester) async {
@@ -131,10 +131,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(text(tester, 'metricPeriodLabel'), 'Nov 15 – Dec 14');
-    expect(find.text('WEEK BY WEEK · AVERAGE'), findsOneWidget);
+    expect(find.text('Average by week'), findsOneWidget);
     expect(find.byKey(const Key('weightWeekBefore')), findsNothing);
     // Dec 8 – 14 holds 82.6, 82.8 and 82.5, and Dec 9's 83.
-    expect(find.text('82.7 kg · 4 weigh-ins'), findsOneWidget);
+    expect(find.text('82.7 kg'), findsOneWidget);
     expect(find.text('No weigh-ins'), findsWidgets);
   });
 
@@ -147,7 +147,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(text(tester, 'metricPeriodLabel'), 'Dec 4 – 10');
-    expect(text(tester, 'metricReadoutLabel'), 'Latest · Wed, Dec 9');
+    expect(text(tester, 'metricReadoutLabel'), 'Latest, Wed, Dec 9');
     expect(text(tester, 'metricReadoutValue'), '83.0');
     // Dec 4's 84 is in the period, so there's nothing before it to compare.
     expect(text(tester, 'metricReadoutSub'), 'Tap a day to see it');
@@ -167,7 +167,7 @@ void main() {
     await pump(tester, health(), initialDay: DateTime(2026, 12, 16));
 
     expect(text(tester, 'metricPeriodLabel'), 'Dec 11 – 17');
-    expect(text(tester, 'metricReadoutLabel'), 'Latest · Mon, Dec 14');
+    expect(text(tester, 'metricReadoutLabel'), 'Latest, Mon, Dec 14');
   });
 
   testWidgets('shows pounds in the unit Health uses', (tester) async {

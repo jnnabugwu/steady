@@ -168,8 +168,8 @@ class HealthScreen extends StatelessWidget {
   );
 }
 
-/// A static sample of Today's tiles, drawn with `ui_kit`'s [MetricTile]:
-/// no Health data is read before the permission.
+/// A static sample of Today's rows: no Health data is read before the
+/// permission.
 class HealthPreview extends StatelessWidget {
   /// Creates the sample.
   const HealthPreview({super.key});

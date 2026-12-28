@@ -7,7 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:metrics_presentation/src/metrics_history_module.dart'
-    show averageCoverage, formatDay, formatShortDay, formatThousands;
+    show
+        averageCoverage,
+        formatShortDay,
+        formatShortDayWithWeekday,
+        formatThousands;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
@@ -155,12 +159,12 @@ void main() {
       await pumpInScope(tester, everyDay: true);
       await tester.pumpAndSettle();
 
-      expect(find.text('1,330 kcal eaten'), findsOneWidget);
-      expect(find.text('2,000 kcal eaten'), findsOneWidget);
-      expect(find.text('No calories logged'), findsOneWidget);
-      final sat = tester.getTopLeft(find.text('Sat, Aug 15 2026')).dy;
-      final fri = tester.getTopLeft(find.text('Fri, Aug 14 2026')).dy;
-      final thu = tester.getTopLeft(find.text('Thu, Aug 13 2026')).dy;
+      expect(find.text('1,330'), findsOneWidget);
+      expect(find.text('2,000'), findsOneWidget);
+      expect(find.text('—'), findsWidgets);
+      final sat = tester.getTopLeft(find.text('Sat, Aug 15')).dy;
+      final fri = tester.getTopLeft(find.text('Fri, Aug 14')).dy;
+      final thu = tester.getTopLeft(find.text('Thu, Aug 13')).dy;
       expect(sat, lessThan(fri));
       expect(fri, lessThan(thu));
 
@@ -317,11 +321,11 @@ void main() {
         await tester.pumpAndSettle();
 
         // Today has Health data but no stored row, and still shows.
-        expect(find.text('2,100 kcal burned'), findsOneWidget);
-        expect(find.text('9,500 steps'), findsOneWidget);
-        expect(find.text('1,600 kcal burned'), findsOneWidget);
-        expect(find.text('4,000 steps'), findsOneWidget);
-        expect(find.text(formatDay(today)), findsOneWidget);
+        expect(find.text('2,100'), findsOneWidget);
+        expect(find.text('9,500'), findsOneWidget);
+        expect(find.text('1,600'), findsOneWidget);
+        expect(find.text('4,000'), findsOneWidget);
+        expect(find.text(formatShortDayWithWeekday(today)), findsOneWidget);
 
         // On the Week tab, a row per metric, averaged over the finished days
         // that have it: today's 4,000 steps so far aren't in it.
@@ -356,7 +360,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.textContaining('No days yet'), findsNothing);
-        expect(find.text('42 steps'), findsOneWidget);
+        expect(find.text('42'), findsOneWidget);
       });
 
       testWidgets('ignores Health fields an older build stored in the row', (
@@ -374,7 +378,7 @@ void main() {
         await pumpInScope(tester, everyDay: true);
         await tester.pumpAndSettle();
 
-        expect(find.text('1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800'), findsOneWidget);
         expect(find.textContaining('steps'), findsNothing);
         expect(find.textContaining('burned'), findsNothing);
       });
@@ -390,7 +394,7 @@ void main() {
         await pumpInScope(tester, health: health, everyDay: true);
         await tester.pumpAndSettle();
 
-        expect(find.text('1,800 kcal eaten'), findsOneWidget);
+        expect(find.text('1,800'), findsOneWidget);
         expect(find.textContaining('Something went wrong'), findsNothing);
       });
     });
@@ -414,9 +418,9 @@ void main() {
   });
 
   group('formatting', () {
-    test('formatDay', () {
-      expect(formatDay(DateTime(2026, 8, 15)), 'Sat, Aug 15 2026');
-      expect(formatDay(DateTime(2026, 1, 5)), 'Mon, Jan 5 2026');
+    test('formatShortDayWithWeekday', () {
+      expect(formatShortDayWithWeekday(DateTime(2026, 8, 15)), 'Sat, Aug 15');
+      expect(formatShortDayWithWeekday(DateTime(2026, 1, 5)), 'Mon, Jan 5');
     });
 
     test('formatShortDay', () {

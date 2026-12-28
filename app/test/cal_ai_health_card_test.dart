@@ -77,7 +77,7 @@ void main() {
 
     expect(card, findsOneWidget);
     expect(step(tester, 1), calAiConnectStep);
-    expect(step(tester, 2), contains('Allow Apple Health'));
+    expect(step(tester, 2), contains('tap “Allow” below'));
     expect(allow, findsOneWidget);
 
     await tester.tap(allow);

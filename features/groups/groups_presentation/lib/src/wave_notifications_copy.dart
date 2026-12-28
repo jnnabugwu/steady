@@ -23,9 +23,6 @@ abstract final class WaveNotificationsCopy {
       "At most one a day. While it's on, Steady's server also keeps your "
       "iPhone's notification address and time zone.";
 
-  /// Beside the switch.
-  static const String switchLabel = 'Tell me about waves';
-
   /// On, but iOS hasn't been asked for them.
   static const String notAllowedYet =
       "Your iPhone hasn't allowed notifications from Steady yet.";

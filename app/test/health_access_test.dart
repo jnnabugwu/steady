@@ -477,10 +477,10 @@ void main() {
 
       // Launch: not asked again, and the history merges the live values in.
       expect(health.requestAuthorizationCalls, 0);
-      expect(find.text('1,850 kcal eaten'), findsOneWidget);
-      expect(find.text('2,062 kcal burned'), findsOneWidget);
-      expect(find.text('8,123 steps'), findsOneWidget);
-      expect(find.text('4,000 steps'), findsOneWidget);
+      expect(find.text('1,850'), findsOneWidget);
+      expect(find.text('2,062'), findsOneWidget);
+      expect(find.text('8,123'), findsOneWidget);
+      expect(find.text('4,000'), findsOneWidget);
 
       // Resume: today's steps are read again.
       health.days[today] = HealthDayTotals(date: today, steps: 5000);
@@ -490,7 +490,7 @@ void main() {
         ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
       expect(health.dailyTotalsCalls, greaterThan(beforeResume));
-      expect(find.text('5,000 steps'), findsOneWidget);
+      expect(find.text('5,000'), findsOneWidget);
 
       // Settings: "Refresh" reads Health again.
       await tester.tap(find.byKey(const Key('everyDayBack')));
@@ -536,8 +536,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('1,700 kcal eaten'), findsOneWidget);
-      expect(find.text('1,850 kcal eaten'), findsNothing);
+      expect(find.text('1,700'), findsOneWidget);
+      expect(find.text('1,850'), findsNothing);
       expect(store.writes, isEmpty);
       // The stored row is still the PDF import's.
       expect(
@@ -676,7 +676,10 @@ void main() {
         ),
       ]);
       await tester.pumpAndSettle();
-      expect(caloriesEaten(tester), startsWith('From Apple Health'));
+      expect(
+        caloriesEaten(tester),
+        startsWith('Calories other apps log there'),
+      );
     });
 
     testWidgets('iOS: Connect asks, reads and shows Connected', (tester) async {
@@ -736,7 +739,7 @@ void main() {
       expect(find.byType(SteadySkeleton), findsNothing);
       expect(
         tester
-            .widget<PrimaryButton>(
+            .widget<SteadyLink>(
               find.byKey(const Key('connectAppleHealthButton')),
             )
             .onPressed,

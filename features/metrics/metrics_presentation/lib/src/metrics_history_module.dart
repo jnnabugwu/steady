@@ -673,18 +673,12 @@ const _months = [
   'Dec',
 ];
 
-/// Formats [date] as e.g. "Sat, Aug 16 2026". Dependency-free (no `intl`).
-@visibleForTesting
-String formatDay(DateTime date) =>
-    '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} '
-    '${date.day} ${date.year}';
-
 /// Formats [date] as e.g. "Aug 16", for the week label.
 @visibleForTesting
 String formatShortDay(DateTime date) =>
     '${_months[date.month - 1]} ${date.day}';
 
-/// "Wed, Dec 9": a day for a screen reader's label.
+/// "Wed, Dec 9": a day on the Every day list. Dependency-free (no `intl`).
 @visibleForTesting
 String formatShortDayWithWeekday(DateTime date) =>
     '${_weekdays[date.weekday - 1]}, ${_months[date.month - 1]} ${date.day}';

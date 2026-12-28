@@ -722,7 +722,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         ),
         if (!foodMacrosAreEmpty(macros)) ...[
           const SizedBox(height: 8),
-          FoodMacroChips(
+          FoodMacroLine(
             key: const Key('foodLogMacroTotals'),
             totals: macros,
             semanticsPrefix: FoodLogCopy.mealMacros,

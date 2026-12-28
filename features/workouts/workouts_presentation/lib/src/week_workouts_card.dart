@@ -17,13 +17,10 @@ import 'package:workouts_presentation/src/workouts_controller.dart';
 
 /// The Week tab's workouts view (#294): the plan's items by day (Friday to
 /// Thursday), a day the item is planned for outlined, "Other" for what Health
-/// recorded that isn't in the plan, a legend, totals and the list of
+/// recorded that isn't in the plan, a legend and the list of
 /// recorded workouts.
 ///
-/// **Totals are Health's workouts only** (count, time, active energy): a
-/// "yes" counts toward an item's times but adds no time or energy, since
-/// there's nothing to add. No streaks and no scores; an empty day is dim,
-/// never red or "missed".
+/// No streaks and no scores; an empty day is dim, never red or "missed".
 ///
 /// Shows only when there's a plan or a workout this week; takes no space
 /// otherwise and where the workout week isn't bound (the Mac). Knows no
@@ -406,8 +403,7 @@ class _WorkoutLine extends StatelessWidget {
 }
 
 /// A workout the person logged by hand, in the Week view's list, with
-/// **Delete** (asked once more). Not part of Health's totals above: it adds
-/// no time or energy there.
+/// **Delete** (asked once more). It adds no time or energy.
 class _LoggedLine extends ConsumerStatefulWidget {
   const _LoggedLine({required this.workout});
 

@@ -94,7 +94,6 @@ void main() {
         ),
       );
 
-      expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
       expect(title(tester), 'How did today go?');
       expect(find.byType(StatusOptionTile), findsNWidgets(3));
 
@@ -181,7 +180,6 @@ void main() {
     testWidgets('another day names the day', (tester) async {
       await pump(tester, CheckInCard(date: DateTime(2026, 10, 20)));
 
-      expect(find.text('CHECK-IN · TUE, OCT 20'), findsOneWidget);
       expect(title(tester), 'How did Tuesday go?');
     });
   });
@@ -193,7 +191,7 @@ void main() {
       expect(metrics.getRangeCalls, [
         (DateTime(2026, 10, 16), DateTime(2026, 10, 22)),
       ]);
-      expect(find.text('THIS WEEK · FRI–THU'), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
       expect(find.text('3 of 6 days went well'), findsOneWidget);
       expect(find.byType(CairnLegend), findsOneWidget);
       final days = cairn(tester).days;
@@ -502,7 +500,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
+      expect(title(tester), 'How did today go?');
       expect(cairn(tester).days.last.isToday, isTrue);
 
       // Past midnight into Friday: a new Friday-Thursday week starts.
@@ -510,7 +508,7 @@ void main() {
       container.read(checkInTodayProvider.notifier).refreshToday();
       await tester.pumpAndSettle();
 
-      expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
+      expect(title(tester), 'How did today go?');
       expect(repository.getStatusCalls.last, DateTime(2026, 10, 23));
       expect(metrics.getRangeCalls.last, (
         DateTime(2026, 10, 23),

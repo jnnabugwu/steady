@@ -93,15 +93,6 @@ abstract final class OnboardingCopy {
   /// The caption over the sample tiles.
   static const healthPreviewCaption = 'A sample of Today';
 
-  /// The sample workouts card's small heading (#293).
-  static const healthSampleWeek = 'This week';
-
-  /// The sample workouts card's title.
-  static const healthSampleWorkouts = 'Workouts';
-
-  /// The sample workouts card's link to the plan.
-  static const healthSamplePlan = 'Plan';
-
   /// The sample workouts card's rows: a name and its progress line.
   static const healthSampleRows = <(String, String)>[
     ('Tennis', '2 of 3'),

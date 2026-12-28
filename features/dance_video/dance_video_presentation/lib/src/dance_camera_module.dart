@@ -298,7 +298,9 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               DanceCameraChecking() => const SizedBox.shrink(),
               DanceCameraExplaining() => _message(
                 title: 'Allow the camera to film',
-                body: 'Your iPhone will ask for the camera, and the microphone for sound. You can film without sound.',
+                body:
+                    'Your iPhone will ask for the camera, and the microphone '
+                    'for sound. You can film without sound.',
                 action: 'Continue',
                 key: 'danceCameraContinue',
                 onPressed: () => unawaited(_flow.allowDanceCamera()),

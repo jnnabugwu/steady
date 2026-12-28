@@ -19,7 +19,7 @@ void main() {
     expect(find.text('You'), findsOneWidget);
     // Charles keeps them company.
     expect(find.byType(SteadyTortoise), findsOneWidget);
-    expect(find.text("It's quiet in here"), findsOneWidget);
+    expect(find.text(GroupsCopy.quietTitle), findsOneWidget);
     expect(find.text(GroupsCopy.quiet), findsOneWidget);
     await tapKey(tester, 'groupInvite');
     expect(s.calls, ['invite ${crew.id}']);

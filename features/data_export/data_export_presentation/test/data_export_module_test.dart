@@ -59,8 +59,7 @@ void main() {
 
   VoidCallback? onPressed(WidgetTester tester, ExportFormat format) =>
       switch (format) {
-        ExportFormat.csv =>
-          tester.widget<PrimaryButton>(button(format)).onPressed,
+        ExportFormat.csv => tester.widget<Button>(button(format)).onPressed,
         ExportFormat.json => tester.widget<Button>(button(format)).onPressed,
       };
 
@@ -87,12 +86,11 @@ void main() {
     // No coach on this device (the Mac): the export doesn't mention it.
     expect(
       tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
-      'Includes daily metrics and check-ins.',
+      'The CSV has daily numbers and check-ins.',
     );
     expect(
       tester.widget<Text>(find.byKey(const Key('exportStorageLine'))).data,
-      'Steady keeps your data in your iCloud account. Save a copy so you '
-      'keep it even if you lose access to that account.',
+      'Daily numbers and check-ins are in your iCloud account.',
     );
     for (final format in ExportFormat.values) {
       expect(onPressed(tester, format), isNotNull);
@@ -107,16 +105,15 @@ void main() {
 
     expect(
       tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
-      'Includes daily metrics and check-ins. The JSON file also includes '
-      "each conversation's date, type and summary, but not the "
-      'conversation itself.',
+      'The CSV has daily numbers and check-ins. The JSON adds '
+      'summaries of your conversations with Charles.',
     );
     // Coach history isn't in iCloud storage: say where it is.
     expect(
       tester.widget<Text>(find.byKey(const Key('exportStorageLine'))).data,
-      'Steady keeps your daily metrics and check-ins in your iCloud account, '
-      'and conversations with Charles only on this iPhone. Save a copy so you '
-      'keep them even if you lose access to that account or this iPhone.',
+      'Daily numbers and check-ins are in your iCloud account. Cravings, '
+      'workouts, saved foods and conversations with Charles stay on this '
+      'iPhone, and in its iCloud Backup if you use one.',
     );
   });
 
@@ -131,8 +128,8 @@ void main() {
     expect(
       tester.widget<Text>(find.byKey(const Key('exportContentsLine'))).data,
       endsWith(
-        'but not the conversation itself. Your saved foods and meals are '
-        'in the JSON file too.',
+        'The JSON adds saved foods and meals, summaries of your '
+        'conversations with Charles.',
       ),
     );
   });

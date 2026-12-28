@@ -479,7 +479,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.getSemantics(byKey('managePerson_0')),
-      isSemantics(label: 'Maya\nYou · Runs this group', hasTapAction: false),
+      isSemantics(label: 'Maya\nYou, runs this group', hasTapAction: false),
     );
     expect(
       tester.getSemantics(byKey('managePerson_1')),

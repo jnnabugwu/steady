@@ -50,7 +50,9 @@ class UsageSharingCard extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Anonymous events, like a check-in being saved, go to PostHog. Never your numbers, Health data, cravings or conversations with Charles.',
+            'Anonymous events, like a check-in being saved, go to PostHog. '
+            'Never your numbers, Health data, cravings or conversations with '
+            'Charles.',
             style: context.steadyType.body,
           ),
 

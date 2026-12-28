@@ -472,7 +472,7 @@ Health, with opt-in reminders". Free; nothing calls a model.
   tabs and has no +. Today's "Having a craving?" section stays for this release.
 - [x] The + sheet's four squares (#432): Log a workout, Create a meal, Talk to Charles and
   "Having a craving?", with cartoon icons drawn in `ui_kit`; the title is "Add food". Rows with
-  line icons since #493.
+  line icons since #493, and the cartoon drawings back since the deslop.
 - [x] The announcement on Today (#235): "Log food right here", in the tortoise's box, for
   people past onboarding with no food Steady saved in Apple Health (`hasLoggedFood`, the
   `hasSteadyFoodEntries` channel method: one sample read, by source). "Try it" opens the

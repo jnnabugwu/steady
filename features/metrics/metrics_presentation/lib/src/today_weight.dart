@@ -1,5 +1,4 @@
 import 'package:health_sync_domain/health_sync_domain.dart';
-import 'package:metrics_presentation/src/live_health.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';

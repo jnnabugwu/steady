@@ -182,7 +182,7 @@ void main() {
         friday,
       );
       // Friday starts a new Friday-Thursday week.
-      expect(find.byKey(const Key('todayNewWeek')), findsOneWidget);
+      expect(find.byKey(const Key('todayNewWeek')), findsNothing);
     });
 
     testWidgets('returning to the foreground on a later day moves to it', (

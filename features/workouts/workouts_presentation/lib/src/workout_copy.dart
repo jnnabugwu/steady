@@ -24,9 +24,6 @@ abstract final class WorkoutCopy {
   /// The plan screen's title.
   static const planTitle = 'Workout plan';
 
-  /// Above the plan's items.
-  static const planHeading = 'Each week';
-
   /// A plan with nothing in it.
   static const planEmpty =
       'Nothing planned yet. Add a workout, like tennis 3 times.';
@@ -191,12 +188,6 @@ abstract final class WorkoutCopy {
   /// Settings card's title.
   static const settingsTitle = 'Workouts';
 
-  /// Settings card's line.
-  static const settingsStorage =
-      "Read from Apple Health. Your answers aren't in Steady's iCloud "
-      "storage and don't sync to your other devices; an iCloud Backup of this "
-      'iPhone may include them.';
-
   /// Settings card with no plan.
   static const settingsNoPlan = 'No plan yet.';
 
@@ -275,7 +266,4 @@ abstract final class WorkoutCopy {
   /// Today's card when there's no plan: "2 workouts this week."
   static String noPlanLine(int count) =>
       '$count ${count == 1 ? 'workout' : 'workouts'} this week.';
-
-  /// A line under the Week totals for logged workouts.
-  static String loggedTotals(int count) => '$count logged by you';
 }

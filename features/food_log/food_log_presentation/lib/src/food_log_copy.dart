@@ -465,9 +465,6 @@ abstract final class FoodLogCopy {
   /// Fat, in grams.
   static const fatLabel = 'Fat (g)';
 
-  /// The macros, by hand.
-  static const macrosOptional = 'Protein, carbs and fat (optional)';
-
   /// Closes an item's editor.
   static const done = 'Done';
 
@@ -504,15 +501,6 @@ abstract final class FoodLogCopy {
   static const addByHand = 'Add by hand';
 
   // An entry.
-
-  /// Under an entry's time.
-  static const savedBySteady = 'Saved to Apple Health by Steady';
-
-  /// An entry from an estimate the person checked.
-  static const estimatedAndChecked = 'Estimated, then checked by you.';
-
-  /// An entry typed by hand.
-  static const typedByHand = 'Added by hand.';
 
   /// Edit an entry.
   static const edit = 'Edit food';
@@ -648,9 +636,6 @@ abstract final class FoodLogCopy {
 
   /// The screen's title, and the + sheet's row.
   static const snapAPhoto = 'Snap a photo';
-
-  /// The camera's one mode in 1.2.0.
-  static const foodMode = 'Food';
 
   /// Before iOS's camera sheet.
   static const cameraIntroTitle = 'Use the camera?';
@@ -868,9 +853,6 @@ abstract final class FoodLogCopy {
   /// The Foods tab.
   static const seeAllFoods = 'Foods';
 
-  /// The "Meal" tag on a meal in the All list.
-  static const mealTag = 'Meal';
-
   /// Nothing saved at all.
   static const seeAllEmpty =
       'Nothing saved yet. Create a meal, or turn on “Save for next time” '
@@ -915,11 +897,6 @@ abstract final class FoodLogCopy {
   /// The saved foods screen's title.
   static const savedFoodsTitle = 'Saved foods and meals';
 
-  /// On the saved foods screen: editing never reaches Health.
-  static const savedFoodsNote =
-      'Changing or deleting a saved food doesn’t change anything you’ve '
-      'already logged.';
-
   /// The saved foods screen with none.
   static const noSavedFoods =
       'No saved foods yet. Turn on “Save for next time” when you log food '
@@ -935,12 +912,6 @@ abstract final class FoodLogCopy {
   /// Settings' card title.
   static const savedFoodsCardTitle = 'Saved foods and meals';
 
-  /// Settings' line on where they're kept.
-  static const savedFoodsStorageLine =
-      'Saved foods and meals stay on this iPhone. Steady doesn’t sync them. '
-      'If your iPhone backs up to iCloud, they’re included in that backup, '
-      'like other app data.';
-
   /// Settings' count: "3 saved foods".
   static String savedFoodsCount(int count) => switch (count) {
     0 => 'No saved foods',
@@ -948,9 +919,9 @@ abstract final class FoodLogCopy {
     _ => '$count saved foods',
   };
 
-  /// Settings' meals count: "2 meals".
+  /// Settings' meals count, after the saved foods': "2 meals".
   static String mealsCount(int count) => switch (count) {
-    0 => 'No meals',
+    0 => 'no meals',
     1 => '1 meal',
     _ => '$count meals',
   };
@@ -1025,9 +996,6 @@ abstract final class FoodLogCopy {
   /// The meal name field's hint.
   static const mealNameHint = 'Post-gym bowl';
 
-  /// Under the totals: where they come from.
-  static const mealTotalsCaption = 'Added up from the foods below.';
-
   /// The foods list heading.
   static const mealFoods = 'Foods';
 
@@ -1053,12 +1021,6 @@ abstract final class FoodLogCopy {
 
   /// Keeps the meal.
   static const keepMeal = 'Keep it';
-
-  /// Under the Create a meal screen: where meals live, and what changing
-  /// one does.
-  static const mealStorageNote =
-      'Meals stay on this iPhone, like saved foods. Changing or deleting '
-      'one doesn’t change anything you’ve already logged.';
 
   /// Removes one food from the meal.
   static String removeMealItem(String name) => 'Remove $name';

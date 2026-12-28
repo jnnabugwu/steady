@@ -46,7 +46,8 @@ class _AboutCardState extends ConsumerState<AboutCard> {
           Text('About', style: context.steadyType.cardTitle),
           const SizedBox(height: 8),
           Text(
-            'Barcode and search data © Open Food Facts contributors, under the Open Database License (ODbL).',
+            'Barcode and search data © Open Food Facts contributors, under '
+            'the Open Database License (ODbL).',
             key: const Key('openFoodFactsCredit'),
             style: context.steadyType.body,
           ),

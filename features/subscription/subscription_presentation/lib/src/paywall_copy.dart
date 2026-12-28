@@ -48,7 +48,8 @@ abstract final class PaywallCopy {
 
   /// What stays free where food logging exists: adding food by hand too.
   static const staysFreeWithFood =
-      'Everything else in Steady stays free, including adding food by hand, barcodes, labels and food search.';
+      'Everything else in Steady stays free, including adding food by hand, '
+      'barcodes, labels and food search.';
 
   /// What stays free for a build with or without [foodEstimates].
   static String staysFreeFor({required bool foodEstimates}) =>

@@ -120,7 +120,8 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
             ],
             const SizedBox(height: 8),
             Text(
-              'If food ever feels out of control, ANAD’s free eating disorders helpline is open on weekdays at 1-888-375-7767.',
+              'If food ever feels out of control, ANAD’s free eating '
+              'disorders helpline is open on weekdays at 1-888-375-7767.',
               key: const Key('cravingHelpLine'),
               style: context.steadyType.body,
             ),

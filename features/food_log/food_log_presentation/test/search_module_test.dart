@@ -118,14 +118,14 @@ void main() {
     expect(fakes.foodSearch.searched.single.$1, 'nutella');
     expect(key('foodSearchHits'), findsOneWidget);
     expect(find.text('Hazelnut Spread With Cocoa'), findsOneWidget);
-    expect(find.text('Nutella · 200 cal per 2 tbsp (37 g)'), findsOneWidget);
+    expect(find.text('Nutella, 200 cal per 2 tbsp (37 g)'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
-        'Hazelnut Spread With Cocoa, Nutella · 200 cal per 2 tbsp (37 g)',
+        'Hazelnut Spread With Cocoa, Nutella, 200 cal per 2 tbsp (37 g)',
       ),
       findsOneWidget,
     );
-    expect(find.text('Ferrero · 539 cal per 100 g'), findsOneWidget);
+    expect(find.text('Ferrero, 539 cal per 100 g'), findsOneWidget);
     expect(key('foodSearchCredit'), findsOneWidget);
 
     await tapKey(tester, 'foodSearchHit-${nutella.code}');
@@ -239,7 +239,7 @@ void main() {
           servingSize: '1 bottle (414 ml)',
         ),
       ),
-      'Chobani · 53 cal per 100 mL',
+      'Chobani, 53 cal per 100 mL',
     );
     expect(
       FoodLogCopy.searchHitDetail(

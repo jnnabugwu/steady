@@ -72,7 +72,7 @@ void main() {
   testWidgets('removes only the sample days, keeps a check-in, refreshes the '
       'history, then hides', (tester) async {
     final jan6 = DateTime(2025, 1, 6);
-    const newestSampleDay = 'Sun, Jan 12 2025';
+    const newestSampleDay = 'Sun, Jan 12';
     final container = await pumpApp(
       tester,
       coldStartLocation: '/week',
@@ -135,7 +135,7 @@ void main() {
     await seeEveryDay();
     expect(find.byType(EveryDayModule), findsOneWidget);
     expect(find.text(newestSampleDay), findsNothing);
-    expect(find.text('Mon, Jan 6 2025'), findsOneWidget);
+    expect(find.text('Mon, Jan 6'), findsOneWidget);
   });
 
   testWidgets('shows the bar while removing, and says so if it fails', (

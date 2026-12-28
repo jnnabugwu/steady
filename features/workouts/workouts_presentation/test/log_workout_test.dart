@@ -229,7 +229,10 @@ void main() {
     testWidgets('says nothing about calories or Health writes beyond the '
         'storage line', (tester) async {
       await pump(tester, screen());
-      expect(find.textContaining('Kept on this iPhone only'), findsOneWidget);
+      expect(
+        find.textContaining('Kept on this iPhone, not in Apple Health'),
+        findsOneWidget,
+      );
       expect(find.textContaining('kcal'), findsNothing);
       expect(find.textContaining('calories burned'), findsNothing);
     });
@@ -276,10 +279,7 @@ void main() {
       );
       expect(find.byKey(const Key('todayWorkoutsCard')), findsOneWidget);
       expect(find.text('1 workout this week.'), findsOneWidget);
-      expect(
-        find.textContaining('Logged today: Swim · 30 min'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Logged today: Swim, 30 min'), findsOneWidget);
     });
 
     testWidgets("Today fills a plan item's stone", (tester) async {
@@ -310,7 +310,6 @@ void main() {
         data: WorkoutsData.empty.withLoggedWorkout(swim),
       );
       expect(find.byKey(const Key('weekLogged_l1')), findsOneWidget);
-      expect(find.text('1 logged by you'), findsOneWidget);
       await tester.tap(find.byKey(const Key('weekLoggedDelete_l1')));
       await tester.pump();
       expect(find.text('Delete Swim?'), findsOneWidget);

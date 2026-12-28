@@ -134,7 +134,7 @@ class FoodTodayCard extends ConsumerWidget {
               ),
             ),
           if (macros != null)
-            FoodMacroChips(
+            FoodMacroLine(
               key: const Key('foodTodayMacros'),
               totals: macros,
               semanticsPrefix: FoodLogCopy.eatenToday,

@@ -109,12 +109,12 @@ void main() {
     expect(find.byType(CravingBreather), findsOneWidget);
     expect(find.text(CravingBreather.pictureLine), findsOneWidget);
     expect(find.text('Breathe in'), findsOneWidget);
-    expect(find.text('Breath 1 of 6 · 1:00 left'), findsOneWidget);
+    expect(find.text('Breath 1 of 6, 1:00 left'), findsOneWidget);
     expectNoForbiddenCopy(tester);
 
     // It ends on its own, on the minute.
     await tester.pump(const Duration(milliseconds: 59900));
-    expect(find.text('Breath 6 of 6 · 0:01 left'), findsOneWidget);
+    expect(find.text('Breath 6 of 6, 0:01 left'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
     expect(find.byType(CravingBreather), findsNothing);
@@ -365,7 +365,7 @@ void main() {
       expect(text(tester, 'cravingBreatherCount'), '4');
       expect(
         text(tester, 'cravingBreatherProgress'),
-        'Breath 2 of 6 · 0:44 left',
+        'Breath 2 of 6, 0:44 left',
       );
     });
 
@@ -374,9 +374,9 @@ void main() {
       await tester.pump(const Duration(seconds: 22));
       expect(find.text('Hold'), findsOneWidget);
       expect(text(tester, 'cravingBreatherCount'), '2');
-      expect(text(tester, 'cravingBreatherProgress'), 'Box 2 of 6 · 1:14 left');
+      expect(text(tester, 'cravingBreatherProgress'), 'Box 2 of 6, 1:14 left');
       await tester.pump(const Duration(milliseconds: 73900));
-      expect(text(tester, 'cravingBreatherProgress'), 'Box 6 of 6 · 0:01 left');
+      expect(text(tester, 'cravingBreatherProgress'), 'Box 6 of 6, 0:01 left');
       await tester.pump(const Duration(milliseconds: 100));
       await tester.pump();
       expect(find.text('Still want it?'), findsOneWidget);
@@ -443,7 +443,7 @@ void main() {
     testWidgets('leaving the app pauses it', (tester) async {
       await open(tester, BreathingExercise.inAndOut);
       await tester.pump(const Duration(seconds: 5));
-      const before = 'Breath 1 of 6 · 0:55 left';
+      const before = 'Breath 1 of 6, 0:55 left';
       expect(text(tester, 'cravingBreatherProgress'), before);
 
       [
@@ -462,7 +462,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       expect(
         text(tester, 'cravingBreatherProgress'),
-        'Breath 2 of 6 · 0:50 left',
+        'Breath 2 of 6, 0:50 left',
       );
     });
 

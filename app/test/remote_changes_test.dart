@@ -70,7 +70,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('No days yet'), findsNothing);
-      expect(find.text('1,850 kcal eaten'), findsOneWidget);
+      expect(find.text('1,850'), findsOneWidget);
       expect(container.read(dailyMetricsRemoteRefreshProvider), 1);
     });
 
@@ -88,10 +88,10 @@ void main() {
 
       expect(container.read(metricsHistoryControllerProvider).isLoading, true);
       expect(find.byType(SteadySkeleton), findsNothing);
-      expect(find.text('1,850 kcal eaten'), findsOneWidget);
+      expect(find.text('1,850'), findsOneWidget);
 
       await tester.pumpAndSettle();
-      expect(find.text('2,100 kcal eaten'), findsOneWidget);
+      expect(find.text('2,100'), findsOneWidget);
     });
   });
 

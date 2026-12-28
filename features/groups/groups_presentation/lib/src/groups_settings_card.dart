@@ -54,7 +54,6 @@ class GroupsSettingsCard extends ConsumerWidget {
       child: SteadyLoading(
         loading: deleting.isLoading,
         label: GroupsManageCopy.deleting,
-        barOffset: 0,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

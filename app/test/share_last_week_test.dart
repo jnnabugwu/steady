@@ -161,8 +161,8 @@ void main() {
     tester,
   ) async {
     await openShare(tester);
-    expect(inStory(find.textContaining('WEEK OF FRI, DEC 18')), findsOneWidget);
-    expect(inStory(find.textContaining('THIS WEEK')), findsNothing);
+    expect(inStory(find.textContaining('Week of Fri, Dec 18')), findsOneWidget);
+    expect(inStory(find.textContaining('This week')), findsNothing);
     await share(tester);
 
     expect(shared, hasLength(1));

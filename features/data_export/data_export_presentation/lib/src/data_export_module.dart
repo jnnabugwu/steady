@@ -49,6 +49,12 @@ class DataExportModule extends ConsumerWidget {
     final hasSavedFoods = ref.watch(exportSavedFoodRepositoryProvider) != null;
     final hasPromises = ref.watch(exportPromiseRepositoryProvider) != null;
 
+    const summaries = 'summaries of your conversations with Charles';
+    final jsonAdds = [
+      if (hasPromises) 'promises',
+      if (hasSavedFoods) 'saved foods and meals',
+      if (hasCoach) summaries,
+    ];
     return SteadyFlatSections(
       child: Scaffold(
         headers: [_Header(onBack: onBack)],
@@ -105,19 +111,11 @@ class DataExportModule extends ConsumerWidget {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'The CSV has daily numbers and check-ins.' +
-                                  (hasCoach || hasSavedFoods || hasPromises
-                                      ? ' The JSON adds ' +
-                                            [
-                                              if (hasPromises) 'promises',
-                                              if (hasSavedFoods)
-                                                'saved foods and meals',
-                                              if (hasCoach)
-                                                'summaries of your '
-                                                    'conversations with Charles',
-                                            ].join(', ') +
-                                            '.'
-                                      : ''),
+                              [
+                                'The CSV has daily numbers and check-ins.',
+                                if (jsonAdds.isNotEmpty)
+                                  'The JSON adds ${jsonAdds.join(', ')}.',
+                              ].join(' '),
                               key: const Key('exportContentsLine'),
                               style: context.steadyType.body,
                             ),

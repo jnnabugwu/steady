@@ -725,14 +725,14 @@ no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log
 scrolls when taller than the screen). **Its top is a small landscape (#493)** with this week's boulders
 (`AddSheet.cairn`, which the app fills with checkin's `SmallWeekStack`), drawn by `ui_kit`'s `SteadySheet` and
 `SteadySheetScene` and left out on a short screen or with large text (`SteadySheetScene.fits`). **Grouped in
-1.3.2 (#310):** three tiles under "Add food" (#432) in one row, stacked with large text. **Photo** opens a short list in place (Snap a photo (#230)
+1.3.2 (#310):** three tiles under "Add food" (#432) in one row, stacked with large text. **Camera** opens a short list in place (Snap a photo (#230)
 where `foodPhotosAvailableProvider` is `true`, Scan a barcode (#238), Read a label (#239));
 **Describe** goes straight to Log food; **Search** opens a search row (it looks like a field and
 opens Search foods (#285), where the typing happens) and Add by hand. One group is open at a time,
-and a Photo tile with none of its three callbacks bound is left out. Closed, the sheet shows "Again": saved
+and a Camera tile with none of its three callbacks bound is left out. Closed, the sheet shows "Again": saved
 and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
 chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. **Four rows at the bottom (#432, #493)**,
-with line icons: Log a workout, Create a meal, Talk to Charles (`onCoachRequested`, `AddSheetChoice.coach`,
+each with its own small drawing (a dumbbell, a salad bowl and Charles): Log a workout, Create a meal, Talk to Charles (`onCoachRequested`, `AddSheetChoice.coach`,
 `addCoach`; the badge while not subscribed; it opens `CoachRoute`, whose own cards ask for the subscription, then
 consent) and "Having a craving?" (iPhone). One whose callback is `null` is left out (the Cal AI import left the
 sheet, #370). Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
@@ -754,7 +754,7 @@ wrapping itself in a bottom `SafeArea`.
 feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
 checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
 `FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles, with the
-day's protein, carbs and fat from Apple Health, every source, as labelled chips under its title;
+day's protein, carbs and fat from Apple Health, every source, on one line under its title;
 `macrosEatenOn`, #232) and the
 cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
 greeting, a bell to the notification center (iPhone only, below) and a gear that goes to Settings
@@ -1132,7 +1132,7 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   to at most 1.15 megapixels, EXIF and GPS dropped (`foodPhotoSize`, `ImageFoodPhotoShrinker`),
   shown with an optional line ("I ate half"), and Estimate goes back to Today like a described
   meal (`estimateMealInBackground` with the JPEG). "Describe it instead" replaces it with Log
-  food. Only the Food mode shows; Barcode and Label wait for their own issues. Up to 5 photo
+  food. Up to 5 photo
   estimates a day (`foodPhotoDailyLimit`, the proxy's `FOOD_PHOTO_DAILY_LIMIT`), counted apart
   from the 15 described ones; past it, the meal's row on Today says so like any limit
   (`foodEstimateLimitReachedCopy`), and describing it still works.
@@ -1146,7 +1146,7 @@ three are nested under `HomeRoute` and redirect home where `foodLogSupportAvaila
   with no estimate yet), `retryMealEstimate`, `discardPendingMeal` and `markMealReviewed`.
   Each request runs under `FoodBackgroundWork` (iOS's `beginBackgroundTask`, about 30
   seconds). Today's card shows each pending meal as a row in time order, never counted in a
-  total: estimating (the stages, a skeleton), ready ("About N cal · not counted until you
+  total: estimating (the stages, a skeleton), ready ("About N cal. Counts once you
   check it", Review), nothing found (Add by hand, Discard) or failed (why, Try again, Add by
   hand, Discard). A failure is kept in memory only; one that happened while the app was in the
   background (offline, server) leaves the meal estimating, and it's sent again on resume. A
@@ -1278,7 +1278,7 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   more, someone else gone from it, no longer a member at all, banned, name refused (theirs or the group's), too many tries, not
   whoever runs the group, a working code that isn't on this iPhone, server, storage.
 - **The Groups tab (#431)** is `/groups` (`GroupsRoute`) and `/groups/<id>` (`GroupRoute`), siblings with
-  one page key: the same `GroupsHomeModule`, changing in place. It shows "Stack with friends", or their
+  one page key: the same `GroupsHomeModule`, changing in place. It shows "Check in with friends", or their
   groups along the top (the first unless the route names one) with a + for Start and Join, and the picked
   group (`GroupView`) under them. It reads the groups again when the tab comes back up and on resume; a
   read that fails keeps them on screen. Anything that leads to a group goes to `GroupRoute`.

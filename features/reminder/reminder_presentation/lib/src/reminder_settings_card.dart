@@ -99,7 +99,8 @@ class _CheckInReminderSettingsCardState
           ),
           const SizedBox(height: 8),
           Text(
-            'An evening notification if you haven’t checked in. Press and hold it to answer.',
+            'An evening notification if you haven’t checked in. Press and '
+            'hold it to answer.',
             key: const Key('checkInReminderDescription'),
             style: context.steadyType.body,
           ),

@@ -44,9 +44,6 @@ abstract final class NotificationsCopy {
 
   /// Its button.
   static const String invite = 'Start or join a group';
-
-  /// Under the list, while a wave is in it.
-  static const String wavesStay = 'Waves stay here through the next day.';
 }
 
 /// Today's bell, beside the gear. It carries a small stone while something

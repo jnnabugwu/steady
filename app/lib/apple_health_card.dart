@@ -240,7 +240,8 @@ class AppleHealthCard extends ConsumerWidget {
         ),
         _ => (
           'Connected',
-          'Steady reads your last $healthHistoryDays days each time you open it and doesn’t store them.',
+          'Steady reads your last $healthHistoryDays days each time you open '
+              'it and doesn’t store them.',
         ),
       },
     };

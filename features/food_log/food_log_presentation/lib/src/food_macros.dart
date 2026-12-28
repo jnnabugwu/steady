@@ -11,32 +11,28 @@ typedef FoodMacroTotals = ({double? protein, double? carbs, double? fat});
 bool foodMacrosAreEmpty(FoodMacroTotals totals) =>
     totals.protein == null && totals.carbs == null && totals.fat == null;
 
-/// Protein, carbs and fat as quiet glass chips ("Protein 26 g"), each with
-/// its `ui_kit` swatch (`SteadyColors.protein`, `carbs`, `fat`), leaving
+/// Protein, carbs and fat on one line ("Protein 26 g, Carbs 40 g"), leaving
 /// out what [totals] doesn't have; nothing at all when it has none.
-///
-/// Every number is labelled, so colour is never the only cue, and no chip
-/// is ever coloured to judge (no red, no green, no "left").
-class FoodMacroChips extends StatelessWidget {
-  /// Creates the chips for [totals].
-  const FoodMacroChips({required this.totals, this.semanticsPrefix, super.key});
+class FoodMacroLine extends StatelessWidget {
+  /// Creates the line for [totals].
+  const FoodMacroLine({required this.totals, this.semanticsPrefix, super.key});
 
   /// What to show.
   final FoodMacroTotals totals;
 
-  /// Read before the chips by a screen reader ("Eaten today"), or `null`.
+  /// Read before the line by a screen reader ("Eaten today"), or `null`.
   final String? semanticsPrefix;
 
   @override
   Widget build(BuildContext context) {
-    final chips = [
+    final parts = [
       if (totals.protein case final grams?) ('Protein', grams),
       if (totals.carbs case final grams?) ('Carbs', grams),
       if (totals.fat case final grams?) ('Fat', grams),
     ];
-    if (chips.isEmpty) return const SizedBox.shrink();
+    if (parts.isEmpty) return const SizedBox.shrink();
     final texts = [
-      for (final (label, grams) in chips) '$label ${foodGramsLabel(grams)}',
+      for (final (label, grams) in parts) '$label ${foodGramsLabel(grams)}',
     ];
     final prefix = semanticsPrefix;
     return Semantics(

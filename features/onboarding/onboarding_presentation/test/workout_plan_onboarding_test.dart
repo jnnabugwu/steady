@@ -131,8 +131,11 @@ void main() {
       tester,
       record: const OnboardingRecord(step: OnboardingStep.health),
     );
-    expect(find.textContaining('your workouts'), findsOneWidget);
-    expect(find.byKey(const Key('onboardingSampleWorkouts')), findsOneWidget);
+    expect(find.textContaining('and workouts on Today'), findsOneWidget);
+    for (final (name, line) in OnboardingCopy.healthSampleRows) {
+      expect(find.widgetWithText(SteadyRow, name), findsOneWidget);
+      expect(find.text(line), findsWidgets);
+    }
   });
 
   testWidgets('screen 5 rows come from Health; "—" is left out; no days', (
@@ -341,7 +344,7 @@ void main() {
 
   test('screen 4 does not say workouts are never saved', () {
     expect(OnboardingCopy.healthReason, isNot(contains('never saves')));
-    expect(OnboardingCopy.healthReason, contains('on this phone'));
+    expect(OnboardingCopy.healthReason, contains('doesn’t keep the numbers'));
   });
 
   testWidgets('screen 9 shows both reminder switches off only with a plan', (

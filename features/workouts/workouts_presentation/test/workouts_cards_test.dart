@@ -134,7 +134,7 @@ void main() {
       await pump(tester, TodayWorkoutsCard(day: monday));
       expect(find.text('Tennis'), findsOneWidget);
       expect(find.text('2 of 3'), findsOneWidget);
-      expect(find.text('1 of 2 · 1 you said yes to'), findsOneWidget);
+      expect(find.text('1 of 2, 1 you said yes to'), findsOneWidget);
       // Tennis: 3 stones, 2 solid; Lift: 2 stones, 1 dashed.
       expect(find.byType(WorkoutStone), findsNWidgets(5));
       expect(
@@ -173,7 +173,7 @@ void main() {
       // One answer and it's gone; the answer is kept and shows as a dashed
       // stone, apart from a recorded one.
       expect(find.byKey(const Key('workoutQuestionYes')), findsNothing);
-      expect(find.text('1 of 3 · 1 you said yes to'), findsOneWidget);
+      expect(find.text('1 of 3, 1 you said yes to'), findsOneWidget);
       expect(repo.data.answers.single.planItemId, 'tennis');
       expect(
         find.byWidgetPredicate(
@@ -257,7 +257,7 @@ void main() {
         workout('walking', DateTime(2026, 12, 14, 12), minutes: 42),
       ];
       await pump(tester, TodayWorkoutsCard(day: monday));
-      expect(find.text('Also today: Walking · 42 min'), findsOneWidget);
+      expect(find.text('Also today: Walking, 42 min'), findsOneWidget);
     });
 
     testWidgets('workouts with no plan still show the card', (tester) async {
@@ -320,7 +320,7 @@ void main() {
       tester,
     ) async {
       final container = await pump(tester, TodayWorkoutsCard(day: monday));
-      expect(find.text('0 of 3 · planned for today'), findsOneWidget);
+      expect(find.text('0 of 3, planned for today'), findsOneWidget);
       health.workouts = [workout('tennis', DateTime(2026, 12, 14, 8))];
       container.invalidate(recordedWorkoutsProvider);
       await tester.pump(const Duration(seconds: 1));
@@ -331,9 +331,7 @@ void main() {
   });
 
   group('WeekWorkoutsCard', () {
-    testWidgets('rows by day, Other, totals from Health only and a list', (
-      tester,
-    ) async {
+    testWidgets('rows by day, Other and a list', (tester) async {
       repo.data = repo.data
           .withLink('walking', null)
           .withAnswer(
@@ -350,20 +348,12 @@ void main() {
       ];
       await pump(tester, WeekWorkoutsCard(day: monday, onEditPlan: () {}));
       expect(find.text('Workouts this week'), findsOneWidget);
-      // Three recorded plus one yes.
-      expect(find.text('4 so far'), findsOneWidget);
       expect(find.byKey(const Key('weekWorkoutsRow_tennis')), findsOneWidget);
       expect(find.byKey(const Key('weekWorkoutsRow_lift')), findsOneWidget);
       expect(find.byKey(const Key('weekWorkoutsRow_other')), findsOneWidget);
-      // Health's workouts only: 3 workouts, 2 h 30 min, 900 kcal. The yes
-      // adds nothing.
-      expect(
-        find.text('3 recorded · 2 h 30 min · 900 kcal burned in them'),
-        findsOneWidget,
-      );
       expect(find.text('Walking'), findsOneWidget);
       expect(
-        find.textContaining('Sat, Dec 12 · 45 min · 400 kcal'),
+        find.textContaining('Sat, Dec 12, 45 min, 400 cal'),
         findsOneWidget,
       );
       expect(find.byKey(const Key('weekWorkoutsEditPlan')), findsOneWidget);
@@ -378,7 +368,6 @@ void main() {
         workout('tableTennis', DateTime(2026, 12, 13, 9)),
       ];
       await pump(tester, WeekWorkoutsCard(day: monday));
-      expect(find.text('1 so far'), findsOneWidget);
       expect(find.byKey(const Key('weekWorkoutsRow_other')), findsOneWidget);
     });
 
@@ -390,7 +379,6 @@ void main() {
 
     testWidgets('a plan with nothing recorded says so, calmly', (tester) async {
       await pump(tester, WeekWorkoutsCard(day: monday));
-      expect(find.text('0 so far'), findsOneWidget);
       expect(
         find.text('Nothing recorded in Apple Health yet this week.'),
         findsOneWidget,
@@ -470,7 +458,7 @@ void main() {
       await pump(tester, TodayWorkoutsCard(day: monday));
       expect(find.byKey(const Key('workoutMany_lift')), findsOneWidget);
       expect(find.text('8×'), findsOneWidget);
-      expect(find.text('8 this week · 5 planned'), findsOneWidget);
+      expect(find.text('8 this week, 5 planned'), findsOneWidget);
       expect(find.byType(WorkoutStone), findsNothing);
       expect(
         find.bySemanticsLabel(RegExp('Lift: 8 this week, 5 planned')),
@@ -494,7 +482,7 @@ void main() {
       );
       await pump(tester, TodayWorkoutsCard(day: monday));
       expect(
-        find.text('8 this week · 5 planned · 1 you said yes to'),
+        find.text('8 this week, 5 planned, 1 you said yes to'),
         findsOneWidget,
       );
     });
