@@ -56,6 +56,7 @@ import 'package:steady/onboarding.dart';
 import 'package:steady/pdfium.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/remote_changes.dart';
+import 'package:steady/review_prompt.dart';
 import 'package:steady/screen_tracking.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:steady/workout_reminders.dart';
@@ -105,6 +106,9 @@ Future<void> main() async {
       ),
       notificationsSeenStoreProvider.overrideWithValue(
         FileNotificationsSeenStore(notificationsSeenFile),
+      ),
+      reviewAskedStoreProvider.overrideWithValue(
+        const FileReviewAskedStore(reviewPromptFile),
       ),
       appearanceStoreProvider.overrideWithValue(appearanceStore),
       launchAppearanceProvider.overrideWithValue(appearance),

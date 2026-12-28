@@ -1,6 +1,6 @@
 # Steady Privacy Policy
 
-Effective 25 December 2026.
+Effective 27 December 2026.
 
 Steady is an app for iPhone and Mac that shows your daily calories and a simple end-of-day
 check-in. This policy describes what the app does with your data.
@@ -103,6 +103,12 @@ Where your answers go:
   your permission again before anything is sent.
 - "Where did you hear about Steady?" isn't stored. The answer is sent as one anonymous usage
   event, unless you've turned usage sharing off (see "Anonymous usage events").
+
+## Asking for a review
+
+After a few check-ins, Steady may ask iOS to show Apple's review prompt. Steady keeps how many check-ins
+you had when it asked, on your iPhone only, so it asks at most twice. Apple doesn't tell Steady whether
+the prompt appeared or what you answered. A review you write goes to the App Store, under Apple's terms.
 
 ## Craving check-ins
 

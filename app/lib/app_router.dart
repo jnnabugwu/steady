@@ -156,6 +156,7 @@ import 'package:steady/onboarding_promise.dart';
 import 'package:steady/onboarding_workouts.dart';
 import 'package:steady/privacy_card.dart';
 import 'package:steady/providers.dart';
+import 'package:steady/review_prompt.dart';
 import 'package:steady/sample_data_card.dart';
 import 'package:steady/story_share.dart';
 import 'package:steady/story_video.dart';
@@ -489,14 +490,26 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       onFriendRequested: (id) => GroupRoute(groupId: id).go(context),
       child: TodayScreen(
         onCheckInCompleted: () {
+          final takes = MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : TodayCheckIn.shimmy;
+          // Maybe Apple's review prompt, once the stone has landed.
+          unawaited(
+            container
+                .read(reviewPromptProvider.notifier)
+                .stoneSaved(
+                  takes: takes,
+                  todayIsOnTop: () =>
+                      context.mounted &&
+                      container.read(routerProvider).state.matchedLocation ==
+                          const HomeRoute().location &&
+                      !Navigator.of(context, rootNavigator: true).canPop(),
+                ),
+          );
           if (!container.read(groupsSupportAvailableProvider)) return;
           container
               .read(stoneLandingProvider.notifier)
-              .stoneSaved(
-                takes: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : TodayCheckIn.shimmy,
-              );
+              .stoneSaved(takes: takes);
         },
         onSettingsRequested: () {
           _tapped(context, AnalyticsButton.todaySettings);
@@ -903,6 +916,8 @@ class SettingsRoute extends GoRouteData with $SettingsRoute {
         },
       ),
       const SampleDataCard(),
+      // The App Store's review page. Renders nothing off the iPhone.
+      const RateSteadyCard(),
       const PrivacyCard(),
       // Open Food Facts' credit (#238, ODbL), where barcodes are looked up.
       if (ProviderScope.containerOf(

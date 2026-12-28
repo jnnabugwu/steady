@@ -305,6 +305,9 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   tabs (#502). Decision records: "A day is a grey boulder, and its size says how
   it went", "Light by day, dark from 6 PM", "Today is a landscape, with no cards", "Week, Groups and the sheets
   are landscapes too", "The tab bar is flat, and the tabs swipe".
+- **Asking for a review** (not tried on a phone). Apple's own review prompt, after the third stone and once
+  more 27 stones later, never after "Not today". Settings → Rate Steady opens the App Store's review page any
+  time. Decision record: "Asking for a review, after three stones".
 
 ---
 
