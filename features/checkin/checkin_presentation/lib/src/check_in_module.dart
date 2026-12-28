@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:checkin_presentation/src/cairn_week_card.dart';
 import 'package:checkin_presentation/src/check_in_card.dart';
+import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/share_week_dialog.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:ui_kit/ui_kit.dart';
 
 /// The check-in screen for one calendar day, in the Pass 02 "Native Glass"
 /// style (§10, artboard "A2 · Native Glass, stacked week").
@@ -45,28 +47,40 @@ class CheckInModule extends StatelessWidget {
     // calendar day.
     final day = DateTime(date.year, date.month, date.day);
 
-    return Scaffold(
-      headers: const [AppBar(title: Text('Check-in'))],
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _maxWidth),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
-                children: [
-                  CheckInCard(
-                    date: day,
-                    onCheckInCompleted: onCheckInCompleted,
-                  ),
-                  CairnWeekCard(
-                    date: day,
-                    onShare: () =>
-                        unawaited(showShareWeekDialog(context, date: day)),
-                  ),
-                ],
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(dayAndDate(day)),
+          ),
+        ],
+        child: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              SteadyFlatSections.margin,
+              12,
+              SteadyFlatSections.margin,
+              24,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: _maxWidth),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: SteadyFlatSections.spacing,
+                  children: [
+                    CheckInCard(
+                      date: day,
+                      onCheckInCompleted: onCheckInCompleted,
+                    ),
+                    CairnWeekCard(
+                      date: day,
+                      onShare: () =>
+                          unawaited(showShareWeekDialog(context, date: day)),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

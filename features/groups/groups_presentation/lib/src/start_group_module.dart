@@ -47,7 +47,7 @@ class StartGroupModule extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => GroupsPage(
-    title: GroupsCopy.title,
+    title: GroupsCopy.start,
     onBack: onBack,
     busy: ref.watch(startGroupControllerProvider).isLoading,
     child: GroupEntryGate(
@@ -136,7 +136,6 @@ class _StartFormState extends ConsumerState<_StartForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 20,
         children: [
-          const GroupsHeading(GroupsCopy.start),
           GroupsField(
             fieldKey: const Key('startGroupYourName'),
             label: GroupsCopy.yourName,

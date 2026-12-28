@@ -123,40 +123,37 @@ class _SubscriptionSettingsCardState
               ),
             ],
             if (!notConfigured) ...[
-              const SizedBox(height: 14),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 28,
                 children: [
                   if (value != null && !value.isActive)
-                    OutlineButton(
+                    SteadyLink(
+                      'See plans',
                       key: const Key('subscriptionSeePlans'),
                       onPressed: widget.onPlansRequested,
-                      child: const Text('See plans'),
                     ),
                   if (value != null &&
                       value.access != SubscriptionAccess.none &&
                       value.manageUrl != null)
-                    OutlineButton(
+                    SteadyLink(
+                      'Manage subscription',
                       key: const Key('subscriptionManage'),
-                      leading: const Icon(LucideIcons.externalLink),
                       onPressed: () => widget.onLinkRequested(value.manageUrl!),
-                      child: const Text('Manage subscription'),
                     ),
                   if (status case AsyncError() when value == null)
-                    OutlineButton(
+                    SteadyLink(
+                      'Try again',
                       key: const Key('subscriptionRetry'),
                       onPressed: () => unawaited(
                         ref
                             .read(subscriptionStatusControllerProvider.notifier)
                             .refreshSubscription(),
                       ),
-                      child: const Text('Try again'),
                     ),
-                  OutlineButton(
+                  SteadyLink(
+                    PaywallCopy.restore,
                     key: const Key('subscriptionRestore'),
                     onPressed: _restoring ? null : () => unawaited(_restore()),
-                    child: const Text(PaywallCopy.restore),
                   ),
                 ],
               ),

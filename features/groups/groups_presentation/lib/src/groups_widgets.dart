@@ -36,33 +36,41 @@ class GroupsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !busy,
-    child: Scaffold(
-      headers: [
-        AppBar(
-          leading: [
-            if (onBack != null)
-              Semantics(
-                label: 'Back',
-                button: true,
-                child: IconButton.ghost(
-                  key: const Key('groupsBack'),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                  onPressed: busy ? null : onBack,
+    child: SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            leading: [
+              if (onBack != null)
+                Semantics(
+                  label: 'Back',
+                  button: true,
+                  child: IconButton.ghost(
+                    key: const Key('groupsBack'),
+                    icon: const Icon(LucideIcons.chevronLeft),
+                    onPressed: busy ? null : onBack,
+                  ),
                 ),
+            ],
+            title: Text(title),
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const Key('groupsScroll'),
+            padding: const EdgeInsets.fromLTRB(
+              SteadyFlatSections.margin,
+              12,
+              SteadyFlatSections.margin,
+              24,
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxWidth),
+                child: child,
               ),
-          ],
-          title: Text(title),
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          key: const Key('groupsScroll'),
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: maxWidth),
-              child: child,
             ),
           ),
         ),

@@ -109,48 +109,31 @@ class _SavedFoodsSettingsCardState
             const SizedBox(height: 8),
             if (count != null) ...[
               Text(
-                '${FoodLogCopy.savedFoodsCount(foodCount!)} · '
+                '${FoodLogCopy.savedFoodsCount(foodCount!)}, '
                 '${FoodLogCopy.mealsCount(mealCount!)}',
                 key: const Key('savedFoodsCount'),
                 style: context.steadyType.body.copyWith(
                   color: context.steadyColors.textPrimary,
                 ),
               ),
-              const SizedBox(height: 4),
             ],
-            Text(
-              FoodLogCopy.savedFoodsStorageLine,
-              key: const Key('savedFoodsStorageLine'),
-              style: context.steadyType.body,
-            ),
-            const SizedBox(height: 16),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 28,
               children: [
-                SizedBox(
-                  height: 44,
-                  child: OutlineButton(
-                    key: const Key('savedFoodsEditButton'),
-                    onPressed: _deleting || (count ?? 0) == 0
-                        ? null
-                        : widget.onEditRequested,
-                    child: const Text(FoodLogCopy.editSavedFoods),
-                  ),
+                SteadyLink(
+                  'Edit',
+                  key: const Key('savedFoodsEditButton'),
+                  onPressed: _deleting || (count ?? 0) == 0
+                      ? null
+                      : widget.onEditRequested,
                 ),
-                SizedBox(
-                  height: 44,
-                  child: OutlineButton(
-                    key: const Key('savedFoodsDeleteButton'),
-                    leading: Icon(LucideIcons.trash2, color: destructive),
-                    onPressed: _deleting || (count ?? 0) == 0
-                        ? null
-                        : () => unawaited(_confirmAndDelete()),
-                    child: Text(
-                      FoodLogCopy.deleteSavedFoods,
-                      style: TextStyle(color: destructive),
-                    ),
-                  ),
+                SteadyLink(
+                  'Delete all',
+                  key: const Key('savedFoodsDeleteButton'),
+                  onPressed: _deleting || (count ?? 0) == 0
+                      ? null
+                      : () => unawaited(_confirmAndDelete()),
+                  color: destructive,
                 ),
               ],
             ),

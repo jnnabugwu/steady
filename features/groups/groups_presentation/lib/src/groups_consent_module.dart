@@ -50,103 +50,106 @@ class GroupsConsentModule extends ConsumerWidget {
     final consent = ref.watch(groupsConsentGivenProvider);
     final saving = consent.isLoading;
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          leading: [
-            Semantics(
-              label: 'Close',
-              button: true,
-              child: IconButton.ghost(
-                key: const Key('groupsConsentClose'),
-                icon: const Icon(LucideIcons.x),
-                // Not mid-save: the answer being written is the one shown.
-                onPressed: saving ? null : onNotNow,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            leading: [
+              Semantics(
+                label: 'Close',
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('groupsConsentClose'),
+                  icon: const Icon(LucideIcons.x),
+                  // Not mid-save: the answer being written is the one shown.
+                  onPressed: saving ? null : onNotNow,
+                ),
               ),
-            ),
-          ],
-          title: const Text('Groups'),
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          key: const Key('groupsConsentScroll'),
-          padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: maxWidth),
-              child: Column(
-                key: const Key('groupsConsentScreen'),
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      GroupsConsent.title,
-                      style: context.steadyType.headline,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  const _Section(
-                    title: GroupsConsent.sharedTitle,
-                    lines: GroupsConsent.shared,
-                  ),
-                  const SizedBox(height: 12),
-                  const _Section(
-                    title: GroupsConsent.neverSharedTitle,
-                    lines: GroupsConsent.neverShared,
-                  ),
-                  const SizedBox(height: 12),
-                  const _Section(
-                    title: GroupsConsent.keptTitle,
-                    lines: GroupsConsent.kept,
-                  ),
-                  const SizedBox(height: 12),
-                  const _Section(
-                    title: GroupsConsent.wavesTitle,
-                    lines: [GroupsConsent.waves],
-                    bullets: false,
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 44),
-                      child: GhostButton(
-                        key: const Key('groupsConsentPrivacy'),
-                        onPressed: onPrivacyPolicyRequested,
-                        trailing: const Icon(LucideIcons.chevronRight),
-                        child: const Text(GroupsConsent.privacyPolicy),
+            ],
+            title: const Text('Groups'),
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            key: const Key('groupsConsentScroll'),
+            padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: maxWidth),
+                child: Column(
+                  key: const Key('groupsConsentScreen'),
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        GroupsConsent.title,
+                        style: context.steadyType.headline,
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (consent case AsyncError()) ...[
-                    Text(
-                      "Couldn't save that on this iPhone. Try again.",
-                      key: const Key('groupsConsentError'),
-                      style: context.steadyType.body,
+                    const SizedBox(height: 16),
+                    const _Section(
+                      title: GroupsConsent.sharedTitle,
+                      lines: GroupsConsent.shared,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: SteadyFlatSections.spacing),
+                    const _Section(
+                      title: GroupsConsent.neverSharedTitle,
+                      lines: GroupsConsent.neverShared,
+                    ),
+                    const SizedBox(height: SteadyFlatSections.spacing),
+                    const _Section(
+                      title: GroupsConsent.keptTitle,
+                      lines: GroupsConsent.kept,
+                    ),
+                    const SizedBox(height: SteadyFlatSections.spacing),
+                    const _Section(
+                      title: GroupsConsent.wavesTitle,
+                      lines: [GroupsConsent.waves],
+                      bullets: false,
+                    ),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 44),
+                        child: GhostButton(
+                          key: const Key('groupsConsentPrivacy'),
+                          onPressed: onPrivacyPolicyRequested,
+                          trailing: const Icon(LucideIcons.chevronRight),
+                          child: const Text(GroupsConsent.privacyPolicy),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (consent case AsyncError()) ...[
+                      Text(
+                        "Couldn't save that on this iPhone. Try again.",
+                        key: const Key('groupsConsentError'),
+                        style: context.steadyType.body,
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: PrimaryButton(
+                        key: const Key('groupsConsentAgree'),
+                        onPressed: saving ? null : () => unawaited(_agree(ref)),
+                        child: const Center(child: Text(GroupsConsent.agree)),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      child: OutlineButton(
+                        key: const Key('groupsConsentNotNow'),
+                        onPressed: saving ? null : onNotNow,
+                        child: const Center(child: Text(GroupsConsent.notNow)),
+                      ),
+                    ),
                   ],
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: PrimaryButton(
-                      key: const Key('groupsConsentAgree'),
-                      onPressed: saving ? null : () => unawaited(_agree(ref)),
-                      child: const Center(child: Text(GroupsConsent.agree)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 52),
-                    child: OutlineButton(
-                      key: const Key('groupsConsentNotNow'),
-                      onPressed: saving ? null : onNotNow,
-                      child: const Center(child: Text(GroupsConsent.notNow)),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

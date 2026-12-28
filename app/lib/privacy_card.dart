@@ -45,20 +45,11 @@ class _PrivacyCardState extends ConsumerState<PrivacyCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Privacy', style: context.steadyType.cardTitle),
-          const SizedBox(height: 8),
-          Text(
-            'What Steady stores, where it keeps it, and how to delete it.',
-            style: context.steadyType.body,
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 44,
-            child: OutlineButton(
-              key: const Key('privacyPolicyButton'),
-              leading: const Icon(LucideIcons.shieldCheck),
-              onPressed: _open,
-              child: const Text('Privacy policy'),
-            ),
+          SteadyLink(
+            'Privacy policy',
+            key: const Key('privacyPolicyButton'),
+            onPressed: _open,
+            chevron: true,
           ),
           if (_failed) ...[
             const SizedBox(height: 12),

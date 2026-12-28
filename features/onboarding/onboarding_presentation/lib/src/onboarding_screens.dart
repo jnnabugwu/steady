@@ -168,8 +168,8 @@ class HealthScreen extends StatelessWidget {
   );
 }
 
-/// A static sample of Today's tiles, drawn with `ui_kit`'s [MetricTile]:
-/// no Health data is read before the permission.
+/// A static sample of Today's rows: no Health data is read before the
+/// permission.
 class HealthPreview extends StatelessWidget {
   /// Creates the sample.
   const HealthPreview({super.key});
@@ -183,109 +183,33 @@ class HealthPreview extends StatelessWidget {
       Semantics(
         container: true,
         label: OnboardingCopy.healthPreviewCaption,
-        child: const Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
+        child: Column(
           children: [
-            Expanded(
-              child: MetricTile(
-                label: 'Eaten',
-                value: '1,840',
-                unit: 'kcal',
-                accent: MetricAccent.caloriesEaten,
-                dailyValues: [1720, 2050, 1610, 1930, 1880, 2140, 1840],
+            SteadyRow(
+              label: 'Eaten',
+              value: '1,840 cal',
+              valueColor: MetricAccent.caloriesEaten.colorIn(
+                context.steadyColors,
               ),
             ),
-            Expanded(
-              child: MetricTile(
-                label: 'Burned',
-                value: '2,310',
-                unit: 'kcal',
-                accent: MetricAccent.caloriesBurned,
-                dailyValues: [2240, 2410, 2180, 2290, 2360, 2520, 2310],
+            SteadyRow(
+              label: 'Burned',
+              value: '2,310 cal',
+              valueColor: MetricAccent.caloriesBurned.colorIn(
+                context.steadyColors,
               ),
             ),
-            Expanded(
-              child: MetricTile(
-                label: 'Steps',
-                value: '7,412',
-                accent: MetricAccent.steps,
-                dailyValues: [6200, 9100, 5400, 8300, 7000, 10400, 7412],
-              ),
+            SteadyRow(
+              label: 'Steps',
+              value: '7,412',
+              valueColor: MetricAccent.steps.colorIn(context.steadyColors),
             ),
+            for (final (name, line) in OnboardingCopy.healthSampleRows)
+              SteadyRow(label: name, value: line),
           ],
         ),
       ),
-      const SizedBox(height: 8),
-      const _SampleWorkoutsCard(),
     ],
-  );
-}
-
-/// A static sample of Today's workouts card (#293), under the tiles. Drawn
-/// by hand: no workout is read before the permission.
-class _SampleWorkoutsCard extends StatelessWidget {
-  const _SampleWorkoutsCard();
-
-  @override
-  Widget build(BuildContext context) => GlassCard(
-    key: const Key('onboardingSampleWorkouts'),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    OnboardingCopy.healthSampleWeek.toUpperCase(),
-                    style: context.steadyType.body.copyWith(
-                      fontSize: 12,
-                      color: context.steadyColors.textTertiary,
-                    ),
-                  ),
-                  Text(
-                    OnboardingCopy.healthSampleWorkouts,
-                    style: context.steadyType.body.copyWith(
-                      color: context.steadyColors.textPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              OnboardingCopy.healthSamplePlan,
-              style: context.steadyType.body.copyWith(
-                color: context.steadyColors.accentTeal,
-              ),
-            ),
-          ],
-        ),
-        for (final (name, line) in OnboardingCopy.healthSampleRows)
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: context.steadyType.body.copyWith(
-                  color: context.steadyColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Text(
-                line,
-                style: context.steadyType.body.copyWith(
-                  color: context.steadyColors.textTertiary,
-                ),
-              ),
-            ],
-          ),
-      ],
-    ),
   );
 }
 

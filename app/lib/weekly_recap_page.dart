@@ -81,42 +81,44 @@ class WeeklyRecapPage extends ConsumerWidget {
     ].any((read) => !read.hasValue && !read.hasError);
     final loading = waiting || stack.isLoading || health.isLoading;
 
-    return Scaffold(
-      child: SafeArea(
-        child: ListView(
-          key: const Key('weeklyRecapScroll'),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          children: [
-            _Header(week: week, onClosed: onClosed),
-            const SizedBox(height: 18),
-            SteadyLoading(
-              loading: loading,
-              label: 'Loading your recap',
-              skeleton: const _RecapSkeleton(),
-              child: waiting
-                  ? null
-                  : switch (stack) {
-                      AsyncValue(:final error?) => _RecapError(
-                        message: error is Failure
-                            ? "Couldn't load last week: ${error.message}"
-                            : "Couldn't load last week.",
-                        onRetry: () => ref.invalidate(
-                          weekCardControllerProvider(week.start),
+    return SteadyFlatSections(
+      child: Scaffold(
+        child: SafeArea(
+          child: ListView(
+            key: const Key('weeklyRecapScroll'),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            children: [
+              _Header(week: week, onClosed: onClosed),
+              const SizedBox(height: 18),
+              SteadyLoading(
+                loading: loading,
+                label: 'Loading your recap',
+                skeleton: const _RecapSkeleton(),
+                child: waiting
+                    ? null
+                    : switch (stack) {
+                        AsyncValue(:final error?) => _RecapError(
+                          message: error is Failure
+                              ? "Couldn't load last week: ${error.message}"
+                              : "Couldn't load last week.",
+                          onRetry: () => ref.invalidate(
+                            weekCardControllerProvider(week.start),
+                          ),
                         ),
-                      ),
-                      AsyncValue(:final value?) => _content(
-                        context,
-                        today: today,
-                        week: week,
-                        stack: value,
-                        promise: promises?.value?.current?.text,
-                        health: health.value ?? const {},
-                        unit: unit.value,
-                      ),
-                      _ => null,
-                    },
-            ),
-          ],
+                        AsyncValue(:final value?) => _content(
+                          context,
+                          today: today,
+                          week: week,
+                          stack: value,
+                          promise: promises?.value?.current?.text,
+                          health: health.value ?? const {},
+                          unit: unit.value,
+                        ),
+                        _ => null,
+                      },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -138,7 +140,7 @@ class WeeklyRecapPage extends ConsumerWidget {
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
+      spacing: SteadyFlatSections.spacing,
       children: [
         GlassCard(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -146,23 +148,10 @@ class WeeklyRecapPage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (promise != null) ...[
-                MergeSemantics(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 4,
-                    children: [
-                      Text(
-                        'Last week I promised'.toUpperCase(),
-                        semanticsLabel: 'Last week I promised',
-                        style: context.steadyType.eyebrow,
-                      ),
-                      Text(
-                        promise,
-                        key: const Key('recapPromise'),
-                        style: context.steadyType.cardTitle,
-                      ),
-                    ],
-                  ),
+                Text(
+                  'Your promise: $promise',
+                  key: const Key('recapPromise'),
+                  style: context.steadyType.body.copyWith(fontSize: 16),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -171,17 +160,6 @@ class WeeklyRecapPage extends ConsumerWidget {
                 today: today,
                 promised: promise != null,
                 showHeading: false,
-                // The calories-eaten rule (#199), as on Today's stack.
-                liveCaloriesEaten: {
-                  for (final MapEntry(key: day, value: totals)
-                      in health.entries)
-                    day: ?totals.caloriesEatenOther,
-                },
-                addedCaloriesEaten: {
-                  for (final MapEntry(key: day, value: totals)
-                      in health.entries)
-                    day: ?totals.caloriesEatenSteady,
-                },
               ),
             ],
           ),
@@ -200,30 +178,6 @@ class WeeklyRecapPage extends ConsumerWidget {
             unit: unit,
             onLogWeight: onLogWeight,
           ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            spacing: 4,
-            children: [
-              Text(
-                'That was last week. This one matters more.',
-                textAlign: TextAlign.center,
-                style: context.steadyType.body.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: context.steadyColors.accentTeal,
-                ),
-              ),
-              Text(
-                'This recap is here through Saturday.',
-                textAlign: TextAlign.center,
-                style: context.steadyType.body.copyWith(
-                  fontSize: 13,
-                  color: context.steadyColors.textTertiary,
-                ),
-              ),
-            ],
-          ),
-        ),
         ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 48),
           child: PrimaryButton(
@@ -280,7 +234,7 @@ class _Header extends StatelessWidget {
               style: context.steadyType.body.copyWith(
                 fontSize: 13,
                 height: 1.3,
-                color: context.steadyColors.accentTeal,
+                color: context.steadyColors.textSecondary,
               ),
             ),
           ],

@@ -316,7 +316,7 @@ void main() {
       expect(find.byKey(const Key('foodLogItemRoughGuess0')), findsNothing);
       expect(find.text('No calories, so it isn’t saved.'), findsOneWidget);
       expect(find.text('About 370 cal'), findsOneWidget);
-      expect(find.text('Protein 12 g'), findsOneWidget);
+      expect(find.textContaining('Protein 12 g'), findsWidgets);
       expect(
         find.text('Estimates can be off. Change any number before you save.'),
         findsOneWidget,
@@ -339,14 +339,16 @@ void main() {
       expect(find.text('About 330 cal'), findsOneWidget);
     });
 
-    testWidgets('macros (#232): per item and as chips, changed like the '
+    testWidgets('macros (#232): per item and for the meal, changed like the '
         'calories, and nothing reaches Health until Save', (tester) async {
       await openReview(tester);
-      expect(find.text('Protein 12 g · Carbs 2 g · Fat 14 g'), findsOneWidget);
-      expect(find.byKey(const Key('foodLogMacroTotals')), findsOneWidget);
-      expect(find.text('Protein 12 g'), findsOneWidget);
-      expect(find.text('Carbs 2 g'), findsOneWidget);
-      expect(find.text('Fat 14 g'), findsOneWidget);
+      Finder totals(String text) => find.descendant(
+        of: find.byKey(const Key('foodLogMacroTotals')),
+        matching: find.text(text),
+      );
+      // One item has macros, so its line and the meal's say the same.
+      expect(find.text('Protein 12 g, Carbs 2 g, Fat 14 g'), findsNWidgets(2));
+      expect(totals('Protein 12 g, Carbs 2 g, Fat 14 g'), findsOneWidget);
       // An estimate is never written on its own.
       expect(fakes.log.entries, isEmpty);
 
@@ -357,10 +359,8 @@ void main() {
       await tester.pump();
       await tapKey(tester, 'foodLogItemDone');
       await tester.pumpAndSettle();
-      expect(find.text('Protein 10 g · Carbs 16 g'), findsOneWidget);
-      expect(find.text('Protein 22 g'), findsOneWidget);
-      expect(find.text('Carbs 18 g'), findsOneWidget);
-      expect(find.text('Fat 14 g'), findsOneWidget);
+      expect(find.text('Protein 10 g, Carbs 16 g'), findsOneWidget);
+      expect(totals('Protein 22 g, Carbs 18 g, Fat 14 g'), findsOneWidget);
       expect(fakes.log.entries, isEmpty);
 
       await tapKey(tester, 'foodLogSave');

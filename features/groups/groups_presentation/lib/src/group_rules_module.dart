@@ -56,11 +56,9 @@ class GroupRulesModule extends StatelessWidget {
   static Widget _rules(BuildContext context, FriendGroup group) => Column(
     key: const Key('groupRules'),
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
+    spacing: SteadyFlatSections.spacing,
     children: [
-      GroupsHeading(group.name),
       GroupsSection(
-        title: GroupsManageCopy.rules,
         children: _lines(context, GroupsManageCopy.generalRules(group)),
       ),
       if (group.youRunIt)

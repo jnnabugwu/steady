@@ -1,5 +1,4 @@
 import 'package:health_sync_domain/health_sync_domain.dart';
-import 'package:metrics_presentation/src/live_health.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -53,9 +52,7 @@ class TodayWeightCard extends StatelessWidget {
     final onLog = onLogWeight;
     final row = SteadyRow(
       label: 'Weight trend',
-      detail:
-          '$todayLine. The trend smooths out the last '
-          '$healthHistoryDays days.',
+      detail: todayLine,
       value: '${trend.value} ${trend.unit}',
       semanticsLabel: 'Weight trend, ${trend.value} ${trend.unit}. $todayLine.',
       divider: false,
@@ -86,7 +83,6 @@ class TodayLogWeightCard extends StatelessWidget {
     return SteadyRow(
       key: const Key('todayLogWeightCard'),
       label: 'Weight',
-      detail: 'Log a weigh-in. It’s saved to Apple Health.',
       trailing: _LogWeight(onPressed: onLogWeight),
       divider: false,
     );

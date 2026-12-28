@@ -54,7 +54,6 @@ class GroupsSettingsCard extends ConsumerWidget {
       child: SteadyLoading(
         loading: deleting.isLoading,
         label: GroupsManageCopy.deleting,
-        barOffset: SteadyLoading.barOffsetInPadding(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -72,20 +71,14 @@ class GroupsSettingsCard extends ConsumerWidget {
               Text(line, style: context.steadyType.body),
             ],
             ...children,
-            const SizedBox(height: 16),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: OutlineButton(
-                key: const Key('groupsDeleteData'),
-                leading: Icon(LucideIcons.trash2, color: destructive),
-                onPressed: deleting.isLoading
-                    ? null
-                    : () => unawaited(_delete(context, ref)),
-                child: Text(
-                  GroupsManageCopy.deleteData,
-                  style: TextStyle(color: destructive),
-                ),
-              ),
+
+            SteadyLink(
+              GroupsManageCopy.deleteData,
+              key: const Key('groupsDeleteData'),
+              onPressed: deleting.isLoading
+                  ? null
+                  : () => unawaited(_delete(context, ref)),
+              color: destructive,
             ),
             if (status != null) ...[
               const SizedBox(height: 8),

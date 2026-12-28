@@ -304,12 +304,12 @@ void main() {
       await logEarlier('Latte', '12 oz', 190, 8);
       await pump(tester);
       await tester.pumpAndSettle();
-      expect(find.text('SAVED'), findsOneWidget);
-      expect(find.text('RECENT'), findsOneWidget);
+      expect(find.text('Saved foods'), findsOneWidget);
+      expect(find.text('Recent foods'), findsOneWidget);
       expect(find.text('Oatmeal'), findsOneWidget);
       expect(find.text('Latte'), findsOneWidget);
-      expect(find.text('1 cup · 155 cal'), findsOneWidget);
-      expect(find.text('12 oz · 190 cal'), findsOneWidget);
+      expect(find.text('1 cup, 155 cal'), findsOneWidget);
+      expect(find.text('12 oz, 190 cal'), findsOneWidget);
       await tapKey(tester, 'savedFoodsEdit');
       expect(edits, 1);
     });
@@ -319,7 +319,7 @@ void main() {
       await pump(tester);
       await tester.pumpAndSettle();
       await tapKey(tester, 'foodPortion-two');
-      expect(find.text('2 × 1 cup · 310 cal'), findsOneWidget);
+      expect(find.text('2 × 1 cup, 310 cal'), findsOneWidget);
       await tapKey(tester, 'savedFood-oats');
       await tester.pumpAndSettle();
       expect(logged.single.entries.single.kcal, 310);
@@ -530,13 +530,6 @@ void main() {
       final before = Map.of(fakes.log.entries);
       await pumpFood(tester, fakes, SavedFoodsModule(onBack: () {}));
       await tester.pumpAndSettle();
-      expect(
-        find.text(
-          'Changing or deleting a saved food doesn’t change anything '
-          'you’ve already logged.',
-        ),
-        findsOneWidget,
-      );
       await tapKey(tester, 'savedFoodEdit-oats');
       await tester.enterText(
         find.byKey(const Key('foodItemName')),
@@ -625,14 +618,13 @@ void main() {
     }
 
     testWidgets('Charles asks what is on the menu; All lists foods and meals '
-        'A to Z, a meal tagged', (tester) async {
+        'A to Z', (tester) async {
       final bowl = await addBowl();
       await pump(tester);
       expect(find.text('What’s on the menu?'), findsOneWidget);
       expect(find.byType(SteadyTortoise), findsOneWidget);
       expect(find.byKey(Key('mealRow-${bowl.id}')), findsOneWidget);
-      expect(find.text('Meal'), findsOneWidget);
-      expect(find.text('2 items · 480 cal'), findsOneWidget);
+      expect(find.text('2 items, 480 cal'), findsOneWidget);
       final mealTop = tester.getTopLeft(find.byKey(Key('mealRow-${bowl.id}')));
       final foodTop = tester.getTopLeft(
         find.byKey(const Key('savedFoodRow-oats')),
@@ -730,8 +722,7 @@ void main() {
         SavedFoodsSettingsCard(onEditRequested: () => edits++),
       );
       await tester.pumpAndSettle();
-      expect(find.text('1 saved food · 1 meal'), findsOneWidget);
-      expect(find.byKey(const Key('savedFoodsStorageLine')), findsOneWidget);
+      expect(find.text('1 saved food, 1 meal'), findsOneWidget);
       await tapKey(tester, 'savedFoodsEditButton');
       expect(edits, 1);
 
@@ -751,7 +742,7 @@ void main() {
         isA<Ok<List<Meal>>>().having((r) => r.value, 'meals', isEmpty),
       );
       expect(find.text('Saved foods and meals deleted.'), findsOneWidget);
-      expect(find.text('No saved foods · No meals'), findsOneWidget);
+      expect(find.text('No saved foods, no meals'), findsOneWidget);
       expect(fakes.log.entries, hasLength(1));
     });
 

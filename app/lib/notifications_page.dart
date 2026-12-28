@@ -26,29 +26,24 @@ abstract final class NotificationsCopy {
   static const String earlier = 'Earlier';
 
   /// Nothing to list.
-  static const String quiet = 'All quiet';
+  static const String quiet = 'Nothing new';
 
   /// Under [quiet], for someone in a group.
   static const String quietBody =
-      'When a friend waves or something changes in your groups, it’s here. '
-      'You could be the first to wave today.';
+      'Waves from friends and changes to your groups appear here.';
 
   /// Its button.
   static const String seeGroups = 'See your groups';
 
   /// For someone in no group.
-  static const String inviteTitle = 'Better with company';
+  static const String inviteTitle = 'Start a group';
 
   /// Under [inviteTitle].
   static const String inviteBody =
-      'Your friends are working on something too. Start a small group, wave '
-      'when they show up, and help each other keep going.';
+      'See when a friend checks in, and wave to each other.';
 
   /// Its button.
-  static const String invite = 'Stack with friends';
-
-  /// Under the list, while a wave is in it.
-  static const String wavesStay = 'Waves stay here through the next day.';
+  static const String invite = 'Start or join a group';
 }
 
 /// Today's bell, beside the gear. It carries a small stone while something
@@ -160,67 +155,57 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final groups = ref.watch(groupsSupportAvailableProvider);
     final invite = groups && inAGroup(ref) == false;
 
-    return Scaffold(
-      child: SafeArea(
-        child: ListView(
-          key: const Key('notificationsScroll'),
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: GlassIconButton(
-                key: const Key('notificationsBack'),
-                icon: LucideIcons.chevronLeft,
-                semanticLabel: 'Back',
-                onPressed: widget.onClosed,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 18, 4, 0),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  NotificationsCopy.title,
-                  style: context.steadyType.headline,
+    return SteadyFlatSections(
+      child: Scaffold(
+        child: SafeArea(
+          child: ListView(
+            key: const Key('notificationsScroll'),
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: GlassIconButton(
+                  key: const Key('notificationsBack'),
+                  icon: LucideIcons.chevronLeft,
+                  semanticLabel: 'Back',
+                  onPressed: widget.onClosed,
                 ),
               ),
-            ),
-            if (fresh.isNotEmpty) ..._section(NotificationsCopy.fresh, fresh),
-            if (_waveFailure case final failure?)
               Padding(
-                padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                padding: const EdgeInsets.only(top: 18),
                 child: Semantics(
-                  liveRegion: true,
+                  header: true,
                   child: Text(
-                    GroupsCopy.problem(failure),
-                    key: const Key('notificationsWaveProblem'),
-                    style: context.steadyType.body,
+                    NotificationsCopy.title,
+                    style: context.steadyType.headline,
                   ),
                 ),
               ),
-            if (earlier.isNotEmpty)
-              ..._section(NotificationsCopy.earlier, earlier),
-            if (items.any((item) => item is WaveNotification))
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  NotificationsCopy.wavesStay,
-                  textAlign: TextAlign.center,
-                  style: context.steadyType.body.copyWith(
-                    fontSize: 13,
-                    color: context.steadyColors.textTertiary,
+              if (fresh.isNotEmpty) ..._section(NotificationsCopy.fresh, fresh),
+              if (_waveFailure case final failure?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 12, 4, 0),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      GroupsCopy.problem(failure),
+                      key: const Key('notificationsWaveProblem'),
+                      style: context.steadyType.body,
+                    ),
                   ),
                 ),
-              ),
-            if (invite)
-              _Invite(
-                // With nothing above it, it's the whole screen.
-                alone: items.isEmpty,
-                onPressed: widget.onGroupsRequested,
-              )
-            else if (items.isEmpty)
-              _Quiet(onGroups: groups ? widget.onGroupsRequested : null),
-          ],
+              if (earlier.isNotEmpty)
+                ..._section(NotificationsCopy.earlier, earlier),
+              if (invite)
+                _Invite(
+                  // With nothing above it, it's the whole screen.
+                  alone: items.isEmpty,
+                  onPressed: widget.onGroupsRequested,
+                )
+              else if (items.isEmpty)
+                _Quiet(onGroups: groups ? widget.onGroupsRequested : null),
+            ],
+          ),
         ),
       ),
     );
@@ -228,7 +213,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   List<Widget> _section(String title, List<SteadyNotification> items) => [
     Padding(
-      padding: const EdgeInsets.fromLTRB(4, 24, 4, 9),
+      padding: const EdgeInsets.fromLTRB(0, 24, 0, 4),
       child: Semantics(
         header: true,
         child: Text(
@@ -261,7 +246,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         _NameStone(name: received.wave.name, index: index),
         GroupsWeekCopy.wavedAtYou(received.wave.name, today: received.isToday),
         // What came with it, then the group, which the row opens.
-        [?GroupsWeekCopy.sentYou(received.wave.extra), ?groupName].join(' · '),
+        [?GroupsWeekCopy.sentYou(received.wave.extra), ?groupName].join('\n'),
       ),
       GroupNoticeNotification(:final notice) => (
         _LeadIcon(LucideIcons.users, context.steadyColors.accentTealHover),
@@ -271,7 +256,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       MealReadyNotification(:final createdAt, :final kcal) => (
         _LeadIcon(LucideIcons.soup, context.steadyColors.caloriesEaten),
         FoodLogCopy.readyTitle(createdAt),
-        'About ${foodNumber(kcal)} cal, not counted until you check it',
+        'About ${foodNumber(kcal)} cal. Counts once you check it.',
       ),
       RecapNotification(:final week) => (
         _LeadIcon(LucideIcons.chartColumn, context.steadyColors.caloriesBurned),
@@ -340,7 +325,10 @@ class _NotificationRow extends StatelessWidget {
             child: Row(
               spacing: 13,
               children: [
-                SizedBox(width: 46, child: Center(child: lead)),
+                SizedBox(
+                  width: 46,
+                  child: Align(alignment: Alignment.centerLeft, child: lead),
+                ),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

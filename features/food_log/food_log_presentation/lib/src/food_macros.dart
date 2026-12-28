@@ -11,93 +11,39 @@ typedef FoodMacroTotals = ({double? protein, double? carbs, double? fat});
 bool foodMacrosAreEmpty(FoodMacroTotals totals) =>
     totals.protein == null && totals.carbs == null && totals.fat == null;
 
-/// Protein, carbs and fat as quiet glass chips ("Protein 26 g"), each with
-/// its `ui_kit` swatch (`SteadyColors.protein`, `carbs`, `fat`), leaving
+/// Protein, carbs and fat on one line ("Protein 26 g, Carbs 40 g"), leaving
 /// out what [totals] doesn't have; nothing at all when it has none.
-///
-/// Every number is labelled, so colour is never the only cue, and no chip
-/// is ever coloured to judge (no red, no green, no "left").
-class FoodMacroChips extends StatelessWidget {
-  /// Creates the chips for [totals].
-  const FoodMacroChips({required this.totals, this.semanticsPrefix, super.key});
+class FoodMacroLine extends StatelessWidget {
+  /// Creates the line for [totals].
+  const FoodMacroLine({required this.totals, this.semanticsPrefix, super.key});
 
   /// What to show.
   final FoodMacroTotals totals;
 
-  /// Read before the chips by a screen reader ("Eaten today"), or `null`.
+  /// Read before the line by a screen reader ("Eaten today"), or `null`.
   final String? semanticsPrefix;
 
   @override
   Widget build(BuildContext context) {
-    final chips = [
-      if (totals.protein case final grams?)
-        ('Protein', grams, context.steadyColors.protein),
-      if (totals.carbs case final grams?)
-        ('Carbs', grams, context.steadyColors.carbs),
-      if (totals.fat case final grams?)
-        ('Fat', grams, context.steadyColors.fat),
+    final parts = [
+      if (totals.protein case final grams?) ('Protein', grams),
+      if (totals.carbs case final grams?) ('Carbs', grams),
+      if (totals.fat case final grams?) ('Fat', grams),
     ];
-    if (chips.isEmpty) return const SizedBox.shrink();
+    if (parts.isEmpty) return const SizedBox.shrink();
     final texts = [
-      for (final (label, grams, _) in chips) '$label ${foodGramsLabel(grams)}',
+      for (final (label, grams) in parts) '$label ${foodGramsLabel(grams)}',
     ];
     final prefix = semanticsPrefix;
     return Semantics(
       label: prefix == null ? texts.join(', ') : '$prefix: ${texts.join(', ')}',
       excludeSemantics: true,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final (i, (label, _, colour)) in chips.indexed)
-            _MacroChip(
-              key: Key('foodMacro$label'),
-              text: texts[i],
-              colour: colour,
-            ),
-        ],
+      child: Text(
+        texts.join(', '),
+        style: context.steadyType.body.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
       ),
     );
   }
-}
-
-/// One total in a glass pill, with its swatch.
-class _MacroChip extends StatelessWidget {
-  const _MacroChip({required this.text, required this.colour, super.key});
-
-  final String text;
-  final Color colour;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: context.steadyColors.glassControlFill,
-      borderRadius: BorderRadius.circular(SteadyRadii.pill),
-      border: Border.all(color: context.steadyColors.glassControlBorder),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 6,
-        children: [
-          SizedBox.square(
-            dimension: 8,
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-            ),
-          ),
-          Text(
-            text,
-            style: TextStyle(
-              fontFamilyFallback: SteadyType.fontFamilyFallback,
-              fontSize: 13,
-              color: context.steadyColors.textSecondary,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }

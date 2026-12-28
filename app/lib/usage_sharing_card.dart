@@ -29,31 +29,33 @@ class UsageSharingCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Usage sharing', style: context.steadyType.cardTitle),
-          const SizedBox(height: 8),
-          Text(
-            'Steady sends anonymous events to PostHog, like a check-in '
-            'being saved or an import finishing, so the developer can see '
-            "what's used. Never your numbers, Health data, cravings or "
-            'conversations with Charles. Turn it off here at any time.',
-            style: context.steadyType.body,
-          ),
-          const SizedBox(height: 16),
-          Switch(
-            key: const Key('usageSharingSwitch'),
-            value: status == UsageSharingStatus.on,
-            onChanged: sharing.isLoading
-                ? null
-                : (on) => unawaited(
-                    on
-                        ? controller.turnOnUsageSharing()
-                        : controller.turnOffUsageSharing(),
-                  ),
-            trailing: Text(
-              'Share anonymous usage',
-              style: context.steadyType.body,
+          MergeSemantics(
+            child: SteadySectionTitle(
+              'Usage sharing',
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Switch(
+                  key: const Key('usageSharingSwitch'),
+                  value: status == UsageSharingStatus.on,
+                  onChanged: sharing.isLoading
+                      ? null
+                      : (on) => unawaited(
+                          on
+                              ? controller.turnOnUsageSharing()
+                              : controller.turnOffUsageSharing(),
+                        ),
+                ),
+              ),
             ),
           ),
+          const SizedBox(height: 8),
+          Text(
+            'Anonymous events, like a check-in being saved, go to PostHog. '
+            'Never your numbers, Health data, cravings or conversations with '
+            'Charles.',
+            style: context.steadyType.body,
+          ),
+
           if (sharing case AsyncError(error: final Failure failure)) ...[
             const SizedBox(height: 12),
             Text(

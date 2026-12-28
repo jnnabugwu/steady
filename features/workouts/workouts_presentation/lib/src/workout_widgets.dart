@@ -62,11 +62,6 @@ class WorkoutChip extends StatelessWidget {
                 ? context.steadyColors.accentTealTint(0.16)
                 : context.steadyColors.glassControlFill,
             borderRadius: BorderRadius.circular(SteadyRadii.pill),
-            border: Border.all(
-              color: selected
-                  ? context.steadyColors.accentTealTint(0.65)
-                  : context.steadyColors.glassControlBorder,
-            ),
           ),
         ),
         padding: WidgetStatePropertyAll(
@@ -108,34 +103,37 @@ class WorkoutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: Text(title),
-          leading: [
-            if (onBack != null)
-              Semantics(
-                label: WorkoutCopy.back,
-                button: true,
-                excludeSemantics: true,
-                child: IconButton.ghost(
-                  key: const Key('workoutBack'),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                  onPressed: onBack,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(title),
+            leading: [
+              if (onBack != null)
+                Semantics(
+                  label: WorkoutCopy.back,
+                  button: true,
+                  excludeSemantics: true,
+                  child: IconButton.ghost(
+                    key: const Key('workoutBack'),
+                    icon: const Icon(LucideIcons.chevronLeft),
+                    onPressed: onBack,
+                  ),
                 ),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: ListView(
+                key: screenKey,
+                padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
+                children: children,
               ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: ListView(
-              key: screenKey,
-              padding: const EdgeInsets.fromLTRB(22, 12, 22, 24),
-              children: children,
             ),
           ),
         ),
@@ -145,14 +143,13 @@ class WorkoutScreen extends StatelessWidget {
 }
 
 /// A small upper-case heading above a group.
-class WorkoutEyebrow extends StatelessWidget {
+class WorkoutHeading extends StatelessWidget {
   /// Creates the heading.
-  const WorkoutEyebrow(this.text, {super.key});
+  const WorkoutHeading(this.text, {super.key});
 
   /// Its text, upper-cased on screen.
   final String text;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text.toUpperCase(), style: context.steadyType.eyebrow);
+  Widget build(BuildContext context) => SteadySectionTitle(text);
 }

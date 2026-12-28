@@ -107,7 +107,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(SteadyProgressBar), findsOneWidget);
     expect(
-      tester.widget<OutlineButton>(byKey('groupsDeleteData')).onPressed,
+      tester.widget<SteadyLink>(byKey('groupsDeleteData')).onPressed,
       isNull,
     );
     await tester.pumpWidget(const SizedBox());

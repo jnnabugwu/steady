@@ -61,9 +61,9 @@ abstract final class CoachConsent {
   /// The one line under Settings → Charles's switch: what it sends, and to
   /// whom.
   static const String settingsLine =
-      'When it’s on, a conversation sends the week’s check-ins, steps, energy '
-      'burned and calories eaten, craving check-ins and what you type to '
-      'Anthropic, only to write the replies.';
+      'When it’s on, the week’s check-ins, steps, energy burned, calories '
+      'eaten, craving check-ins and what you type go to Anthropic, only to '
+      'write the replies.';
 }
 
 /// Where the person's agreement to [CoachConsent] is kept: on this iPhone

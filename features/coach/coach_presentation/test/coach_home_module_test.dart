@@ -313,7 +313,7 @@ void main() {
     final newer = tester.getTopLeft(find.byKey(const Key('coachSession_c2')));
     final older = tester.getTopLeft(find.byKey(const Key('coachSession_c1')));
     expect(newer.dy, lessThan(older.dy));
-    expect(find.text('Chat · Sat, Oct 24'), findsOneWidget);
+    expect(find.text('Chat, Sat, Oct 24'), findsOneWidget);
     expect(find.text('They went over the weekend.'), findsOneWidget);
     expect(find.text('Quick question about steps.'), findsOneWidget);
     expect(

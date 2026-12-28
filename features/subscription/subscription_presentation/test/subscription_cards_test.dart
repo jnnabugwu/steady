@@ -151,7 +151,7 @@ void main() {
       expect(find.bySemanticsLabel('Restoring purchases'), findsOneWidget);
       expect(
         tester
-            .widget<OutlineButton>(find.byKey(const Key('subscriptionRestore')))
+            .widget<SteadyLink>(find.byKey(const Key('subscriptionRestore')))
             .onPressed,
         isNull,
       );

@@ -15,7 +15,7 @@ void main() {
     s.withoutConsent();
     await s.pump(tester, s.home());
     expect(find.byType(SteadyTortoise), findsOneWidget);
-    expect(find.text('Stack with friends'), findsOneWidget);
+    expect(find.text(GroupsCopy.introTitle), findsOneWidget);
     expect(find.text(GroupsCopy.intro), findsOneWidget);
     await tapKey(tester, 'groupsStart');
     await tapKey(tester, 'groupsHaveCode');

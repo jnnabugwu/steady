@@ -8,7 +8,6 @@ import 'package:steady/app_router.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
 import 'package:steady/today_screen.dart';
-import 'package:ui_kit/ui_kit.dart';
 
 /// Weight's screen (`/metrics/weight`, #351) and the chips in Every day that open
 /// a metric's week: the routes, and the Week tab's way in.
@@ -148,7 +147,7 @@ void main() {
       await openWeek(tester);
 
       await openEveryDay(tester);
-      await tester.tap(find.widgetWithText(MetricAccentChip, '82.5 kg'));
+      await tester.tap(find.text('82.5'));
       await tester.pumpAndSettle();
 
       final module = tester.widget<WeightDetailModule>(
@@ -169,7 +168,7 @@ void main() {
       await openWeek(tester);
 
       await openEveryDay(tester);
-      await tester.tap(find.text('5,000 steps'));
+      await tester.tap(find.text('5,000'));
       await tester.pumpAndSettle();
 
       final module = tester.widget<MetricDetailModule>(

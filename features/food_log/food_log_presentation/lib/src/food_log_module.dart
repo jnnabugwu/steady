@@ -362,98 +362,103 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
       _ => false,
     };
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: Text(title),
-          leading: [
-            if (back == null)
-              Semantics(
-                label: 'Close',
-                button: true,
-                excludeSemantics: true,
-                child: IconButton.ghost(
-                  key: const Key('foodLogClose'),
-                  icon: const Icon(LucideIcons.x),
-                  onPressed: saving ? null : widget.onClosed,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(title),
+            leading: [
+              if (back == null)
+                Semantics(
+                  label: 'Close',
+                  button: true,
+                  excludeSemantics: true,
+                  child: IconButton.ghost(
+                    key: const Key('foodLogClose'),
+                    icon: const Icon(LucideIcons.x),
+                    onPressed: saving ? null : widget.onClosed,
+                  ),
+                )
+              else
+                Semantics(
+                  label: FoodLogCopy.back,
+                  button: true,
+                  excludeSemantics: true,
+                  child: IconButton.ghost(
+                    key: const Key('foodLogBack'),
+                    icon: const Icon(LucideIcons.chevronLeft),
+                    onPressed: saving ? null : back,
+                  ),
                 ),
-              )
-            else
-              Semantics(
-                label: FoodLogCopy.back,
-                button: true,
-                excludeSemantics: true,
-                child: IconButton.ghost(
-                  key: const Key('foodLogBack'),
-                  icon: const Icon(LucideIcons.chevronLeft),
-                  onPressed: saving ? null : back,
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: FoodLogModule.maxWidth,
+              ),
+              child: switch (state) {
+                // Opened at the camera: the reading's bar until it's back.
+                FoodLogDescribing() when widget.start == FoodLogStart.label =>
+                  const LabelReading(),
+                FoodLogDescribing() when _openedAtScanner =>
+                  const ProductLookingUp(lookingUp: false),
+                FoodLogDescribing() when _openedAtSearch => _searchStep(
+                  const FoodLogSearch(),
                 ),
-              ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: FoodLogModule.maxWidth),
-            child: switch (state) {
-              // Opened at the camera: the reading's bar until it's back.
-              FoodLogDescribing() when widget.start == FoodLogStart.label =>
-                const LabelReading(),
-              FoodLogDescribing() when _openedAtScanner =>
-                const ProductLookingUp(lookingUp: false),
-              FoodLogDescribing() when _openedAtSearch => _searchStep(
-                const FoodLogSearch(),
-              ),
-              final FoodLogSearch search => _searchStep(search),
-              FoodLogDescribing(:final notRecorded) => _describe(
-                notRecorded: notRecorded,
-              ),
-              FoodLogStarting() => _describe(starting: true),
-              FoodLogLoadingReview() => _loadingReview(),
-              FoodLogReviewGone() => _reviewGone(),
-              final FoodLogReviewing review => _review(review),
-              final FoodLogAddingByHand byHand => _addByHand(byHand),
-              FoodLogReadingLabel() => const LabelReading(),
-              final FoodLogLabelRead step => LabelServingsStep(
-                key: ValueKey(step),
-                step: step,
-                onNext: _flow.chooseLabelServings,
-                onReadAgain: () => unawaited(_readLabel()),
-              ),
-              FoodLogLabelUnread(:final failure) => LabelUnreadCard(
-                failure: failure,
-                onTryAgain: () => unawaited(_readLabel()),
-                onAddByHand: _flow.startAddingByHand,
-                onOpenSettings: widget.onOpenSettings,
-              ),
-              FoodLogScanning(:final barcode) => ProductLookingUp(
-                lookingUp: barcode != null,
-              ),
-              final FoodLogProductFound step => ProductAmountStep(
-                key: ValueKey(step),
-                step: step,
-                onNext: _flow.chooseProductAmount,
-                onScanAgain: _openedAtSearch
-                    ? null
-                    : () => unawaited(_scanBarcode()),
-              ),
-              final FoodLogProductMissing missing => ProductMissingCard(
-                missing: missing,
-                onReadLabel: () => unawaited(_readLabel()),
-                onDescribe: _describeInstead,
-                onScanAgain: _openedAtSearch
-                    ? null
-                    : () => unawaited(_scanBarcode()),
-                onTryAgain: () => unawaited(_flow.retryProductLookup()),
-                onOpenSettings: widget.onOpenSettings,
-              ),
-              // Saved, or sent to estimate: the app closes the screen
-              // (onSaved, onEstimateStarted); until it does, nothing
-              // changes under the person's finger.
-              FoodLogSaved() || FoodLogSent() => const SizedBox.shrink(),
-            },
+                final FoodLogSearch search => _searchStep(search),
+                FoodLogDescribing(:final notRecorded) => _describe(
+                  notRecorded: notRecorded,
+                ),
+                FoodLogStarting() => _describe(starting: true),
+                FoodLogLoadingReview() => _loadingReview(),
+                FoodLogReviewGone() => _reviewGone(),
+                final FoodLogReviewing review => _review(review),
+                final FoodLogAddingByHand byHand => _addByHand(byHand),
+                FoodLogReadingLabel() => const LabelReading(),
+                final FoodLogLabelRead step => LabelServingsStep(
+                  key: ValueKey(step),
+                  step: step,
+                  onNext: _flow.chooseLabelServings,
+                  onReadAgain: () => unawaited(_readLabel()),
+                ),
+                FoodLogLabelUnread(:final failure) => LabelUnreadCard(
+                  failure: failure,
+                  onTryAgain: () => unawaited(_readLabel()),
+                  onAddByHand: _flow.startAddingByHand,
+                  onOpenSettings: widget.onOpenSettings,
+                ),
+                FoodLogScanning(:final barcode) => ProductLookingUp(
+                  lookingUp: barcode != null,
+                ),
+                final FoodLogProductFound step => ProductAmountStep(
+                  key: ValueKey(step),
+                  step: step,
+                  onNext: _flow.chooseProductAmount,
+                  onScanAgain: _openedAtSearch
+                      ? null
+                      : () => unawaited(_scanBarcode()),
+                ),
+                final FoodLogProductMissing missing => ProductMissingCard(
+                  missing: missing,
+                  onReadLabel: () => unawaited(_readLabel()),
+                  onDescribe: _describeInstead,
+                  onScanAgain: _openedAtSearch
+                      ? null
+                      : () => unawaited(_scanBarcode()),
+                  onTryAgain: () => unawaited(_flow.retryProductLookup()),
+                  onOpenSettings: widget.onOpenSettings,
+                ),
+                // Saved, or sent to estimate: the app closes the screen
+                // (onSaved, onEstimateStarted); until it does, nothing
+                // changes under the person's finger.
+                FoodLogSaved() || FoodLogSent() => const SizedBox.shrink(),
+              },
+            ),
           ),
         ),
       ),
@@ -717,7 +722,7 @@ class _FoodLogModuleState extends ConsumerState<FoodLogModule> {
         ),
         if (!foodMacrosAreEmpty(macros)) ...[
           const SizedBox(height: 8),
-          FoodMacroChips(
+          FoodMacroLine(
             key: const Key('foodLogMacroTotals'),
             totals: macros,
             semanticsPrefix: FoodLogCopy.mealMacros,

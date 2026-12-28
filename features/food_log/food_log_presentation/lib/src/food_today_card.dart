@@ -134,7 +134,7 @@ class FoodTodayCard extends ConsumerWidget {
               ),
             ),
           if (macros != null)
-            FoodMacroChips(
+            FoodMacroLine(
               key: const Key('foodTodayMacros'),
               totals: macros,
               semanticsPrefix: FoodLogCopy.eatenToday,
@@ -288,10 +288,6 @@ class _PendingMealRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final how = switch (meal.meal.kind) {
-      FoodEstimateKind.photo => FoodLogCopy.photo,
-      FoodEstimateKind.described => FoodLogCopy.described,
-    };
     final at = meal.meal.createdAt;
     // From before midnight: which day, since the card is today's.
     final when = foodDay(at) == foodDay(day)
@@ -385,7 +381,7 @@ class _PendingMealRow extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
-        Text('$when · $how', style: _caption(context)),
+        Text(when, style: _caption(context)),
         ...body,
       ],
     );
@@ -415,9 +411,6 @@ class _MealRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final how = meal.items.any((item) => item.estimated)
-        ? FoodLogCopy.described
-        : FoodLogCopy.byHand;
     // A meal logged from a saved meal (#369) is titled with the meal's name
     // as it was then (`SteadyMealName`), its item names underneath. Older
     // entries, and food not from a meal, keep the time and how it was logged.
@@ -430,15 +423,11 @@ class _MealRows extends StatelessWidget {
         key: Key('foodTodayMeal-${meal.mealId}'),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('${foodTimeLabel(meal.at)} · $how', style: _caption(context)),
+          Text(foodTimeLabel(meal.at), style: _caption(context)),
           for (final item in meal.items) _EntryRow(item, onEntrySelected),
         ],
       );
     }
-    final names = [
-      for (final item in meal.items)
-        if (item.name?.trim().isNotEmpty ?? false) item.name!.trim(),
-    ].join(', ');
     final total = meal.items.fold(0, (sum, item) => sum + item.kcal);
     final about = meal.items.any((item) => item.estimated);
     return Column(
@@ -472,11 +461,7 @@ class _MealRows extends StatelessWidget {
           ),
         ),
         Text(
-          [
-            if (names.isNotEmpty) names,
-            foodTimeLabel(meal.at),
-            FoodLogCopy.mealTag.toLowerCase(),
-          ].join(' · '),
+          foodTimeLabel(meal.at),
           key: Key('foodTodayMealCaption-${meal.mealId}'),
           style: _caption(context),
         ),

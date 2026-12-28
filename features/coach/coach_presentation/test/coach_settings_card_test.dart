@@ -198,17 +198,12 @@ void main() {
     });
   });
 
-  testWidgets('says where coach conversations are kept', (tester) async {
+  // Where they're kept is said once in Settings, under Export.
+  testWidgets('names Charles, and offers to delete the conversations', (
+    tester,
+  ) async {
     await pump(tester);
     expect(find.text('Charles, your AI coach'), findsOneWidget);
-    expect(
-      find.text(
-        "Conversations with Charles stay on this iPhone. Steady doesn't sync "
-        "them. If your iPhone backs up to iCloud, they're included in "
-        'that backup, like other app data.',
-      ),
-      findsOneWidget,
-    );
     expect(find.byKey(const Key('coachDeleteStatus')), findsNothing);
   });
 
@@ -263,9 +258,7 @@ void main() {
     );
     expect(
       tester
-          .widget<OutlineButton>(
-            find.byKey(const Key('coachDeleteHistoryButton')),
-          )
+          .widget<SteadyLink>(find.byKey(const Key('coachDeleteHistoryButton')))
           .onPressed,
       isNull,
     );
@@ -316,14 +309,10 @@ void main() {
   ) async {
     await pump(tester);
     final button = find.byKey(const Key('coachDeleteHistoryButton'));
-    final icon = tester.widget<Icon>(
-      find.descendant(of: button, matching: find.byType(Icon)),
-    );
-    expect(icon.color, SteadyColors.accentTeal);
     final label = tester.widget<Text>(
       find.descendant(of: button, matching: find.text('Delete conversations')),
     );
-    expect(label.style?.color, SteadyColors.accentTeal);
+    expect(label.style?.color, SteadyColors.accentTealHover);
 
     await tapDelete(tester);
     // The dialog's Delete is a PrimaryButton, whose fill is the theme's

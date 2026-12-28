@@ -291,7 +291,7 @@ void main() {
       expect(sources, ['tiktok']);
 
       // 4. Apple Health.
-      expect(find.byType(MetricTile), findsNWidgets(3));
+      expect(find.byType(SteadyRow), findsNWidgets(6));
       await tapContinue(tester);
       expect(healthAsks, 1);
 

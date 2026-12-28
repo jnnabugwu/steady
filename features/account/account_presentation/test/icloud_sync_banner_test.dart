@@ -40,8 +40,7 @@ void main() {
   }
 
   final banner = find.byKey(const Key('iCloudBanner'));
-  const body =
-      "Your data stays on this device and won't sync to your other devices.";
+  const body = "Your data stays on this iPhone and won't sync.";
 
   group('shown when iCloud is not syncing', () {
     for (final (status, headline) in [

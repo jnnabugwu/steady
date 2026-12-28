@@ -72,135 +72,128 @@ class CoachHomeModule extends ConsumerWidget {
     final sessions = ref.watch(coachSessionListProvider);
     final padding = MediaQuery.paddingOf(context);
 
-    return Scaffold(
-      child: SingleChildScrollView(
-        key: const Key('coachHomeScroll'),
-        padding: EdgeInsets.fromLTRB(
-          18,
-          padding.top + 16,
-          18,
-          padding.bottom + 24,
-        ),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: maxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      GlassIconButton(
-                        key: const Key('coachHomeBack'),
-                        icon: LucideIcons.chevronLeft,
-                        semanticLabel: 'Back',
-                        onPressed: onBack,
-                      ),
-                      Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            'Talk to Charles',
-                            style: context.steadyType.headline.copyWith(
-                              fontSize: 28,
+    return SteadyFlatSections(
+      child: Scaffold(
+        child: SingleChildScrollView(
+          key: const Key('coachHomeScroll'),
+          padding: EdgeInsets.fromLTRB(
+            SteadyFlatSections.margin,
+            padding.top + 16,
+            SteadyFlatSections.margin,
+            padding.bottom + 24,
+          ),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: maxWidth),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 12,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      spacing: 12,
+                      children: [
+                        GlassIconButton(
+                          key: const Key('coachHomeBack'),
+                          icon: LucideIcons.chevronLeft,
+                          semanticLabel: 'Back',
+                          onPressed: onBack,
+                        ),
+                        Expanded(
+                          child: Semantics(
+                            header: true,
+                            child: Text(
+                              'Talk to Charles',
+                              style: context.steadyType.headline.copyWith(
+                                fontSize: 28,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                _CharlesGreeting(
-                  text: lockedCard == null && !availability.hasError
-                      ? CoachCopy.greeting
-                      : CoachCopy.introduction,
-                ),
-                if (lockedCard case final locked?)
-                  locked
-                else
-                  // The chat card's skeleton while availability is checked
-                  // (a local check: usually too quick to show anything).
+                  _CharlesGreeting(
+                    text: lockedCard == null && !availability.hasError
+                        ? CoachCopy.greeting
+                        : CoachCopy.introduction,
+                  ),
+                  if (lockedCard case final locked?)
+                    locked
+                  else
+                    // The chat card's skeleton while availability is checked
+                    // (a local check: usually too quick to show anything).
+                    SteadyLoading(
+                      loading: availability.isLoading,
+                      label: 'Checking Charles',
+                      skeleton: const SteadySkeleton.card(),
+                      child: switch (availability) {
+                        AsyncError(:final error) => CoachUnavailableCard(
+                          failure: error is Failure
+                              ? error
+                              : const CoachServerFailure(),
+                          onRetry: () =>
+                              ref.invalidate(coachAvailabilityProvider),
+                          onTurnOn: onConsentRequested,
+                        ),
+                        AsyncValue(hasValue: true) => _ChatCard(
+                          onChatRequested: onChatRequested,
+                        ),
+                        _ => null,
+                      },
+                    ),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 4),
+                    child: CoachMedicalNote(),
+                  ),
+                  if (lockedCard == null && availability is AsyncData)
+                    CoachWeeklyCard(onWeeklyRequested: onWeeklyRequested),
+                  const SizedBox(height: 8),
+                  const SteadySectionTitle('Past conversations'),
+                  // Past sessions: a few rows' skeleton on the first read; a
+                  // re-read keeps the list under the bar.
                   SteadyLoading(
-                    loading: availability.isLoading,
-                    label: 'Checking Charles',
-                    skeleton: const SteadySkeleton.card(),
-                    child: switch (availability) {
-                      AsyncError(:final error) => CoachUnavailableCard(
-                        failure: error is Failure
-                            ? error
-                            : const CoachServerFailure(),
-                        onRetry: () =>
-                            ref.invalidate(coachAvailabilityProvider),
-                        onTurnOn: onConsentRequested,
+                    loading: sessions.isLoading,
+                    label: 'Loading past conversations',
+                    skeleton: const Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 12,
+                      children: [
+                        SteadySkeleton.box(height: 64),
+                        SteadySkeleton.box(height: 64),
+                      ],
+                    ),
+                    child: switch (sessions) {
+                      AsyncError() => Text(
+                        "Couldn't read past conversations on this iPhone.",
+                        key: const Key('coachHistoryError'),
+                        style: context.steadyType.body,
                       ),
-                      AsyncValue(hasValue: true) => _ChatCard(
-                        onChatRequested: onChatRequested,
+                      AsyncValue(:final value?) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: 12,
+                        children: [
+                          if (value.isEmpty)
+                            Text(
+                              'Your conversations with Charles are saved here, '
+                              'on this iPhone.',
+                              key: const Key('coachHistoryEmpty'),
+                              style: context.steadyType.body,
+                            )
+                          else
+                            for (final session in value)
+                              _SessionTile(
+                                session: session,
+                                onPressed: () => onSessionSelected(session.id),
+                              ),
+                        ],
                       ),
                       _ => null,
                     },
                   ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  child: CoachMedicalNote(),
-                ),
-                if (lockedCard == null && availability is AsyncData)
-                  CoachWeeklyCard(onWeeklyRequested: onWeeklyRequested),
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      'PAST CONVERSATIONS',
-                      style: context.steadyType.eyebrow,
-                    ),
-                  ),
-                ),
-                // Past sessions: a few rows' skeleton on the first read; a
-                // re-read keeps the list under the bar.
-                SteadyLoading(
-                  loading: sessions.isLoading,
-                  label: 'Loading past conversations',
-                  skeleton: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 12,
-                    children: [
-                      SteadySkeleton.box(height: 64),
-                      SteadySkeleton.box(height: 64),
-                    ],
-                  ),
-                  child: switch (sessions) {
-                    AsyncError() => Text(
-                      "Couldn't read past conversations on this iPhone.",
-                      key: const Key('coachHistoryError'),
-                      style: context.steadyType.body,
-                    ),
-                    AsyncValue(:final value?) => Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: 12,
-                      children: [
-                        if (value.isEmpty)
-                          Text(
-                            'Your conversations with Charles will show up '
-                            'here. They stay on this iPhone.',
-                            key: const Key('coachHistoryEmpty'),
-                            style: context.steadyType.body,
-                          )
-                        else
-                          for (final session in value)
-                            _SessionTile(
-                              session: session,
-                              onPressed: () => onSessionSelected(session.id),
-                            ),
-                      ],
-                    ),
-                    _ => null,
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -271,14 +264,8 @@ class _ChatCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Semantics(
-          header: true,
-          child: Text('Talk it through', style: context.steadyType.cardTitle),
-        ),
-        const SizedBox(height: 8),
         Text(
-          'A short chat about your own tracking, with your last seven days '
-          'in view.',
+          'He can see your last seven days.',
           style: context.steadyType.body,
         ),
         const SizedBox(height: 16),
@@ -288,15 +275,6 @@ class _ChatCard extends StatelessWidget {
             key: const Key('coachStartChat'),
             onPressed: onChatRequested,
             child: const Center(child: Text('Start a chat')),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Replies come through Steady’s server. The conversation is saved '
-          'only on this iPhone.',
-          style: context.steadyType.body.copyWith(
-            fontSize: 13,
-            color: context.steadyColors.textTertiary,
           ),
         ),
       ],
@@ -315,7 +293,7 @@ class _SessionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title =
-        '${coachSessionKindLabel(session.kind)} · '
+        '${coachSessionKindLabel(session.kind)}, '
         '${coachSessionDateLabel(session.startedAt)}';
     final preview =
         session.summary ??
@@ -339,15 +317,8 @@ class _SessionTile extends StatelessWidget {
           key: Key('coachSession_${session.id}'),
           onPressed: onPressed,
           mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
-          decoration: WidgetStatePropertyAll(
-            BoxDecoration(
-              color: context.steadyColors.glassFill,
-              borderRadius: BorderRadius.circular(SteadyRadii.tile),
-              border: Border.all(color: context.steadyColors.glassBorder),
-            ),
-          ),
           padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            EdgeInsets.symmetric(vertical: 10),
           ),
           child: Row(
             children: [

@@ -204,7 +204,7 @@ class _ItemRow extends StatelessWidget {
     ];
     final summary =
         workoutCountSummary(item) +
-        (notes.isEmpty ? '' : ' · ${notes.join(' · ')}');
+        (notes.isEmpty ? '' : ', ${notes.join(', ')}');
     return Semantics(
       container: true,
       label:
@@ -241,25 +241,13 @@ class _ItemRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             if (many)
-              Column(
+              Text(
+                workoutManyLabel(item.count),
                 key: Key('workoutMany_${plan.id}'),
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    workoutManyLabel(item.count),
-                    style: context.steadyType.metricValue.copyWith(
-                      fontSize: 28,
-                      color: context.steadyColors.accentTealHover,
-                    ),
-                  ),
-                  Text(
-                    'this week',
-                    style: context.steadyType.body.copyWith(
-                      fontSize: 11,
-                      color: context.steadyColors.textTertiary,
-                    ),
-                  ),
-                ],
+                style: context.steadyType.metricValue.copyWith(
+                  fontSize: 28,
+                  color: context.steadyColors.accentTealHover,
+                ),
               )
             else
               Wrap(
@@ -292,14 +280,9 @@ class _AlsoChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.steadyColors.bgChip,
-        borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: context.steadyColors.borderSubtleStrong),
-      ),
+    return SizedBox(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: EdgeInsets.zero,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
@@ -316,7 +299,7 @@ class _AlsoChip extends StatelessWidget {
             ),
             Flexible(
               child: Text(
-                'Also today: ${workoutTypeName(workout.activityType)} · '
+                'Also today: ${workoutTypeName(workout.activityType)}, '
                 '${formatWorkoutDuration(workout.durationSeconds)}',
                 style: context.steadyType.body.copyWith(fontSize: 14),
               ),
@@ -338,15 +321,10 @@ class _LoggedChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final minutes = workout.minutes;
-    return DecoratedBox(
+    return SizedBox(
       key: Key('todayLogged_${workout.id}'),
-      decoration: BoxDecoration(
-        color: context.steadyColors.bgChip,
-        borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: context.steadyColors.borderSubtleStrong),
-      ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        padding: EdgeInsets.zero,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           spacing: 8,
@@ -364,7 +342,7 @@ class _LoggedChip extends StatelessWidget {
             Flexible(
               child: Text(
                 'Logged today: ${workout.name}'
-                '${minutes == null ? '' : ' · $minutes min'}',
+                '${minutes == null ? '' : ', $minutes min'}',
                 style: context.steadyType.body.copyWith(fontSize: 14),
               ),
             ),
@@ -426,14 +404,9 @@ class _QuestionState extends ConsumerState<_Question> {
   @override
   Widget build(BuildContext context) {
     final name = widget.item.name;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.steadyColors.glassFill,
-        borderRadius: BorderRadius.circular(SteadyRadii.option),
-        border: Border.all(color: context.steadyColors.glassControlBorder),
-      ),
+    return SizedBox(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.only(top: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

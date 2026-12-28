@@ -260,7 +260,7 @@ abstract final class FoodLogCopy {
     if (values.proteinGrams case final g?) 'Protein ${_grams(g)} g',
     if (values.carbsGrams case final g?) 'Carbs ${_grams(g)} g',
     if (values.fatGrams case final g?) 'Fat ${_grams(g)} g',
-  ].join(' · ');
+  ].join(', ');
 
   /// The macros Open Food Facts doesn't have, to add on the review.
   static String productNotRecorded(ProductNutrients values) {
@@ -391,15 +391,13 @@ abstract final class FoodLogCopy {
   static const searchOpenFoodFacts = 'Search Open Food Facts';
 
   /// Under the field, before anything is searched.
-  static const searchHowTo =
-      'Your saved and recent foods show as you type. Search to look in Open '
-      'Food Facts too.';
+  static const searchHowTo = 'Saved and recent foods show as you type.';
 
   /// The bar's label while Open Food Facts is searched.
   static const searchingOpenFoodFacts = 'Searching Open Food Facts';
 
   /// Over Open Food Facts' results.
-  static const inOpenFoodFacts = 'In Open Food Facts';
+  static const inOpenFoodFacts = 'Open Food Facts';
 
   /// Under Open Food Facts' results: where the data comes from.
   static const searchCredit =
@@ -432,7 +430,7 @@ abstract final class FoodLogCopy {
               '${_mL.hasMatch(serving ?? '') ? 'mL' : 'g'}'
         : '${foodNumber(perServing!.round())} cal per serving';
     final brand = hit.brand;
-    return brand == null || brand == hit.displayName ? kcal : '$brand · $kcal';
+    return brand == null || brand == hit.displayName ? kcal : '$brand, $kcal';
   }
 
   static final _mL = RegExp(r'\d\s*ml\b', caseSensitive: false);
@@ -466,9 +464,6 @@ abstract final class FoodLogCopy {
 
   /// Fat, in grams.
   static const fatLabel = 'Fat (g)';
-
-  /// The macros, by hand.
-  static const macrosOptional = 'Protein, carbs and fat (optional)';
 
   /// Closes an item's editor.
   static const done = 'Done';
@@ -507,20 +502,11 @@ abstract final class FoodLogCopy {
 
   // An entry.
 
-  /// Under an entry's time.
-  static const savedBySteady = 'Saved to Apple Health by Steady';
-
-  /// An entry from an estimate the person checked.
-  static const estimatedAndChecked = 'Estimated, then checked by you.';
-
-  /// An entry typed by hand.
-  static const typedByHand = 'Added by hand.';
-
   /// Edit an entry.
-  static const edit = 'Edit';
+  static const edit = 'Edit food';
 
   /// Delete an entry.
-  static const deleteFromHealth = 'Delete from Apple Health';
+  static const deleteFromHealth = 'Delete food';
 
   /// Asked before deleting.
   static const deleteConfirm = 'Delete this from Apple Health?';
@@ -557,9 +543,7 @@ abstract final class FoodLogCopy {
 
   /// The card with nothing logged today, once logging opens from the +
   /// beside the tab bar (#229).
-  static const nothingYetPlus =
-      'Tap + to describe a meal or add it by hand. Steady saves it to Apple '
-      'Health.';
+  static const nothingYetPlus = 'Tap + to log a meal.';
 
   /// The card's button.
   static const logFood = 'Log food';
@@ -593,7 +577,7 @@ abstract final class FoodLogCopy {
   /// A ready meal's row, under its items: "About 640 · not counted until
   /// you check it". Nothing reaches a total before the review.
   static String readyRow(int kcal) =>
-      'About ${foodNumber(kcal)} · not counted until you check it';
+      'About ${foodNumber(kcal)} cal. Counts once you check it.';
 
   /// A ready meal's button, in its row and in the banner.
   static const reviewEstimate = 'Review';
@@ -653,11 +637,8 @@ abstract final class FoodLogCopy {
   /// The screen's title, and the + sheet's row.
   static const snapAPhoto = 'Snap a photo';
 
-  /// The camera's one mode in 1.2.0.
-  static const foodMode = 'Food';
-
   /// Before iOS's camera sheet.
-  static const cameraIntroTitle = 'Take a photo of your meal';
+  static const cameraIntroTitle = 'Use the camera?';
 
   /// What the photo is for, and how long it's kept: while its estimate
   /// waits (a failed one keeps it for Try again), a day at most.
@@ -853,10 +834,10 @@ abstract final class FoodLogCopy {
   static const again = 'Again';
 
   /// Its saved foods.
-  static const saved = 'Saved';
+  static const saved = 'Saved foods';
 
   /// Its recent foods.
-  static const recent = 'Recent';
+  static const recent = 'Recent foods';
 
   // --- See all: saved foods and meals (#369) ---
 
@@ -871,9 +852,6 @@ abstract final class FoodLogCopy {
 
   /// The Foods tab.
   static const seeAllFoods = 'Foods';
-
-  /// The "Meal" tag on a meal in the All list.
-  static const mealTag = 'Meal';
 
   /// Nothing saved at all.
   static const seeAllEmpty =
@@ -919,11 +897,6 @@ abstract final class FoodLogCopy {
   /// The saved foods screen's title.
   static const savedFoodsTitle = 'Saved foods and meals';
 
-  /// On the saved foods screen: editing never reaches Health.
-  static const savedFoodsNote =
-      'Changing or deleting a saved food doesn’t change anything you’ve '
-      'already logged.';
-
   /// The saved foods screen with none.
   static const noSavedFoods =
       'No saved foods yet. Turn on “Save for next time” when you log food '
@@ -939,12 +912,6 @@ abstract final class FoodLogCopy {
   /// Settings' card title.
   static const savedFoodsCardTitle = 'Saved foods and meals';
 
-  /// Settings' line on where they're kept.
-  static const savedFoodsStorageLine =
-      'Saved foods and meals stay on this iPhone. Steady doesn’t sync them. '
-      'If your iPhone backs up to iCloud, they’re included in that backup, '
-      'like other app data.';
-
   /// Settings' count: "3 saved foods".
   static String savedFoodsCount(int count) => switch (count) {
     0 => 'No saved foods',
@@ -952,9 +919,9 @@ abstract final class FoodLogCopy {
     _ => '$count saved foods',
   };
 
-  /// Settings' meals count: "2 meals".
+  /// Settings' meals count, after the saved foods': "2 meals".
   static String mealsCount(int count) => switch (count) {
-    0 => 'No meals',
+    0 => 'no meals',
     1 => '1 meal',
     _ => '$count meals',
   };
@@ -1029,9 +996,6 @@ abstract final class FoodLogCopy {
   /// The meal name field's hint.
   static const mealNameHint = 'Post-gym bowl';
 
-  /// Under the totals: where they come from.
-  static const mealTotalsCaption = 'Added up from the foods below.';
-
   /// The foods list heading.
   static const mealFoods = 'Foods';
 
@@ -1057,12 +1021,6 @@ abstract final class FoodLogCopy {
 
   /// Keeps the meal.
   static const keepMeal = 'Keep it';
-
-  /// Under the Create a meal screen: where meals live, and what changing
-  /// one does.
-  static const mealStorageNote =
-      'Meals stay on this iPhone, like saved foods. Changing or deleting '
-      'one doesn’t change anything you’ve already logged.';
 
   /// Removes one food from the meal.
   static String removeMealItem(String name) => 'Remove $name';

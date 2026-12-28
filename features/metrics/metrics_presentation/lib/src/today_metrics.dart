@@ -411,8 +411,8 @@ Widget _tile(_TodayMetric metric, List<DailyMetric?> week) {
 
 /// The Today tiles' metrics, in the artboard's order.
 enum _TodayMetric {
-  eaten('Eaten', 'kcal', MetricAccent.caloriesEaten),
-  burned('Burned', 'kcal', MetricAccent.caloriesBurned),
+  eaten('Eaten', 'cal', MetricAccent.caloriesEaten),
+  burned('Burned', 'cal', MetricAccent.caloriesBurned),
   steps('Steps', null, MetricAccent.steps);
 
   _TodayMetric(this.label, this.unit, this.accent);

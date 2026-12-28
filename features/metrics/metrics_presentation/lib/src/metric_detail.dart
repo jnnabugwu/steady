@@ -23,10 +23,10 @@ part 'metric_detail.g.dart';
 /// route's path segment (`/metrics/steps`), so don't rename one.
 enum MetricKind {
   /// Calories eaten.
-  eaten('Eaten', 'kcal', MetricAccent.caloriesEaten),
+  eaten('Eaten', 'cal', MetricAccent.caloriesEaten),
 
   /// Calories burned: active plus resting.
-  burned('Burned', 'kcal', MetricAccent.caloriesBurned),
+  burned('Burned', 'cal', MetricAccent.caloriesBurned),
 
   /// Steps.
   steps('Steps', 'steps', MetricAccent.steps);

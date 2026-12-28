@@ -150,60 +150,63 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
         }
       }
     }
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: Text(
-            id == null
-                ? FoodLogCopy.createMealTitle
-                : FoodLogCopy.editMealTitle,
-          ),
-          leading: [
-            Semantics(
-              label: FoodLogCopy.back,
-              button: true,
-              excludeSemantics: true,
-              child: IconButton.ghost(
-                key: const Key('createMealBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: _writing ? null : widget.onBack,
-              ),
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(
+              id == null
+                  ? FoodLogCopy.createMealTitle
+                  : FoodLogCopy.editMealTitle,
             ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: gone
-                ? Padding(
-                    padding: const EdgeInsets.all(22),
-                    child: Text(
-                      FoodLogCopy.mealGone,
-                      key: const Key('createMealGone'),
-                      style: context.steadyType.body,
-                    ),
-                  )
-                : SteadyLoading(
-                    loading: reading || _writing,
-                    label: _writing
-                        ? FoodLogCopy.savingMealLabel
-                        : FoodLogCopy.createMealTitle,
-                    skeleton: const Padding(
-                      padding: EdgeInsets.all(22),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: 10,
-                        children: [
-                          SteadySkeleton.line(widthFactor: 0.6),
-                          SteadySkeleton.line(widthFactor: 0.4),
-                        ],
+            leading: [
+              Semantics(
+                label: FoodLogCopy.back,
+                button: true,
+                excludeSemantics: true,
+                child: IconButton.ghost(
+                  key: const Key('createMealBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: _writing ? null : widget.onBack,
+                ),
+              ),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: gone
+                  ? Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Text(
+                        FoodLogCopy.mealGone,
+                        key: const Key('createMealGone'),
+                        style: context.steadyType.body,
                       ),
+                    )
+                  : SteadyLoading(
+                      loading: reading || _writing,
+                      label: _writing
+                          ? FoodLogCopy.savingMealLabel
+                          : FoodLogCopy.createMealTitle,
+                      skeleton: const Padding(
+                        padding: EdgeInsets.all(22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 10,
+                          children: [
+                            SteadySkeleton.line(widthFactor: 0.6),
+                            SteadySkeleton.line(widthFactor: 0.4),
+                          ],
+                        ),
+                      ),
+                      child: reading ? null : _form(),
                     ),
-                    child: reading ? null : _form(),
-                  ),
+            ),
           ),
         ),
       ),
@@ -235,38 +238,36 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
           ),
         ),
         const SizedBox(height: 14),
-        GlassCard(
-          key: const Key('mealTotals'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
-            children: [
-              Text(
-                _items.isEmpty
-                    ? '0 cal'
-                    : '${foodKcalLabel(total.kcal, about: about)} cal',
-                key: const Key('mealTotalKcal'),
-                style: context.steadyType.body.copyWith(
-                  color: context.steadyColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (macros != null)
+        if (_items.isNotEmpty)
+          GlassCard(
+            key: const Key('mealTotals'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
                 Text(
-                  macros,
-                  key: const Key('mealTotalMacros'),
-                  style: _caption(context),
+                  '${foodKcalLabel(total.kcal, about: about)} cal',
+                  key: const Key('mealTotalKcal'),
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              Text(FoodLogCopy.mealTotalsCaption, style: _caption(context)),
-            ],
+                if (macros != null)
+                  Text(
+                    macros,
+                    key: const Key('mealTotalMacros'),
+                    style: _caption(context),
+                  ),
+              ],
+            ),
           ),
-        ),
         const SizedBox(height: 16),
         Semantics(
           header: true,
           child: Text(
-            FoodLogCopy.mealFoods.toUpperCase(),
-            style: context.steadyType.eyebrow,
+            FoodLogCopy.mealFoods,
+            style: context.steadyType.cardTitle,
           ),
         ),
         const SizedBox(height: 6),
@@ -285,8 +286,7 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
         OutlineButton(
           key: const Key('mealAddItems'),
           onPressed: _writing ? null : () => setState(() => _picking = true),
-          leading: const Icon(LucideIcons.plus, size: 16),
-          child: const Text(FoodLogCopy.addItemsToMeal),
+          child: const Center(child: Text(FoodLogCopy.addItemsToMeal)),
         ),
         const SizedBox(height: 18),
         if (_problem case final problem?)
@@ -303,13 +303,7 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
         PrimaryButton(
           key: const Key('mealSave'),
           onPressed: _canSave ? () => unawaited(_save()) : null,
-          child: const Text(FoodLogCopy.saveMeal),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          FoodLogCopy.mealStorageNote,
-          key: const Key('mealStorageNote'),
-          style: _caption(context),
+          child: const Center(child: Text(FoodLogCopy.saveMeal)),
         ),
         if (widget.mealId != null) ...[
           const SizedBox(height: 18),
@@ -337,12 +331,12 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
               ],
             ),
           ] else
-            OutlineButton(
+            GhostButton(
               key: const Key('mealDelete'),
               onPressed: _writing
                   ? null
                   : () => setState(() => _confirmingDelete = true),
-              child: const Text(FoodLogCopy.deleteMeal),
+              child: const Center(child: Text(FoodLogCopy.deleteMeal)),
             ),
         ],
       ],
@@ -369,7 +363,7 @@ class _CreateMealModuleState extends ConsumerState<CreateMealModule> {
                   ),
                 ),
                 Text(
-                  item.amount == null ? kcal : '${item.amount} · $kcal',
+                  item.amount == null ? kcal : '${item.amount}, $kcal',
                   style: _caption(context),
                 ),
               ],

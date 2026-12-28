@@ -146,14 +146,10 @@ class CairnWeekCard extends ConsumerWidget {
                 const SizedBox(height: 12),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: SizedBox(
-                    height: 44,
-                    child: OutlineButton(
-                      key: const Key('cairnWeekShareButton'),
-                      onPressed: share,
-                      leading: const Icon(LucideIcons.share, size: 16),
-                      child: const Text('Share'),
-                    ),
+                  child: SteadyLink(
+                    'Share this week',
+                    key: const Key('cairnWeekShareButton'),
+                    onPressed: share,
                   ),
                 ),
               ],
@@ -265,11 +261,9 @@ class CairnWeekSummary extends StatelessWidget {
         ),
     ];
     final first = data.days.first.date;
-    final last = data.days.last.date;
-    final span = '${shortWeekday(first)}–${shortWeekday(last)}';
     final eyebrow = data.days.any((d) => d.date == today)
-        ? 'This week · $span'
-        : 'Week of ${dayAndDate(first)} · $span';
+        ? 'This week'
+        : 'Week of ${dayAndDate(first)}';
 
     final headline =
         weekHeadline(days.map((d) => d.status), promised: promised) ??
@@ -294,10 +288,7 @@ class CairnWeekSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    Text(
-                      eyebrow.toUpperCase(),
-                      style: context.steadyType.eyebrow,
-                    ),
+                    Text(eyebrow, style: context.steadyType.body),
                     Text(
                       headline,
                       key: const Key('weekHeadline'),

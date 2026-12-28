@@ -177,7 +177,7 @@ class Readout extends StatelessWidget {
   final String label;
   final String value;
   final String unit;
-  final String sub;
+  final String? sub;
   final Color color;
 
   @override
@@ -185,7 +185,9 @@ class Readout extends StatelessWidget {
     return Semantics(
       liveRegion: true,
       container: true,
-      label: value == '—' ? '$label, $sub' : '$label, $value $unit. $sub',
+      label: value == '—'
+          ? '$label, ${sub ?? 'nothing'}'
+          : '$label, $value $unit.${sub == null ? '' : ' $sub'}',
       child: ExcludeSemantics(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,9 +224,10 @@ class Readout extends StatelessWidget {
                 ),
               ],
             ),
+            // Its line is kept while it's empty, so the chart doesn't move.
             const SizedBox(height: 2),
             Text(
-              sub,
+              sub ?? '',
               key: const Key('metricReadoutSub'),
               style: TextStyle(
                 fontSize: 13,

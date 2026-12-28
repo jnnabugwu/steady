@@ -260,6 +260,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
       child: Scaffold(
         headers: [
           AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
             title: const Text('Dance with Charles'),
             leading: [
               Semantics(
@@ -287,8 +288,7 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                 title: 'Put Charles on your video',
                 body:
                     problem?.message ??
-                    'He dances wherever you put him. The video is made on this '
-                        'iPhone. Choosing one needs no permission.',
+                    'Everything stays on this iPhone until you share it.',
                 action: 'Film a video',
                 key: 'danceFilm',
                 onPressed: () => unawaited(_flow.filmDanceVideo()),
@@ -297,11 +297,10 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
               DanceCameraPlacing(:final video) => _placing(video),
               DanceCameraChecking() => const SizedBox.shrink(),
               DanceCameraExplaining() => _message(
-                title: 'Film a video for Charles to dance on',
+                title: 'Allow the camera to film',
                 body:
-                    'Next, your iPhone asks for the camera and microphone. The '
-                    'microphone is for your video’s sound: you can say no and '
-                    'film without it.',
+                    'Your iPhone will ask for the camera, and the microphone '
+                    'for sound. You can film without sound.',
                 action: 'Continue',
                 key: 'danceCameraContinue',
                 onPressed: () => unawaited(_flow.allowDanceCamera()),
@@ -526,12 +525,14 @@ class _DanceCameraModuleState extends ConsumerState<DanceCameraModule>
                     : problem != null
                     ? () => unawaited(_openCamera())
                     : null,
-                child: Text(
-                  recording
-                      ? 'Stop'
-                      : problem != null
-                      ? 'Try again'
-                      : 'Record',
+                child: Center(
+                  child: Text(
+                    recording
+                        ? 'Stop'
+                        : problem != null
+                        ? 'Try again'
+                        : 'Record',
+                  ),
                 ),
               ),
             ),

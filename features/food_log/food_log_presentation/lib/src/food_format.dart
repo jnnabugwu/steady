@@ -65,7 +65,7 @@ String? foodMacrosLine({double? protein, double? carbs, double? fat}) {
     if (carbs != null) 'Carbs ${foodGramsLabel(carbs)}',
     if (fat != null) 'Fat ${foodGramsLabel(fat)}',
   ];
-  return parts.isEmpty ? null : parts.join(' · ');
+  return parts.isEmpty ? null : parts.join(', ');
 }
 
 /// The meal's total calories, "About 525 cal", over the items that will be
@@ -78,7 +78,7 @@ String foodTotalLabel(int kcal, {bool about = true}) =>
 String foodEntrySummary(FoodEntry entry) {
   final kcal = '${foodKcalLabel(entry.kcal, about: entry.estimated)} cal';
   final amount = entry.amount;
-  return amount == null || amount.trim().isEmpty ? kcal : '$amount · $kcal';
+  return amount == null || amount.trim().isEmpty ? kcal : '$amount, $kcal';
 }
 
 /// What a meal taken or described at [at] is called in "Your lunch

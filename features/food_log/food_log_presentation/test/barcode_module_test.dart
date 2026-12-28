@@ -66,7 +66,7 @@ void main() {
     expect(textOf(tester, 'productName'), 'Nutella Hazelnut Spread With Cocoa');
     expect(
       textOf(tester, 'productValues'),
-      '200 cal · Protein 2 g · Carbs 22 g · Fat 11 g',
+      '200 cal, Protein 2 g, Carbs 22 g, Fat 11 g',
     );
     expect(key('productNotRecorded'), findsNothing);
     expect(textOf(tester, 'productCredit'), FoodLogCopy.productCredit);

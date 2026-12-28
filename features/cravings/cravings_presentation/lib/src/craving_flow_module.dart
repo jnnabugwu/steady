@@ -56,6 +56,7 @@ class CravingFlowModule extends ConsumerWidget {
     return Scaffold(
       headers: [
         AppBar(
+          backgroundColor: context.steadyColors.bgScreen,
           title: switch (flow.step) {
             CravingStep.offer => const _BarTitle('Having a craving?'),
             CravingStep.minute => _BarTitle(flow.exercise?.title ?? ''),
@@ -133,9 +134,9 @@ class _BarTitle extends StatelessWidget {
   Widget build(BuildContext context) => Center(
     heightFactor: 1,
     child: Text(
-      text.toUpperCase(),
+      text,
       semanticsLabel: text,
-      style: context.steadyType.eyebrow,
+      style: context.steadyType.body.copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }

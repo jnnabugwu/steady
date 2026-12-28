@@ -106,9 +106,9 @@ void main() {
     expect(tester.getSize(find.byType(Divider)).height, 0);
     expect(find.text('Sun, Aug 16 2026 – Mon, Aug 17 2026'), findsOneWidget);
     expect(find.text('Mon, Aug 17 2026'), findsOneWidget);
-    expect(find.text('2,150 kcal · 2 entries'), findsOneWidget);
+    expect(find.text('2,150 cal'), findsOneWidget);
     expect(find.text('Sun, Aug 16 2026'), findsOneWidget);
-    expect(find.text('640 kcal · 1 entry'), findsOneWidget);
+    expect(find.text('640 cal'), findsOneWidget);
     expect(find.text('Import 2 days'), findsOneWidget);
 
     await tester.tap(importButton);
@@ -233,10 +233,7 @@ void main() {
     await tester.tap(chooseButton);
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('No days found in this PDF — is it a Cal AI export?'),
-      findsOneWidget,
-    );
+    expect(find.text('Check that it is a Cal AI export.'), findsOneWidget);
     expect(importButton, findsNothing);
     expect(find.text('Choose another PDF'), findsOneWidget);
   });
@@ -297,8 +294,8 @@ void main() {
     await tester.tap(find.text('Mon, Aug 17 2026'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Ground Turkey · 780 kcal'), findsOneWidget);
-    expect(find.text('Rice Bowl · 1,370 kcal'), findsOneWidget);
+    expect(find.text('Ground Turkey, 780 cal'), findsOneWidget);
+    expect(find.text('Rice Bowl, 1,370 cal'), findsOneWidget);
   });
 
   testWidgets('"Try a sample export" sits under the picker with its caption', (
@@ -307,12 +304,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('Try a sample export'), findsOneWidget);
-    expect(
-      find.text(
-        'Seven made-up days from January 2025, to see how importing works.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('The sample has seven made-up days.'), findsOneWidget);
     expect(
       tester.getTopLeft(sampleButton).dy,
       greaterThan(tester.getTopLeft(chooseButton).dy),

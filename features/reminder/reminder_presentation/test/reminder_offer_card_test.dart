@@ -85,14 +85,14 @@ void main() {
   ) async {
     await pump(tester);
     expect(card, findsOneWidget);
-    expect(find.textContaining('at 8:30 PM'), findsOneWidget);
+    expect(find.textContaining('At 8:30 PM'), findsOneWidget);
     expect(scheduler.permissionRequests, 0);
     expect(analytics.events, isEmpty);
   });
 
   testWidgets('the time follows a 24-hour phone', (tester) async {
     await pump(tester, use24Hour: true);
-    expect(find.textContaining('at 20:30'), findsOneWidget);
+    expect(find.textContaining('At 20:30'), findsOneWidget);
   });
 
   testWidgets('Turn on: iOS is asked, the week is scheduled, and it goes', (

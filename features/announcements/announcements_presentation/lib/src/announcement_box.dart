@@ -72,11 +72,6 @@ class AnnouncementBox extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'NEW IN STEADY',
-                            style: context.steadyType.eyebrow,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
                             announcement.title,
                             key: const Key('announcementTitle'),
                             style: context.steadyType.cardTitle.copyWith(

@@ -50,8 +50,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(fakes.photoSource.sheetsShown, 1);
     expect(find.byKey(const Key('foodPhotoCamera')), findsOneWidget);
-    expect(find.byKey(const Key('foodPhotoMode')), findsOneWidget);
-    expect(find.text('Food'), findsOneWidget);
     expect(fakes.cameras.single.isOpen, isTrue);
     expect(find.byKey(const Key('fakeCameraPreview')), findsOneWidget);
     // Barcode and Label stay hidden in 1.2.0.

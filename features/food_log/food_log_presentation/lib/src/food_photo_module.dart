@@ -178,6 +178,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
     return Scaffold(
       headers: [
         AppBar(
+          backgroundColor: context.steadyColors.bgScreen,
           title: const Text(FoodLogCopy.snapAPhoto),
           leading: [
             Semantics(
@@ -190,12 +191,6 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
                 onPressed: sending ? null : widget.onClosed,
               ),
             ),
-          ],
-          trailing: [
-            if (state is FoodPhotoCamera ||
-                state is FoodPhotoCameraOff ||
-                state is FoodPhotoAskingCamera)
-              const _ModeChip(),
           ],
         ),
       ],
@@ -213,8 +208,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
             primary: PrimaryButton(
               key: const Key('foodPhotoAllowCamera'),
               onPressed: _flow.allowFoodCamera,
-              leading: const Icon(LucideIcons.camera),
-              child: const Text(FoodLogCopy.useCamera),
+              child: const Center(child: Text(FoodLogCopy.useCamera)),
             ),
           ),
           FoodPhotoCameraOff(:final restricted, :final problem) => _notCamera(
@@ -228,7 +222,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
                 : PrimaryButton(
                     key: const Key('foodPhotoOpenSettings'),
                     onPressed: widget.onOpenSettings,
-                    child: const Text(FoodLogCopy.openSettings),
+                    child: const Center(child: Text(FoodLogCopy.openSettings)),
                   ),
           ),
           FoodPhotoCamera(:final problem) => _cameraView(problem),
@@ -250,14 +244,13 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
           );
       unawaited(_flow.pickFoodPhoto());
     },
-    leading: const Icon(LucideIcons.images),
-    child: const Text(FoodLogCopy.choosePhoto),
+    child: const Center(child: Text(FoodLogCopy.choosePhoto)),
   );
 
   Widget _describeInstead() => GhostButton(
     key: const Key('foodPhotoDescribe'),
     onPressed: widget.onDescribeInstead,
-    child: const Text(FoodLogCopy.describeInstead),
+    child: const Center(child: Text(FoodLogCopy.describeInstead)),
   );
 
   Widget _problemText(FoodPhotoFailure problem) => Text(
@@ -281,12 +274,6 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
     key: key,
     padding: const EdgeInsets.fromLTRB(22, 18, 22, 24),
     children: [
-      Icon(
-        LucideIcons.camera,
-        size: 40,
-        color: context.steadyColors.accentTeal,
-      ),
-      const SizedBox(height: 16),
       if (title != null) ...[
         Semantics(
           header: true,
@@ -359,7 +346,11 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
               Expanded(
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: SizedBox(height: 48, child: _photosButton()),
+                  child: SizedBox(
+                    height: 48,
+                    width: 112,
+                    child: _photosButton(),
+                  ),
                 ),
               ),
               _Shutter(
@@ -445,7 +436,7 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
             onPressed: chosen.sending
                 ? null
                 : () => _flow.estimateFoodPhoto(_note.text, locale: _locale),
-            child: const Text(FoodLogCopy.estimate),
+            child: const Center(child: Text(FoodLogCopy.estimate)),
           ),
         ),
       ),
@@ -455,33 +446,10 @@ class _FoodPhotoModuleState extends ConsumerState<FoodPhotoModule>
         child: OutlineButton(
           key: const Key('foodPhotoRetake'),
           onPressed: chosen.sending ? null : _flow.retakeFoodPhoto,
-          leading: const Icon(LucideIcons.rotateCcw),
-          child: const Text(FoodLogCopy.retake),
+          child: const Center(child: Text(FoodLogCopy.retake)),
         ),
       ),
     ],
-  );
-}
-
-/// "Food": the camera's one mode in 1.2.0 (Barcode and Label stay hidden).
-class _ModeChip extends StatelessWidget {
-  const _ModeChip();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: DecoratedBox(
-      key: const Key('foodPhotoMode'),
-      decoration: BoxDecoration(
-        color: context.steadyColors.coachCardFill,
-        borderRadius: BorderRadius.circular(SteadyRadii.pill),
-        border: Border.all(color: context.steadyColors.coachCardBorder),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(FoodLogCopy.foodMode, style: context.steadyType.body),
-      ),
-    ),
   );
 }
 

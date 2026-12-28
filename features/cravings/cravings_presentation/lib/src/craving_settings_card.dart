@@ -101,27 +101,14 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
           children: [
             Text('Cravings', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
-            Text(
-              "Craving check-ins stay on this iPhone. Steady doesn't sync "
-              "them. If your iPhone backs up to iCloud, they're included in "
-              'that backup, like other app data.',
-              key: const Key('cravingStorageLine'),
-              style: context.steadyType.body,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 44,
-              child: OutlineButton(
-                key: const Key('cravingDeleteHistoryButton'),
-                leading: Icon(LucideIcons.trash2, color: destructive),
-                onPressed: history.isLoading
-                    ? null
-                    : () => unawaited(_confirmAndDelete()),
-                child: Text(
-                  'Delete craving history',
-                  style: TextStyle(color: destructive),
-                ),
-              ),
+
+            SteadyLink(
+              'Delete craving history',
+              key: const Key('cravingDeleteHistoryButton'),
+              onPressed: history.isLoading
+                  ? null
+                  : () => unawaited(_confirmAndDelete()),
+              color: destructive,
             ),
             if (status != null) ...[
               const SizedBox(height: 8),
@@ -131,13 +118,10 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
                 style: context.steadyType.body,
               ),
             ],
-            const SizedBox(height: 20),
-            const Divider(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             Text(
-              "If food ever feels out of control, you don't have to sort it "
-              "out alone. ANAD's free eating disorders helpline is open on "
-              'weekdays at 1-888-375-7767.',
+              'If food ever feels out of control, ANAD’s free eating '
+              'disorders helpline is open on weekdays at 1-888-375-7767.',
               key: const Key('cravingHelpLine'),
               style: context.steadyType.body,
             ),
@@ -146,15 +130,12 @@ class _CravingSettingsCardState extends ConsumerState<CravingSettingsCard> {
               'In a crisis, call or text 988.',
               style: context.steadyType.body,
             ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 44,
-              child: GhostButton(
-                key: const Key('cravingHelpLink'),
-                leading: const Icon(LucideIcons.externalLink),
-                onPressed: () => unawaited(_openHelp()),
-                child: const Text('ANAD helpline'),
-              ),
+
+            SteadyLink(
+              'ANAD helpline',
+              key: const Key('cravingHelpLink'),
+              onPressed: () => unawaited(_openHelp()),
+              chevron: true,
             ),
             if (_linkFailed) ...[
               const SizedBox(height: 8),

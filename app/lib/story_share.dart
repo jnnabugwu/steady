@@ -287,7 +287,7 @@ class _WithPromise extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('My promise'.toUpperCase(), style: context.steadyType.eyebrow),
+        Text('My promise', style: context.steadyType.body),
         const SizedBox(height: 2),
         Text(
           words,
@@ -394,7 +394,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
     crossAxisAlignment: CrossAxisAlignment.start,
     spacing: 6,
     children: [
-      Text('Dance'.toUpperCase(), style: context.steadyType.eyebrow),
+      Text('Dance', style: context.steadyType.body),
       Wrap(
         spacing: 6,
         runSpacing: 6,
@@ -518,16 +518,8 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     spacing: 4,
                     children: [
                       Text(
-                        'Story'.toUpperCase(),
-                        style: context.steadyType.eyebrow,
-                      ),
-                      Text(
                         lastWeek ? 'Share last week' : 'Share your week',
                         style: context.steadyType.cardTitle,
-                      ),
-                      Text(
-                        "A Story-sized picture. You choose what's on it.",
-                        style: context.steadyType.body,
                       ),
                     ],
                   ),
@@ -541,7 +533,7 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                                 unawaited(closeOverlay<void>(context));
                                 dance();
                               },
-                        child: const Text('Dance with Charles'),
+                        child: const Center(child: Text('Dance with Charles')),
                       ),
                     Center(
                       child: SizedBox(
@@ -602,7 +594,6 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                       _switch(
                         key: 'storyPromiseSwitch',
                         label: 'My promise',
-                        hint: 'Your own words, on the picture',
                         value: _promise,
                         onChanged: loaded
                             ? (v) => setState(() => _promise = v)
@@ -629,9 +620,11 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                     if (hasWeight)
                       _switch(
                         key: 'storyWeightSwitch',
-                        label: 'Weight change',
+                        label: weight != null
+                            ? 'Weight change, as a %'
+                            : 'Weight change',
                         hint: weight != null
-                            ? '% change only, never your weight'
+                            ? null
                             : lastWeek
                             ? 'Needs an earlier weigh-in to compare with'
                             : 'Needs a weigh-in from about a week ago',
@@ -675,7 +668,12 @@ class _StoryShareDialogState extends ConsumerState<StoryShareDialog>
                               child: Text(switch (_videoProgress) {
                                 final done? =>
                                   'Making your video… ${(done * 100).round()}%',
-                                null => _sharing ? 'Sharing…' : 'Share',
+                                null =>
+                                  _sharing
+                                      ? 'Sharing…'
+                                      : dance != null
+                                      ? 'Share video'
+                                      : 'Share picture',
                               }),
                             ),
                           ),

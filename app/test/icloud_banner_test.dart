@@ -184,10 +184,7 @@ void main() {
 
         expect(banner, findsOneWidget);
         expect(
-          find.text(
-            "Your data stays on this device and won't sync to your other "
-            'devices.',
-          ),
+          find.text("Your data stays on this iPhone and won't sync."),
           findsOneWidget,
         );
       });

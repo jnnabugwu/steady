@@ -87,8 +87,7 @@ class FoodSearchStep extends StatelessWidget {
         OutlineButton(
           key: const Key('foodSearchSubmit'),
           onPressed: canSearch ? onSearch : null,
-          leading: const Icon(LucideIcons.search, size: 16),
-          child: const Text(FoodLogCopy.searchOpenFoodFacts),
+          child: const Center(child: Text(FoodLogCopy.searchOpenFoodFacts)),
         ),
         ?savedFoods,
         const SizedBox(height: 14),
@@ -102,8 +101,8 @@ class FoodSearchStep extends StatelessWidget {
           Semantics(
             header: true,
             child: Text(
-              FoodLogCopy.inOpenFoodFacts.toUpperCase(),
-              style: context.steadyType.eyebrow,
+              FoodLogCopy.inOpenFoodFacts,
+              style: context.steadyType.cardTitle,
             ),
           ),
           const SizedBox(height: 6),

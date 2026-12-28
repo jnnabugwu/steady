@@ -350,7 +350,7 @@ void main() {
     ) async {
       await pump(tester);
       expect(find.text('Charles'), findsOneWidget);
-      expect(find.text('AI coach · Oct 16 – 22'), findsOneWidget);
+      expect(find.text('AI coach, Oct 16 – 22'), findsOneWidget);
       expect(find.text('Look back on Oct 16 – 22'), findsOneWidget);
       expect(
         find.textContaining('check-ins, steps and next week'),
@@ -390,7 +390,7 @@ void main() {
       await pump(tester);
       expect(find.byKey(const Key('coachNotEnoughCheckIns')), findsOneWidget);
       expect(find.byKey(const Key('coachWeeklyBegin')), findsNothing);
-      expect(find.textContaining('A chat works any time'), findsOneWidget);
+      expect(find.textContaining('at least four days'), findsOneWidget);
     });
   });
 }

@@ -20,17 +20,12 @@ abstract final class WaveNotificationsCopy {
 
   /// Under the title: what it does, and what the server keeps for it.
   static const String description =
-      'A notification when a friend waves at you, at most once a day. While '
-      "it's on, Steady's server also keeps your iPhone's notification address "
-      'and time zone.';
-
-  /// Beside the switch.
-  static const String switchLabel = 'Tell me about waves';
+      "At most one a day. While it's on, Steady's server also keeps your "
+      "iPhone's notification address and time zone.";
 
   /// On, but iOS hasn't been asked for them.
   static const String notAllowedYet =
-      "Your iPhone hasn't allowed notifications from Steady yet, so waves "
-      "can't arrive.";
+      "Your iPhone hasn't allowed notifications from Steady yet.";
 
   /// Asks iOS.
   static const String allow = 'Allow notifications';

@@ -210,7 +210,7 @@ void main() {
         var opened = 0;
         await show(tester, now: friday, onLastWeek: () => opened++);
 
-        expect(find.byKey(const Key('todayNewWeek')), findsOneWidget);
+        expect(find.text('How did today go?'), findsOneWidget);
         expect(find.byType(CairnWeek), findsNWidgets(2));
         final semantics = tester.ensureSemantics();
         expect(

@@ -100,8 +100,7 @@ void main() {
     expect(find.byKey(const Key('paywallPrice_monthly')), findsOneWidget);
     expect(text, contains(r'$4.99'));
     expect(text, contains(r'$39.99'));
-    expect(text, contains(r'1 week free, then $4.99 a month'));
-    expect(text, contains(r'1 week free, then $39.99 a year'));
+    expect(find.text('1 week free'), findsNWidgets(2));
     expect(
       text,
       contains(
@@ -124,9 +123,7 @@ void main() {
     final price = tester.widget<Text>(
       find.byKey(const Key('paywallPrice_monthly')),
     );
-    final trial = tester.widget<Text>(
-      find.text(r'1 week free, then $4.99 a month'),
-    );
+    final trial = tester.widget<Text>(find.text('1 week free').first);
     final small = tester.widget<Text>(
       find.byKey(const Key('paywallSmallPrint')),
     );
@@ -146,11 +143,7 @@ void main() {
       // Under the line with the billed price, in the yearly tile.
       expect(
         tester.getTopLeft(find.byKey(perMonth)).dy,
-        greaterThan(
-          tester
-              .getBottomLeft(find.text(r'1 week free, then $39.99 a year'))
-              .dy,
-        ),
+        greaterThan(tester.getBottomLeft(find.text('1 week free').last).dy),
       );
       expect(
         find.descendant(
@@ -200,7 +193,7 @@ void main() {
       expect(text, isNot(contains(r'about $')));
       expect(text, isNot(contains(r'$3.33')));
       // The plan itself is unchanged.
-      expect(text, contains(r'1 week free, then $39.99 a year'));
+      expect(text, contains(r'$39.99'));
       expect(find.byKey(const Key('paywallPrice_yearly')), findsOneWidget);
     });
 
@@ -220,9 +213,7 @@ void main() {
         expect(billed, greaterThan(drawnSize(tester, find.byKey(perMonth))));
         expect(
           billed,
-          greaterThan(
-            drawnSize(tester, find.text(r'1 week free, then $39.99 a year')),
-          ),
+          greaterThan(drawnSize(tester, find.text('1 week free').last)),
         );
       });
     }
@@ -234,8 +225,8 @@ void main() {
       await pump(tester, foodEstimates: true);
       expect(
         find.text(
-          'Snap or describe a meal and Steady estimates it: up to 5 photos '
-          'and 15 descriptions a day.',
+          'Calorie estimates for up to 5 meal photos and 15 descriptions a '
+          'day.',
         ),
         findsOneWidget,
       );
@@ -251,10 +242,7 @@ void main() {
         "subscription's, not the coach's", (tester) async {
       await pump(tester, foodEstimates: true);
       expect(
-        find.text(
-          'Charles, your AI coach, and food estimates are part of Steady’s '
-          'subscription',
-        ),
+        find.text('Charles, your AI coach, and food estimates'),
         findsOneWidget,
       );
       expect(find.text('Subscription'), findsOneWidget);
@@ -282,10 +270,8 @@ void main() {
     expect(text, isNot(contains('steady plus')));
     expect(text, isNot(contains('steady+')));
     expect(text, isNot(contains('upgrade')));
-    // The free daily check-in and the paid weekly check-in with Charles are
-    // named apart.
-    expect(text, contains('weekly check-in with him'));
-    expect(text, contains('daily check-in'));
+    expect(text, contains('weekly check-in'));
+    expect(text, contains('everything else in steady stays free'));
   });
 
   testWidgets('starting the free week subscribes and calls onSubscribed', (

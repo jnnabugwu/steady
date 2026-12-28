@@ -86,7 +86,7 @@ class ReminderOfferCard extends ConsumerWidget {
           Semantics(
             header: true,
             child: Text(
-              'A reminder each evening?',
+              'Get an evening reminder?',
               style: context.steadyType.cardTitle,
             ),
           ),
@@ -108,9 +108,7 @@ class ReminderOfferCard extends ConsumerWidget {
             ),
           ] else ...[
             Text(
-              "One notification at $time, on days you haven't checked in. "
-              'Press and hold it to answer without opening Steady. You can '
-              'change the time in Settings.',
+              "At $time, on days you haven't checked in.",
               style: context.steadyType.body,
             ),
             if (reminder case AsyncError(:final error))

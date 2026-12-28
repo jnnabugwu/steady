@@ -161,20 +161,14 @@ void main() {
     await pumpApp(tester, healthKit: health(), promise: 'Walk after dinner');
 
     expect(find.text('Fri, Dec 18 – Thu, Dec 24'), findsOneWidget);
-    expect(find.text('LAST WEEK I PROMISED'), findsOneWidget);
-    expect(find.text('Walk after dinner'), findsOneWidget);
+    expect(find.text('Your promise: Walk after dinner'), findsOneWidget);
     expect(find.text('Kept it'), findsOneWidget);
     expect(find.text('Went well'), findsNothing);
     // 6,000 and 8,000; 2,000 and 2,200. Not the 17th, not today.
     expect(find.text('7,000'), findsOneWidget);
-    expect(find.text('2,100'), findsOneWidget);
+    expect(find.text('2,100 cal'), findsOneWidget);
     // No burned energy last week: no tile, never a zero.
-    expect(find.text('Avg burned'), findsNothing);
-    expect(
-      find.text('That was last week. This one matters more.'),
-      findsOneWidget,
-    );
-    expect(find.text('This recap is here through Saturday.'), findsOneWidget);
+    expect(find.text('Burned'), findsNothing);
   });
 
   testWidgets('with no promise it leaves it out and says "Went well"', (
@@ -279,7 +273,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.bySemanticsLabel(RegExp('Last week I promised\nWalk after dinner')),
+      find.bySemanticsLabel('Your promise: Walk after dinner'),
       findsOneWidget,
     );
     semantics.dispose();

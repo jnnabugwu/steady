@@ -147,7 +147,7 @@ void main() {
     expect(find.byKey(const Key('groupInviteCode')), findsOneWidget);
     await tapKey(tester, 'groupInviteDone');
     expect(location(container), '/groups/group-1');
-    expect(find.text("It's quiet in here"), findsOneWidget);
+    expect(find.text('Nobody else is here yet'), findsOneWidget);
     expect(find.text('Crew'), findsOneWidget);
   });
 
@@ -177,7 +177,7 @@ void main() {
       final container = await pumpApp(tester);
       expect(tabs(tester), ['Today', 'Week', 'Groups', 'Settings']);
       expect(selected(tester), 2);
-      expect(find.text('Stack with friends'), findsOneWidget);
+      expect(find.text('Check in with friends'), findsOneWidget);
       expect(members.requests, 0);
       await tapTab(tester, 'Today');
       expect(location(container), '/');
@@ -488,7 +488,7 @@ void main() {
     await tapKey(tester, 'manageLeave');
     await tapKey(tester, 'groupsConfirm');
     expect(location(container), '/groups');
-    expect(find.text('Stack with friends'), findsOneWidget);
+    expect(find.text('Check in with friends'), findsOneWidget);
     expect(groups.groupNames, isEmpty);
   });
 
@@ -516,7 +516,7 @@ void main() {
     expect(members.names, isEmpty);
     container.read(routerProvider).go('/groups');
     await tester.pumpAndSettle();
-    expect(find.text('Stack with friends'), findsOneWidget);
+    expect(find.text('Check in with friends'), findsOneWidget);
     await tapKey(tester, 'groupsStart');
     expect(location(container), '/groups-consent');
   });

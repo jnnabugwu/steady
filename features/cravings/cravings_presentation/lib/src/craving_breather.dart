@@ -220,7 +220,7 @@ class _CravingBreatherState extends State<CravingBreather>
                     label: '$roundLine, about $spokenSeconds seconds left',
                     child: ExcludeSemantics(
                       child: Text(
-                        '$roundLine · $clock left',
+                        '$roundLine, $clock left',
                         key: const Key('cravingBreatherProgress'),
                         textAlign: TextAlign.center,
                         style: context.steadyType.body.copyWith(

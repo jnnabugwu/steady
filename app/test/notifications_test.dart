@@ -217,7 +217,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('New'), findsOneWidget);
     expect(
-      find.text('About 1,240 cal, not counted until you check it'),
+      find.text('About 1,240 cal. Counts once you check it.'),
       findsOneWidget,
     );
 
@@ -296,7 +296,7 @@ void main() {
       extra: WaveSticker.highFive,
     );
     await pump(tester, page());
-    expect(find.text('Sent you a sticker · Crew'), findsOneWidget);
+    expect(find.text('Sent you a sticker\nCrew'), findsOneWidget);
     expect(GroupsWeekCopy.sentYou(WaveLine.rootingForYou), '“Rooting for you”');
     expect(GroupsWeekCopy.sentYou(null), isNull);
   });
@@ -327,7 +327,6 @@ void main() {
       final (:sam, :me) = await inCrew();
       weeks.friendWaves(from: sam, to: me, day: DateTime(2026, 12, 22));
       await pump(tester, page());
-      expect(find.text(NotificationsCopy.wavesStay), findsOneWidget);
 
       weeks.failNext = const GroupsOfflineFailure();
       await tester.tap(find.text('Wave back'));
@@ -364,8 +363,7 @@ void main() {
   test('the words are calm', () {
     const words =
         '${NotificationsCopy.quiet} ${NotificationsCopy.quietBody} '
-        '${NotificationsCopy.inviteTitle} ${NotificationsCopy.inviteBody} '
-        '${NotificationsCopy.wavesStay}';
+        '${NotificationsCopy.inviteTitle} ${NotificationsCopy.inviteBody}';
     expect(
       words.toLowerCase(),
       isNot(matches(RegExp('miss|skip|streak|weight|behind'))),

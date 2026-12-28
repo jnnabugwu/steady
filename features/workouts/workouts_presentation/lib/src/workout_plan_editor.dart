@@ -24,7 +24,6 @@ class WorkoutPlanEditor extends StatelessWidget {
     required this.newId,
     this.showDays = true,
     this.enabled = true,
-    this.detailFor,
     super.key,
   });
 
@@ -43,9 +42,6 @@ class WorkoutPlanEditor extends StatelessWidget {
   /// Whether it can be edited (off while a save runs).
   final bool enabled;
 
-  /// A line under an item's name ("Linked: Tennis"), or `null`.
-  final String? Function(PlanItem item)? detailFor;
-
   void _replace(PlanItem next) => onChanged([
     for (final i in items)
       if (i.id == next.id) next else i,
@@ -56,7 +52,7 @@ class WorkoutPlanEditor extends StatelessWidget {
     final full = items.length >= workoutPlanMaxItems;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+      spacing: 24,
       children: [
         for (final item in items)
           _ItemCard(
@@ -64,7 +60,6 @@ class WorkoutPlanEditor extends StatelessWidget {
             item: item,
             showDays: showDays,
             enabled: enabled,
-            detail: detailFor?.call(item),
             onChanged: _replace,
             onRemoved: () => onChanged([
               for (final i in items)
@@ -108,7 +103,6 @@ class _ItemCard extends StatefulWidget {
     required this.item,
     required this.showDays,
     required this.enabled,
-    required this.detail,
     required this.onChanged,
     required this.onRemoved,
     super.key,
@@ -117,7 +111,6 @@ class _ItemCard extends StatefulWidget {
   final PlanItem item;
   final bool showDays;
   final bool enabled;
-  final String? detail;
   final ValueChanged<PlanItem> onChanged;
   final VoidCallback onRemoved;
 
@@ -164,7 +157,6 @@ class _ItemCardState extends State<_ItemCard> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final label = item.name.trim().isEmpty ? 'workout' : item.name.trim();
-    final detail = widget.detail;
     return GlassCard(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -204,14 +196,20 @@ class _ItemCardState extends State<_ItemCard> {
               ),
             ],
           ),
-          if (detail != null) Text(detail, style: context.steadyType.body),
           Semantics(
             container: true,
             label: WorkoutCopy.timesSemantics(label, item.timesPerWeek),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
               spacing: 12,
               children: [
+                Expanded(
+                  child: ExcludeSemantics(
+                    child: Text(
+                      WorkoutCopy.timesAWeek,
+                      style: context.steadyType.body,
+                    ),
+                  ),
+                ),
                 Semantics(
                   label: WorkoutCopy.fewer,
                   button: true,
@@ -229,7 +227,7 @@ class _ItemCardState extends State<_ItemCard> {
                 ),
                 ExcludeSemantics(
                   child: SizedBox(
-                    width: 36,
+                    width: 44,
                     child: Text(
                       WorkoutCopy.times(item.timesPerWeek),
                       key: Key('workoutTimes-${item.id}'),
@@ -259,8 +257,8 @@ class _ItemCardState extends State<_ItemCard> {
           if (widget.showDays) ...[
             Text(WorkoutCopy.daysLabel, style: context.steadyType.body),
             Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 6,
+              runSpacing: 6,
               children: [
                 for (final (weekday, letter) in workoutDayLetters)
                   WorkoutChip(

@@ -160,81 +160,129 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
             session.phase == CoachSessionPhase.unavailable ||
             session.phase == CoachSessionPhase.failedToStart);
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          leading: [
-            Semantics(
-              label: 'Back',
-              button: true,
-              child: IconButton.ghost(
-                key: const Key('coachSessionClose'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: _close,
-              ),
-            ),
-          ],
-          title: const Text('Charles'),
-          subtitle: Text(
-            session.weekFirst == null
-                ? 'AI coach'
-                : 'AI coach · ${_weekLabel(session)}',
-          ),
-          trailing: [
-            if (canEnd)
-              SizedBox(
-                height: 44,
-                child: GhostButton(
-                  key: const Key('coachSessionEnd'),
-                  onPressed: () => unawaited(controller.endCoachSession()),
-                  child: Text(
-                    'End',
-                    style: TextStyle(color: context.steadyColors.accentTeal),
-                  ),
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            leading: [
+              Semantics(
+                label: 'Back',
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('coachSessionClose'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: _close,
                 ),
               ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: switch (session.phase) {
-              // The conversation's skeleton under the bar while the coach
-              // gets ready (docs/ux_practices.md, "Loading").
-              CoachSessionPhase.starting => Padding(
-                key: const Key('coachStarting'),
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: SteadyLoading(
-                    loading: true,
-                    label: 'Getting Charles ready',
-                    skeleton: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12, bottom: 16),
-                          child: Text(
-                            'Getting Charles ready…',
-                            textAlign: TextAlign.center,
-                            style: context.steadyType.body,
-                          ),
-                        ),
-                        const CoachConversationSkeleton(),
-                      ],
+            ],
+            title: const Text('Charles'),
+            subtitle: Text(
+              session.weekFirst == null
+                  ? 'AI coach'
+                  : 'AI coach, ${_weekLabel(session)}',
+            ),
+            trailing: [
+              if (canEnd)
+                SizedBox(
+                  height: 44,
+                  child: GhostButton(
+                    key: const Key('coachSessionEnd'),
+                    onPressed: () => unawaited(controller.endCoachSession()),
+                    child: Text(
+                      'End',
+                      style: TextStyle(color: context.steadyColors.accentTeal),
                     ),
                   ),
                 ),
-              ),
-              // Lost mid-conversation: keep what was said on screen, with
-              // the way back under it.
-              CoachSessionPhase.unavailable || CoachSessionPhase.failedToStart
-                  when session.hasUserMessages =>
-                _Conversation(
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: switch (session.phase) {
+                // The conversation's skeleton under the bar while the coach
+                // gets ready (docs/ux_practices.md, "Loading").
+                CoachSessionPhase.starting => Padding(
+                  key: const Key('coachStarting'),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: SteadyLoading(
+                      loading: true,
+                      label: 'Getting Charles ready',
+                      skeleton: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12, bottom: 16),
+                            child: Text(
+                              'Getting Charles ready…',
+                              textAlign: TextAlign.center,
+                              style: context.steadyType.body,
+                            ),
+                          ),
+                          const CoachConversationSkeleton(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                // Lost mid-conversation: keep what was said on screen, with
+                // the way back under it.
+                CoachSessionPhase.unavailable || CoachSessionPhase.failedToStart
+                    when session.hasUserMessages =>
+                  _Conversation(
+                    state: session,
+                    scroll: _scroll,
+                    input: _input,
+                    onSend: _send,
+                    onStop: () => unawaited(controller.stopCoachReply()),
+                    onRetrySave: () => unawaited(controller.retryCoachSave()),
+                    onRetryStart: () => unawaited(controller.retryCoachStart()),
+                    onKeepGoing: () => unawaited(controller.keepGoing()),
+                    onNextTopic: () =>
+                        unawaited(controller.moveToNextWeeklyTopic()),
+                    onDone: widget.onClosed,
+                    onTurnOn: widget.onConsentRequested,
+                    onSubscribe: _subscribe(controller),
+                  ),
+                CoachSessionPhase.unavailable => _Centered(
+                  child: CoachUnavailableCard(
+                    failure: session.failure ?? const CoachServerFailure(),
+                    onRetry: () => unawaited(controller.retryCoachStart()),
+                    onTurnOn: widget.onConsentRequested,
+                    onSubscribe: _subscribe(controller),
+                  ),
+                ),
+                CoachSessionPhase.failedToStart => _Centered(
+                  child: _NoteCard(
+                    key: const Key('coachFailedToStart'),
+                    title: "Couldn't start the conversation",
+                    body: 'Try again in a moment.',
+                    action: _TryAgainButton(
+                      onPressed: () => unawaited(controller.retryCoachStart()),
+                    ),
+                  ),
+                ),
+                CoachSessionPhase.notEnoughCheckIns => _Centered(
+                  child: _NoteCard(
+                    key: const Key('coachNotEnoughCheckIns'),
+                    title: 'Not enough of the week to look back on',
+                    body:
+                        'The weekly check-in needs at least four days with a '
+                        'check-in. ${_weekLabel(session)} had fewer.',
+                  ),
+                ),
+                CoachSessionPhase.awaitingStart => _WeeklyIntro(
+                  state: session,
+                  onBegin: () => unawaited(controller.startWeeklySession()),
+                ),
+                _ => _Conversation(
                   state: session,
                   scroll: _scroll,
                   input: _input,
@@ -249,55 +297,8 @@ class _CoachSessionModuleState extends ConsumerState<CoachSessionModule> {
                   onTurnOn: widget.onConsentRequested,
                   onSubscribe: _subscribe(controller),
                 ),
-              CoachSessionPhase.unavailable => _Centered(
-                child: CoachUnavailableCard(
-                  failure: session.failure ?? const CoachServerFailure(),
-                  onRetry: () => unawaited(controller.retryCoachStart()),
-                  onTurnOn: widget.onConsentRequested,
-                  onSubscribe: _subscribe(controller),
-                ),
-              ),
-              CoachSessionPhase.failedToStart => _Centered(
-                child: _NoteCard(
-                  key: const Key('coachFailedToStart'),
-                  title: "Couldn't start the conversation",
-                  body: 'Try again in a moment.',
-                  action: _TryAgainButton(
-                    onPressed: () => unawaited(controller.retryCoachStart()),
-                  ),
-                ),
-              ),
-              CoachSessionPhase.notEnoughCheckIns => _Centered(
-                child: _NoteCard(
-                  key: const Key('coachNotEnoughCheckIns'),
-                  title: 'Not enough of the week to look back on',
-                  body:
-                      'The weekly check-in needs at least four days with a '
-                      'check-in, so there’s enough to talk about. '
-                      '${_weekLabel(session)} had fewer. A chat works any '
-                      'time.',
-                ),
-              ),
-              CoachSessionPhase.awaitingStart => _WeeklyIntro(
-                state: session,
-                onBegin: () => unawaited(controller.startWeeklySession()),
-              ),
-              _ => _Conversation(
-                state: session,
-                scroll: _scroll,
-                input: _input,
-                onSend: _send,
-                onStop: () => unawaited(controller.stopCoachReply()),
-                onRetrySave: () => unawaited(controller.retryCoachSave()),
-                onRetryStart: () => unawaited(controller.retryCoachStart()),
-                onKeepGoing: () => unawaited(controller.keepGoing()),
-                onNextTopic: () =>
-                    unawaited(controller.moveToNextWeeklyTopic()),
-                onDone: widget.onClosed,
-                onTurnOn: widget.onConsentRequested,
-                onSubscribe: _subscribe(controller),
-              ),
-            },
+              },
+            ),
           ),
         ),
       ),
@@ -395,11 +396,7 @@ class _WeeklyIntro extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'About 5 minutes, one topic at a time: $list. You can '
-                'end whenever you like.',
-                style: context.steadyType.body,
-              ),
+              Text('About 5 minutes on $list.', style: context.steadyType.body),
               const SizedBox(height: 16),
               SizedBox(
                 height: 52,
@@ -457,11 +454,6 @@ class _TopicRow extends StatelessWidget {
                       ? context.steadyColors.accentTealTint(0.16)
                       : StatusOptionTile.unselectedFill(context),
                   borderRadius: BorderRadius.circular(SteadyRadii.pill),
-                  border: Border.all(
-                    color: topic == current
-                        ? context.steadyColors.accentTealTint(0.65)
-                        : context.steadyColors.glassBorder,
-                  ),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -748,7 +740,7 @@ class _EndedCard extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (saidAnything) ...[
-            Text('SUMMARY', style: context.steadyType.eyebrow),
+            Text('Summary', style: context.steadyType.cardTitle),
             const SizedBox(height: 8),
             Text(
               // Don't promise it was saved when it wasn't: the save-failure

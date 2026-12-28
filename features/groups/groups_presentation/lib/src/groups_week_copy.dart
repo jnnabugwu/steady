@@ -8,13 +8,8 @@ abstract final class GroupsWeekCopy {
   /// Read while the week loads.
   static const String loading = "Loading this week's stones";
 
-  /// Under everyone's stones.
-  static const String whatAStoneMeans =
-      "A stone means they showed up for what they're working on. Gaps happen. "
-      'The next stone matters most.';
-
   /// How to wave, while there's a friend left to wave at.
-  static const String tapToWave = 'Tap a friend’s cairn to wave.';
+  static const String tapToWave = 'Tap a friend’s stones to wave.';
 
   /// In the button's place for the rest of the day.
   static const String waved = 'Waved';
@@ -34,8 +29,7 @@ abstract final class GroupsWeekCopy {
   };
 
   /// Under the sheet's title. Nothing has to be picked.
-  static String addSomething(String name) =>
-      'Add a line or a sticker if you like. Only $name sees it.';
+  static String addSomething(String name) => 'Only $name sees it.';
 
   /// The sheet's two tabs.
   static const String lines = 'Lines';
@@ -93,18 +87,11 @@ abstract final class GroupsWeekCopy {
   /// Closes it when everyone has been waved at today.
   static const String done = 'Done';
 
-  /// The rule, while there are more.
-  static const String everySevenStones =
-      "There's a new one every seven stones, however long they take.";
-
   /// Sends the wave, with or without something.
   static const String sendWave = 'Send wave';
 
   /// Read while it's sent.
   static const String sendingWave = 'Sending your wave';
-
-  /// Under the button.
-  static const String oneADay = 'One wave a day to each friend.';
 
   /// The button as screen readers say it, and the sheet's title.
   static String waveAt(String name) => 'Wave at $name';

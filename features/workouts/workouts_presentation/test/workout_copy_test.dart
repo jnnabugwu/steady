@@ -25,7 +25,6 @@ List<String> _logStrings() => [
   WorkoutCopy.deleteLogged,
   WorkoutCopy.deleteLoggedQuestion('Tennis'),
   WorkoutCopy.noPlanLine(2),
-  WorkoutCopy.loggedTotals(2),
 ];
 
 /// Every string the workout screens show, with example arguments.
@@ -36,7 +35,6 @@ List<String> _everyString() => [
   WorkoutCopy.loading,
   WorkoutCopy.saving,
   WorkoutCopy.planTitle,
-  WorkoutCopy.planHeading,
   WorkoutCopy.planEmpty,
   WorkoutCopy.nameLabel,
   WorkoutCopy.namePlaceholder,
@@ -74,7 +72,6 @@ List<String> _everyString() => [
   WorkoutCopy.somethingNew,
   WorkoutCopy.newTypeQuestion('Pickleball'),
   WorkoutCopy.cancel,
-  WorkoutCopy.inviteEyebrow,
   WorkoutCopy.inviteTitle,
   WorkoutCopy.inviteBody,
   WorkoutCopy.planMyWeek,
@@ -87,7 +84,6 @@ List<String> _everyString() => [
   WorkoutCopy.saveMyWeek,
   WorkoutCopy.setupNeedsOne,
   WorkoutCopy.settingsTitle,
-  WorkoutCopy.settingsStorage,
   WorkoutCopy.settingsNoPlan,
   WorkoutCopy.editPlan,
   WorkoutCopy.setUpPlan,
@@ -136,8 +132,7 @@ void main() {
     for (final text in _logStrings()) {
       expect(text, isNot(matches(banned)), reason: text);
     }
-    // The one place calories appear says Steady keeps none.
-    expect(WorkoutCopy.logStorage, contains('no calories'));
+    expect(WorkoutCopy.logStorage, contains('not in Apple Health'));
     expect(WorkoutCopy.logMinutesLabel, contains('optional'));
   });
 

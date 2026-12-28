@@ -46,16 +46,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows what it is, when, and that Steady saved it', (
-    tester,
-  ) async {
+  testWidgets('shows what it is and when', (tester) async {
     await pump(tester, latte.entryId);
     expect(find.text('Latte'), findsOneWidget);
-    expect(find.text('12 oz · about 190 cal'), findsOneWidget);
+    expect(find.text('12 oz, about 190 cal'), findsOneWidget);
     expect(find.text('Protein 10 g'), findsOneWidget);
     expect(find.text('Today, 8:10 AM'), findsOneWidget);
-    expect(find.text('Saved to Apple Health by Steady'), findsOneWidget);
-    expect(find.text('Estimated, then checked by you.'), findsOneWidget);
     await tapKey(tester, 'foodEntryBack');
     expect(back, 1);
   });
@@ -70,7 +66,7 @@ void main() {
     expect(fakes.log.entries[latte.entryId]!.kcal, 150);
     expect(fakes.log.entries, hasLength(1));
     expect(changed, 1);
-    expect(find.text('12 oz · about 150 cal'), findsOneWidget);
+    expect(find.text('12 oz, about 150 cal'), findsOneWidget);
   });
 
   testWidgets('Delete asks first, then removes it from Health', (tester) async {

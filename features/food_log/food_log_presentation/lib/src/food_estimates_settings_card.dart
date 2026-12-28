@@ -52,19 +52,22 @@ class FoodEstimatesSettingsCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Food estimates', style: context.steadyType.cardTitle),
-          const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Switch(
-              key: const Key('foodEstimatesSwitch'),
-              value: isFoodEstimateConsentGiven(consent),
-              onChanged: consent.isLoading
-                  ? null
-                  : (on) => on ? onConsentRequested() : _withdraw(ref),
-              trailing: Text('Estimate meals', style: context.steadyType.body),
+          MergeSemantics(
+            child: SteadySectionTitle(
+              'Food estimates',
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Switch(
+                  key: const Key('foodEstimatesSwitch'),
+                  value: isFoodEstimateConsentGiven(consent),
+                  onChanged: consent.isLoading
+                      ? null
+                      : (on) => on ? onConsentRequested() : _withdraw(ref),
+                ),
+              ),
             ),
           ),
+
           const SizedBox(height: 4),
           Text(
             FoodEstimateConsent.settingsLine,
@@ -82,13 +85,10 @@ class FoodEstimatesSettingsCard extends ConsumerWidget {
               style: context.steadyType.body,
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 44,
-              child: OutlineButton(
-                key: const Key('foodEstimatesRetry'),
-                onPressed: () => _withdraw(ref),
-                child: const Text('Save again'),
-              ),
+            SteadyLink(
+              'Save again',
+              key: const Key('foodEstimatesRetry'),
+              onPressed: () => _withdraw(ref),
             ),
           ],
         ],

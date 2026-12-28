@@ -73,9 +73,12 @@ void main() {
     // 1520) / 3.
     expect(text(tester, 'metricReadoutValue'), '1,940');
     expect(find.text('Highest'), findsOneWidget);
-    expect(find.text('2,290'), findsOneWidget);
+    expect(find.text('2,290 cal'), findsOneWidget);
     // The week before (Dec 4–10) had one day, Dec 7.
-    expect(text(tester, 'metricWeekBefore'), '1,800 a day');
+    expect(
+      tester.widget<SteadyRow>(find.byKey(const Key('metricWeekBefore'))).value,
+      '1,800 a day',
+    );
     expect(repository.getRangeCalls.last, (
       DateTime(2026, 12, 4),
       DateTime(2026, 12, 17),
@@ -119,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(text(tester, 'metricPeriodLabel'), 'Nov 15 – Dec 14');
-    expect(find.text('WEEK BY WEEK · DAILY AVERAGE'), findsOneWidget);
+    expect(find.text('Daily average by week'), findsOneWidget);
     expect(find.byKey(const Key('metricWeekBefore')), findsNothing);
     expect(repository.getRangeCalls.last, (DateTime(2026, 11, 15), today));
     // 1800, 2010, 2290 and 1520 over four days.
@@ -163,7 +166,7 @@ void main() {
     expect(text(tester, 'metricReadoutValue'), '2,620');
     await tester.tap(find.byKey(const Key('metricBar_1')));
     await tester.pump();
-    expect(text(tester, 'metricReadoutSub'), 'Active 900 · Resting 1,720');
+    expect(text(tester, 'metricReadoutSub'), 'Active 900, resting 1,720');
   });
 
   testWidgets('a period with nothing says so, with no figures', (tester) async {

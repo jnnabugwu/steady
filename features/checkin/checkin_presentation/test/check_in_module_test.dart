@@ -341,8 +341,8 @@ void main() {
           false, false, false, true, false, false, false, //
         ],
       );
-      expect(find.text('THIS WEEK · FRI–THU'), findsOneWidget);
-      expect(find.text("TONIGHT'S CHECK-IN"), findsOneWidget);
+      expect(find.text('This week'), findsOneWidget);
+      expect(find.text('How did today go?'), findsOneWidget);
       // Only days that went well count; partly has its own count.
       expect(find.text('1 of 3 days went well'), findsOneWidget);
       expect(find.byType(CairnLegend), findsOneWidget);
@@ -371,9 +371,9 @@ void main() {
       await pumpInScope(tester, midnight);
       await tester.pumpAndSettle();
 
-      expect(find.text('CHECK-IN · MON, AUG 24'), findsOneWidget);
+      expect(find.text('Mon, Aug 24'), findsOneWidget);
       expect(title(tester), 'How did Monday go?');
-      expect(find.text('WEEK OF FRI, AUG 21 · FRI–THU'), findsOneWidget);
+      expect(find.text('Week of Fri, Aug 21'), findsOneWidget);
       // No day is today, so none is still to come.
       expect(cairn(tester).days.where((d) => d.isToday), isEmpty);
     });

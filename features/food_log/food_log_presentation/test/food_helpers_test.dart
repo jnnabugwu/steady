@@ -23,7 +23,7 @@ void main() {
     expect(foodKcalLabel(1240, about: true), 'about 1,240');
     expect(foodKcalLabel(190, about: false), '190');
     expect(foodTotalLabel(525), 'About 525 cal');
-    expect(foodMacrosLine(protein: 12, fat: 2.5), 'Protein 12 g · Fat 2.5 g');
+    expect(foodMacrosLine(protein: 12, fat: 2.5), 'Protein 12 g, Fat 2.5 g');
     expect(foodMacrosLine(), isNull);
     expect(foodMacrosAreEmpty((protein: null, carbs: null, fat: null)), isTrue);
     expect(foodMacrosAreEmpty((protein: 0, carbs: null, fat: null)), isFalse);
@@ -138,7 +138,7 @@ void main() {
         'counts yet', () {
       expect(
         FoodLogCopy.readyRow(1240),
-        'About 1,240 · not counted until you check it',
+        'About 1,240 cal. Counts once you check it.',
       );
       expect(
         FoodLogCopy.readyNotificationBody(

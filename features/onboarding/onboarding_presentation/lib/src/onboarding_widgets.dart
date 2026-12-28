@@ -44,7 +44,7 @@ class OnboardingHeader extends StatelessWidget {
                 ? const SizedBox.square(dimension: GlassIconButton.size)
                 : GlassIconButton(
                     key: const Key('onboardingBack'),
-                    icon: LucideIcons.arrowLeft,
+                    icon: LucideIcons.chevronLeft,
                     semanticLabel: OnboardingCopy.back,
                     onPressed: onBack,
                   ),
@@ -276,7 +276,7 @@ class OnboardingChoiceRow extends StatelessWidget {
             border: Border.all(
               color: selected
                   ? context.steadyColors.accentTealTint(0.65)
-                  : context.steadyColors.glassBorder,
+                  : context.steadyColors.glassBorder.withValues(alpha: 0),
             ),
           ),
         ),
@@ -405,7 +405,7 @@ class OnboardingChip extends StatelessWidget {
             border: Border.all(
               color: selected
                   ? context.steadyColors.accentTealTint(0.65)
-                  : context.steadyColors.glassControlBorder,
+                  : context.steadyColors.glassBorder.withValues(alpha: 0),
             ),
           ),
         ),
@@ -442,7 +442,14 @@ class OnboardingGroupHeading extends StatelessWidget {
     header: true,
     label: text,
     excludeSemantics: true,
-    child: Text(text.toUpperCase(), style: context.steadyType.eyebrow),
+    child: Text(
+      text,
+      style: context.steadyType.body.copyWith(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: context.steadyColors.textPrimary,
+      ),
+    ),
   );
 }
 

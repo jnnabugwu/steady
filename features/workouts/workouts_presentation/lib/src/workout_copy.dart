@@ -22,10 +22,7 @@ abstract final class WorkoutCopy {
 
   // Plan screen.
   /// The plan screen's title.
-  static const planTitle = 'Your week';
-
-  /// Above the plan's items.
-  static const planHeading = 'What you want to do each week';
+  static const planTitle = 'Workout plan';
 
   /// A plan with nothing in it.
   static const planEmpty =
@@ -56,6 +53,8 @@ abstract final class WorkoutCopy {
   static String timesSemantics(String name, int n) => '$name, $n times a week';
 
   /// Fewer times.
+  static const timesAWeek = 'Times a week';
+
   static const fewer = 'Fewer times';
 
   /// More times.
@@ -78,7 +77,7 @@ abstract final class WorkoutCopy {
 
   // Reminders.
   /// Above the two switches.
-  static const remindersHeading = 'Reminders, if you’d like them';
+  static const remindersHeading = 'Reminders';
 
   /// Morning switch's title.
   static const morningTitle = 'Morning';
@@ -103,12 +102,11 @@ abstract final class WorkoutCopy {
   static const linksTitle = 'What counts';
 
   /// Card title for types found in Health.
-  static const fromHealthTitle = 'From your Apple Health';
+  static const fromHealthTitle = 'From Apple Health';
 
   /// Its line.
   static const fromHealthBody =
-      'The workouts you’ve recorded in the last 90 days. Choose what each '
-      'one counts toward.';
+      'Choose which planned workout each one counts toward.';
 
   /// Card title when Health has no workouts.
   static const fromListTitle = 'From Apple’s list';
@@ -145,15 +143,14 @@ abstract final class WorkoutCopy {
 
   // Setup from Today.
   /// The invite card's eyebrow.
-  static const inviteEyebrow = 'NEW · WORKOUTS';
 
   /// The invite card's title (and setup's first screen).
   static const inviteTitle = 'Plan your workout week';
 
   /// The invite card's line.
   static const inviteBody =
-      'Say what you want to do each week, like tennis 3 times, and Steady '
-      'fills it in from Apple Health.';
+      'Set what you want to do, like tennis 3 times. Workouts in Apple Health '
+      'fill it in.';
 
   /// Accept the invite.
   static const planMyWeek = 'Plan my week';
@@ -172,8 +169,7 @@ abstract final class WorkoutCopy {
 
   /// Setup's plan step intro, with workouts found.
   static const setupFromHealth =
-      'Here’s what you’ve been doing in the last 90 days. Change what you '
-      'like.';
+      'These are your workouts from the last 90 days.';
 
   /// Setup's plan step intro, with none.
   static const setupFromList =
@@ -183,7 +179,7 @@ abstract final class WorkoutCopy {
   static const quickPicksHeading = 'Apple’s list';
 
   /// Save the setup.
-  static const saveMyWeek = 'Save my week';
+  static const saveMyWeek = 'Save plan';
 
   /// Setup needs at least one workout.
   static const setupNeedsOne = 'Add at least one workout to save your week.';
@@ -191,12 +187,6 @@ abstract final class WorkoutCopy {
   // Settings.
   /// Settings card's title.
   static const settingsTitle = 'Workouts';
-
-  /// Settings card's line.
-  static const settingsStorage =
-      "Read from Apple Health. Your answers aren't in Steady's iCloud "
-      "storage and don't sync to your other devices; an iCloud Backup of this "
-      'iPhone may include them.';
 
   /// Settings card with no plan.
   static const settingsNoPlan = 'No plan yet.';
@@ -248,9 +238,7 @@ abstract final class WorkoutCopy {
   static const logButton = 'Log workout';
 
   /// Said under the button.
-  static const logStorage =
-      'Kept on this iPhone only, not in Apple Health, and with no calories. '
-      'Connect Apple Health or a watch and workouts record themselves.';
+  static const logStorage = 'Kept on this iPhone, not in Apple Health.';
 
   /// A workout Apple Health already has for that day and type.
   static String logAlreadyRecorded(String name) =>
@@ -278,7 +266,4 @@ abstract final class WorkoutCopy {
   /// Today's card when there's no plan: "2 workouts this week."
   static String noPlanLine(int count) =>
       '$count ${count == 1 ? 'workout' : 'workouts'} this week.';
-
-  /// A line under the Week totals for logged workouts.
-  static String loggedTotals(int count) => '$count logged by you';
 }

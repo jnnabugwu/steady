@@ -62,17 +62,9 @@ void main() {
     expect(find.byKey(const Key('cravingSettingsCard')), findsNothing);
   });
 
-  testWidgets('says where check-ins are kept, and offers help', (tester) async {
+  testWidgets('offers help, and to delete the history', (tester) async {
     await pump(tester);
     expect(find.text('Cravings'), findsOneWidget);
-    expect(
-      find.text(
-        "Craving check-ins stay on this iPhone. Steady doesn't sync them. "
-        "If your iPhone backs up to iCloud, they're included in that "
-        'backup, like other app data.',
-      ),
-      findsOneWidget,
-    );
     expect(find.textContaining('1-888-375-7767'), findsOneWidget);
     expect(find.text('In a crisis, call or text 988.'), findsOneWidget);
   });
@@ -119,7 +111,7 @@ void main() {
     expect(find.byType(SteadySkeleton), findsNothing);
     expect(
       tester
-          .widget<OutlineButton>(
+          .widget<SteadyLink>(
             find.byKey(const Key('cravingDeleteHistoryButton')),
           )
           .onPressed,

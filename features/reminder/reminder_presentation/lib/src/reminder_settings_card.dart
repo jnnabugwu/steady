@@ -74,31 +74,37 @@ class _CheckInReminderSettingsCardState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Check-in reminder', style: context.steadyType.cardTitle),
+          MergeSemantics(
+            child: SteadySectionTitle(
+              'Check-in reminder',
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Switch(
+                  key: const Key('checkInReminderSwitch'),
+                  value: settings.enabled,
+                  onChanged: reminder.isLoading || view == null
+                      ? null
+                      : (on) => unawaited(
+                          on
+                              ? controller.turnOnCheckInReminder(
+                                  from: ReminderAnsweredFrom.settings,
+                                )
+                              : controller.turnOffCheckInReminder(
+                                  from: ReminderAnsweredFrom.settings,
+                                ),
+                        ),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
-            "An evening notification on days you haven't checked in yet. "
-            'Press and hold it to answer without opening Steady.',
+            'An evening notification if you haven’t checked in. Press and '
+            'hold it to answer.',
             key: const Key('checkInReminderDescription'),
             style: context.steadyType.body,
           ),
-          const SizedBox(height: 16),
-          Switch(
-            key: const Key('checkInReminderSwitch'),
-            value: settings.enabled,
-            onChanged: reminder.isLoading || view == null
-                ? null
-                : (on) => unawaited(
-                    on
-                        ? controller.turnOnCheckInReminder(
-                            from: ReminderAnsweredFrom.settings,
-                          )
-                        : controller.turnOffCheckInReminder(
-                            from: ReminderAnsweredFrom.settings,
-                          ),
-                  ),
-            trailing: Text('Remind me', style: context.steadyType.body),
-          ),
+
           if (settings.enabled) ...[
             const SizedBox(height: 12),
             Row(
@@ -138,14 +144,11 @@ class _CheckInReminderSettingsCardState
               style: context.steadyType.body,
             ),
             const SizedBox(height: 8),
-            SizedBox(
-              height: 44,
-              child: OutlineButton(
-                key: const Key('checkInReminderOpenSettings'),
-                leading: const Icon(LucideIcons.settings),
-                onPressed: () => unawaited(_openSettings()),
-                child: const Text('Open Settings'),
-              ),
+            SteadyLink(
+              'Open Settings',
+              key: const Key('checkInReminderOpenSettings'),
+              onPressed: () => unawaited(_openSettings()),
+              chevron: true,
             ),
             if (_settingsFailed) ...[
               const SizedBox(height: 8),

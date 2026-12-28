@@ -113,58 +113,61 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
     final unit = ref.watch(healthWeightUnitProvider);
     final loading = health.isLoading || unit.isLoading;
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: const Text('Weight'),
-          leading: [
-            Semantics(
-              label: 'Back',
-              button: true,
-              child: IconButton.ghost(
-                key: const Key('metricDetailBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: widget.onClosed,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: const Text('Weight'),
+            leading: [
+              Semantics(
+                label: 'Back',
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('metricDetailBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: widget.onClosed,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            RangeSwitch(range: _range, onChanged: _chooseRange),
-            const SizedBox(height: 14),
-            PeriodNav(
-              label: periodLabel(period, widget.today),
-              onEarlier: () => _page(1),
-              onLater: _back == 0 ? null : () => _page(-1),
-            ),
-            const SizedBox(height: 10),
-            SteadyLoading(
-              loading: loading,
-              label: 'Loading weight',
-              skeleton: const _WeightSkeleton(),
-              child: switch (health) {
-                AsyncValue(:final error?) => DetailErrorCard(
-                  message: error is Failure
-                      ? "Couldn't load weight: ${error.message}"
-                      : "Couldn't load weight.",
-                  onRetry: () => ref.invalidate(
-                    healthDayTotalsProvider(window.start, window.end),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            children: [
+              RangeSwitch(range: _range, onChanged: _chooseRange),
+              const SizedBox(height: 14),
+              PeriodNav(
+                label: periodLabel(period, widget.today),
+                onEarlier: () => _page(1),
+                onLater: _back == 0 ? null : () => _page(-1),
+              ),
+              const SizedBox(height: 10),
+              SteadyLoading(
+                loading: loading,
+                label: 'Loading weight',
+                skeleton: const _WeightSkeleton(),
+                child: switch (health) {
+                  AsyncValue(:final error?) => DetailErrorCard(
+                    message: error is Failure
+                        ? "Couldn't load weight: ${error.message}"
+                        : "Couldn't load weight.",
+                    onRetry: () => ref.invalidate(
+                      healthDayTotalsProvider(window.start, window.end),
+                    ),
                   ),
-                ),
-                AsyncValue(:final value?) => _content(
-                  period,
-                  weightReadings(value),
-                  unit.value ?? WeightUnit.kilograms,
-                ),
-                _ => null,
-              },
-            ),
-          ],
+                  AsyncValue(:final value?) => _content(
+                    period,
+                    weightReadings(value),
+                    unit.value ?? WeightUnit.kilograms,
+                  ),
+                  _ => null,
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -198,14 +201,14 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
         'No weigh-ins in these days yet',
       ),
       null => (
-        'Latest · ${longDay(days[latest!])}',
+        'Latest, ${longDay(days[latest!])}',
         show(values[latest]!),
         _changeLine(readings, period, values[latest]!, unit),
       ),
       final i => (
         longDay(days[i]),
         values[i] == null ? '—' : show(values[i]!),
-        values[i] == null ? 'No weigh-in this day' : 'Tap again for the latest',
+        values[i] == null ? 'No weigh-in this day' : null,
       ),
     };
 
@@ -233,34 +236,16 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
         ),
         if (summary.count > 0) ...[
           const SizedBox(height: 16),
-          Row(
-            spacing: 8,
-            children: [
-              Expanded(
-                child: DetailStatCard(
-                  label: 'Highest',
-                  value: show(values[summary.highest!]!),
-                  sub: _when(days[summary.highest!], week),
-                ),
-              ),
-              Expanded(
-                child: DetailStatCard(
-                  label: 'Lowest',
-                  value: show(values[summary.lowest!]!),
-                  sub: _when(days[summary.lowest!], week),
-                ),
-              ),
-              Expanded(
-                child: DetailStatCard(
-                  label: 'Weigh-ins',
-                  value: '${summary.count}',
-                  sub: 'of $futureFrom days',
-                ),
-              ),
-            ],
-          ),
+          for (final (label, i) in [
+            ('Highest', summary.highest!),
+            ('Lowest', summary.lowest!),
+          ])
+            SteadyRow(
+              label: label,
+              detail: _when(days[i], week),
+              value: '${show(values[i]!)} $unitLabel',
+            ),
         ],
-        const SizedBox(height: 12),
         if (week)
           _WeekBeforeCard(
             period: metricPeriod(_range, widget.today, back: _back + 1),
@@ -273,7 +258,13 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
             unit: unit,
           )
         else
-          _WeightWeekByWeek(weeks: weightWeekByWeek(days, values), unit: unit),
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: _WeightWeekByWeek(
+              weeks: weightWeekByWeek(days, values),
+              unit: unit,
+            ),
+          ),
         if (widget.onLogWeight case final onLog?) ...[
           const SizedBox(height: 14),
           SizedBox(
@@ -285,15 +276,6 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
             ),
           ),
         ],
-        const SizedBox(height: 14),
-        Text(
-          'From Apple Health, read on this iPhone. Days without a weigh-in '
-          'are skipped, and the line joins the ones you have.',
-          style: context.steadyType.body.copyWith(
-            fontSize: 12,
-            color: context.steadyColors.textTertiary,
-          ),
-        ),
       ],
     );
   }
@@ -388,24 +370,6 @@ class _WeightChart extends StatelessWidget {
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  for (var i = futureFrom; i < n; i++)
-                    Positioned(
-                      key: Key('weightSlot_$i'),
-                      left: i * slot + 4,
-                      width: slot - 8,
-                      top: 34,
-                      bottom: 0,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: context.steadyColors.glassControlBorder,
-                          ),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(SteadyRadii.sm),
-                          ),
-                        ),
-                      ),
-                    ),
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
@@ -552,30 +516,12 @@ class _WeekBeforeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = averageKg == null ? null : formatWeight(averageKg!, unit);
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Week before · ${_range(period)}',
-              style: TextStyle(
-                fontSize: 14,
-                color: context.steadyColors.textSecondary,
-              ),
-            ),
-          ),
-          Text(
-            f == null ? '—' : '${f.value} ${f.unit} average',
-            key: const Key('weightWeekBefore'),
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: context.steadyColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
+    return SteadyRow(
+      key: const Key('weightWeekBefore'),
+      label: 'Week before, on average',
+      detail: _range(period),
+      value: f == null ? '—' : '${f.value} ${f.unit}',
+      divider: false,
     );
   }
 }
@@ -594,45 +540,20 @@ class _WeightWeekByWeek extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          Text(
-            'Week by week · average'.toUpperCase(),
-            style: context.steadyType.eyebrow,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SteadySectionTitle('Average by week'),
+        for (final w in weeks)
+          SteadyRow(
+            label: _range((start: w.start, end: w.end, days: const [])),
+            value: w.averageKg == null
+                ? 'No weigh-ins'
+                : '${formatWeight(w.averageKg!, unit).value} '
+                      '${formatWeight(w.averageKg!, unit).unit}',
+            divider: w != weeks.last,
           ),
-          for (final w in weeks)
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _range((start: w.start, end: w.end, days: const [])),
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.steadyColors.textSecondary,
-                    ),
-                  ),
-                ),
-                Text(
-                  w.averageKg == null
-                      ? 'No weigh-ins'
-                      : '${formatWeight(w.averageKg!, unit).value} '
-                            '${formatWeight(w.averageKg!, unit).unit}'
-                            ' · ${w.count} '
-                            '${w.count == 1 ? 'weigh-in' : 'weigh-ins'}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: context.steadyColors.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -120,59 +120,62 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
         ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
         const <DateTime, HealthDayTotals>{};
 
-    return Scaffold(
-      headers: [
-        AppBar(
-          title: Text(metric.title),
-          leading: [
-            Semantics(
-              label: 'Back',
-              button: true,
-              child: IconButton.ghost(
-                key: const Key('metricDetailBack'),
-                icon: const Icon(LucideIcons.chevronLeft),
-                onPressed: widget.onClosed,
+    return SteadyFlatSections(
+      child: Scaffold(
+        headers: [
+          AppBar(
+            backgroundColor: context.steadyColors.bgScreen,
+            title: Text(metric.title),
+            leading: [
+              Semantics(
+                label: 'Back',
+                button: true,
+                child: IconButton.ghost(
+                  key: const Key('metricDetailBack'),
+                  icon: const Icon(LucideIcons.chevronLeft),
+                  onPressed: widget.onClosed,
+                ),
               ),
-            ),
-          ],
-        ),
-      ],
-      child: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            RangeSwitch(range: _range, onChanged: _chooseRange),
-            const SizedBox(height: 14),
-            PeriodNav(
-              label: periodLabel(period, widget.today),
-              onEarlier: () => _page(1),
-              onLater: _back == 0 ? null : () => _page(-1),
-            ),
-            const SizedBox(height: 10),
-            SteadyLoading(
-              loading: rows.isLoading,
-              label: 'Loading ${metric.title.toLowerCase()}',
-              skeleton: const _DetailSkeleton(),
-              child: switch (rows) {
-                AsyncValue(:final error?) => DetailErrorCard(
-                  message: error is Failure
-                      ? "Couldn't load ${metric.title.toLowerCase()}: "
-                            '${error.message}'
-                      : "Couldn't load ${metric.title.toLowerCase()}.",
-                  onRetry: () => ref.invalidate(
-                    metricRowsProvider(window.start, window.end),
+            ],
+          ),
+        ],
+        child: SafeArea(
+          top: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+            children: [
+              RangeSwitch(range: _range, onChanged: _chooseRange),
+              const SizedBox(height: 14),
+              PeriodNav(
+                label: periodLabel(period, widget.today),
+                onEarlier: () => _page(1),
+                onLater: _back == 0 ? null : () => _page(-1),
+              ),
+              const SizedBox(height: 10),
+              SteadyLoading(
+                loading: rows.isLoading,
+                label: 'Loading ${metric.title.toLowerCase()}',
+                skeleton: const _DetailSkeleton(),
+                child: switch (rows) {
+                  AsyncValue(:final error?) => DetailErrorCard(
+                    message: error is Failure
+                        ? "Couldn't load ${metric.title.toLowerCase()}: "
+                              '${error.message}'
+                        : "Couldn't load ${metric.title.toLowerCase()}.",
+                    onRetry: () => ref.invalidate(
+                      metricRowsProvider(window.start, window.end),
+                    ),
                   ),
-                ),
-                AsyncValue(:final value?) => _content(
-                  period,
-                  window,
-                  _byDay(mergeLiveHealth(value, health)),
-                ),
-                _ => null,
-              },
-            ),
-          ],
+                  AsyncValue(:final value?) => _content(
+                    period,
+                    window,
+                    _byDay(mergeLiveHealth(value, health)),
+                  ),
+                  _ => null,
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -197,11 +200,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
       null => (
         'Daily average',
         summary.average == null ? '—' : formatThousands(summary.average!),
-        summary.daysWithValue == 0
-            ? 'Nothing for these days yet'
-            : _range == MetricRange.week
-            ? 'Tap a day to see it'
-            : '${summary.daysWithValue} of ${values.length} days have a value',
+        summary.daysWithValue == 0 ? 'Nothing for these days yet' : null,
       ),
       final i => (
         longDay(period.days[i]),
@@ -210,11 +209,11 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
             ? 'Nothing for this day'
             : metric == MetricKind.burned
             ? 'Active ${formatThousands(days[i]!.caloriesBurnedActive ?? 0)}'
-                  ' · Resting '
+                  ', resting '
                   '${formatThousands(days[i]!.caloriesBurnedBasal ?? 0)}'
             : i == todayIndex
             ? 'Today so far'
-            : 'Tap again for the average',
+            : null,
       ),
     };
 
@@ -252,7 +251,6 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
             summary: summary,
           ),
         ],
-        const SizedBox(height: 12),
         if (_range == MetricRange.week)
           _WeekBefore(
             window: window,
@@ -261,27 +259,21 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
             ],
           )
         else
-          _WeekByWeek(
-            weeks: weekByWeek(period.days, values),
-            color: metric.accent.colorIn(context.steadyColors),
+          Padding(
+            padding: const EdgeInsets.only(top: 20),
+            child: _WeekByWeek(weeks: weekByWeek(period.days, values)),
           ),
-        const SizedBox(height: 14),
-        Text(
-          switch (metric) {
-            MetricKind.eaten =>
-              'From Apple Health and food you log in Steady, or a Cal AI '
-                  'import. Days with nothing logged are left out of the '
-                  'average.',
-            MetricKind.burned =>
-              'From Apple Health. Bright: active energy. Faded: resting '
-                  'energy.',
-            MetricKind.steps => 'From Apple Health, read on this iPhone.',
-          },
-          style: context.steadyType.body.copyWith(
-            fontSize: 12,
-            color: context.steadyColors.textTertiary,
+        // The only bars with two parts say which is which.
+        if (metric == MetricKind.burned) ...[
+          const SizedBox(height: 14),
+          Text(
+            'Bright is active energy, faded is resting energy.',
+            style: context.steadyType.body.copyWith(
+              fontSize: 12,
+              color: context.steadyColors.textTertiary,
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -340,18 +332,7 @@ class _MetricChart extends StatelessWidget {
 
     Widget bar(int i) {
       if (i >= futureFrom) {
-        return Expanded(
-          child: Container(
-            key: Key('metricBar_$i'),
-            height: 6,
-            decoration: BoxDecoration(
-              border: Border.all(
-                color: context.steadyColors.glassControlBorder,
-              ),
-              borderRadius: BorderRadius.circular(SteadyRadii.xs),
-            ),
-          ),
-        );
+        return Expanded(child: SizedBox(key: Key('metricBar_$i'), height: 6));
       }
       final v = values[i];
       final amount = v == null
@@ -506,7 +487,7 @@ class _MetricChart extends StatelessWidget {
   }
 }
 
-/// Highest, Lowest and Total.
+/// Highest and Lowest.
 class _Stats extends StatelessWidget {
   const _Stats({
     required this.metric,
@@ -524,24 +505,19 @@ class _Stats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    String when(int i) => range == MetricRange.week
-        ? weekdayNames[days[i].weekday - 1]
-        : shortDay(days[i]);
+    String when(int i) =>
+        range == MetricRange.week ? longDay(days[i]) : shortDay(days[i]);
     final hi = summary.highest!;
     final lo = summary.lowest!;
-    return Row(
-      spacing: 8,
-      children: [
-        _stat('Highest', formatThousands(values[hi]!), when(hi)),
-        _stat('Lowest', formatThousands(values[lo]!), when(lo)),
-        _stat('Total', formatThousands(summary.total), metric.unit),
-      ],
+    SteadyRow row(String label, int i) => SteadyRow(
+      label: label,
+      detail: when(i),
+      value: metric == MetricKind.steps
+          ? formatThousands(values[i]!)
+          : '${formatThousands(values[i]!)} ${metric.unit}',
     );
+    return Column(children: [row('Highest', hi), row('Lowest', lo)]);
   }
-
-  Widget _stat(String label, String value, String sub) => Expanded(
-    child: DetailStatCard(label: label, value: value, sub: sub),
-  );
 }
 
 /// The week view's "Week before" row.
@@ -561,111 +537,37 @@ class _WeekBefore extends StatelessWidget {
     final range = start.month == end.month
         ? '${shortDay(start)} – ${end.day}'
         : '${shortDay(start)} – ${shortDay(end)}';
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Week before · $range',
-              style: TextStyle(
-                fontSize: 14,
-                color: context.steadyColors.textSecondary,
-              ),
-            ),
-          ),
-          Text(
-            average == null ? '—' : '${formatThousands(average)} a day',
-            key: const Key('metricWeekBefore'),
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: context.steadyColors.textPrimary,
-            ),
-          ),
-        ],
-      ),
+    return SteadyRow(
+      key: const Key('metricWeekBefore'),
+      label: 'Week before',
+      detail: range,
+      value: average == null ? '—' : '${formatThousands(average)} a day',
+      divider: false,
     );
   }
 }
 
 /// The month view's last four weeks, newest first.
 class _WeekByWeek extends StatelessWidget {
-  const _WeekByWeek({required this.weeks, required this.color});
+  const _WeekByWeek({required this.weeks});
 
   final List<({DateTime start, DateTime end, int? average})> weeks;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final top = weeks.fold<int>(
-      0,
-      (p, w) => w.average == null ? p : math.max(p, w.average!),
-    );
-    return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 10,
-        children: [
-          Text(
-            'Week by week · daily average'.toUpperCase(),
-            style: context.steadyType.eyebrow,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SteadySectionTitle('Daily average by week'),
+        for (final w in weeks)
+          SteadyRow(
+            label: w.start.month == w.end.month
+                ? '${shortDay(w.start)} – ${w.end.day}'
+                : '${shortDay(w.start)} – ${shortDay(w.end)}',
+            value: w.average == null ? '—' : formatThousands(w.average!),
+            divider: w != weeks.last,
           ),
-          for (final w in weeks)
-            Row(
-              children: [
-                SizedBox(
-                  width: 92,
-                  child: Text(
-                    w.start.month == w.end.month
-                        ? '${shortDay(w.start)} – ${w.end.day}'
-                        : '${shortDay(w.start)} – ${shortDay(w.end)}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: context.steadyColors.textSecondary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: ExcludeSemantics(
-                    child: Container(
-                      height: 8,
-                      alignment: Alignment.centerLeft,
-                      decoration: BoxDecoration(
-                        color: context.steadyColors.glassControlFill,
-                        borderRadius: BorderRadius.circular(SteadyRadii.xs),
-                      ),
-                      child: FractionallySizedBox(
-                        widthFactor: w.average == null || top == 0
-                            ? 0
-                            : w.average! / top,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(SteadyRadii.xs),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 60,
-                  child: Text(
-                    w.average == null ? '—' : formatThousands(w.average!),
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: context.steadyColors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

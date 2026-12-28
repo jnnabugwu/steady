@@ -71,8 +71,8 @@ void main() {
     expect(card, findsOneWidget);
     expect(
       find.text(
-        'Your weekly check-in for Oct 16 – 22 is ready: about 5 minutes '
-        'on your check-ins, steps, and one small thing to try.',
+        'Your weekly check-in for Oct 16 – 22 is ready. It takes about '
+        '5 minutes.',
       ),
       findsOneWidget,
     );

@@ -76,8 +76,8 @@ abstract final class FoodEstimateConsent {
   /// The one line under Settings → Food estimates' switch: what it sends,
   /// and that adding by hand works either way.
   static const String settingsLine =
-      "Sends a meal's photo, or what you describe about it, to Anthropic for "
-      'an estimate. Adding by hand works either way.';
+      "When it’s on, a meal's photo or description goes to Anthropic for an "
+      'estimate.';
 }
 
 /// Where the person's agreement to [FoodEstimateConsent] is kept: on this

@@ -87,7 +87,6 @@ void main() {
     expect(alex.dy, you.dy);
     expect(alex.dx, greaterThan(sam.dx));
     expect(jo.dy, lessThan(you.dy));
-    expect(find.text(GroupsWeekCopy.whatAStoneMeans), findsOneWidget);
     // You can't wave at yourself.
     expect(byKey('groupWave_${await me()}'), findsNothing);
   });
@@ -275,7 +274,6 @@ void main() {
     await tapKey(tester, 'groupWave_${friend(crew, 'Sam')}');
     expect(find.byType(CharlesStickerArt), findsNothing);
     await tapKey(tester, 'waveTab_stickers');
-    expect(find.text('Better together'), findsOneWidget);
     expect(find.text('Yours'), findsNothing);
     expect(
       tester
@@ -586,7 +584,6 @@ void main() {
 
   test('the words blame nobody and count nothing', () {
     final words = [
-      GroupsWeekCopy.whatAStoneMeans,
       GroupsWeekCopy.waveBack,
       GroupsWeekCopy.wavedAtYou('Sam', today: true),
       GroupsWeekCopy.loading,

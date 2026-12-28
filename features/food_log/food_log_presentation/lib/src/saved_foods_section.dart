@@ -437,7 +437,10 @@ class _SavedFoodsSectionState extends ConsumerState<SavedFoodsSection> {
 
   Widget _subheading(String text) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 2),
-    child: Text(text.toUpperCase(), style: context.steadyType.eyebrow),
+    child: Text(
+      text,
+      style: context.steadyType.body.copyWith(fontWeight: FontWeight.w600),
+    ),
   );
 
   static TextStyle _caption(BuildContext context) => TextStyle(
@@ -475,7 +478,7 @@ class _FoodRow extends StatelessWidget {
     final name = food.name ?? FoodLogCopy.unnamedFood;
     final kcal = '${foodKcalLabel(food.kcal, about: food.estimated)} cal';
     final lead = detail ?? food.amount;
-    final detailText = lead == null ? kcal : '$lead · $kcal';
+    final detailText = lead == null ? kcal : '$lead, $kcal';
     return Semantics(
       button: true,
       enabled: enabled,
@@ -626,7 +629,7 @@ class _FoodChip extends StatelessWidget {
     final kcal = foodKcalLabel(food.kcal, about: food.estimated);
     final detail = food.amount == null
         ? '$kcal cal'
-        : '${food.amount} · $kcal cal';
+        : '${food.amount}, $kcal cal';
     return Semantics(
       button: true,
       enabled: enabled,
@@ -642,9 +645,6 @@ class _FoodChip extends StatelessWidget {
             decoration: BoxDecoration(
               color: context.steadyColors.glassControlFill,
               borderRadius: BorderRadius.circular(SteadyRadii.pill),
-              border: Border.all(
-                color: context.steadyColors.glassControlBorder,
-              ),
             ),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(14, 0, 12, 0),
@@ -726,7 +726,6 @@ class PortionPill extends StatelessWidget {
               decoration: BoxDecoration(
                 color: context.steadyColors.coachCardFill,
                 borderRadius: BorderRadius.circular(SteadyRadii.pill),
-                border: Border.all(color: context.steadyColors.accentTeal),
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(

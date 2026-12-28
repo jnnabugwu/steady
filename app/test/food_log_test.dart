@@ -227,8 +227,8 @@ void main() {
     );
     await pumpApp(tester);
     expect(find.byKey(const Key('foodTodayMacros')), findsOneWidget);
-    expect(find.text('Protein 20 g'), findsOneWidget);
-    expect(find.text('Carbs 60 g'), findsOneWidget);
+    expect(find.textContaining('Protein 20 g'), findsOneWidget);
+    expect(find.textContaining('Carbs 60 g'), findsOneWidget);
     expect(find.byKey(const Key('foodMacroFat')), findsNothing);
 
     await openLogFood(tester);
@@ -240,9 +240,7 @@ void main() {
     await tapKey(tester, 'foodLogSave');
 
     expect(health.foodEntries.values.single.proteinGrams, 15);
-    expect(find.text('Protein 35 g'), findsOneWidget);
-    expect(find.text('Carbs 60 g'), findsOneWidget);
-    expect(find.text('Fat 9 g'), findsOneWidget);
+    expect(find.text('Protein 35 g, Carbs 60 g, Fat 9 g'), findsOneWidget);
   });
 
   testWidgets('Health write turned off: the screen says where, nothing is '

@@ -56,13 +56,11 @@ void main() {
   }
 
   group('Create a meal', () {
-    testWidgets('starts empty: no totals, Save is off, says where meals '
-        'live', (tester) async {
+    testWidgets('starts empty: no totals, Save is off', (tester) async {
       await pump(tester);
       expect(find.byKey(const Key('mealNoFoods')), findsOneWidget);
-      expect(find.text('0 cal'), findsOneWidget);
+      expect(find.text('0 cal'), findsNothing);
       expect(isEnabled(tester, 'mealSave'), isFalse);
-      expect(find.byKey(const Key('mealStorageNote')), findsOneWidget);
       expect(find.byKey(const Key('mealDelete')), findsNothing);
     });
 

@@ -91,28 +91,28 @@ class CoachSettingsCard extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Charles, your AI coach', style: context.steadyType.cardTitle),
-            const SizedBox(height: 8),
-            ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Switch(
-                key: const Key('coachConsentSwitch'),
-                value: isCoachConsentGiven(consent),
-                onChanged: consent.isLoading
-                    ? null
-                    : (on) => on
-                          ? onConsentRequested()
-                          : unawaited(
-                              ref
-                                  .read(coachConsentGivenProvider.notifier)
-                                  .withdrawCoachConsent(),
-                            ),
-                trailing: Text(
-                  'Talk to Charles',
-                  style: context.steadyType.body,
+            MergeSemantics(
+              child: SteadySectionTitle(
+                'Charles, your AI coach',
+                trailing: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Switch(
+                    key: const Key('coachConsentSwitch'),
+                    value: isCoachConsentGiven(consent),
+                    onChanged: consent.isLoading
+                        ? null
+                        : (on) => on
+                              ? onConsentRequested()
+                              : unawaited(
+                                  ref
+                                      .read(coachConsentGivenProvider.notifier)
+                                      .withdrawCoachConsent(),
+                                ),
+                  ),
                 ),
               ),
             ),
+
             const SizedBox(height: 4),
             Text(
               CoachConsent.settingsLine,
@@ -130,44 +130,23 @@ class CoachSettingsCard extends ConsumerWidget {
                 style: context.steadyType.body,
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: 44,
-                child: OutlineButton(
-                  key: const Key('coachConsentRetry'),
-                  onPressed: () => unawaited(
-                    ref
-                        .read(coachConsentGivenProvider.notifier)
-                        .withdrawCoachConsent(),
-                  ),
-                  child: const Text('Save again'),
+              SteadyLink(
+                'Save again',
+                key: const Key('coachConsentRetry'),
+                onPressed: () => unawaited(
+                  ref
+                      .read(coachConsentGivenProvider.notifier)
+                      .withdrawCoachConsent(),
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            Text(
-              "Conversations with Charles stay on this iPhone. Steady doesn't "
-              "sync them. If your iPhone backs up to iCloud, they're included "
-              'in that backup, like other app data.',
-              key: const Key('coachStorageLine'),
-              style: context.steadyType.body,
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 44,
-              child: OutlineButton(
-                key: const Key('coachDeleteHistoryButton'),
-                leading: Icon(
-                  LucideIcons.trash2,
-                  color: context.steadyColors.accentTeal,
-                ),
-                onPressed: history.isLoading
-                    ? null
-                    : () => unawaited(_confirmAndDelete(context, ref)),
-                child: Text(
-                  'Delete conversations',
-                  style: TextStyle(color: context.steadyColors.accentTeal),
-                ),
-              ),
+
+            SteadyLink(
+              'Delete conversations',
+              key: const Key('coachDeleteHistoryButton'),
+              onPressed: history.isLoading
+                  ? null
+                  : () => unawaited(_confirmAndDelete(context, ref)),
             ),
             if (status != null) ...[
               const SizedBox(height: 8),

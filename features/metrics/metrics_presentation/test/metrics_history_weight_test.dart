@@ -89,9 +89,7 @@ void main() {
     expect(find.byKey(const Key('historyWeightRow')), findsOneWidget);
     expect(find.text('82.5 kg'), findsOneWidget);
     expect(
-      find.text(
-        'Weighed today · −1.5 kg since ${formatShortDay(twentyDaysAgo)}',
-      ),
+      find.text('−1.5 kg since ${formatShortDay(twentyDaysAgo)}'),
       findsOneWidget,
     );
   });
@@ -129,7 +127,7 @@ void main() {
 
     // Today's card only: twoDaysAgo has no weigh-in, and twentyDaysAgo has
     // no card.
-    final chip = find.widgetWithText(MetricAccentChip, '82.5 kg');
+    final chip = find.text('82.5');
     expect(chip, findsOneWidget);
     await tester.tap(chip);
     expect(openedWeight, [today]);
@@ -140,8 +138,8 @@ void main() {
   ) async {
     await pump(tester, health(), everyDay: true);
 
-    await tester.tap(find.text('2,000 kcal eaten'));
-    await tester.tap(find.text('4,000 steps'));
+    await tester.tap(find.text('2,000'));
+    await tester.tap(find.text('4,000'));
     expect(openedMetrics, [
       (MetricKind.eaten, twoDaysAgo),
       (MetricKind.steps, today),
@@ -154,15 +152,15 @@ void main() {
     final handle = tester.ensureSemantics();
     await pump(tester, health(), everyDay: true);
 
-    final chip = find.widgetWithText(MetricAccentChip, '82.5 kg');
+    final chip = find.text('82.5');
     expect(
       find.bySemanticsLabel(RegExp(r'^82\.5 kg on .*Opens Weight for that')),
       findsOneWidget,
     );
-    final target = find.descendant(
+    final target = find.ancestor(
       of: chip,
       matching: find.byWidgetPredicate(
-        (w) => w is ConstrainedBox && w.constraints.minHeight == 44,
+        (w) => w is ConstrainedBox && w.constraints.minHeight == 48,
       ),
     );
     expect(target, findsOneWidget);
@@ -176,7 +174,7 @@ void main() {
     repository.onGetRange = (_, _) => Ok([DailyMetric(date: today)]);
     await pump(tester, health(), everyDay: true);
 
-    await tester.tap(find.text('No calories logged'));
+    await tester.tap(find.text('—').first);
     expect(openedMetrics, isEmpty);
   });
 
@@ -185,7 +183,7 @@ void main() {
     expect(find.text('181.9 lb'), findsOneWidget);
 
     await pump(tester, health(unit: WeightUnit.pounds), everyDay: true);
-    expect(find.widgetWithText(MetricAccentChip, '181.9 lb'), findsOneWidget);
+    expect(find.text('181.9'), findsOneWidget);
   });
 
   testWidgets('without a Weight screen there is no row and no weight chip', (
@@ -196,9 +194,9 @@ void main() {
     expect(find.byKey(const Key('historyWeightRow')), findsNothing);
 
     await pump(tester, health(), weight: false, everyDay: true);
-    expect(find.widgetWithText(MetricAccentChip, '82.5 kg'), findsNothing);
+    expect(find.text('82.5'), findsNothing);
     // The metric chips still open their metric.
-    await tester.tap(find.text('4,000 steps'));
+    await tester.tap(find.text('4,000'));
     expect(openedMetrics, [(MetricKind.steps, today)]);
   });
 
@@ -208,8 +206,7 @@ void main() {
     expect(find.byKey(const Key('historyWeightRow')), findsNothing);
 
     await pump(tester, FakeHealthKitRepository(), everyDay: true);
-    expect(find.byType(MetricAccentChip), findsWidgets);
-    expect(find.widgetWithText(MetricAccentChip, '82.5 kg'), findsNothing);
+    expect(find.text('82.5'), findsNothing);
   });
 
   testWidgets('no weight until the unit is known', (tester) async {

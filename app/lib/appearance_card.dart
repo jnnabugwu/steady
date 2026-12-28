@@ -31,38 +31,33 @@ class AppearanceCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Appearance', style: context.steadyType.cardTitle),
-          const SizedBox(height: 8),
-          Text(
-            'Light until 6:00 PM, then dark. Light again at 6:00 AM.',
-            style: context.steadyType.body,
-          ),
-          const SizedBox(height: 16),
-          Switch(
-            key: const Key('appearanceDaySwitch'),
-            value: settings.changesWithDay,
-            onChanged: (on) => change(changesWithDay: on),
-            trailing: Flexible(
-              child: Text(
-                'Change with the day',
-                style: context.steadyType.body,
+          const SizedBox(height: 4),
+          MergeSemantics(
+            child: SteadyRow(
+              divider: false,
+              label: 'Change with the day',
+              detail: 'Light from 6:00 AM, dark from 6:00 PM',
+              trailing: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Switch(
+                  key: const Key('appearanceDaySwitch'),
+                  value: settings.changesWithDay,
+                  onChanged: (on) => change(changesWithDay: on),
+                ),
               ),
             ),
           ),
+
           if (!settings.changesWithDay) ...[
             const SizedBox(height: 16),
-            for (final (choice, label, note) in const [
-              (
-                AppearanceChoice.matchIPhone,
-                'Match iPhone',
-                "Follows your iPhone's light or dark setting",
-              ),
-              (AppearanceChoice.light, 'Light', null),
-              (AppearanceChoice.dark, 'Dark', null),
+            for (final (choice, label) in const [
+              (AppearanceChoice.matchIPhone, 'Match iPhone'),
+              (AppearanceChoice.light, 'Light'),
+              (AppearanceChoice.dark, 'Dark'),
             ])
               _ChoiceRow(
                 key: Key('appearance_${choice.name}'),
                 label: label,
-                note: note,
                 picked: settings.choice == choice,
                 onPressed: () => change(choice: choice),
               ),
@@ -76,14 +71,12 @@ class AppearanceCard extends ConsumerWidget {
 class _ChoiceRow extends StatelessWidget {
   const _ChoiceRow({
     required this.label,
-    required this.note,
     required this.picked,
     required this.onPressed,
     super.key,
   });
 
   final String label;
-  final String? note;
   final bool picked;
   final VoidCallback onPressed;
 
@@ -96,7 +89,7 @@ class _ChoiceRow extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       checked: picked,
       onTap: onPressed,
-      label: [label, ?note].join('. '),
+      label: label,
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -121,8 +114,6 @@ class _ChoiceRow extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    if (note case final note?)
-                      Text(note, style: context.steadyType.body),
                   ],
                 ),
               ),

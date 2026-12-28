@@ -165,15 +165,12 @@ void main() {
       expect(key('workoutPlanSaved'), findsOneWidget);
     });
 
-    testWidgets('toggles days, Friday first, and shows what is linked', (
-      tester,
-    ) async {
+    testWidgets('toggles days, Friday first', (tester) async {
       repo.data = const WorkoutsData(
         plan: WorkoutPlan(items: [tennis, lift]),
         links: {'tennis': 'tennis', 'pickleball': 'tennis'},
       );
       await pump(tester, plan());
-      expect(find.text('Linked: Tennis, Pickleball'), findsOneWidget);
       // Friday leads the week's days.
       final friday = tester.getTopLeft(key('workoutDay-lift-5'));
       final monday = tester.getTopLeft(key('workoutDay-lift-1'));
@@ -248,7 +245,7 @@ void main() {
       ];
       await pump(tester, links());
       expect(key('workoutLinksScreen'), findsOneWidget);
-      expect(find.text('From your Apple Health'), findsOneWidget);
+      expect(find.text('From Apple Health'), findsOneWidget);
       expect(find.text('14 workouts'), findsOneWidget);
       expect(find.text('1 workout'), findsOneWidget);
       // Asked about 90 days.
@@ -585,10 +582,6 @@ void main() {
         find.textContaining('Tennis 3×, Lift 2× (Mon, Thu).'),
         findsOneWidget,
       );
-      expect(
-        find.textContaining("aren't in Steady's iCloud storage"),
-        findsOneWidget,
-      );
       await tester.tap(key('workoutsSettingsEdit'));
       await tester.tap(key('workoutsSettingsWhatCounts'));
       expect((edits, counts), (1, 1));
@@ -598,7 +591,7 @@ void main() {
       await pump(tester, card());
       expect(find.text('Set up plan'), findsOneWidget);
       expect(
-        tester.widget<GhostButton>(key('workoutsSettingsWhatCounts')).onPressed,
+        tester.widget<SteadyLink>(key('workoutsSettingsWhatCounts')).onPressed,
         isNull,
       );
     });

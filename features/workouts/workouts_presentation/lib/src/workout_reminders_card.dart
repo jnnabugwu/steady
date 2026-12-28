@@ -121,7 +121,7 @@ class _WorkoutRemindersCardState extends State<WorkoutRemindersCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 10,
       children: [
-        const WorkoutEyebrow(WorkoutCopy.remindersHeading),
+        const WorkoutHeading(WorkoutCopy.remindersHeading),
         _row(
           key: const Key('workoutMorningSwitch'),
           title: WorkoutCopy.morningTitle,
@@ -165,7 +165,13 @@ class _WorkoutRemindersCardState extends State<WorkoutRemindersCard> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                Text(title, style: context.steadyType.cardTitle),
+                Text(
+                  title,
+                  style: context.steadyType.body.copyWith(
+                    color: context.steadyColors.textPrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 Text(detail, style: context.steadyType.body),
               ],
             ),

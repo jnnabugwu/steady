@@ -225,7 +225,7 @@ void main() {
       await pump(tester, card(), textScale: 3);
       expect(tester.takeException(), isNull);
       expect(
-        find.bySemanticsLabel(WaveNotificationsCopy.switchLabel),
+        find.bySemanticsLabel(WaveNotificationsCopy.title),
         findsOneWidget,
       );
       expect(

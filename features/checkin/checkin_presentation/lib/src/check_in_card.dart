@@ -91,9 +91,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
           AsyncValue(isLoading: true, hasValue: false, hasError: false) => true,
           _ => false,
         };
-    final eyebrow = isToday
-        ? "Tonight's check-in"
-        : 'Check-in · ${dayAndDate(day)}';
     // The artboard's title becomes "Added to this week's stack" once the
     // day has a status.
     final title = current != null
@@ -119,7 +116,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
         loading: firstRead || checkIn.isLoading,
         label: firstRead ? 'Loading your check-in' : 'Saving your check-in',
         barOffset: SteadyLoading.barOffsetInPadding(18),
-        skeleton: _CheckInCardSkeleton(eyebrow: eyebrow, title: title),
+        skeleton: _CheckInCardSkeleton(title: title),
         child: firstRead
             ? null
             : Column(
@@ -130,10 +127,6 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     spacing: 4,
                     children: [
-                      Text(
-                        eyebrow.toUpperCase(),
-                        style: context.steadyType.eyebrow,
-                      ),
                       Text(
                         title,
                         key: const Key('checkInTitle'),
@@ -208,9 +201,7 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
 /// and a block per tile, at the card's own sizes so nothing moves when the
 /// check-in arrives.
 class _CheckInCardSkeleton extends StatelessWidget {
-  const _CheckInCardSkeleton({required this.eyebrow, required this.title});
-
-  final String eyebrow;
+  const _CheckInCardSkeleton({required this.title});
 
   /// The title before a status is known; laid out invisibly, so the line
   /// stands where the real title will be, at its height.
@@ -227,7 +218,6 @@ class _CheckInCardSkeleton extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 4,
           children: [
-            Text(eyebrow.toUpperCase(), style: context.steadyType.eyebrow),
             Stack(
               children: [
                 Opacity(
