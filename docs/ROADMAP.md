@@ -231,9 +231,9 @@ workout by hand".
 
 ---
 
-## 1.3.8 — Not released yet
+## 1.3.8 — Released 2026-12-26
 
-Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
+Build 26, uploaded to App Store Connect on 2026-12-23. The release date is the App Store's own.
 
 - **My meals** (#367 to #371; not tried on a phone). Create a meal from saved foods, recent
   foods, a food search or by hand, then log it in one tap from the + sheet's chips or from
@@ -267,6 +267,9 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
 
 ## 1.4.0 — Not released yet
 
+The App Store went live with 1.3.8, so if 1.4.0 isn't released on its own, the next release has this section
+and 1.4.1's.
+
 - **Groups** (#416; not tried on a phone against the real server). Up to 8 friends see each other's
   stones for the week, and can wave at each other once a day. Joined with an invite code or link, on
   their own tab, free, with no sign-up. A skipped day is never sent, and neither is anything about food,
@@ -278,9 +281,9 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   is now a choice of In and out (1:00) or Box breathing (1:36). Which one is never stored, and
   the app makes no claim that it works. Decision record: "Cravings: a choice of two breathing
   exercises".
-- **The + sheet: "Add food", with four squares** (#432; not tried on a phone). Log a workout,
-  Create a meal, Talk to Charles and "Having a craving?" are squares with cartoon icons instead
-  of links. One anonymous usage event for the new button, `addCoach`.
+- **The + sheet: "Add food"** (#432; not tried on a phone). Camera, Describe and Search on top, then Log a
+  workout, Create a meal, Talk to Charles and "Having a craving?", each with its own drawing (rows since
+  1.4.1, #493). One anonymous usage event for the new button, `addCoach`.
 - **Coach becomes Talk to Charles** (#433; not tried on a phone). Same coach, model, price and
   limits. It opens from the + sheet instead of a tab, his face sits beside his replies, and he
   answers in his own voice. Every coach screen, the consent screen and the paywall say he's an
@@ -305,6 +308,18 @@ Build 26, uploaded to App Store Connect on 2026-12-23, has everything below.
   tabs (#502). Decision records: "A day is a grey boulder, and its size says how
   it went", "Light by day, dark from 6 PM", "Today is a landscape, with no cards", "Week, Groups and the sheets
   are landscapes too", "The tab bar is flat, and the tabs swipe".
+- **The weekly recap** (#453; not tried on a phone). On Friday and Saturday, last week's stack and promise, the
+  averages for eaten, burned and steps, and weight from Friday to Friday, read live from Apple Health. Opened
+  from last week's stack on Today or "How last week went" on the Week tab. Its "Share last week" makes a picture
+  with those averages and the weight change as a percentage only (#458).
+- **The Week tab's averages follow the Friday to Thursday week** (#457), like the stones. Today is left out, so
+  a Friday has none yet. The tab is titled "Week" instead of "History" (#466).
+- **Friends see the whole week someone joins in** (#477), from its Friday. This and what a wave can carry are why
+  people already in a group agree again. No new App Privacy answer.
+- **Fewer boxes and plainer words on every screen** (#507; not tried on a phone). Each fact is said once, and where
+  data is kept is in Settings → Export. The workout plan no longer lists linked Apple Health types (they're on
+  "What counts"), the Week tab no longer adds up workout time and calories, and promises have two suggestions.
+- **The Story picture has no bars** on its Eaten, Burned and Steps tiles (#505).
 - **Asking for a review** (not tried on a phone). Apple's own review prompt, after the third stone and once
   more 27 stones later, never after "Not today". Settings → Rate Steady opens the App Store's review page any
   time. Decision record: "Asking for a review, after three stones".
