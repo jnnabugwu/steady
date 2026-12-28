@@ -51,6 +51,7 @@ import 'package:steady/groups_links.dart';
 import 'package:steady/groups_sync.dart';
 import 'package:steady/health_access.dart';
 import 'package:steady/health_nudge.dart';
+import 'package:steady/notification_opens.dart';
 import 'package:steady/notifications.dart';
 import 'package:steady/onboarding.dart';
 import 'package:steady/pdfium.dart';
@@ -344,6 +345,10 @@ Future<void> _clearLegacyHealthFields(ProviderContainer container) async {
 /// ([waveNotificationsSyncProvider], silent). A tap on a wave, whether it
 /// launched Steady or arrived while running, opens its group.
 ///
+/// It also records which notification was tapped (`notification_opened`,
+/// `notification_opens.dart`, iPhone only), at launch, on every return to the
+/// foreground and when one is tapped while running.
+///
 /// It also tracks screens for usage sharing (`screen_tracking.dart`): the
 /// router's top route on every navigation, and the app going to the
 /// background and coming back, so time on each screen and the screen the
@@ -369,6 +374,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
   StreamSubscription<void>? _workoutReminderAnswers;
   StreamSubscription<void>? _estimatesOpened;
   StreamSubscription<void>? _waveOpened;
+  StreamSubscription<void>? _notificationOpened;
   late final ScreenTracker _screens = ScreenTracker(
     ref.read(analyticsProvider),
   );
@@ -405,6 +411,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
         _resumeFoodEstimates();
         _syncGroupsWeek();
         _syncWaves();
+        unawaited(_recordOpenedNotifications());
         // Who an announcement is for can change while away (the reminder
         // turned on, onboarding finished). Only once something has read it.
         if (ref.exists(announcementCandidatesProvider)) {
@@ -434,6 +441,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
     _startFoodEstimates();
     _syncGroupsWeek();
     _startWaves();
+    _startNotificationOpens();
     _showOnboardingIfDue();
     _router.routerDelegate.addListener(_trackScreen);
     // The first route is set by the first frame.
@@ -585,6 +593,25 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
     if (opened case Ok(value: final groupId?)) openWavedGroup(_router, groupId);
   }
 
+  /// Records the notifications tapped, now (one that launched Steady) and
+  /// whenever one is tapped while running. Nothing where they aren't bound.
+  void _startNotificationOpens() {
+    _notificationOpened = ref
+        .read(notificationOpensProvider)
+        ?.opened
+        .listen((_) => unawaited(_recordOpenedNotifications()));
+    unawaited(_recordOpenedNotifications());
+  }
+
+  Future<void> _recordOpenedNotifications() async {
+    final opened = await ref.read(notificationOpensProvider)?.takeOpened();
+    if (!mounted || opened == null) return;
+    final analytics = ref.read(analyticsProvider);
+    for (final kind in opened) {
+      analytics.record(AnalyticsEvent.notificationOpened(kind: kind));
+    }
+  }
+
   /// The once-per-launch onboarding decision (see the class comment). The
   /// read starts now, alongside the first frame; the answer is acted on
   /// after that frame, so the router has its initial location.
@@ -660,6 +687,7 @@ class _SteadyAppState extends ConsumerState<SteadyApp>
     unawaited(_workoutReminderAnswers?.cancel());
     unawaited(_estimatesOpened?.cancel());
     unawaited(_waveOpened?.cancel());
+    unawaited(_notificationOpened?.cancel());
     _lifecycle.dispose();
     super.dispose();
   }

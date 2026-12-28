@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:analytics/analytics.dart';
 import 'package:failures/failures.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:subscription_domain/subscription_domain.dart';
@@ -25,6 +26,10 @@ Duration? _retryUnlessFailure(int retryCount, Object error) =>
 /// subscription, and the paywall shows each failure its own way. Only an
 /// `Ok` replaces the state.
 ///
+/// It records `purchase_not_finished` for each one that didn't leave the
+/// subscription active, wherever it was tapped, even if its screen has
+/// closed since.
+///
 /// `keepAlive`: app-scoped, like the consent answer; the app re-reads it on
 /// every return to the foreground ([refreshSubscription]), since a renewal,
 /// a cancellation or a refund happens outside the app.
@@ -48,12 +53,17 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
   /// while one is in flight gets the same result.
   Future<Result<SubscriptionStatus>> purchaseSubscription(
     SubscriptionPlan plan,
-  ) => _once(() => ref.read(subscriptionRepositoryProvider).purchase(plan));
+  ) => _once(
+    PurchaseAttempt.buy,
+    () => ref.read(subscriptionRepositoryProvider).purchase(plan),
+  );
 
   /// Domain event: SubscriptionRestored. Asks the store for what this Apple
   /// Account already bought. Finding nothing is `Ok`, not a failure.
-  Future<Result<SubscriptionStatus>> restoreSubscription() =>
-      _once(() => ref.read(subscriptionRepositoryProvider).restore());
+  Future<Result<SubscriptionStatus>> restoreSubscription() => _once(
+    PurchaseAttempt.restore,
+    () => ref.read(subscriptionRepositoryProvider).restore(),
+  );
 
   /// Domain event: OfferCodeRedemptionRequested (#188). Opens Apple's offer
   /// code sheet, then reads the status again. Apple redeems the code on
@@ -64,7 +74,12 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
         .read(subscriptionRepositoryProvider)
         .presentOfferCodeRedemption();
     if (!ref.mounted) return result;
-    if (result is Ok) await refreshSubscription();
+    switch (result) {
+      case Ok():
+        await refreshSubscription();
+      case Err(:final failure):
+        _notFinished(PurchaseAttempt.code, _reasonOf(failure));
+    }
     return result;
   }
 
@@ -86,6 +101,7 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
   }
 
   Future<Result<SubscriptionStatus>> _once(
+    PurchaseAttempt what,
     Future<Result<SubscriptionStatus>> Function() call,
   ) {
     final running = _inFlight;
@@ -97,12 +113,38 @@ class SubscriptionStatusController extends _$SubscriptionStatusController {
           _writes++;
           state = AsyncData(value);
         }
+        if (ref.mounted) {
+          switch (result) {
+            case Ok(:final value) when value.isActive:
+              break;
+            case Ok():
+              _notFinished(what, PurchaseNotFinishedReason.notActive);
+            case Err(:final failure):
+              _notFinished(what, _reasonOf(failure));
+          }
+        }
         return result;
       } finally {
         _inFlight = null;
       }
     }();
   }
+
+  void _notFinished(PurchaseAttempt what, PurchaseNotFinishedReason why) => ref
+      .read(analyticsProvider)
+      .record(AnalyticsEvent.purchaseNotFinished(what: what, why: why));
+
+  static PurchaseNotFinishedReason _reasonOf(Failure failure) =>
+      switch (failure) {
+        SubscriptionCancelledFailure() => PurchaseNotFinishedReason.cancelled,
+        SubscriptionPendingFailure() => PurchaseNotFinishedReason.pending,
+        SubscriptionNotAllowedFailure() => PurchaseNotFinishedReason.notAllowed,
+        SubscriptionStoreUnavailableFailure() =>
+          PurchaseNotFinishedReason.storeUnavailable,
+        SubscriptionNotConfiguredFailure() =>
+          PurchaseNotFinishedReason.notConfigured,
+        _ => PurchaseNotFinishedReason.other,
+      };
 }
 
 /// Whether "Continue free (test build)" was tapped on the paywall: the coach

@@ -465,6 +465,35 @@ void main() {
       }
     });
 
+    test('a purchase, an estimate and a notification are labels only', () {
+      for (final what in PurchaseAttempt.values) {
+        for (final why in PurchaseNotFinishedReason.values) {
+          final event = AnalyticsEvent.purchaseNotFinished(
+            what: what,
+            why: why,
+          );
+          expect(event.name, 'purchase_not_finished');
+          expect(event.properties, {'what': what.name, 'reason': why.name});
+        }
+      }
+      final started = AnalyticsEvent.foodEstimateStarted(photo: true);
+      expect(started.name, 'food_estimate_started');
+      expect(started.properties, {'photo': true});
+      for (final result in FoodEstimateResult.values) {
+        final event = AnalyticsEvent.foodEstimateFinished(
+          photo: false,
+          result: result,
+        );
+        expect(event.name, 'food_estimate_finished');
+        expect(event.properties, {'photo': false, 'result': result.name});
+      }
+      for (final kind in NotificationKind.values) {
+        final event = AnalyticsEvent.notificationOpened(kind: kind);
+        expect(event.name, 'notification_opened');
+        expect(event.properties, {'kind': kind.name});
+      }
+    });
+
     test('an unknown check-in status fails in debug', () {
       expect(
         () => AnalyticsEvent.checkInLogged(status: '1850 kcal'),

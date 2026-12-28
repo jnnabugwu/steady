@@ -164,6 +164,12 @@ void main() {
     );
   });
 
+  /// The `food_logged` events: an estimate records its own too.
+  List<AnalyticsEvent> logged() => [
+    for (final event in analytics.events)
+      if (event.name == 'food_logged') event,
+  ];
+
   group('review', () {
     Future<void> review(List<EstimatedItem> items) async {
       estimator.results.add(Ok(FoodEstimate(items: items)));
@@ -243,7 +249,7 @@ void main() {
       expect(saved.single.estimated, isTrue);
       expect(saved.single.proteinGrams, 1);
       expect(pending.stored, isEmpty);
-      expect(analytics.events, [
+      expect(logged(), [
         AnalyticsEvent.foodLogged(
           method: FoodLogMethod.typed,
           items: 1,
@@ -289,7 +295,7 @@ void main() {
       await settle();
       await flow().openPendingReview(id);
       expect(await flow().saveMeal(askWrite: allow), isTrue);
-      expect(analytics.events, [
+      expect(logged(), [
         AnalyticsEvent.foodLogged(
           method: FoodLogMethod.photo,
           items: 1,
@@ -304,7 +310,7 @@ void main() {
       await settle();
       await flow().openPendingReview(pending.stored.single.id);
       await flow().saveMeal(askWrite: allow);
-      expect(analytics.events.single.properties, {
+      expect(logged().single.properties, {
         'method': 'voice',
         'items': 1,
         'edited': false,
@@ -321,7 +327,7 @@ void main() {
       expect(review0.saveFailure, isA<FoodLogWriteDeniedFailure>());
       expect(review0.saving, isFalse);
       expect(log.entries, isEmpty);
-      expect(analytics.events, isEmpty);
+      expect(logged(), isEmpty);
     });
 
     test('a time later than now is refused before Health is asked', () async {
@@ -358,7 +364,7 @@ void main() {
         expect(estimator.sent, isEmpty);
         expect(pending.stored, isEmpty);
         expect(log.entries.values.single.estimated, isFalse);
-        expect(analytics.events.single.properties, {
+        expect(logged().single.properties, {
           'method': 'manual',
           'items': 1,
           'edited': false,

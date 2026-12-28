@@ -222,6 +222,7 @@ private final class WaveNotificationDelegate: NSObject, UNUserNotificationCenter
   ) {
     if isWave(response.notification) {
       SteadyWaveNotifications.record(response)
+      SteadyNotificationOpens.record(response, kind: "wave")
       completionHandler()
     } else if let previous,
       previous.responds(

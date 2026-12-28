@@ -261,6 +261,7 @@ private final class CheckInReminderNotificationDelegate: NSObject,
   ) {
     if isReminder(response.notification) {
       SteadyCheckInReminder.record(response)
+      SteadyNotificationOpens.record(response, kind: "checkIn")
       completionHandler()
     } else if let previous,
       previous.responds(

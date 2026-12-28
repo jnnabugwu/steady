@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:analytics/analytics.dart';
+import 'package:analytics/testing.dart';
 import 'package:failures/failures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +22,7 @@ void main() {
   late FakeFoodBackgroundWork background;
   late bool onScreen;
   late InMemoryFoodPhotoStore photos;
+  late RecordingAnalytics analytics;
   late ProviderContainer container;
 
   ProviderContainer build({FoodEstimator? using}) => ProviderContainer(
@@ -31,6 +34,7 @@ void main() {
       foodAppOnScreenProvider.overrideWithValue(() => onScreen),
       foodLogClockProvider.overrideWithValue(() => now),
       foodPhotoStoreProvider.overrideWithValue(photos),
+      analyticsProvider.overrideWithValue(analytics),
     ],
   );
 
@@ -45,6 +49,7 @@ void main() {
     background = FakeFoodBackgroundWork();
     onScreen = true;
     photos = InMemoryFoodPhotoStore(clock: () => now);
+    analytics = RecordingAnalytics();
     container = build();
   });
 
@@ -98,6 +103,112 @@ void main() {
     await settle();
     expect(background.running, 0);
     expect((await rows()).single.status, PendingMealStatus.ready);
+  });
+
+  group('usage events', () {
+    final started = AnalyticsEvent.foodEstimateStarted(photo: false);
+    AnalyticsEvent finished(FoodEstimateResult result, {bool photo = false}) =>
+        AnalyticsEvent.foodEstimateFinished(photo: photo, result: result);
+
+    test('a meal that comes back, and one with no food in it', () async {
+      estimator.results
+        ..add(const Ok(bowl))
+        ..add(const Ok(FoodEstimate.nothingToLog));
+      await start();
+      await settle();
+      await start('hello');
+      await settle();
+      expect(analytics.events, [
+        started,
+        finished(FoodEstimateResult.ready),
+        started,
+        finished(FoodEstimateResult.nothingFound),
+      ]);
+    });
+
+    test('each failure says why', () async {
+      const reasons = <(FoodEstimateFailure, FoodEstimateResult)>[
+        (FoodEstimateConsentNotGivenFailure(), FoodEstimateResult.noConsent),
+        (FoodEstimateTurnedOffFailure(), FoodEstimateResult.turnedOff),
+        (
+          FoodEstimateDeviceNotVerifiedFailure(),
+          FoodEstimateResult.deviceNotVerified,
+        ),
+        (FoodEstimateNotSubscribedFailure(), FoodEstimateResult.notSubscribed),
+        (FoodEstimateDeviceLimitFailure(), FoodEstimateResult.deviceLimit),
+        (FoodEstimateOfflineFailure(), FoodEstimateResult.offline),
+        (FoodEstimateRateLimitedFailure(), FoodEstimateResult.dailyLimit),
+        (FoodEstimateRefusalFailure(), FoodEstimateResult.refused),
+        (FoodEstimateBadRequestFailure(), FoodEstimateResult.badRequest),
+        (FoodEstimateServerFailure(), FoodEstimateResult.server),
+      ];
+      for (final (failure, result) in reasons) {
+        analytics.events.clear();
+        estimator.results.add(Err(failure));
+        await start();
+        await settle();
+        expect(analytics.events, [started, finished(result)]);
+      }
+    });
+
+    test('Try again: started once, and each ending counted', () async {
+      estimator.results
+        ..add(const Err(FoodEstimateOfflineFailure()))
+        ..add(const Ok(bowl));
+      final meal = await start();
+      await settle();
+      await meals().retryMealEstimate(meal.id);
+      expect(analytics.events, [
+        started,
+        finished(FoodEstimateResult.offline),
+        finished(FoodEstimateResult.ready),
+      ]);
+    });
+
+    test('stopped in the background and sent again: only its end', () async {
+      onScreen = false;
+      estimator.results
+        ..add(const Err(FoodEstimateOfflineFailure()))
+        ..add(const Ok(bowl));
+      await start();
+      await settle();
+      expect(analytics.events, [started]);
+      await meals().resumePendingEstimates();
+      await settle();
+      expect(analytics.events, [started, finished(FoodEstimateResult.ready)]);
+    });
+
+    test('back, but this iPhone couldn’t save it', () async {
+      final gate = _GatedEstimator();
+      container.dispose();
+      container = build(using: gate);
+      await start();
+      pending.writeFailure = const PendingEstimateStorageFailure('disk full');
+      gate.answer.complete(const Ok(bowl));
+      await settle();
+      expect(analytics.events, [
+        started,
+        finished(FoodEstimateResult.notSaved),
+      ]);
+    });
+
+    test('a photo, and one that’s gone by Try again', () async {
+      estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+      await rows();
+      final meal = (await meals().estimateMealInBackground(
+        kind: FoodEstimateKind.photo,
+        locale: 'en-US',
+        jpeg: Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]),
+      ) as Ok<PendingEstimate>).value;
+      await settle();
+      await photos.delete(meal.id);
+      await meals().retryMealEstimate(meal.id);
+      expect(analytics.events, [
+        AnalyticsEvent.foodEstimateStarted(photo: true),
+        finished(FoodEstimateResult.offline, photo: true),
+        finished(FoodEstimateResult.photoGone, photo: true),
+      ]);
+    });
   });
 
   group('when it comes back', () {

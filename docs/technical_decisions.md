@@ -1795,6 +1795,28 @@ devices without it needs a server and accounts.
 
 ---
 
+## Usage events for how things end (2026-12-27)
+
+**Decision:** four more anonymous events, for three things the list couldn't answer:
+
+- `purchase_not_finished`: `what` (buy, restore, code) and `reason`. Until now a failed payment looked the
+  same as "Not now" (`paywall_closed`, not subscribed). `cancelled` means the person closed Apple's sheet;
+  it isn't an error.
+- `food_estimate_started` and `food_estimate_finished`: `photo` (yes/no), and how it ended (`result`). Only the
+  final save was recorded, so an estimate that failed or was never checked was invisible.
+- `notification_opened`: `kind`. Which notification brought someone back.
+
+**What isn't counted:** an estimate iOS stopped in the background, which Steady sends again by itself (its real
+ending is counted later); each failed Try again is counted. Answering a reminder with its lock-screen buttons
+doesn't open Steady, so it isn't an open. Plans that couldn't be loaded aren't a purchase, so they aren't
+here either.
+
+**Where:** the subscription's controller and the estimate queue record their own, so nothing is lost when a
+screen closes. A tap reaches Dart through `steady/notification_opens`, since the reminders' own channels only
+kept answers. Labels only, no new App Privacy answer (`docs/testflight.md` §6).
+
+---
+
 ## Usage events from App Store builds too (2026-11-17)
 
 **Decision:** App Store installs send the same anonymous usage events as TestFlight builds,

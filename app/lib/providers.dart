@@ -180,6 +180,7 @@ import 'package:speech_domain/speech_domain.dart';
 import 'package:steady/announcements.dart';
 import 'package:steady/check_in_reminders.dart';
 import 'package:steady/groups_sync.dart';
+import 'package:steady/notification_opens.dart';
 import 'package:steady/notifications.dart';
 import 'package:steady/review_prompt.dart';
 import 'package:steady/sticker_pasteboard.dart';
@@ -510,6 +511,10 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     // Apple's review prompt, and Settings' "Rate Steady".
     reviewRequesterProvider.overrideWithValue(
       const MethodChannelReviewRequester(),
+    ),
+    // Which notifications were tapped, for usage events.
+    notificationOpensProvider.overrideWith(
+      (ref) => MethodChannelNotificationOpens(),
     ),
     // The Story card's dancing video (#316): encoded on the phone.
     storyVideoEncoderProvider.overrideWithValue(

@@ -460,6 +460,113 @@ enum CoachEntry {
   settingsFoodEstimates,
 }
 
+/// What was tried on Steady's subscription, for
+/// [AnalyticsEvent.purchaseNotFinished].
+enum PurchaseAttempt {
+  /// Buying a plan.
+  buy,
+
+  /// Restore purchases.
+  restore,
+
+  /// Apple's offer code sheet.
+  code,
+}
+
+/// Why it didn't end in a subscription, for
+/// [AnalyticsEvent.purchaseNotFinished]. Mirrors `subscription_domain`'s
+/// failures, without depending on them.
+enum PurchaseNotFinishedReason {
+  /// The person closed Apple's sheet: not an error.
+  cancelled,
+
+  /// Waiting on a parent (Ask to Buy) or the bank.
+  pending,
+
+  /// This Apple Account isn't allowed to buy.
+  notAllowed,
+
+  /// The App Store couldn't be reached or couldn't answer.
+  storeUnavailable,
+
+  /// This build has no store key.
+  notConfigured,
+
+  /// It went through, but there's no active subscription: nothing to
+  /// restore, or one that ended.
+  notActive,
+
+  /// Anything else.
+  other,
+}
+
+/// How a food estimate ended, for [AnalyticsEvent.foodEstimateFinished]:
+/// the first two came back, the rest are why it failed. Mirrors
+/// `food_log_domain`'s failures, without depending on them.
+enum FoodEstimateResult {
+  /// Back, with something to check.
+  ready,
+
+  /// Back, with no food in it.
+  nothingFound,
+
+  /// No consent, or estimates turned off in Settings.
+  noConsent,
+
+  /// Estimates are switched off on Steady's server.
+  turnedOff,
+
+  /// This iPhone can't be verified.
+  deviceNotVerified,
+
+  /// No subscription.
+  notSubscribed,
+
+  /// The subscription is on too many devices.
+  deviceLimit,
+
+  /// No connection, or no answer in time.
+  offline,
+
+  /// The day's limit is used up.
+  dailyLimit,
+
+  /// The model declined.
+  refused,
+
+  /// The request broke the server's rules: a bug in this build.
+  badRequest,
+
+  /// The photo was gone from the iPhone.
+  photoGone,
+
+  /// Back, but this iPhone couldn't save it.
+  notSaved,
+
+  /// Anything else on the server's side.
+  server,
+}
+
+/// Which notification was tapped, for [AnalyticsEvent.notificationOpened].
+/// The iPhone's side sends these names (`SteadyNotificationOpens`,
+/// `app/ios/Runner/AppDelegate.swift`): change both together.
+enum NotificationKind {
+  /// The evening check-in reminder.
+  checkIn,
+
+  /// The morning workout reminder.
+  workoutMorning,
+
+  /// The evening workout question.
+  workoutEvening,
+
+  /// A food estimate that's ready.
+  foodEstimate,
+
+  /// A wave from a friend.
+  wave,
+}
+
 /// How a meal was logged, for [AnalyticsEvent.foodLogged]: a label only,
 /// never what was eaten.
 enum FoodLogMethod {
@@ -932,6 +1039,40 @@ final class AnalyticsEvent {
     'on': on,
     'from': from.name,
   });
+
+  /// [what] was tried on Steady's subscription and it didn't end up active,
+  /// and [why]. The paywall staying open or closing is
+  /// [AnalyticsEvent.paywallClosed]. Never a plan, a price or an ID.
+  factory AnalyticsEvent.purchaseNotFinished({
+    required PurchaseAttempt what,
+    required PurchaseNotFinishedReason why,
+  }) => AnalyticsEvent._('purchase_not_finished', {
+    'what': what.name,
+    'reason': why.name,
+  });
+
+  /// A meal was sent for an estimate: a [photo], or a description. Once per
+  /// meal, however often it's sent again.
+  factory AnalyticsEvent.foodEstimateStarted({required bool photo}) =>
+      AnalyticsEvent._('food_estimate_started', {'photo': photo});
+
+  /// An estimate came back, or failed where the person can see it, as
+  /// [result] says. One that iOS stopped in the background, and that Steady
+  /// sends again by itself, isn't recorded; each failed Try again is. Never
+  /// what the meal was or any number in it.
+  factory AnalyticsEvent.foodEstimateFinished({
+    required bool photo,
+    required FoodEstimateResult result,
+  }) => AnalyticsEvent._('food_estimate_finished', {
+    'photo': photo,
+    'result': result.name,
+  });
+
+  /// A notification was tapped, which opened Steady, and its [kind]. Its
+  /// buttons (answering from the lock screen) aren't recorded here. Never
+  /// what it said.
+  factory AnalyticsEvent.notificationOpened({required NotificationKind kind}) =>
+      AnalyticsEvent._('notification_opened', {'kind': kind.name});
 
   /// A Cal AI PDF import was saved: how many [days] it held, and whether it
   /// was the bundled [sample] export.
