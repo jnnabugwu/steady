@@ -378,837 +378,168 @@ needs to survive briefly, use `ref.keepAlive()` and close the `KeepAliveLink` in
 
 ## 5. Routing: typed go_router routes + callback injection, for deep linking
 
-Typed routes are required here (see §1): a link into a specific day's check-in (from a
-share card, or a future widget or shortcut) has to land on that day from a cold start —
-`CheckInRoute(date: DateTime)`, not a bare `/checkin` string a screen then has to figure
-out the date for separately — and typed routes make that date a compile-checked
-parameter. `CheckInRoute` resolves `/checkin/<date>` from a cold start today, and
-`app/test/app_router_test.dart` covers it. (The check-in reminder (#211) doesn't link
-into a day: it's answered on the notification itself, and tapping the banner opens Today.)
+The routes are in `app/lib/app_router.dart` (`@TypedGoRoute`, `routerProvider`, keepAlive);
+`app/test/app_router_test.dart` covers deep links. This section keeps only the rules the code
+can't show. Screens, copy and layout are in the `*_presentation` packages and their tests.
 
-Following FFCA's routing pattern, **features never import the router or each other's
-routes.** A feature's `presentation` Module exposes typed callbacks; the app layer wires
-those callbacks to real routes. The repository isn't a constructor argument. The Module
-reads it from the feature's own provider, which the app root overrides (§9):
+**Rules for routes and callbacks**
 
-```dart
-// features/checkin/checkin_presentation/lib/src/check_in_module.dart — the feature
-// knows a check-in was completed. It does not know, or care, what happens next.
-class CheckInModule extends ConsumerWidget {
-  const CheckInModule({
-    required this.date,
-    required this.onCheckInCompleted,
-    super.key,
-  });
+- **Typed routes are required.** A link into a day has to resolve from a cold start
+  (`CheckInRoute(date)` at `/checkin/yyyy-MM-dd`; the date's time or offset is ignored, a
+  malformed one redirects home). A new route that carries data gets typed parameters.
+- **Features never import the router or another feature's routes.** A `*_presentation` Module
+  takes typed callbacks; `app_router.dart` wires them and records the usage event
+  (`_tapped(context, AnalyticsButton.x)`). The repository isn't a constructor argument: the
+  Module reads its feature's provider (§9).
+- A route that needs a provider reads the container once in `build`
+  (`ProviderScope.containerOf(context, listen: false)`). An `Err` with no UI to show it goes to
+  `FlutterError.reportError`, not nowhere.
+- iPhone-only routes redirect home where their `*SupportAvailableProvider` is `false` (the Mac).
+- Keep `const ClassName(...)` constructors (§4). Don't add slow work before `runApp`: past 3
+  seconds Flutter's engine hands an invite link back to Safari.
 
-  final DateTime date;
-  final void Function() onCheckInCompleted; // called only after a successful log
+**Tabs.** `AppShellRoute` is a typed `StatefulShellRoute` laid out by `AppShell`. Branches:
+Today `/`, Week `/week`, Groups `/groups`, Settings `/settings`. On the iPhone the tab bar shows
+Today, Week, Groups and a + (the + sheet, `showAddSheet`), and Settings has no tab (the gears
+go to it). The coach has no tab: Talk to Charles (`/coach`, nested under `HomeRoute`, over the
+shell) is opened from the + sheet. Full-screen flows (`/craving`, `/import`, `/onboarding`,
+`/subscribe`, `/coach-consent`, `/food/*`, `/recap`, `/notifications`, `/metrics/*`) sit on the
+root navigator. A screen that scrolls under the tab bar pads by
+`MediaQuery.paddingOf(context).bottom`; it doesn't wrap itself in a bottom `SafeArea`.
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Family key normalized to midnight (§4): one provider per calendar day.
-    final day = DateTime(date.year, date.month, date.day);
-    final checkIn = ref.watch(checkInControllerProvider(day));
-    // ...
-  }
-}
-```
+**Today (`/`).** `TodayScreen` only composes what each feature's `*_presentation` exports; a
+slot that shows nothing is left out. It's one landscape with no cards, boxes, tiles or pills
+(`SteadyFlatSections`, `SteadySectionTitle`, `SteadyRow`, `SteadyLink`): don't add one. **Any PR
+that touches Today shows before and after screenshots** (`pr-screenshots` skill).
 
-```dart
-// app/lib/app_router.dart — the app layer, where features are allowed to meet.
-// Declared as `TypedGoRoute<CheckInRoute>(path: 'checkin/:date')`, nested under
-// HomeRoute in AppShellRoute's Today branch, so its location is `/checkin/<date>`.
-class CheckInRoute extends GoRouteData with $CheckInRoute {
-  const CheckInRoute({required this.date});
+- "Today" is checkin's `checkInTodayProvider`; tests pin `checkInClockProvider`. `SteadyApp`
+  refreshes it at local midnight and on resume.
+- **One Health prompt, never two:** `todayHealthPromptProvider(day)` picks the Cal AI card, the
+  tiles' "Connect Apple Health" pill or neither, and both read it. Screen 2's answer drives it;
+  Today follows About me edits through `onboardingFoodTrackingProvider` (derive new
+  answer-dependent things from that provider, not the repository).
+- The Health nudge opens the Health app, never the permission sheet (HealthKit never says a
+  read was denied; no data coming back is the sign).
+- **Health is read live and never stored** for every metric screen, the weight chart, the recap
+  and the Story card (§7). A day with nothing is a stub, never a zero; nothing is called a goal,
+  a miss, a streak or "extra".
+- The week is Friday to Thursday (`weekStartFor`). Averages leave out days with no value and
+  today.
+- The weekly recap (`/recap`) opens Friday and Saturday only (`isRecapDay`).
+- **The notification center (`/notifications`)** lists what happened, never what to do:
+  check-in, workout, reminder and Health prompts never go in. It keeps no history
+  (`steadyNotifications` derives each item from what its feature knows). The bell's mark is a
+  small tan stone, never a number or red. A new kind of item is a `SteadyNotification` with a
+  stable `id` that holds no name.
+- **Workouts:** the plan card and the setup invite never show together; "Not today" is
+  in memory only; logging a workout by hand writes no calories and nothing to Apple Health and
+  says "Apple Health already has one" before a double count. Plan item ids come from
+  `newPlanItemId` only, never from a name or a type. Workout type names come from
+  `workoutTypeName`. The plan is 1 to 7 a week; what's counted isn't capped.
+- Announcements ship with the release (no server): how to add one is documented at
+  the top of `app/lib/announcements.dart`. The quote of the day is a pure function of the date, calm, and
+  never about weight, dieting or grinding.
 
-  @CustomParameterCodec(encode: encodeCheckInDate, decode: decodeCheckInDate)
-  final DateTime date;
+**Share cards.** The Story card (1080×1920) and its dance video are drawn on the phone. The
+dance is a looping MP4 from `renderDanceVideo`; Reduce Motion or no encoder (the Mac) gives
+the still card. Stickers are **paused** (2026-12-15): nothing opens the sticker sheet, but the
+code stays. Left off any shared picture on purpose: weight, cravings, coach text, streaks,
+"missed". Dance with Charles is in Share your week only.
 
-  // The app chooses what completion means. Today: the screen stays up showing the
-  // logged status, and the coach's weekly readiness is read again (a past day's
-  // check-in can change it). Another route might pop, or go somewhere else.
-  @override
-  Widget build(BuildContext context, GoRouterState state) {
-    final container = ProviderScope.containerOf(context, listen: false);
-    return CheckInModule(
-      date: date,
-      onCheckInCompleted: () {
-        if (container.read(coachSupportAvailableProvider)) {
-          container.invalidate(weeklyReadinessProvider);
-        }
-      },
-    );
-  }
-}
-```
+**First launch (`/onboarding`).** Everyone sees it once. `SteadyApp` decides once per launch
+with `OnboardingLaunchCheck`; it shows only if the initial route is `/`, the record says not
+completed (unreadable counts as done; a slow or failed read means not this launch) and Today
+is still on screen. The first frame never waits. Nothing re-checks after that decision. The
+module is callbacks-only (`OnboardingRoute` wires them). Screen 3's answer is never stored.
+About me saves through `saveAboutMe` and never changes whether onboarding is done.
 
-Facts about that route worth knowing before adding the next one:
+**The paywall and consent.** Every way into the coach goes through `_unlockCoach`: the paywall
+while the store says no active subscription, then `_askCoachConsent` unless consent is given, so
+consent always comes after subscribing. An unknown subscription answer (no store key, an
+outage) never locks the coach: the proxy checks it itself (#182). A feature never sees the
+consent route: its Module takes `onConsentRequested` and follows `coachConsentGivenProvider`.
+TestFlight and App Review installs get "Continue free (test build)".
 
-- `go_router_builder` 4.x generates a public mixin, `$CheckInRoute` (not
-  `_$CheckInRoute`), plus the `$appRoutes` list that `routerProvider` hands to
-  `GoRouter`.
-- **Constructors use `const ClassName(...)`**, never `const new(...)` (checked by
-  `architecture_test.dart`; the lint that suggests `new` is disabled).
-- **Date encoding.** `encodeCheckInDate` writes only the calendar date, `yyyy-MM-dd`
-  (`/checkin/2026-10-19`), and drops any time component. `decodeCheckInDate` keeps only
-  the path segment's leading `yyyy-MM-dd` (via `checkInCalendarDate`) and ignores any
-  time or UTC offset after it, so `/checkin/2026-10-19T21:30:00` and
-  `/checkin/2026-10-19T23:30:00-05:00` both resolve to local midnight on the 19th; an
-  offset can't move the date across midnight. Impossible dates (`2026-02-30`) are
-  rejected, and the decoder throws a `FormatException` for a segment without a valid
-  leading date.
-- **Malformed deep links go home.** `routerProvider`'s top-level `redirect`
-  (`redirectMalformedCheckIn`) sends a `/checkin/<segment>` with no valid leading date
-  (e.g. `/checkin/garbage`, `/checkin/2026-02-30`) to `/`, so `CheckInRoute` is never
-  built for it.
-- **`onCheckInCompleted` only refreshes the coach's weekly readiness** (iPhone): a
-  past day's check-in can change whether last week passes the 4-of-7 rule behind
-  Today's coach nudge. The screen itself stays up. `CheckInModule` normalizes `date`
-  to midnight itself, for its provider key.
-- When a callback does need a provider (e.g. `HomeRoute`'s import refresh), read the
-  container once in `build` with `ProviderScope.containerOf(context, listen: false)`
-  and close over it. An `Err` with no UI to show it in is reported via
-  `FlutterError.reportError`, not dropped.
+**Food estimates (`/food-consent`).** An estimate (photo or description) is paid and sends the
+meal to Anthropic, with its own consent. **Every way into an estimate goes through
+`unlockFoodEstimate`** (`app_router.dart`): the paywall, then the food consent unless
+`foodEstimateConsentGivenProvider` says yes. Adding by hand, Read a label, Scan a barcode and
+Search foods are free and never go through it. Bump `FoodEstimateConsent.currentVersion` when
+what's sent changes.
 
-The `GoRouter` itself is `routerProvider`, a `@Riverpod(keepAlive: true)` provider in
-`app/lib/app_router.dart`, so redirects can read providers later without a second DI
-path. Its redirects are `redirectMalformedCheckIn` (above) and `redirectGroupInvite`, which
-keeps an invite link's code out of the router ("Groups", below). Its `initialLocation`
-is `/` (`HomeRoute`, the Today screen). That's only the fallback: on a cold start from a deep link the platform's initial route wins,
-because `overridePlatformDefaultLocation` is left `false`.
+**Logging food.** Rules, not the flow (the flow is `FoodLogFlow` and its tests):
+- Health is the food log; Steady keeps no copy of an entry (§1). An item of 0 calories shows
+  "No calories, so it isn't saved." and is left out: Steady never rounds a number up.
+- Every estimate goes out under a `PendingEstimate`'s id (`PendingEstimate.estimateRequest`),
+  so a retry, after a relaunch too, is one request to the proxy and counts once.
+- Estimates run in the background (`PendingMeals`); a pending meal never counts in a total
+  until it's reviewed. A meal the store can't record as reviewed still leaves Today and is
+  never saved to Health twice (`hasLeft`). A "not food" answer or a failure never notifies;
+  notifications are local, never a server push.
+- The camera opens only after `unlockFoodEstimate` says yes. The permission is asked whenever
+  iOS doesn't say allowed. Photos are shrunk, EXIF and GPS dropped, and live in caches only.
+- A label reader never guesses: `parseNutritionLabel` leaves what it can't read `null`; its
+  tests are real Vision output. A barcode's number goes to Open Food Facts with no account
+  and no identifier, under a User-Agent naming Steady and the repo, never a person's address;
+  `_prepared` values are never used. Search asks Open Food Facts only on submit, never as the
+  person types (about 10 searches a minute allowed).
+- Editing a saved food never changes past Health entries or a meal.
+- Steady competes with other food trackers: no copy tells people to log elsewhere or that
+  they needn't log here.
+- New usage events: `food_logged`'s `method` and the button names are in `AnalyticsEvent`.
 
-Whatever opens the link (a share card, a widget, a shortcut) only has to produce
-`/checkin/<date>`; the typed route resolves it without any feature needing to know about
-deep linking at all.
+**Groups (`/groups-consent`).** Names and stones live on Steady's server only for people who
+agree (§7, §12). Rules:
+- The consent copy is `GroupsConsent` (`groups_domain`), the same facts as `docs/PRIVACY.md`,
+  "Groups": change them together, and **bump `GroupsConsent.currentVersion` when what's sent,
+  kept or shown changes materially** (and add an announcement with a new id and
+  `GroupsConsent.changed`).
+- The consent is read before every request and again right before it's sent. Only deleting
+  works while Groups are off, and it clears the Keychain only after the server confirms.
+- The member's secret never leaves `groups_data`. Creating a member sends the name and
+  nothing else (never the subscription) through `SteadyProxyClient`; every other request is
+  `GroupsClient.send(..., needsConsent: true)` unless it only deletes, with IDs and codes in
+  the body, never the URL. Never log a push token.
+- Trying again never makes a second member or group (`startGroup` isn't safe to repeat: read
+  `myGroups` first). Opening an invite never turns off a working code; only "Make a new code"
+  does. The limit's number is always the server's. A banned person is never offered Start or
+  Join.
+- Sync (`GroupsWeekSync`) sends the whole Friday to Thursday week. A skipped day is never
+  sent. Health values, food, cravings, coach chats and the promise's words never go to a group.
+- Friends' stacks show no total, no ranking, no "missed". Order: the person first, then by
+  when they joined. Waves are one of the set lines or one sticker, never typed; a locked
+  sticker is never shown or hinted at; an unknown `WaveExtra` is a plain wave. Stickers and
+  wave words match steady-backend's `wave-extras.ts`: change both.
+- An invite link's code never reaches a route location, screen name, log or error: `SteadyApp`
+  takes the link before go_router (`didPushRouteInformation`). It never joins by itself.
+- Usage events (`group_created`, `group_joined`, `sticker_unlocked`, `group_left`,
+  `wave_sent`) never carry a name, code or ID. Groups aren't in the data export.
+- Debug builds talk to Preview, where Groups are off: the first real check is TestFlight.
 
-**Tabs.** `AppShellRoute` is a typed `StatefulShellRoute` (`app/lib/app_router.dart`),
-laid out by `AppShell` (`app/lib/app_shell.dart`) with the flat `SteadyTabBar` over
-its content's bottom edge (#502). Four branches, each with its own navigation stack: Today
-(`/`, `HomeRoute`), Week (`/week`, `WeekRoute`, the metrics history), Groups (`/groups`,
-`GroupsRoute`, #431, below, "Groups") and Settings (`/settings`, `SettingsRoute`). **The coach has no tab (#433):** Talk to Charles (`/coach`, `CoachRoute`,
-iPhone only) is nested under `HomeRoute`, on the root navigator over the shell. The + sheet
-pushes it, so back returns to the tab the person was on, and a cold start has Today beneath
-it. `CoachRoute.redirect` sends `/coach` and everything under it home on the Mac, so no coach
-screen is ever built there. **On the iPhone the bar has three tabs (Today, Week, Groups) and a +
-in it** (#229, #431): `visibleBranches(addSheet:, groups:)` drops Settings where
-the + sheet exists (`foodLogSupportAvailableProvider`) and Groups where they aren't bound
-(`groupsSupportAvailableProvider`, the Mac), and `SteadyTabBar.onAdd` draws the
-teal + at its end. **A sideways swipe moves between the tabs** (`TabSwipe`), only from a tab's own page: on one
-opened from it (a check-in), a swipe isn't about the tabs. A row that scrolls sideways keeps its own drag. A swipe
-records no button tap, only the screen view. **Settings keeps its branch, with no tab**: the
-gears in Today's, Week's and Groups' headers go to `/settings`, no tab is lit there
-(`SteadyTabBar.selectedIndex` `null`), and About me and cold starts work as before. It stays
-a branch rather than a top-level route so it keeps its own stack and the bar. The Mac, with
-no +, keeps its Settings tab. The + opens the + sheet (`_openAddSheet`, food_log's `AddSheet` through `showAddSheet`, over the shell; it
-scrolls when taller than the screen). **Its top is a small landscape (#493)** with this week's boulders
-(`AddSheet.cairn`, which the app fills with checkin's `SmallWeekStack`), drawn by `ui_kit`'s `SteadySheet` and
-`SteadySheetScene` and left out on a short screen or with large text (`SteadySheetScene.fits`). **Grouped in
-1.3.2 (#310):** three tiles under "Add food" (#432) in one row, stacked with large text. **Camera** opens a short list in place (Snap a photo (#230)
-where `foodPhotosAvailableProvider` is `true`, Scan a barcode (#238), Read a label (#239));
-**Describe** goes straight to Log food; **Search** opens a search row (it looks like a field and
-opens Search foods (#285), where the typing happens) and Add by hand. One group is open at a time,
-and a Camera tile with none of its three callbacks bound is left out. Closed, the sheet shows "Again": saved
-and recent foods (#237, `AddSheet.savedFoods`, `SavedFoodsSection(compact: true)`: one row of
-chips, the ½×/1×/1½×/2× amount as one pill that cycles, below); open, it hides them. **Four rows at the bottom (#432, #493)**,
-each with its own small drawing (a dumbbell, a salad bowl and Charles): Log a workout, Create a meal, Talk to Charles (`onCoachRequested`, `AddSheetChoice.coach`,
-`addCoach`; the badge while not subscribed; it opens `CoachRoute`, whose own cards ask for the subscription, then
-consent) and "Having a craving?" (iPhone). One whose callback is `null` is left out (the Cal AI import left the
-sheet, #370). Today's own "Having a craving?" section stays for this release too. Under `/coach`: `CoachChatRoute` (`/coach/chat`, a live
-session, on the root navigator over the shell) and `CoachTranscriptRoute`
-(`/coach/sessions/<id>`, a past session, read-only, also over the shell).
-`CheckInRoute` (`/checkin/<date>`) and `CravingRoute` (`/craving`, iPhone only) are nested
-under `HomeRoute`, so Today is beneath them even on a cold start; the check-in keeps the
-tab bar, while `CravingRoute` is presented on the root navigator over the shell.
-`ImportRoute` (`/import`) is top-level, on the root navigator over the shell.
-`OnboardingRoute` (`/onboarding`, iPhone only) is top-level too, and is gone to rather
-than pushed, so it replaces the shell (below, "First launch"). `AboutMeRoute`
-(`/settings/about-me`, iPhone only) is nested under `SettingsRoute`, inside the tab
-(below, "About me"). The shell
-raises `MediaQuery.padding.bottom` to clear the bar: a screen that should scroll under it
-(Today) pads its scroll content by `MediaQuery.paddingOf(context).bottom` instead of
-wrapping itself in a bottom `SafeArea`.
+**App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, ...)`. Screens use
+shadcn only, never Material (`architecture_test.dart`); tests wrap in
+`ShadcnApp(theme: steadyTheme)`. Decision record: `docs/technical_decisions.md`, "Feature
+screens are shadcn-only".
 
-**Today (`/`).** `TodayScreen` (`app/lib/today_screen.dart`) only composes cards each
-feature's `*_presentation` package exports: the account feature's `ICloudSyncBanner`,
-checkin's `CheckInCard` and `CairnWeekCard`, metrics' `TodayMetricTiles`, food_log's
-`FoodTodayCard` (iPhone only, in the `TodayScreen.foodLog` slot under the tiles, with the
-day's protein, carbs and fat from Apple Health, every source, on one line under its title;
-`macrosEatenOn`, #232) and the
-cravings feature's `CravingHomeSection` (iPhone only). Its header holds the date, a time-of-day
-greeting, a bell to the notification center (iPhone only, below) and a gear that goes to Settings
-(`settingsButton_header`). The Cal
-AI PDF import is in Settings → "Cal AI import" (`CalAiImportCard`, #370), not on Today, Week or the + sheet.
-**One Health prompt, never two:** `todayHealthPromptProvider(day)`
-(`app/lib/cal_ai_health_card.dart`) picks the Cal AI card, the tiles' "Connect Apple
-Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
-`requestHealthAccess`) or neither, and both read it.
+**Colors and shape.** Screens read `context.steadyColors` and `context.steadyType`, never
+`SteadyColors` or a `SteadyType` style (`theme_colors_test.dart` fails on it, and on `Color(0x…)`).
+A painter takes its colors as arguments. Each color has a dark and a light value (text 4.5:1).
+Light from 6:00 AM, dark from 6:00 PM unless Settings → Appearance says otherwise; tests are
+always dark unless they bind `launchAppearanceProvider`, and pin `appearanceClockProvider`.
+Shared pictures and the Dance camera sit in `SteadyAlwaysDark`. Corners are `SteadyRadii` (4, 8,
+16, 32) only; dialogs are `SteadyAlertDialog`. A `ui_kit` golden runs in both looks.
 
-- The card shows only for screen 2's `calAi` or no answer (unreadable and still loading
-  count as no answer), when it isn't snoozed, and when either Health hasn't been asked or
-  it has and the window has no dietary energy.
-- The pill shows only before Health's sheet (`notDetermined`), and only when the card
-  isn't showing.
-- **"Nothing from Apple Health this week"** (`HealthNudgeCard`, `app/lib/health_nudge.dart`,
-  #342) comes ahead of the Cal AI card once the sheet was shown and the last 7 days have no
-  steps and no active energy (`healthLooksOff`): HealthKit never says a read was denied, so
-  nothing coming back is the sign. It opens the Health app (`x-apple-health://`), never the
-  sheet; "Not now" hides it for 14 days (device-only file). Settings → Apple Health shows "Open
-  Health" on the same rule.
+**Loading.** Every wait shows `SteadyProgressBar` and, where content is coming, a
+`SteadySkeleton` shaped like it: `SteadyLoading(loading:, label:, skeleton:, child:)`. Real
+progress or an indeterminate bar, never a made-up percentage; nothing for the first 300 ms; a
+refresh keeps the content. Rules and timing: `docs/ux_practices.md`.
 
-**Today is one landscape, with no cards (#492).** `TodayCheckIn` (checkin_presentation) is the check-in and the
-week in one scene: the header (the date, the bell, the gear) in the sky, the question as the title, the week's
-promise under it, then this week's boulders and Charles standing on the ground, and the answers right below.
-**The answers are always out** (`checkInButton_<status>`): one tap logs, the boulder settles, he shimmies, and
-they become one quiet line (`todayAnswered`) with Change. There's no greeting, and no counts, letters or calories
-beside the boulders. `SteadyLandscape` (`ui_kit`) draws the sky, the hill and the ground (`sky`, `hill`,
-`bgScreen`) and paints the sky above the top edge too, for a pull past the top. The boulders scale down on a short
-screen and with large text, and past 1.15× the quote moves under the answers. On Friday the ground is empty but
-for today's place, with a link to keep last week's promise or make one, and no Share until there's a boulder. On
-Friday and Saturday last week's stack stands small on the far hill and opens the recap. `CheckInModule`
-(`/checkin/<date>`) still uses `CheckInCard` and `CairnWeekCard`.
-
-**Under the scene, Today's sections have no box.** `SteadyFlatSections` (`ui_kit`) sits over the page, and a
-`GlassCard` inside it is only its child: use `GlassCard` for a new section as usual, with its spacing and margin
-from there. `SteadySectionTitle`, `SteadyRow` (a label, a value, a chevron when it opens something) and
-`SteadyLink` are the pieces; don't add a card, a tile or a pill to Today.
-
-**The quote of the day (#359)** is beside the boulders. `app/lib/daily_quote.dart` has a bundled list and
-`quoteFor(day)`, a pure function of the local date: nothing fetched or stored. Quotes are public domain or
-Charles's own, calm, nothing about weight, dieting or grinding; add new ones at the end of the list.
-**Any PR that touches Today shows a
-before and after screenshot** (the `pr-screenshots` skill).
-
-**A metric's week and month (#345).** Today's rows ("So far today") and Week's rows for Eaten,
-Burned and Steps have no bars: the number is in the metric's colour, with a chevron, and a tap (`openMetricDetail`) pushes
-`MetricDetailRoute` (`/metrics/<eaten|burned|steps>`, top-level on the root navigator; any other
-name goes home). It shows metrics' `MetricDetailModule`: Week (the app's Friday–Thursday week,
-`weekStartFor`, like the week card; days still to come are empty slots) or Month (the 30 days
-ending today), paged back with ‹ ›, a bar a day with the average line, a tapped bar's day,
-highest, lowest and total, the week before (Week) or week by week (Month). Burned stacks active on
-resting. Health is read live for the window (`healthDayTotalsProvider`, `mergeLiveHealth`), never
-stored; a day with nothing is a stub, never a zero, and nothing is called a goal or a miss. The
-Story card's tiles have none either (#505, `todayMetricTileRow`, for that card only): the same tiles as last week's card.
-
-**Weight, and chips that open their week (#351).** `/metrics/weight` (`MetricDetailRoute` with
-`metric: weight`; goes home where there's no Health, the Mac) shows metrics' `WeightDetailModule`:
-the same Week | Month shape with a line through the days that have a weigh-in (days without one are
-skipped, days to come are empty slots), the latest weigh-in and its change since the last one before
-the period ("−1.2 lb since Wed, Dec 9": a signed number, no colour for up or down, no goal),
-Highest / Lowest / Weigh-ins, the week before's average or week by week, and "Log weight"
-(`LogWeightRoute`). Apple Health's weight, read live in the person's unit (`healthWeightUnitProvider`),
-30 days before the period too for the change, never stored. Pure parts: `weight_detail.dart`; the
-pieces both detail screens share: `metric_detail_parts.dart`. On the Week tab a Weight row under the
-others (`historyWeightRow`) opens Weight on the current week. Every number on Every day (`/week/days`, `EveryDayModule`, #493)
-is a button that opens its metric on the Friday–Thursday week holding that day with the day picked:
-`EveryDayModule.onOpenMetric(metric, day)` and `onOpenWeight(day)`, `MetricDetailRoute.day` (`?day=yyyy-MM-dd`; a bad value is the current
-week), `MetricDetailModule.initialDay`. Today's and Week's rows open the current week. A day with only a
-weigh-in isn't in the list.
-
-**The weekly recap (#453).** `/recap` (`WeeklyRecapRoute`, top-level on the root navigator, iPhone only) is how
-the last finished Friday–Thursday week went: `WeeklyRecapPage` (`app/lib/weekly_recap_page.dart`) composes
-checkin's `CairnWeekSummary` (`showHeading: false`) and that week's promise with metrics' `RecapAverageTiles` and
-`RecapWeightCard`. It opens on Friday and Saturday only (`isRecapDay`) and goes home from Sunday, since the new week
-matters more. The numbers are pure (`weekly_recap.dart`): averages leave out days with no value, and weight runs
-from last Friday's weigh-in, or the closest to it, to this Friday's, or the latest. Health is read live over Today's
-window, never stored. A tile opens its metric on that week with no day picked (`MetricDetailRoute.week`, `?week=`).
-**The ways into it:** last week's stack on Today's far hill (`TodayCheckIn.onLastWeekRequested`), and
-on the Week tab the same small stack plus a "How last week went" row (`MetricsHistoryModule.onOpenRecap`). All show
-only while `weeklyRecapShows` (`app/lib/weekly_recap_entry.dart`: a recap day, and last week has something), so
-they go at midnight on Saturday.
-**Sharing last week (#458):** the recap's "Share last week" opens the `StoryShareDialog` with last
-week's Thursday (Today has no such button since #492). For a day before this week the card's tiles are `RecapAverageTiles`
-(that week's averages, no bars) and its weight is `recapWeightChange`: the recap's own weigh-ins, a percentage only,
-"Friday to Friday" or "since Dec 19". This week's card draws the same tiles, with the day's numbers. `story_shared` has `week` (`this`, `last`);
-the tap is `shareLastWeekFromRecap`.
-
-**The Week tab is one landscape (#493).** checkin's `WeekLandscape` is the scene (`MetricsHistoryModule.scene`): this
-week's boulders with each day and its answer in words beside them. Under it, plain rows: the recap (Friday and
-Saturday), the week's numbers, "Workouts this week", then "Weeks before" (`WeeksBefore`, the earlier weeks as small
-stacks) and "See every day" (`EveryDayRoute`, `/week/days`), where the day-by-day list went.
-
-**The Week tab's numbers follow the same Friday–Thursday week (#457).** They average this week's finished days
-(`finishedDaysThisWeek`), and say which ("Friday to Tuesday, 5 days"). Today is left out, since half a day pulls an
-average down, so a Friday says there's nothing to average yet. The weight row's change starts at last Friday's
-weigh-in, or the closest (`weightRowFigures`), like the recap's. `MetricsHistoryModule.today` is the app's today.
-
-**The notification center (#480), iPhone only.** `NotificationBell` (`TodayScreen.notifications`, beside
-the gear; Today only, always there, in a group or not) opens `NotificationsRoute` (`/notifications`,
-top-level on the root navigator; home where `notificationsSupportAvailableProvider` is `false`). Both are
-in the app layer (`app/lib/notifications.dart`, `notifications_page.dart`), since no feature may see
-another's.
-- **What happened, never what to do.** Waves, what the Groups tab says about their groups
-  (`groupNoticesFor`, one source for both), estimates ready to check, the recap while it's open, and
-  announcements Today already showed. Check-in, workout, reminder and Health prompts never go in.
-- **It keeps no history.** `steadyNotifications` works each item out from what its feature already knows,
-  and it leaves when that does. Something new to list is a new `SteadyNotification` with a stable `id`
-  that holds no name.
-- **The mark is a small tan stone** (`GlassIconButton.marked`): never a number, never red, so it isn't
-  taken for iOS's badge. It shows while something listed wasn't seen; opening the screen marks everything
-  on it seen. A wave already seen in its group and an announcement are never new.
-- **In no group, it invites them to start one** (`NotificationsCopy.invite`), which is also its empty
-  state. Groups that couldn't be read are not taken for none.
-
-**The workout week (#294)** fills `TodayScreen.workouts` (under the tiles, above Food) with
-workouts' `TodayWorkoutsCard`, and `MetricsHistoryModule.workouts` (under the Week tab's numbers)
-with `WeekWorkoutsCard`. Both read `workoutWeekStateProvider(day)` (the plan, links and answers
-plus Health's workouts, live, never stored); the app re-reads Health's workouts on every resume
-(`recordedWorkoutsProvider`). They show only with a plan or a workout this week, never a streak
-or "missed". **Past seven (#312):** a row draws one stone per workout up to seven; from eight Today's card
-shows a number ("8×", "8 this week · 5 planned") and the Week tab a day's count inside its stone and
-"8×" beside the row's name (`workout_count.dart`, one rule for both). The plan stays 1 to 7 a week; only
-what's counted isn't capped, and the wording never says "extra" or "over".
-The card's one question ("Did you get X in today?") saves a "yes" through
-`workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
-Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
-the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
-
-**The dancing Story card (#316).** The Card tab has a Dance row: Still (default, today's PNG), Two-step, Hop,
-Shimmy. A dance shares a 1080×1920, 3 s, 24 fps looping H.264 MP4: `renderDanceVideo` (`app/lib/story_video.dart`)
-draws each frame of the real `StoryCard` (a `PosedTortoise` standing on the week card; `tortoiseDanceAt`, `ui_kit`,
-pure and periodic) and hands it to `StoryVideoEncoder` (`steady/story_video`, `StoryVideoChannel.swift`,
-`AVAssetWriter`, the encoder choice recorded in that file's header); the MP4 is a temp file deleted after the
-share sheet. **Still only** with Reduce Motion on, with the weight change on the card (a dance beside a weight drop
-reads as cheering it) and where no encoder is bound (the Mac). The tail is left off while he dances. `story_shared`
-gains `dance` (`storyDances`). Stickers stay still pictures.
-
-**Dance with Charles is in Share your week only (decided 2026-12-19):** its "Dance with Charles"
-opens `/film` (dance_video, `danceFromShare`). The check-in card and Today's workouts card had it
-from 2026-12-16 and no longer do.
-
-**Stickers are paused (2026-12-15).** Nothing in the app opens the sticker sheet: the Card/Stickers
-tabs, Today's "make a sticker" button and the check-in's "share a stone" button are unwired (the
-code in `sticker_sheet.dart`, `sticker_art.dart` and the cards' callbacks stays, for later this
-week). The Story card's dance picker (Still, Two-step, Hop, Shimmy) is back, with **Shimmy
-picked on open** and the dance playing whatever the week card shows (weight change included).
-Reduce Motion, or no video encoder (the Mac), gives the still card with no picker. The paragraphs
-below describe the code as it is.
-
-**Stickers (#314).** A sticker is a see-through PNG for the person's own photo in Instagram Stories
-or any app: nine of them (`StickerKind`, `app/lib/stickers.dart`, pure: what each reads, and whether
-it has anything to show: one with nothing is left out, never blank), drawn on the phone from `ui_kit`'s
-tortoise and stones (`sticker_art.dart`, no image assets) and picked in `StickerSheet`
-(`sticker_sheet.dart`: `StickerPicker`, which Share your week's **Card / Stickers** tabs hold, and
-`StickerSheet`, its own dialog). **Four ways in (#315):** Share your week's Stickers tab
-(`shareStickersTab`); Today's workouts card "Make a sticker" (`makeSticker`, only with a finished workout
-this week and a callback; opens One workout); the check-in card's "Share a stone" (`shareStone`, after any
-status, identical for logged, partial and skipped; opens Week stones); and the preview itself: tap copies,
-hold shares. Features expose callbacks (`onMakeSticker`, `onShareStone`); `app_router.dart` wires and records them. **Copy** goes through `StickerPasteboard` (`sticker_pasteboard.dart`,
-`steady/sticker`, `StickerChannel.swift`): the PNG as the pasteboard's one item, local only (no Universal
-Clipboard) and expiring in 10 minutes; no Meta App ID (#33 stays deferred). **Share** reuses
-`weekCardSharerProvider`. Left off on purpose: weight, cravings, coach text, streaks, "missed".
-`sticker_copied` (`sticker` from `stickerLabels`, `way`: copy or share) is in `AnalyticsEvent` and PRIVACY.md.
-
-**Logging a workout by hand (#341, tracking #344).** The + sheet has a "Log a workout" link
-(`AddSheet.onWorkoutRequested`, shown only where `workoutsSupportAvailableProvider` is `true`;
-food_log never imports workouts, `app_router.dart` wires it and records `addWorkout`). It opens
-`LogWorkoutRoute` (`/workouts/log`, under `HomeRoute`, on the root navigator, home where the workout
-week isn't bound), which shows workouts' `LogWorkoutModule`: the plan's items, else onboarding's
-activities (`logWorkoutActivitiesProvider` in `app/lib/onboarding_workouts.dart`; workouts_presentation
-never reads onboarding), then the workout types Health recorded in the last 90 days, then "Something
-else" (the person's own name, or Apple's list), a day (today, or yesterday; never the future) and
-optional minutes (1 to 1,440), then **Log workout** (`WorkoutsController.logWorkout`). **No calories,
-estimated or typed, and nothing is written to Apple Health**; it says so on the screen, and says
-"Apple Health already has one" (`alreadyRecorded`) before a save that would count twice. The route
-pops with the stored `LoggedWorkout`, and the caller shows `showWorkoutLoggedBanner` (the saved foods'
-banner's twin: "Logged Tennis", Undo, 6 s). A logged workout is a dashed stone like a "yes" on Today's
-card and the Week view; with no plan it counts under "Workouts" ("2 workouts this week.") or "Other",
-and **the "Plan your workout week" invite steps aside once anything is logged** (the card, which keeps
-its "Plan" link, takes its place). The Week view lists each logged workout with a Delete that asks
-once more. Screen name `logWorkout`; the usage event for a saved log and the PRIVACY.md and App
-Privacy entries are #343's.
-
-**Planning the week (#292).** Three routes, nested under `HomeRoute`, on the root navigator over
-the shell, redirecting home where the workout week isn't bound: `WorkoutPlanRoute`
-(`/workouts/plan`, `WorkoutPlanModule`, opened from Today's card, the Week view and Settings →
-Workouts), `WorkoutLinksRoute` (`/workouts/links`, "What counts") and `WorkoutSetupRoute`
-(`/workouts/setup`, `WorkoutSetupModule`, from Today's invite: why, Health's sheet for workouts
-alone, then the plan with suggestions). Today's invite (`WorkoutSetupCard`, the
-`TodayScreen.workoutSetup` slot, under Food) shows while there's no plan and it wasn't answered
-"Not now" (`workoutSetupOfferedProvider`); **it and the workouts card never show together**: the
-invite stands in for the card until there's a plan or it's put off (`TodayScreen`), and a slot
-that shows nothing is left out of the column. After a save on the plan screen or the setup, the
-router calls `workoutPlanSaved` (`app/lib/onboarding_workouts.dart`): `workout_plan_saved`
-(`items`, `from: edit | setup`; onboarding's screen 5 sends `from: onboarding`) and About me's
-activities rewritten from the plan (`activitiesFromPlan`), so the coach's About me follows it.
-
-- **Plan item ids** have one scheme, `newPlanItemId` (`workouts_domain`):
-  `w<microseconds>-<sequence>`, made by onboarding's screen 5, the plan screen and the setup for
-  an item new to the plan. Never derived from a name or a workout type, so a new item can't pick
-  up an old one's links or answers; an item keeps its id through every edit, which is what keeps
-  its links and "yes" answers.
-- **Workout type names** have one source, `workoutTypeName` (`workouts_domain`), for the plan
-  screens, Today's card, the Week view and onboarding.
-- **The reminder switches** (the plan screen, the setup and onboarding's screen 10) read what's
-  stored (`readWorkoutReminderSwitches`) and save each flip at once through the reminders'
-  controller (`changeWorkoutReminderSwitches`, `app/lib/workout_reminders.dart`). A switch moves
-  only once it's saved; a no from iOS (or a failed save) leaves it off with a quiet line saying
-  notifications are off. A saved change is `workout_reminders_changed` (`morning`, `evening`).
-
-The tiles' empty-week text follows screen 2 too: `todayMetricsEmptyHintProvider` passes
-metrics' `TodayMetricsEmptyHint` in, so metrics_presentation never sees onboarding.
-"Today" is checkin's `checkInTodayProvider` (local
-midnight of `checkInClockProvider`, which tests pin). The app root (`SteadyApp` in
-`main.dart`) calls its `refreshToday` from a timer set for the next local midnight and on
-every resume, so a screen left open overnight moves to the new day and its date-keyed
-cards re-key. The coach nudge (§11) fills the `TodayScreen.coachNudge` slot:
-`HomeRoute` passes coach's `CoachNudgeCard`, which renders nothing on the Mac and nothing
-on the iPhone unless the weekly check-in is ready. The nudge's "Talk now" opens
-`CoachWeeklyRoute` (`/weekly-check-in`, top-level on the root navigator, since both Today
-and Talk to Charles open it; it redirects home on the Mac), after the consent screen when
-consent isn't given.
-
-**Announcements** fill the `TodayScreen.announcement` slot, floating above the tab bar (the
-scroll view pads by the box's height while it shows): `AnnouncementBox` shows the first one
-this device hasn't seen from `app/lib/announcements.dart` (each with a rule for who it's
-for; food logging's (#235) is "iPhone, onboarding done, no food Steady saved in Apple Health"), once. Who they're
-for is re-read on resume, after onboarding, after a promise is saved and after a food save
-or edit. They ship with the release that brings the feature: no server, nothing fetched.
-Adding one is documented at the top of that file.
-
-**First launch (`/onboarding`).** Everyone sees onboarding once, 1.0 users included: no
-`onboarding.json` reads as not completed. `SteadyApp` decides once per launch, in
-`initState`, with `OnboardingLaunchCheck` (`app/lib/onboarding.dart`). It shows the flow
-only when all of these hold:
-
-- the platform's initial route is `/` (a cold start from `/checkin/<date>` opens the link,
-  and onboarding waits for the next ordinary launch);
-- the record says not completed. An unreadable file counts as done
-  (`OnboardingRecord.whenUnreadable`). A storage failure, or a read slower than
-  `onboardingLaunchReadTimeout` (1 s), means not this launch;
-- Today is still on screen, with nothing pushed over it, when the answer arrives.
-
-The first frame never waits: Today draws, and once the read answers `router.go` replaces
-it with `OnboardingRoute`. There's no tab bar, and a system back has nothing to pop to.
-Nothing re-checks after that one decision (no redirect runs on navigation), so leaving or
-finishing never leads back into the flow during the session. Where
-`onboardingSupportAvailableProvider` is `false` (the Mac, and tests that don't bind
-onboarding), nothing is read, and `OnboardingRoute` redirects home.
-
-`OnboardingRoute` wires `OnboardingModule`'s callbacks:
-
-- `onFinished` and `onLeft` go to Today (`HomeRoute`). The module marks onboarding done
-  before calling either.
-- `onLeft(OnboardingStep?)` also sends `onboarding_exited` with the screen's code (`null`,
-  after a failed read, sends `unknown`), and `onSourceChosen`
-  sends `onboarding_source`, both through `analyticsProvider` (§1).
-- `onHealthRequested` calls `requestHealthAccess` (§1).
-- `onConsentRequested` is `_askCoachConsent` (below).
-
-**The workout plan (#293).** Screen 4's one Health sheet already asks for workouts, and its
-sample of Today gets a small workouts card. Screen 5's activity chips become the plan
-(`WorkoutWeekScreen`): rows from the workout types Health recorded in the last 90 days
-(`recordedWorkoutTypes`) with a suggested times a week, "—" meaning not in the plan (stored as
-a link to nothing, so it isn't asked again); without Health, the chips add rows. It never asks
-for days. `OnboardingModule` stays callbacks-only: `workouts` (`OnboardingWorkouts`: `load`,
-`save`) and `onWorkoutRemindersChosen` are wired in `app/lib/onboarding_workouts.dart`;
-`onboarding_presentation` depends on `workouts_domain` for the plan's shape only. About me's
-`activities` come from the plan (`activitiesFromPlan`), and Settings → About me shows them
-instead of chips while a plan exists. Screen 10's morning and evening switches (off unless already
-on) show only when screen 5 made a plan, wired to the reminders like the plan screen's
-(`onWorkoutRemindersChosen`, `onWorkoutRemindersRead`; "Planning the week", above).
-
-**The promise and the evening reminder (#403).** Screen 9 is `PromiseScreen` and screen 10
-`CairnReminderScreen` where `OnboardingModule.promise` (`OnboardingPromise`, callbacks only) is given,
-wired in `app/lib/onboarding_promise.dart`; without it, "Your first week" and the plain cairn show, with
-the workout switches on screen 9. The reminder is on by default there and iOS is asked on "Go to Today"
-only; finishing marks the promise and reminder announcements seen.
-
-Screen 2's answer decides Today's Cal AI card and empty-metrics text ("Today", above).
-Settings' "Cal AI import" card has the import for everyone (#370).
-
-**About me (`/settings/about-me`, #172).** Every onboarding answer can be changed later:
-Settings opens with an "About me" row (onboarding's `AboutMeSettingsCard`, shown only
-where `onboardingSupportAvailableProvider` is `true`) that pushes `AboutMeRoute`, nested
-under `SettingsRoute` in the Settings branch, so the tab bar stays and Settings is beneath
-it, cold starts included. Where onboarding isn't bound (the Mac) there's no row, and the
-route redirects to `/settings`. It shows `AboutMeModule`, which saves each edit through
-`saveAboutMe` (never changing whether onboarding is done). **Today follows each edit
-straight away:** `onboardingFoodTrackingProvider` (`app/lib/onboarding.dart`) is the one
-read of the record that `todayHealthPromptProvider` and
-`todayMetricsEmptyHintProvider` both derive from, and the route's `onAboutMeChanged`
-invalidates it after every save. Today stays mounted in its own branch, so it re-reads at
-once, with no relaunch. Anything new on Today that follows an answer should derive from
-that provider too, not read the repository itself.
-
-**The paywall (`/subscribe`, #183).** `PaywallRoute` (top-level, on the root navigator,
-redirects home where `subscriptionSupportAvailableProvider` is `false`) shows subscription's
-`PaywallModule` and pops with `true` once subscribed, `false` for "Not now". **Every way into
-the coach goes through `_unlockCoach`**: the paywall first while the store says this Apple
-Account has no active subscription (`readCoachNeedsSubscription`), then the consent screen
-(`_askCoachConsent`) unless consent is given, so consent always comes after subscribing. The
-ways in: Talk to Charles (`CoachHomeModule.lockedCard` gets `CoachSubscriptionCard` while
-`coachNeedsSubscriptionProvider` is `true`, in place of the chat, the weekly card and "Turn on
-your AI coach"; past sessions stay readable), the nudge's "Talk now", onboarding's screen 8, the
-Settings switch and a session opened without consent. On a phone where the coach was used on
-1.0 (`earlyCoachOfferProvider`, #188) and the build has `EARLY_COACH_OFFER_CODE`, the paywall
-also shows `EarlyCoachOfferCard`: two weeks free, the code, and Apple's redemption sheet
-(`redeemOfferCode`). **On a TestFlight or App Review install** (both sandbox, `testBuildProvider`)
-the paywall adds "Continue free (test build)" under the whole purchase path, which unlocks until
-the app closes (`testBuildUnlockProvider`); the request carries the install's signed
-`AppTransaction` and the proxy lets it through (#308, steady-backend#23). App Store installs see
-and send nothing new. Settings → Subscription
-(`SubscriptionSettingsCard`) has the state, Manage, See plans and Restore. An unknown answer (no
-store key, an outage) never locks the coach: the proxy checks the subscription itself (#182).
-
-**Consent (`/coach-consent`).** `CoachConsentRoute` (top-level, on the root navigator,
-redirects home on the Mac) shows coach's `CoachConsentModule` and pops with `true` for
-"Allow and continue", `false` for "Not now". The app pushes it through `_askCoachConsent`
-from every way into the coach: Talk to Charles's "Turn on your AI coach", the nudge's "Talk now"
-(then `CoachWeeklyRoute` if allowed), a session opened without consent, the Settings
-switch, and onboarding's screen 8. The feature never sees the route: each Module takes an
-`onConsentRequested` callback, and the screens follow `coachConsentGivenProvider` by
-themselves.
-
-**Food estimates (`/food-consent`, #203).** An estimate (a photo or a description) is paid
-and sends the meal to Anthropic, so it has the coach's two steps, with **its own consent**
-(docs/technical_decisions.md, "Voice food logging writes to Apple Health, and is paid", items
-5, 6 and 9; "Steady is the food log", item 6). **Every way into an estimate goes through
-`unlockFoodEstimate`** (`app_router.dart`, public so #202 and #229's entry points call it
-with `CoachEntry.foodEstimate`): it shares `_unlockPaid` with `_unlockCoach` (the paywall
-while the store says not subscribed, an unknown answer never locks), then asks the food
-consent (`_askFoodEstimateConsent`) unless `foodEstimateConsentGivenProvider` says yes.
-`true` means go on to the estimate; `false` (either "Not now", or food logging unbound) means
-stop. Adding by hand never goes through it.
-
-- `FoodEstimateConsentRoute` (top-level, on the root navigator, redirects home where
-  `foodLogSupportAvailableProvider` is `false`) shows `food_log_presentation`'s
-  `FoodEstimateConsentModule` and pops with `true` for "Allow and continue", `false` for "Not
-  now". Its copy is `FoodEstimateConsent` (`food_log_domain`); one consent covers photos and
-  descriptions. Anthropic's retention terms are in full, as in PRIVACY.md, with a "Privacy
-  policy" link.
-- Settings → Food estimates (`FoodEstimatesSettingsCard`, shown only where food logging is
-  bound): on goes through `unlockFoodEstimate`, off withdraws at once.
-- The paywall lists food estimates (`PaywallCopy.foodEstimates`) only where food logging is
-  bound (`PaywallModule.foodEstimates`).
-- The limit-reached copy is `foodEstimateLimitReachedCopy(failure, otherLimitReached:)`
-  (`food_log_presentation`), from a `FoodEstimateRateLimitedFailure`: which limit, the reset
-  in local time, and what still works.
-- Usage events: `food_estimate_consent_closed` (`from`, `given`), and `paywall_closed` with
-  `from: foodEstimate` or `settingsFoodEstimates` (`CoachEntry` covers both paid features).
-
-**Logging food (`/food/log`, `/food/entries/<id>`, `/food/review/<id>`, #202, #231).** All
-three are nested under `HomeRoute` and redirect home where `foodLogSupportAvailableProvider` is
-`false`.
-
-- `FoodLogRoute` (`/food/log?start=byHand` opens at Add by hand) is on the root navigator
-  over the shell, like `CravingRoute`. It shows `FoodLogModule`: describe a meal (typed, or
-  said through the iPhone's own speech-to-text, `foodSpeechRecognizerProvider` bound to the
-  app's `speechRecognizerProvider`), Estimate (through `unlockFoodEstimate`), review every
-  item, Save to Apple Health; or add it by hand, free. The flow is `FoodLogFlow`
-  (`estimateMeal`, `saveMeal`, `addFoodByHand`).
-- `FoodPhotoRoute` (`/food/photo`, #230) is on the root navigator over the shell too, and
-  is opened only after `unlockFoodEstimate` says yes, so the camera never opens for someone
-  who isn't subscribed or hasn't agreed. It redirects home unless `foodPhotosAvailableProvider`
-  (food logging and all four photo providers bound). It shows `FoodPhotoModule`
-  (`FoodPhotoFlow`: `checkFoodCamera`, `allowFoodCamera`, `pickFoodPhoto`, `useFoodPhoto`,
-  `retakeFoodPhoto`, `estimateFoodPhoto`). Before iOS's camera sheet, Steady's own screen says
-  why; **the permission is asked whenever iOS doesn't say allowed** (iOS can report denied
-  before any sheet): after that line when Steady hasn't asked on this install, and quietly,
-  at most once per opening, when it has. Turned off, it says where to turn it on, and Photos (the
-  system picker, no photo-library permission) still works. The camera is let go when the app
-  leaves the foreground and opened again on return. The shot (or the picked photo) is shrunk
-  to at most 1.15 megapixels, EXIF and GPS dropped (`foodPhotoSize`, `ImageFoodPhotoShrinker`),
-  shown with an optional line ("I ate half"), and Estimate goes back to Today like a described
-  meal (`estimateMealInBackground` with the JPEG). "Describe it instead" replaces it with Log
-  food. Up to 5 photo
-  estimates a day (`foodPhotoDailyLimit`, the proxy's `FOOD_PHOTO_DAILY_LIMIT`), counted apart
-  from the 15 described ones; past it, the meal's row on Today says so like any limit
-  (`foodEstimateLimitReachedCopy`), and describing it still works.
-- **Every estimate goes out under a `PendingEstimate`'s id** (`pending_estimates.json`,
-  recorded before the request, `PendingEstimate.estimateRequest`), so Try again, or a resend
-  after a relaunch, is one request to the proxy.
-- **Estimates run in the background (#231).** Estimate records the meal and goes straight back
-  to Today (`onEstimateStarted`); nobody waits on it. `PendingMeals` (`food_log_presentation`,
-  keepAlive) owns the queue: `estimateMealInBackground` (MealEstimateStarted),
-  `resumePendingEstimates` (PendingEstimatesResumed, at launch and on every resume, for meals
-  with no estimate yet), `retryMealEstimate`, `discardPendingMeal` and `markMealReviewed`.
-  Each request runs under `FoodBackgroundWork` (iOS's `beginBackgroundTask`, about 30
-  seconds). Today's card shows each pending meal as a row in time order, never counted in a
-  total: estimating (the stages, a skeleton), ready ("About N cal. Counts once you
-  check it", Review), nothing found (Add by hand, Discard) or failed (why, Try again, Add by
-  hand, Discard). A failure is kept in memory only; one that happened while the app was in the
-  background (offline, server) leaves the meal estimating, and it's sent again on resume. A
-  meal from before midnight still waits on Today's card, with its day ("Yesterday, 11:30 PM").
-  If the store can't take a review or a discard, the meal still leaves Today and its review
-  won't open again (`hasLeft`, so it's never saved to Health twice); the write is retried on
-  each resume. An estimate the store can't keep shows as failed, with Try again.
-- **Ready, with items: a banner on screen, a notification off it.** In the app,
-  `FoodEstimateReadyBanner` (laid over every screen by `ShadcnApp.router`'s `builder` in
-  `main.dart`) says "Your lunch estimate is ready" with Review. Off screen, a local
-  notification (`FoodEstimateNotifications.notifyReady`, never a server push) says the same;
-  a tap opens the review (`takeOpenedMeals`, `mealsOpened`). Reviewing, discarding or the
-  meal expiring withdraws both. A "not food" answer, or a failure, never notifies.
-- **The notification permission** is the same one the check-in reminder uses. After the first
-  Estimate, the app asks once with its own line first (`askEstimateNotificationsOnce`, "Not
-  now" is remembered natively); whenever the status isn't allowed and it hasn't asked, it
-  asks, since iOS can report denied before anyone was asked.
-- `FoodReviewRoute` (`/food/review/<mealId>`, on the root navigator) shows `FoodLogModule` at
-  `FoodLogStart.review`: the meal's items to check, time defaulting to when it was described,
-  then Save to Apple Health. A meal that's gone (reviewed, discarded, expired) says so.
-  Add by hand from a row opens Log food with `replacing`, and the meal is discarded once the
-  food is saved.
-- Each save asks Health's write permission the first time (`requestFoodWriteAccess`, wired
-  as `onHealthWriteRequested`), then `_refreshFoodReaders` re-reads Today's food and the
-  live Health totals, so the tile and the card change at once.
-- An item of 0 calories (water, black coffee) shows on the review as "No calories, so it
-  isn't saved." and is left out of the save: Health takes at least 1 per entry, and Steady
-  never rounds a number up.
-- `FoodEntryRoute` (inside the Today tab) shows `FoodEntryModule`: Edit rewrites the entry
-  in Health, Delete removes it (asked once more).
-- Today's card is `FoodTodayCard`, compact for screen 2's `calAi`
-  (`todayFoodCardCompactProvider`, from `onboardingFoodTrackingProvider`).
-- **Saved and recent foods (#237).** Log food's review and Add by hand have a "Save for next
-  time" switch and name (`SaveFoodField`); a meal of several items saves as one food
-  (`combinedFoodDraft`), and only once Health has the meal. The + sheet's
-  `SavedFoodsSection` lists saved foods (A–Z) and recents (`recentFoodsOf`: Steady's own Health
-  food samples from the last 30 days, read through `steadyFoodEntriesBetween`, merged by name
-  and amount, up to 8, hiding any that match a saved food). One tap logs it at the picked
-  amount (`FoodPortion`: ½, 1, 1½, 2) straight to Health (`QuickLogController`, asking for
-  write when it isn't allowed), closes the sheet and shows the undo banner
-  (`showFoodLoggedBanner`, 6 s), whose Undo deletes those samples. Its Edit, and Settings →
-  Saved foods (`SavedFoodsSettingsCard`), open `SavedFoodsRoute` (`/food/saved`, under
-  `HomeRoute`, on the root navigator; redirects home where food logging isn't bound). Editing
-  a saved food never changes past Health entries.
-- `food_logged` (`method`: voice, typed, photo, manual, label, barcode, search, saved or recent;
-  `items`; `edited`) is recorded by `FoodLogFlow` and `QuickLogController`; the buttons are
-  `openFoodEntry` (the card) and `addSheet`, `addPhoto`, `addDescribe`, `addSearch`, `addBarcode`,
-  `addLabel`, `addByHand` and `addCraving` (the + and its sheet),
-  `foodPhotoLibrary` and `foodPhotoDescribeInstead` (the photo screen), plus
-  `reviewFoodEstimate` (a row), `reviewFoodEstimateBanner` (the banner), `estimateByHand` and
-  `unlockFoodEstimate` (a row's Try again when the estimate needs the subscription).
-- **Read a label (#239) is free**: no model call, no estimate consent, no limit, and
-  nothing goes to Steady's server or Anthropic (only the anonymous `food_logged` event, if
-  usage sharing is on). `FoodLogRoute(start: FoodLogStart.label)` opens the camera at once (closing it
-  closes the screen). `FoodLogFlow.readLabel` (LabelRead) → `FoodLogLabelRead`: the panel's
-  per-serving numbers in `FoodItemForm`, anything unread blank and named, then the servings
-  picker (halves, or the whole package) → `chooseLabelServings` (LabelServingsChosen) → the
-  same review, `source: label` (no "about", "Read from the label on this iPhone. Check the
-  numbers before you save."); Back returns to the label step with the person's numbers.
-  `parseNutritionLabel` (`food_log_data`, pure) leaves anything it can't read `null`, never
-  a guess; its test set is real Vision output from Open Food Facts panel photos
-  (`nutrition_label_eval_test.dart`, `scripts/label_reader_eval/`).
-- **Scan a barcode (#238) is free**: no model call, no estimate consent, no limit. The barcode's
-  number goes straight to Open Food Facts, with the request's usual metadata: a User-Agent
-  naming Steady and the repo (never a person's address), and the IP address any server sees;
-  no account, no identifier (API v2, `OpenFoodFactsProductLookup`:
-  `GET /api/v2/product/<code>?fields=…`; 10 s timeout; offline, timeout and server errors,
-  including a 200 that's neither found nor status 0, are `ProductLookupFailure`s; a 404 or
-  status 0 is "not found"). A product at 0 calories gets the not-found choices
-  (`productHasSavableAmount`).
-  `FoodLogRoute(start: FoodLogStart.barcode)` opens the scanner at once (closing it closes
-  the screen). `FoodLogFlow.scanBarcode` (BarcodeScanned) → `FoodLogScanning` (scanner, then
-  lookup) → `FoodLogProductFound`: the amount step (`ProductAmountStep`), by servings when a
-  serving's values are known (as recorded, or per 100 g × `serving_quantity`), else by
-  weight (g, or mL for a drink), plus the whole package when `product_quantity` is known →
-  `chooseProductAmount` (ProductAmountChosen) → the same review, `source: barcode`, with
-  "Product data: Open Food Facts" (ODbL; also Settings → About, `app/lib/about_card.dart`).
-  `FoodLogProductMissing` (not found, no calories, a lookup or scanner failure) offers Read
-  the label, Describe it, Scan again and, for a failed lookup, Try again
-  (`retryProductLookup`). `_prepared` values (made up with milk or water) are never used.
-  The lookup's tests replay real Open Food Facts replies recorded with the app's request
-  (`food_log_data/test/fixtures/open_food_facts/`).
-- **Search foods (#285) is free**, like a barcode: no model call, no estimate consent, no
-  limit. `FoodLogRoute(start: FoodLogStart.search)` opens `FoodSearchStep`: as the person types,
-  the saved and recent foods whose names match (`foodNameMatches`, on the phone;
-  `SavedFoodsSection(query:)`, one tap to log, then `onQuickLogged`: the screen closes with the
-  undo banner). **Open Food Facts is searched only on submit** (`FoodLogFlow.searchFoods`,
-  FoodsSearched): it allows about 10 searches a minute per address and says not to search as
-  people type. `OpenFoodFactsFoodSearch` sends the text, English plus the device's language,
-  20 hits and only the fields a row needs to Search-a-licious (`GET
-  https://search.openfoodfacts.org/search`), under the barcode lookup's User-Agent; hits with no
-  barcode or no calories are left out, brands lose their `xx:` tag, and errors are the
-  barcode's `ProductLookupFailure`s. Each row shows its brand and calories (a search for
-  "banana" also finds candy). A product picked (`chooseSearchedProduct`,
-  SearchedProductChosen) is looked up by its barcode (`productLookupProvider`, one product read
-  per tap), then the barcode's amount step and review, with no Scan again; Back returns to the
-  results. `food_logged`'s method is `search`. Its tests replay real replies
-  (`food_log_data/test/fixtures/open_food_facts/search/`). Ships in 1.2.0 (decided
-  2026-12-12).
-- Log food opens from the + sheet (#229); Today's card has no button of its own, and its
-  empty text points at the +. For Cal AI, Today's card shows only meals logged here. Steady
-  competes with other food trackers (2026-12-12): no copy tells people to log elsewhere, or
-  that they needn't log here.
-
-**Groups (`/groups-consent`, #409).** `GroupsConsentRoute` (top-level, on the root navigator,
-redirects home where `groupsSupportAvailableProvider` is `false`) shows `GroupsConsentModule` and pops
-with `true` for "Agree and continue", `false` for "Not now". Start and Join open it before anything
-else. Its copy is `GroupsConsent` (`groups_domain`), the same facts as
-`docs/PRIVACY.md`, "Groups": change them together, and **bump `GroupsConsent.currentVersion` when
-what's sent, kept or shown changes materially**. Someone who agreed before then sees
-`GroupsConsent.changed` on the Groups tab and one announcement on Today (`groupsChangedAnnouncement`):
-both need new words, and the announcement a new id. Agreeing sends their week at once.
-
-- **Who the person is** is `GroupsMemberRepository`: `createMember(name)`, `renameMember(name)`,
-  `deleteMember()`, `memberId()`. The secret never leaves `groups_data`. Creating with a member
-  already stored tries that one first, so a banned secret is never replaced (`GroupsBannedFailure`,
-  with the code to quote); only a member the server no longer knows is. If the Keychain can't save a
-  new member, it's deleted from the server again.
-- **`GroupsClient`** makes the requests. Creating a member goes through the shared `SteadyProxyClient`
-  (App Attest) with the name and nothing else, never the subscription. Everything else is
-  `send(method, path, credentials:, needsConsent:)`, over its own HTTP client, so it never waits behind a
-  coach reply. New groups endpoints (#410 to #414) use `send`, with IDs and codes in the body, never the
-  URL, and `needsConsent: true` unless they only delete.
-- **Consent is read before every request and again right before it's sent.** Deleting is the one
-  exception, and it works while Groups are switched off. It clears the Keychain only once the server
-  confirms; "no such member" counts, since that's what a retry after a lost answer gets.
-- **`GroupsFailure`** is sealed, one per thing a screen says differently: offline, turned off, wrong
-  or expired code, group full, at the group limit (the number is the server's), not in that group any
-  more, someone else gone from it, no longer a member at all, banned, name refused (theirs or the group's), too many tries, not
-  whoever runs the group, a working code that isn't on this iPhone, server, storage.
-- **The Groups tab (#431)** is `/groups` (`GroupsRoute`) and `/groups/<id>` (`GroupRoute`), siblings with
-  one page key: the same `GroupsHomeModule`, changing in place. It shows "Check in with friends", or their
-  groups along the top (the first unless the route names one) with a + for Start and Join, and the picked
-  group (`GroupView`) under them. It reads the groups again when the tab comes back up and on resume; a
-  read that fails keeps them on screen. Anything that leads to a group goes to `GroupRoute`.
-- **Over the tab (#410):** `/groups/start` and `/groups/join` (pushed, so Back returns to the same group) and
-  `/groups/<id>/invite`, on the root navigator.
-- **Starting and joining send `today`**, the date where the person is: friends see their stones from then on.
-- **Start and Join open in this order** (`GroupEntryGate`): consent, then their groups read again, then
-  the limit or a ban, and only then a form. The limit's number is always the server's.
-- **Trying again never makes a second member or group.** `StartGroupController` sends a name once, and
-  after an offline or server failure reads `myGroups` before it starts anything: `startGroup` isn't safe to
-  repeat. Join is. Text that can't be a code sends nothing.
-- **Opening the invite never turns off a working code.** The server sends a code once and keeps a hash, and
-  a new one replaces the old, so `HostedGroupsRepository.invite` keeps the current one in the Keychain
-  (§8) and shows it again while its expiry matches the server's. A working code that isn't on this iPhone
-  is `GroupsInviteElsewhereFailure`, and only "Make a new code" (`makeInvite`) replaces it.
-- **Stones and waves (#411).** `GroupsWeekSync` runs at launch, on resume, after every check-in
-  (lock-screen answers too) and after starting or joining (`startGroupsWeekSync`,
-  `app/lib/groups_sync.dart`). It asks for their groups, which is also what the server counts as opening
-  Steady, so it runs in a week with no stones; then it sends the whole Friday to Thursday week. **A skipped
-  day can't be sent**: `GroupStone` has no value for it. It's left out like an unanswered one, which takes
-  its stone back. A failed send is dropped and the next run sends the week again; a check-in that can't be
-  read stops the run, since leaving it out would remove its stone. It goes whole
-  whenever they joined, with `wholeWeek: true` (#477): friends see it from the Friday of the week they
-  joined, and the server shows no earlier week. Until it has had that field from someone, it shows them
-  from the day they joined, which is what consent version 1 (1.4.0) said.
-- **`GroupWeekView`** shows everyone's boulders standing on ground (`GroupShelves`, `PersonCairn`, #493): three to
-  a shelf, as many shelves as it takes (three for eight people), fewer across with large text. Tapping a friend's
-  stack opens the wave sheet, which shows that stack too. The person is first, then by when they
-  joined, never by how much. It's the server's answer, their own stack too. No total, no ranking, and a day
-  with no stone is "no stone", never "missed" or "skipped". When it can't be read, the last one stays with
-  its time (`LastGroupWeeks`, never written down).
-- **Waves:** one a day to each friend. Wave opens `showWaveSheet` (#470, #473): one of eight set lines (`WaveLine`)
-  or one sticker (`WaveSticker`: "Yours", `yourStickersProvider`, then the ten Better together ones everyone
-  has), never both, or nothing, never typed. Changing tabs unpicks, since a wave can't be taken back. A locked
-  sticker is never shown, counted or hinted at.
-- **Unlocking (#474).** One sticker every seven stones (full and partial alike, gaps set nothing back) from
-  the day before `MyGroups.memberSince`, in `WaveSticker.unlockOrder`, and Full cairn once for the first
-  Friday to Thursday week with a stone every day: `stickersEarned` (`groups_domain`, pure). `StickerUnlocks`
-  works it out in each `GroupsWeekSync` run, so only for someone in a group, and keeps it for good in
-  `stickers.json` (device-only, §7); deleting group data forgets it. `NewStickers` (`app/lib/new_stickers.dart`)
-  wraps Today and shows `NewStickersSheet` once, after the stone and the shimmy (`stoneLandingProvider`),
-  never after "Not today". "Choose a friend" opens a group, where the wave sheet starts on the new one
-  (`stickerToSendProvider`). A new pack goes at the end of `unlockOrder`, its IDs on the server first, like the cozy pack (#475), which Charles mentions once on Today (`cozyPackAnnouncement`) to people in a group (`groupsNoticesProvider`'s last read, no request). A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
-  words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
-  and yesterday (a friend's clock can be behind). The group's week shows one only on the day this iPhone
-  first read it (`ReceivedWave.noticedOn`), with what came with it under it (#471: `WaveExtraView`, the
-  line, or the sticker, `WaveSticker`, drawn by the `CharlesSticker` of the same name); the notification center (§5) lists it that day and the next, with the line's words or "Sent you a sticker", and
-  its "Wave back" sends a plain wave. Today has only the bell. The Week tab has nothing about groups.
-- Someone banned is never offered Start or Join: `GroupsBannedView` has the code to quote and
-  `groupsContactEmail` (`app/lib/groups_links.dart`, the address in PRIVACY.md).
-- **Invite links (#413)** are `https://jnnabugwu.dev/steady/join#K7QM-4XRD` (`groupInviteLink`,
-  `app/lib/groups_links.dart`), shared with the code. iOS hands one to Flutter after the first frame,
-  launching or running, and **`SteadyApp` takes it before go_router does** (`didPushRouteInformation`), so
-  the code is never in a location, a screen name, a log or an error: only in Join's extra (`InvitedCode`)
-  and its field. `openGroupInvite` closes a sheet or dialog, then goes to Join over the Groups tab, or
-  pushes it over a full-screen flow or onboarding, so nothing half entered is lost. It never joins. A bad
-  code opens an empty field. If the first frame takes over 3 seconds, Flutter's engine sends the link
-  back to Safari, so don't add slow work before `runApp`. The website's repo has the page (`web/steady/join.html`) and the association.
-- **Managing (#412)** is `/groups/<id>/manage` (`ManageGroupModule`) and `/groups/<id>/rules`, over
-  `GroupsManageRepository`. Everyone changes their own name there, one name in all their groups
-  (`renameMember`), reports a name and leaves; whoever runs the group also renames it, turns off the code,
-  removes someone, and picks the time away and who takes over. What people are told once (left for being
-  away, a changed name, "You run this group now.", a group that's gone) is `GroupsNoticesView` at the top of
-  the tab, never saying who did it. Settings → Groups (`GroupsSettingsCard`; other rows go in `children`)
-  has "Delete my group data", which needs no consent and works while Groups are off; afterwards the consent
-  is taken back, so joining again asks again. The rules are word for word from
-  `docs/technical_decisions.md`; a test compares them.
-- **Wave notifications (#414)** are the only ones a server sends. `WaveNotificationsSync` keeps this
-  iPhone's push token on the server only while the switch is on, iOS allows notifications, the consent is
-  current and they're in a group; it runs at launch, on resume and after a start or join, says nothing when
-  it fails and tries again next time. A new way to leave a group or delete the member invalidates
-  `myGroupsProvider` or calls `syncWaveNotifications()`, so the iPhone forgets the token too. Steady's own
-  screen (`/wave-notifications`) comes once, after the first invite's Done or the first join, and not at all
-  where iOS already allows notifications. The switch is `WaveNotificationsSettings`; a tap goes through
-  `openWavedGroup`. **Never log the token.**
-- **Usage events (#415)** are `group_created`, `group_joined` (`with`: link or code; not for a group
-  they were already in), `sticker_unlocked` (nothing with it), `group_left` (their own choice only) and `wave_sent` (`with`: nothing, line or sticker), recorded by the
-  controllers when the server says yes. Never a name, code or ID, of anyone or any group.
-- **Not in the data export**, group names included: names are other people's too, and the person's own
-  stones are already in it as check-ins (`docs/technical_decisions.md`, "Groups: usage events, the
-  export and the release").
-- **Charles announces it** on Today (`groupsAnnouncement`) to people with no member in the Keychain.
-- Debug builds talk to Preview, where Groups are always off, so the first real check is a TestFlight
-  build.
-
-**App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
-ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided (2026-10-22): screens use shadcn only, never Material** (enforced by
-`architecture_test.dart`; no Material localizations delegate). `CheckInModule` is built this way: shadcn `Scaffold` + `AppBar` around checkin's
-`CheckInCard` (a `GlassCard` with a `StatusOptionTile` per status) and `CairnWeekCard`
-(a `GlassCard` with the week's `CairnWeek` and `CairnLegend`), and `ui_kit`'s `SteadyLoading`
-while loading (the progress bar on each card, and each card's skeleton on a first read). It
-needs a `ShadcnApp` ancestor and no Material ones;
-its widget tests wrap it in `ShadcnApp(theme: steadyTheme)`. Decision record:
-`docs/technical_decisions.md`, "Feature screens are shadcn-only".
-
-**Colors come from the theme (#488).** Screens read `context.steadyColors` (`SteadyPalette`) and
-`context.steadyType`, never `SteadyColors` or a `SteadyType` style: those are the fixed dark values, for
-Charles, the cartoons and the stickers. A painter takes its colors as arguments and compares them in
-`shouldRepaint`. `app/test/theme_colors_test.dart` fails on a fixed color in a screen, a `Color(0x…)`
-included. Each color has a dark and a light value (`SteadyPalette.dark`, `.light`); `ui_kit`'s tests hold
-both to 4.5:1 for text. Pick by job: text on teal is `onAccent`, behind a dialog `scrim`, behind a sheet
-`sheetScrim`, a faint line or fill `overlayTint(alpha)` (white on dark, ink on light), a skeleton block
-`placeholder`. **Light from 6:00 AM, dark from 6:00 PM (#489)**, on by default and
-whatever the iPhone is set to; Settings → Appearance turns that off for Match iPhone, Light or Dark
-(`app/lib/appearance.dart`, `AppearanceCard`; `appearance.json`, device-only, read before the first frame).
-`appLookProvider` owns the timer and the one-second fade (`SteadyLook`, at once with Reduce Motion or after
-being away); a camera screen holds the change until it closes (`keepsLook`: add a new one there). Tests are
-always dark unless they bind `launchAppearanceProvider`, and pin `appearanceClockProvider`. `SteadyAppearance` carries it above every dialog
-and sheet, with the status bar's text. Shared pictures and the camera for Dance with Charles are wrapped in
-`SteadyAlwaysDark`. A `ui_kit` golden runs in both looks (`goldenLooks`, `goldenPath`). Corners are
-`SteadyRadii` only, 4, 8, 16 or 32 (#490), and a dialog is a `SteadyAlertDialog`.
-
-**Loading (decided 2026-12-07, built in #227 and #228).** Every wait the person can see
-shows a progress bar (`SteadyProgressBar`) and, where content is coming, a skeleton shaped
-like it (`SteadySkeleton`), both in `ui_kit`: real progress or an indeterminate bar, never a
-made-up percentage; nothing for the first 300 ms; a refresh keeps the content and shows only
-the bar. Screens write it once as `SteadyLoading(loading:, label:, skeleton:, child:)`, with
-`child` `null` until there's content. No spinner (`architecture_test.dart` rejects `CircularProgressIndicator`). Rules and timing: `docs/ux_practices.md`.
-
-**Boulders (#491).** A day in a cairn is a grey boulder drawn in code (`Boulder`, `ui_kit`): a lit top, a
-shaded side, and specks and a crack only when it's big enough. How the day went is its **size and grey, never a
-color**: Partly is smaller, "Not today" smaller still and darker (still a boulder, never a gap), tonight's a dashed
-outline until it's answered and then a slightly different grey. An earlier day with no answer has no boulder, only a
-faint place; the ones above settle onto what's there, inside a height that never changes (`CairnWeek.stackHeight`).
-**The shape comes from the date** (`boulderSeed(day, who:)`), so a past week never changes: pass
-`CairnWeek(seed: boulderSeed(firstDay))`, and don't touch the outlines or the random numbers in `boulder.dart`
-without knowing it redraws everyone's past. Friends' stacks have a stone color each, seven so no two in a
-group match (`context.steadyColors.boulderTints`): it says who, never how a day went. Your own is plain grey. Workouts from Health are boulders too (`WorkoutStone`, `WorkoutCell`). Charles's three stones,
-the stickers and the app icon keep their colors.
-
-**The mascot (#176).** `SteadyTortoise` (`ui_kit`) is the "Cairn carrier": a tortoise
-carrying the icon's three stones (tan, mauve, blue), drawn with a `CustomPainter`, no Rive
-or image assets. Its colours are `SteadyColors.mascot*` tokens plus existing ones. It takes
-a `size` (its height) and `stones` (0–3); a stone added drops into place, and just appears
-with reduced motion. Below 48 px it drops the stones (the small form). It has one
-semantics label. One calm expression only: never sad, the stones never fall, and no streak
-or weight imagery. `stoneRect` and `TortoiseStone` let a screen move a stone by hand and
-land it where the tortoise carries it. Onboarding's screen 1 does that (`FirstStone`: the
-first stone lands on its back), and screen 10 sets the tortoise beside the cairn. The
-header's small `OnboardingCairn` stays on screens 1–9; screen 10's header keeps only its
-height, since the full cairn is in the body.
-
-**Charles's stickers (#472)** are `CharlesSticker` and `CharlesStickerArt` (`ui_kit`, `src/stickers/`): all
-60 that were designed, drawn from the mascot's shapes with no image files or fonts. `StickerPen` draws each
-twice, first fat and white for the die-cut edge. Add one by adding its enum value and its function in
-`sticker_art.dart`, from the parts in `sticker_parts.dart`. The first 26 (Better together, ten to unlock,
-Full cairn, the cozy pack) are the ones #473 to #475 use; the rest wait for later packs, and nothing
-in the app offers them. Not the paused photo stickers (`app/lib/stickers.dart`).
-
-**He stands beside this week's boulders on Today, and on the check-in screen's card** (`CheckInTortoise`,
-checkin_presentation), and does one 3-second Shimmy after each saved check-in, the same for logged,
-partial and skipped. With Reduce Motion on he stays still.
+**Boulders, Charles and stickers.** How a day went is a boulder's **size and grey, never a
+color**; a day with no answer is a faint place, not a gap or a miss. The shape comes from the
+date (`boulderSeed`): **don't touch the outlines or random numbers in `boulder.dart`**: it
+redraws everyone's past. Friends' stone colors say who, never how a day went. Charles has one
+calm expression: never sad, the stones never fall, no streak or weight imagery. New stickers:
+add an enum value and a function in `sticker_art.dart` (no image files or fonts).
 
 ---
 
@@ -1256,357 +587,99 @@ session's data to Anthropic for the reply, with consent, but that needs app atte
 
 ## 7. Persistence & sync: SwiftData + CloudKit
 
-Every feature's `_data` package that needs persistence talks to SwiftData, marked
-CloudKit-backed (one deliberate exception: cravings, below), so sync across iPhone and Mac happens automatically — no custom sync
-protocol, no conflict resolution code, no backend involvement (see `steady_product_overview.md`
-§2 for why this was chosen over building sync through FastAPI).
+The shared `DailyMetric` store is SwiftData in `packages_native/daily_metrics_store`, reached
+through `SwiftDataDailyMetricRepository` (§8, §9). CloudKit sync is on only when Info.plist
+`SteadyCloudKitEnabled` is true and `SteadyCloudKitContainer` names the container (otherwise
+`cloudKitDatabase: .none`). Builds from Xcode use the development environment; TestFlight and
+App Store builds use production, which needs the schema deployed first
+(`docs/cloudkit_schema.md`). The interim `FileDailyMetricRepository` is a migration source only.
 
-**Where this stands.** The shared `DailyMetric` store is live in SwiftData:
-`packages_native/daily_metrics_store` holds `DailyMetricRecord` (`@Model`) behind the
-`steady/daily_metrics` MethodChannel, and `SwiftDataDailyMetricRepository` in
-`daily_metrics_data` is its Dart side (§8). **CloudKit sync is on.** The native store
-syncs only when Info.plist `SteadyCloudKitEnabled` is true *and* `SteadyCloudKitContainer`
-names the iCloud container; otherwise it opens with `cloudKitDatabase: .none` and never
-touches CloudKit. Both Info.plists set `SteadyCloudKitEnabled` to `true` and
-`SteadyCloudKitContainer` to `iCloud.com.jmagic.steady`, signed with team `UXZV3C926U`
-(iCloud/CloudKit and push entitlements on both targets), so the iCloud banner below is
-live. Builds run from Xcode use the CloudKit development environment;
-TestFlight and App Store builds use production, which needs the schema deployed first
-(`docs/cloudkit_schema.md`). SwiftData set the
-deployment targets to iOS 17 / macOS 14. The interim JSON file store
-(`FileDailyMetricRepository`) is no longer live: it's only a migration source, read once
-at launch by `migrateFileStore` (`main.dart`) and then renamed to
-`daily_metrics.json.migrated`.
-
-**Apple Health values never enter the synced store.** App Store guideline 5.1.3(ii) bars
-storing personal health information in iCloud, so steps and active/basal energy are read
-live from HealthKit on the iPhone and shown there, never written to `DailyMetricRecord`.
-The record's `caloriesBurnedActive`, `caloriesBurnedBasal` and `steps` attributes stay in
-the schema (CloudKit's production schema is additive-only), but Apple Health values aren't
-written to them. Calories eaten from Health (dietary energy) follow the same rule, and are
-read split by source (#199): **calories eaten = (Health, other apps) — or, when that's empty,
-the PDF import's `caloriesEaten` — + (Health, Steady's own entries)**
-(`HealthDayTotals.caloriesEatenWith`). So on the iPhone, other apps' total (Cal AI writes
-there) wins over a PDF-imported day's value (#138), and food logged in Steady adds to
-whichever the day has, so a logged snack can't hide an import. It's applied in memory only
-(`mergeLiveHealth`, the cairn, the Story card, and `BuildCoachWeekContext` for the coach),
-never written to that field, which holds only what a PDF import wrote. Food logged in Steady
-is written to Health itself (§1), never to `DailyMetricRecord`, CloudKit or a file. The Mac shows calories eaten (Cal AI PDFs) and check-ins only; the
-coach runs on the iPhone, where the Health data is (§11). Decision record: `docs/technical_decisions.md`,
+**Apple Health values never enter the synced store.** App Store 5.1.3(ii) bars personal health
+information in iCloud. Steps, energy and dietary energy are read live from HealthKit on the
+iPhone and applied in memory only (`mergeLiveHealth`; `BuildCoachWeekContext`), never written to
+`DailyMetricRecord`, CloudKit or a file. The record's Health fields stay in the schema
+(production CloudKit is additive-only) but hold only what a PDF import wrote. Calories eaten =
+(Health, other apps) or, when that's empty, the import's value, plus (Health, Steady's own
+entries) (`HealthDayTotals.caloriesEatenWith`). Food logged in Steady goes to Health itself (§1).
+The Mac shows calories eaten (PDF) and check-ins only. Decision record: `docs/technical_decisions.md`,
 "Health data stays on the iPhone (App Store 5.1.3)".
 
-**The hosted coach: sent for inference; Steady's proxy stores no request or response
-bodies.** A coach reply sends, for that reply only, to Steady's proxy (`jnnabugwu/steady-backend`) and on to Anthropic: the week's check-in statuses, calories eaten (Apple
-Health's, or a Cal AI import's), steps and active/resting energy from Apple Health, the
-week's craving check-ins (count and time of day; in the weekly session also what was behind
-them) and what the person types. Only after the person agrees on the consent screen, and
-never once they turn the coach off in Settings → Charles: every request checks
-`coachConsentGivenProvider` first (§11, "Consent"). What doesn't change: transcripts and
-summaries are **stored** only on the iPhone (`coach_sessions.json`, below and §11), the
-proxy keeps no request or response bodies (metadata-only logs), nothing goes to Steady's
-CloudKit container, and the export is the same. That keeps 5.1.3(ii) (no health information
-in iCloud storage); sharing with a third-party AI is what 5.1.2 asks apps to disclose and get
-explicit permission for, and 5.1.3(i) limits health data to health management, never
-advertising. Anthropic's terms for API data (standard terms, no zero data retention): inputs
-and outputs are deleted within 30 days, never used for training without express permission,
-and kept longer only if its automated trust and safety systems flag a conversation (up to two
-years) or the law requires it. `docs/PRIVACY.md` and the consent copy say so, with the
-sources linked in PRIVACY.md. Decision record: `docs/technical_decisions.md`, "The coach uses a hosted model".
+**What leaves the phone is a disclosure, not a storage change.** A hosted-coach reply sends
+that reply's context to Steady's proxy and on to Anthropic (§11), only after consent (every
+request checks `coachConsentGivenProvider`). Transcripts and summaries are stored only on the
+iPhone; the proxy keeps no request or response bodies; nothing goes to Steady's CloudKit
+container. Anthropic's retention terms (deleted within 30 days, no training without
+permission, longer only if flagged or required by law) are in `docs/PRIVACY.md` and the consent
+copy. **Change `docs/PRIVACY.md`, the App Privacy answers (`docs/testflight.md` §6) and the
+consent version together whenever what leaves the phone changes.**
 
-**No security-rules layer, by design.** The generic starter's Firestore section spends a
-full section on role-based rules because it has two roles (staff/admin) reading a shared
-collection. Steady has one user and CloudKit's private database is scoped to that user's
-iCloud account automatically — there's no equivalent trust boundary to write rules for.
+**Schema rules for CloudKit-backed `@Model`s** (every `_data` package): every attribute is
+optional or has a default; no `@Attribute(.unique)`; relationships are optional and to-many
+ones have an inverse. Same-day duplicates (no uniqueness) are merged on read: per field the
+non-nil value of the most recently modified record, survivor saved, extras deleted. Conflicts
+are plain last-writer-wins; there is no custom merge logic.
 
-**Schema constraints, CloudKit-backed SwiftData models.** These apply to every `@Model` in
-every feature's `_data` package, and need to be designed in from the start rather than
-discovered mid-migration:
+**iCloud is optional: a banner, not a gate.** Never block on the account status (App Review
+5.1.1(v)); signed out, the app works and SwiftData keeps the data on the device.
+`ICloudSyncBanner` re-checks on every foreground.
 
-- Every stored attribute must either be optional or have a default value — CloudKit has no
-  concept of a required field with no fallback.
-- No `@Attribute(.unique)` — CloudKit has no unique-constraint equivalent, so SwiftData
-  can't enforce one on a synced model.
-- Relationships must be optional, and to-many relationships need an inverse.
+**Export (Settings → Export, `data_export`).** A local file the person shares, the one
+loss-mitigation for the Apple ID (CloudKit has no separate backup). It covers daily metrics and
+check-ins, and on the iPhone coach session summaries (not transcripts), saved foods, meals and
+promises. `schemaVersion` marks each addition (now 5); bump it when the JSON changes. An export is
+never partial: a failed read of the daily rows fails it. The one exception is coach history: an
+unreadable `coach_sessions.json` makes `coachSessions` `null` (not `[]`, not absent) and the
+screen says so. Cravings and Groups data are never exported.
 
-These constraints apply uniformly, so there's no per-feature exception to design around.
+**Device-only files (the rule).** Everything below is a JSON file in the iPhone's app support
+directory (or the Keychain / native `UserDefaults` where noted): **never SwiftData or CloudKit,
+never synced, left in the person's own device backup** (§1, 5.1.3(ii)), missing or corrupt
+reads as empty/off unless noted, and the next write replaces it. The shape of each is in its
+`File*Repository` in the owning `_data` package. Don't move any into the synced store.
 
-**Same-day duplicates are merged on read.** Without `.unique`, two devices can each create
-a record for the same natural key (a `DailyMetricRecord` day, stored as a `yyyy-MM-dd`
-string so it can't drift across time zones) before either has synced. On read, the store
-merges them (per field, the non-nil value from the most recently modified record, by a
-`modifiedAt` attribute), saves the survivor and deletes the extras. A field cleared on one
-device can come back from an older duplicate this way; accepted, since it needs two
-devices writing the same day before a sync.
-
-**Conflict resolution is plain last-writer-wins, everywhere.**
-CloudKit resolves concurrent record writes at the record level with LWW; Steady doesn't
-layer any custom merge logic on top (collapsing duplicate *records*, above, is the only
-merge). Coach transcripts never reach CloudKit (they stay on the iPhone, §11), so merging
-append-style data across devices never comes up.
-
-**iCloud is optional: a banner, not a gate.** Steady never blocks on the iCloud account
-status. Signed out (or iCloud restricted or temporarily unavailable), the app works normally
-and SwiftData keeps the data on the device; CloudKit mirroring just doesn't sync. Once the
-user signs in, `NSPersistentCloudKitContainer` uploads what was saved locally. The Today screen
-shows a dismissible `ICloudSyncBanner` (`account_presentation`) saying the data stays on this
-device and won't sync, with "Open Settings"; the status is re-checked on every return to the
-foreground, so the banner goes away after sign-in. There is no sign-in screen or redirect.
-Why: App Review guideline 5.1.1(v) pushes back on gating core features behind sign-in, and a
-reviewer device that isn't signed into iCloud would otherwise see only a sign-in screen. This
-replaces the earlier hard requirement (no local-only fallback); it adds no session or auth
-code, because "local-only" is just SwiftData without sync. Decision record:
-`docs/technical_decisions.md`, "iCloud is optional: a banner, not a gate".
-
-**Multiple users = one copy per person.** Friends install via TestFlight, each with their own
-iCloud private database; nothing in this section changes per user. Since other people's data is
-now involved, the account-loss mitigation is a user-triggered data export (CSV/JSON) rather
-than any backend copy: Settings → Export (`features/data_export`), handed to the system share
-sheet. It covers daily metrics and check-in statuses, and on the iPhone each coach session's
-date, kind and summary, not the full transcript (decided 2026-10-24; JSON only, as
-`coachSessions`, read through `CoachRepository`; the CSV stays one row per day). A summary may
-mention Health numbers the coach discussed. The summary prompt asks for tracking habits and
-next week's plan, leaving out cravings and exact numbers (cravings aren't exported), but a
-model can't be held to that every time, so the docs don't promise it. That's accepted, and it isn't a 5.1.3 exception:
-the guideline bars storing health information in iCloud, and the invariant it protects —
-Health values are never written to the synced store or Steady's CloudKit container — still
-holds. An export is a local file the user chooses to share, so those numbers leave the phone
-only by their own hand. The JSON's `schemaVersion` (2) marks the change; 3 adds
-`savedFoods` on the iPhone (#237: each saved food's name, amount, kcal, macros, `estimated`
-and `savedAt`, never its id; the key is absent where saved foods aren't bound), and a failed
-read of them fails the export like the daily rows; 4 adds `meals` on the iPhone (My meals, #371: each
-meal's name, `savedAt` and items with name, amount, kcal, macros and `estimated`, never ids; absent where
-food logging isn't bound, and a failed read fails the export too). The CSV doesn't change. An export is never
-partial: a failed read of the daily rows fails it, and no file is shared. **The one exception
-is coach history** (decided 2026-10-25): if `coach_sessions.json` can't be read, the export
-still goes ahead with every daily row, the JSON's `coachSessions` is `null` (distinct from `[]`,
-no sessions, and from the key being absent, no coach on this device), and the screen says
-so. For a corrupt file it says "Your conversations with Charles couldn't be read, so they were
-left out. You can delete them in Settings → Charles." For a file-system error, which may not recur,
-it says "...couldn't be read just now, so they were left out. Export again to include them." The CSV
-is unaffected. Data the user hasn't exported is still lost with the Apple ID, because
-CloudKit's private database has no separate backup.
-
-**Cravings are device-only, by design.** Craving check-ins (`features/cravings`) are the
-one data type that is *not* SwiftData/CloudKit: `cravings_data` keeps them in a JSON file in
-the iPhone's app support directory, never synced. They read as health data, and App Store
-5.1.3(ii) says apps may not store personal health information in iCloud. Don't move them into
-the synced store. The coach reads them on the iPhone (§11); the Mac never sees them. The
-file is deliberately **left in the user's own iOS device backup** (iCloud Backup, if they use
-it), so a restored phone keeps its history; the Settings text and PRIVACY.md say so plainly.
-Decision record: `docs/technical_decisions.md`, "Craving support: iPhone, guided, device-only".
-"Device-only" is about storage: a coach session also sends the week's craving check-ins to
-Anthropic for the reply, with consent (above).
-
-**The early coach user flag is device-only too** (#188). `FileEarlyCoachUserRepository`
-(`subscription_data`) keeps `early_coach_offer.json` (`{"version": 1, "usedCoach": bool}`) next
-to `coach_consent.json`: decided once, on the first launch of a build with it, from whether
-`coach_sessions.json` holds any session that started before this launch
-(`app/lib/early_coach_offer.dart`, awaited before the first frame for up to a second; a check
-that finishes later never counts a session made since launch), and never changed. It's what lets the paywall offer two weeks free to people who
-used 1.0's free coach. Never synced; in the person's own device backup.
-
-**The weekly promise is device-only too** (#398). `FilePromiseRepository` (`checkin_data`) keeps
-`promises.json` (`{"version": 1, "promises": [{"week": "yyyy-MM-dd", "text"}]}`, one promise of at
-most 80 characters per Friday–Thursday week) next to `reminder.json`: never SwiftData/CloudKit, never
-synced, in the person's own device backup. Missing or unreadable reads as none. The daily check-in
-answers it with the same three statuses (Kept it = `logged`, Partly = `partial`, Not today =
-`skipped`), so the shared store is unchanged. With no promise the check-in asks "How did today go?"
-(Went well / Partly / Not today; only the first answer differs), never about logging. A week is worded
-by whether it had a promise
-(`weekPromiseProvider(weekStart)`, `weekHeadline`, `checkInLabel`): a new place that names a status or
-counts days takes `promised` too. Never sent to the coach; in the JSON export (`promises`,
-`schemaVersion` 5). Bound on iOS only (`promiseSupportAvailableProvider`). Decision record:
-`docs/technical_decisions.md`, "One promise a week is what the check-in answers". Saving one records
-`promise_saved` (`how`: made, kept, fresh or edited; never the words). The coach's screens say
-"check-ins", not "logging" (#407), but `formatCoachWeek`'s words ("logged fully") are the ones the
-proxy's instructions name: change both together.
-
-**The coach consent answer is device-only too.** `FileCoachConsentRepository`
-(`coach_data`) keeps `coach_consent.json` (`{"version": n}`, the consent text's version the
-person agreed to) next to `coach_sessions.json`: never SwiftData/CloudKit, never synced, in
-the person's own device backup like the sessions. Missing or corrupt reads as not given.
-
-**The food estimate consent answer is device-only too** (#203).
-`FileFoodEstimateConsentRepository` (`food_log_data`) keeps `food_estimate_consent.json`
-(`{"version": n}`, the version of `FoodEstimateConsent` the person agreed to) next to
-`coach_consent.json`: a separate answer from the coach's, never SwiftData/CloudKit, never
-synced, in the person's own device backup. Missing or corrupt reads as not given. Bound on iOS
-only; `foodEstimateConsentGivenProvider` is `true` only for the current version, so bumping
-`FoodEstimateConsent.currentVersion` asks everyone again. Withdrawing reads as "no" from its
-first line, before the file is deleted, and the estimator checks it before every estimate and
-again right before its request.
-
-**Groups are the exception: names and stones are kept on Steady's server** (decided 2026-12-23,
-`docs/technical_decisions.md`, three "Groups" sections), for people who agree and join one. On the
-phone: `FileGroupsConsentRepository` (`groups_data`) keeps `groups_consent.json` (`{"version": n}`) next
-to `coach_consent.json`, a separate answer, device-only like it; missing or corrupt reads as not given.
-The member's random ID and secret are one synchronizable Keychain item (§8), never a file,
-`UserDefaults` or CloudKit: iCloud Keychain carries it to the person's other iPhones when it's on, and it
-survives deleting the app. A Keychain error is a failure, never "no member", which would make a second
-one. The invite codes of groups they run are a second item like it (#410); deleting the member forgets
-them first, and turning a code off, removing someone, leaving or losing the group forgets that group's (#412).
-`stickers.json` (`FileUnlockedStickersStore`, #474) is the IDs of the stickers they've unlocked and which are
-still to be shown: device-only like it, kept when they leave a group and deleted with their group data.
-`groups_week.json` (`FileGroupsWeekNotesStore`, #411) is what this iPhone remembers about their
-groups' weeks: who they waved at, when and with which line, and which waves were
-noticed and opened. Random IDs, days and line IDs only, never a name or a stone; device-only like the consent, in the
-person's own device backup, and cleared once they're in no group or delete their group data. Health values, food, cravings, coach chats and the promise's words never go to a group, and a
-skipped day is never sent.
-`FileWaveNotificationSettingsRepository` keeps `wave_notifications.json` (`{"version": 1, "on",
-"sentToken"?}`, #414) next to the consent, device-only too: the switch (missing reads as on, unreadable as
-off) and the push token the server may have, kept so it can be taken off after a failure.
-
-**Onboarding is device-only too.** `FileOnboardingRepository` (`onboarding_data`) keeps
-`onboarding.json` (whether onboarding is done, the screen to resume from, and the About me
-answers) next to `coach_consent.json`. Like the consent file, it's never SwiftData/CloudKit
-and never synced, and it's in the person's own device backup. It's bound on iOS only.
-Missing reads as not completed. Unreadable counts as done, and the next write replaces it.
-Screen 3's answer (where the person heard about Steady) is never stored: it's only the
-`onboarding_source` event.
-
-**The check-in reminder is device-only too** (#211). `FileReminderSettingsRepository`
-(`reminder_data`) keeps `reminder.json` (`{"version": 1, "enabled", "hour", "minute"}`) next
-to `onboarding.json`; missing or unreadable reads as off. An answer given on the notification
-waits in the app's `UserDefaults` (native side, `CheckInReminderChannel.swift`) until
-`ReminderSync` saves it as that day's check-in through the shared store, so it syncs like any
-other check-in from then on. Nothing is ever written as "skipped" on its own: a day nobody
-answers stays empty. Decision record: `docs/technical_decisions.md`, "A check-in reminder you
-answer from the lock screen". **The file existing means the person has answered** (`answered()`, #396):
-with none, Today shows `ReminderOfferCard` under the week card (`TodayScreen`, `reminderOfferShows`) and
-the promise editor offers the switch; any answer, a "no" from iOS included, is stored and ends both.
-Each answer is a `checkin_reminder_answered` usage event (`on`, `from`), recorded by the controller.
-
-**The workout reminders' settings are device-only too** (#295).
-`FileWorkoutReminderSettingsRepository` (`workout_reminder_data`) keeps `workout_reminders.json`
-(`{"version": 1, "morning": {"enabled", "hour", "minute"}, "evening": {...}}`; both off, 8:00 AM and
-7:30 PM, until the person turns one on) next to `reminder.json`: never SwiftData/CloudKit, never
-synced, in the person's own device backup. Missing or corrupt contents read as both off; a file-system read error is a storage failure (the sync keeps the schedule it has). A lock-screen
-"Yes, I did" waits in the app's `UserDefaults` (native side, `WorkoutReminderChannel.swift`, key
-`steady.workoutReminder.pendingAnswers`) until `WorkoutReminderSync` saves it as a "yes" through the
-workout week's controller (`workouts.json`), then clears it. "Not today" is never kept.
-
-**Meals waiting for their estimate are device-only too** (#200, #231).
-`FilePendingEstimateRepository` (`food_log_data`) keeps `pending_estimates.json`
-(`{"version": 1, "pending": [...]}`: each meal's id, time, kind (photo or described), locale,
-text if any, state (`estimating` or `ready`) and the estimate once it's back) next to
-`onboarding.json`: never SwiftData/CloudKit, never synced, in the person's own device backup.
-Never a photo: that waits in the caches directory (#230), below. A meal leaves the file when it's
-reviewed, discarded or 24 hours old. Missing or unreadable reads as empty, and the next write
-replaces it. What's saved on review goes to Apple Health only (§1), never to a Steady file.
-A meal's id (a random UUID) is also its estimate's `requestId`: build the request with
-`PendingEstimate.estimateRequest`, so every retry of it, after a relaunch too, carries the same
-id and the proxy counts it once against the day's limit. Two small things wait in the app's
-`UserDefaults` (native side, `FoodEstimateChannel.swift`): whether Steady has asked to notify
-(`steady.foodEstimate.askedNotifications`) and the meal ids of tapped notifications not yet
-opened (`steady.foodEstimate.openedMeals`); never what was eaten. A notification shows only
-the meal word and its items and calories, on the phone, from the phone.
-
-**A meal's photo waits in caches, never backed up** (#230). `FileFoodPhotoStore`
-(`food_log_data`) keeps the shrunk JPEG (no EXIF, no GPS) as `food_photos/<mealId>.jpg` in the
-caches directory (`foodPhotosDirectory`), marked excluded from backup, written to a
-`.partial` file first. It's deleted when the estimate comes back (or is refused, or the
-request was bad), when the meal is discarded or reviewed, and by a sweep at every launch and
-resume of any photo whose meal isn't waiting or that's a day old. The system may clear caches
-sooner; a meal whose photo is gone says so, with Add by hand and Discard. Never synced, never in
-a backup, never in the photo library. It leaves the phone only inside its estimate's request
-(base64, §5, "Logging food"), and the proxy neither stores nor logs it. Whether Steady has
-shown iOS's camera sheet waits in `UserDefaults` (`steady.foodPhoto.askedCamera`,
-`FoodPhotoChannel.swift`).
-
-**Saved foods are device-only too** (#237). `FileSavedFoodRepository` (`food_log_data`) keeps
-`saved_foods.json` (`{"version": 1, "foods": [...]}`: each food's id, name, amount, kcal,
-macros, `estimated` and `savedAt`) next to `onboarding.json`: never SwiftData/CloudKit, never
-synced, in the person's own device backup. Missing or unreadable reads as empty, and the next
-write replaces it. Names are unique (saving one again updates it). Recents are never stored:
-they're read from Health each time. Settings → Saved foods → Delete removes the file.
-
-**Meals are device-only too** (My meals, #367). `FileMealRepository` (`food_log_data`) keeps
-`meals.json` (`{"version": 1, "meals": [{id, name, savedAt, items: [{name, amount?, kcal, proteinG?,
-carbsG?, fatG?, estimated}]}]}`) next to `saved_foods.json`: never SwiftData/CloudKit, never synced,
-in the person's own device backup. A meal is a name (unique, at most 60) and 1 to 20 items, each a
-food a saved food could be (a name, 1 to 5,000 kcal); its totals are always worked out from the
-items (`Meal.total`), "about" when any item is an estimate. Missing or unreadable reads as empty.
-**Logging a meal** (`QuickLogController.logMeal`, one tap at a `FoodPortion` that scales every item)
-writes each item to Health like a saved food, with `SteadyMealName` (the name then, a copy) and
-`SteadyMealTemplateId` (the meal's id) on every sample; renaming or deleting the meal never changes
-past entries, and Health stays the log: Steady keeps only the definition. Both keys are checked
-(`validateMealLabel`, 1 to 60 characters), stay inside Health and are absent on food that isn't
-from a meal. **Usage events (#371):** `meal_saved` (`items`, `from`: createMeal or edit; recorded by the router's
-`onSaved`) and `meal_logged` (`items`, `portion`: half, one, oneAndHalf or two; `from`: chip or list; recorded by
-`QuickLogController.logMeal` and `logRecentMeal`, next to `food_logged`), in `AnalyticsEvent` and PRIVACY.md; never a
-name or a number. No new App Privacy answer (`docs/testflight.md` §6, checked 2026-12-21). **Create a meal (#368):** the + sheet's "Create a meal" link opens `CreateMealRoute` (`/food/meals/new`) and
-`EditMealRoute` (`/food/meals/:mealId`), both under `HomeRoute` on the root navigator, redirecting home where food
-logging isn't bound. They show food_log's `CreateMealModule` (name, totals worked out from the items, Save, and
-Delete with a confirm when editing; callbacks `onBack`, `onSaved`, `onDeleted`) and its `MealItemPicker` (saved
-and recent foods, Search all foods through the free Open Food Facts search, Add by hand); `Meals`
-(`mealsProvider`) saves and deletes through `MealRepository`. Nothing is written to Health, and editing a saved
-food never changes a meal.
-**Meals in the + sheet and See all (#369):** the chips row leads with saved meals (a stack icon, name,
-calories), then recent meals whose definition was deleted (`recentMealsOf`, from Health entries sharing a
-`SteadyMealTemplateId`, logged again as a one-off by `QuickLogController.logRecentMeal`), then foods. A meal's
-entries never fill the recent foods (`recentFoodsOf` skips them). The row's "Edit" became **See all**: it opens
-`SavedFoodsRoute`, now "Saved foods and meals": Charles and "What's on the menu?", a search (on the phone),
-All | My meals | Foods, a + on each row at the amount pill's portion (the router shows the undo banner and the
-screen stays open), a pencil on each row (a meal opens `EditMealRoute`) and "Create a meal" pinned at the
-bottom. Today's food card titles a meal logged from a saved meal with its name (`SteadyMealName`) and total,
-its item names, time and "meal" underneath; the item rows stay below it so each can still be edited.
-Settings' card is "Saved foods and meals" (both counts; Delete removes both stores, never Health).
-
-**The workout plan is device-only too** (#297). The plan (up to 5 items:
-name, times a week, optional days), the links from Apple Health workout types to plan items and
-the "yes" answers for planned workouts Health didn't record are kept in `workouts.json` ("The
-workout week is device-only too", below): never SwiftData/CloudKit, never synced, in the person's
-own device backup. They read as health data, like cravings (5.1.3(ii)). Apple Health keeps its own
-copy of its workouts. A "yes" is never written to Apple Health. The workouts themselves are
-read live from Health and never stored (§1). Raw workouts, the plan, links and answers are never
-sent to the proxy, Anthropic or Steady's CloudKit store. Only these usage events leave, with counts,
-yes/nos and fixed labels: `workout_plan_saved` (`items`, `from`), `workout_answered` (`yes`),
-`workout_reminders_changed` (`morning`, `evening`) and `workout_logged` (`from`, `source`, `minutes`
-yes/no; #343: never the name, minutes or day, no calorie field), in `AnalyticsEvent` (built). Workouts
-logged by hand (#341) are kept in the same `workouts.json` as `logged`, device-only like the plan, never
-written to Apple Health and not in the JSON export. Decided 2026-12-14: Fitness is declared for
-Analytics (not linked, not tracking) in the App Privacy answers; Jordan entered it in App Store
-Connect on 2026-12-19 (`docs/testflight.md` §6). Decision record:
-`docs/technical_decisions.md`, "A workout week".
-
-**Which notifications were seen is device-only too** (#480). `FileNotificationsSeenStore`
-(`app/lib/notifications.dart`) keeps `notifications_seen.json` (`{"version": 1, "seen": [id]}`, the last
-200) next to `announcements.json`: ids made of random IDs and days, never a name or a number. Missing or
-unreadable reads as nothing seen. The notifications themselves are never stored.
-
-**When Steady asked for a review is device-only too.** `FileReviewAskedStore` (`app/lib/review_prompt.dart`)
-keeps `review_prompt.json` (`{"version": 1, "askedAt": [3, 30]}`: how many stones there were at each ask)
-next to `announcements.json`. Unreadable, or a failed write, asks nothing. `ReviewPrompt.stoneSaved` shows
-Apple's own prompt (`steady/review`, `ReviewChannel.swift`) after a check-in on Today: at 3 stones ever
-("Not today" counts as one), once more 27 later, then never. Not after "Not today", not over an announcement, a new sticker
-or another screen, and not on a test build. Never put a question of our own in front of it (App Review
-5.6.1), and never call it from a button: Settings → Rate Steady (`RateSteadyCard`) opens the App Store
-instead. Decision record: `docs/technical_decisions.md`, "Asking for a review, after three stones".
-
-**Which announcements were seen is device-only too.** `FileAnnouncementRepository`
-(`announcements_data`) keeps `announcements.json` (`{"version": 1, "seen": [id]}`) next to
-`onboarding.json`; missing or unreadable reads as nothing seen.
-
-**The workout week is device-only too** (#291). `FileWorkoutsRepository` (`workouts_data`)
-keeps `workouts.json` (`{"version": 1, "plan": {"items": [...]}, "links": {type: itemId|null},
-"answers": [{date, planItemId, answeredAt}]}`) next to `onboarding.json`: never
-SwiftData/CloudKit (5.1.3(ii)), never synced, in the person's own device backup, and never
-written to Apple Health. A link is a Health workout type code to a plan item, or `null` for
-"not in the plan"; a type with no entry is unlinked and asked once. Missing or unreadable (any
-part of it) reads as no plan, and the next write replaces it. The recorded workouts themselves
-are never stored: they're read live from Health (§1). Removing a plan item unlinks its types
-and drops its answers. `workoutWeek` (`workouts_domain`) is the pure Friday–Thursday view.
+- Cravings (`cravings_data`): health-adjacent; the coach reads them on the iPhone only, with
+  consent (§11).
+- Coach sessions, coach consent, food-estimate consent, groups consent: each consent is a
+  separate answer holding the text version agreed to; only a settled `true` for the current
+  version counts, so bumping a `currentVersion` asks everyone again. Withdrawing reads as "no"
+  from its first line, before the file is deleted.
+- Onboarding (unreadable counts as done), early coach user flag (decided once, never changed),
+  weekly promise (≤80 chars per Friday–Thursday week; never sent to the coach; in the export),
+  check-in reminder and workout reminder settings (a lock-screen answer waits in native
+  `UserDefaults` until Dart saves it; "Not today" is never kept; nothing is ever written as
+  "skipped" on its own), announcements seen, notifications seen (ids only, the last 200),
+  review-prompt asks, unlocked stickers, groups' week notes (random IDs, days, line IDs; never a
+  name or a stone).
+- Food: pending estimates (never a photo; a meal leaves when reviewed, discarded or 24 hours
+  old; its id is the estimate's `requestId`), saved foods and meals (names unique; a meal's
+  totals are worked out from its items; recents are never stored but read from Health), and a
+  meal's photo in **caches, never backed up** (written to `.partial` first; deleted when the
+  estimate comes back, the meal leaves or after a day).
+- Workouts (`workouts.json`: plan, links, "yes" answers, hand-logged workouts): device-only;
+  the recorded workouts are read live from Health and never stored; nothing is written to
+  Health; none of it goes to the proxy, Anthropic or CloudKit. Usage events carry counts,
+  yes/nos and fixed labels only (`AnalyticsEvent`, `docs/PRIVACY.md`, App Privacy: Fitness for
+  Analytics, not linked, not tracking).
+- **Logging a meal** writes each item to Health with `SteadyMealName` and
+  `SteadyMealTemplateId` on every sample (both validated, 1 to 60 characters, never leave
+  Health); renaming or deleting a meal never changes past entries. Meal usage events
+  (`meal_saved`, `meal_logged`) carry no name or number.
+- **Groups are the one exception:** names and stones are kept on Steady's server (§5, §12; Neon
+  Postgres in steady-backend). The member's random ID and secret are one synchronizable
+  **Keychain** item (never a file, `UserDefaults` or CloudKit; a Keychain error is a failure,
+  never "no member", which would make a second one); invite codes of groups they run are a
+  second item, forgotten when the member is deleted, the code is turned off, someone is removed
+  or the group is left or lost. Wave-notification settings are device-only too (the switch and
+  the push token the server may have).
+- **Ask for a review** (`ReviewPrompt.stoneSaved`) only through Apple's prompt: after a
+  check-in at 3 stones ever, 27 stones later, then never; never put a question of our own in
+  front of it (App Review 5.6.1), never from a button.
 
 **Sharing is share cards, not live data.** A rendered image handed to the system share sheet
-(`share_plus`), built inside the owning feature's `_presentation` package. The card reads
-existing check-in and metric data through those features' domain repositories (§2, §9); no new
-schema, persistence layer, or CloudKit change is needed. Decision record:
-`docs/technical_decisions.md`, "Sharing is share cards, not live data".
-
-**The one thing that would change this:** a feature where one user's data appears inside
-another user's app. That needs CloudKit's shared database, which **SwiftData doesn't support**
-— so it means Core Data (`NSPersistentCloudKitContainer`) or a hand-written CloudKit sync layer.
-Read `docs/live_sharing_research.md` before designing any such feature.
+(`share_plus`), built inside the owning feature, reading existing data through domain
+repositories. The one thing that would change this: a feature where one user's data appears
+inside another's app needs CloudKit's shared database, which SwiftData doesn't support (Core
+Data or a hand-written layer). Read `docs/live_sharing_research.md` first.
 
 ---
 
