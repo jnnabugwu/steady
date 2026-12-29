@@ -100,9 +100,8 @@
   hand-written (§9).
 - **`shadcn_flutter`** — the app shell (`ShadcnApp.router` in `app/lib/main.dart`), the
   design system in `packages/shared/ui_kit` (`steadyTheme` is a `shadcn_flutter`
-  `ThemeData`), and every feature screen. Feature and app `lib/` code uses
-  `shadcn_flutter` / `ui_kit` widgets only, never Material: no
-  `package:flutter/material.dart` import. See §5, "App shell".
+  `ThemeData`), and every feature screen. Never Material
+  (`app/test/architecture_test.dart` fails on it). See §5, "App shell".
 - **RevenueCat (`purchases_flutter` 11.0.3, StoreKit 2) — the coach's subscription, iPhone
   only (#179).** Only `features/subscription/subscription_data` imports it; everything else
   reads `subscription_domain`. Anonymous RevenueCat IDs, no sign-in, no attribution IDs or
@@ -138,248 +137,25 @@
 
 ## 2. Monorepo layout
 
-```text
-steady/
-├── app/                          # The Flutter app — iOS + macOS targets, one codebase
-│   ├── lib/
-│   │   ├── app_router.dart        # routerProvider + typed routes, wires feature callbacks (§5)
-│   │   ├── app_shell.dart          # AppShell: the tab branches over the flat SteadyTabBar (§5);
-│   │   │                            # tab_swipe.dart: swiping between them
-│   │   ├── providers.dart          # appProviderOverrides: binds feature providers to impls (§9)
-│   │   ├── onboarding.dart         # once-per-launch onboarding decision; screen 2's
-│   │   │                            # answer (or About me's) for Today's cards (§5)
-│   │   ├── onboarding_promise.dart # screens 9 and 10: the promise, the evening reminder (§5)
-│   │   ├── health_access.dart      # Apple Health: refresh (never asks) and request (§1)
-│   │   ├── usage_sharing.dart      # PostHog (App Store + TestFlight): install check, opt-out (§1)
-│   │   ├── appearance.dart         # light by day, dark from 6 PM, and the choice (§5)
-│   │   ├── screen_tracking.dart    # screen views + time on screen for usage events (§1)
-│   │   ├── story_share.dart        # the Story share card (1080×1920) from Today's week card
-│   │   ├── today_screen.dart       # TodayScreen, served at `/` by HomeRoute: composes the
-│   │   │                            # features' Today cards (§5)
-│   │   └── main.dart               # ProviderScope + ShadcnApp.router
-│   ├── test/                      # bootstrap_test (shared-store invariant), app_router_test,
-│   │                                # today_screen_test, onboarding_test
-│   ├── ios/
-│   └── macos/
-│
-├── features/                      # One folder per feature; FFCA layer packages inside
-│   ├── announcements/              # Something new, said once on Today in the tortoise's box.
-│   │   │                            # Shipped with the release, never fetched
-│   │   ├── announcements_domain/    # Announcement, nextAnnouncement, AnnouncementRepository
-│   │   ├── announcements_data/      # announcements.json: which were seen (device-only)
-│   │   └── announcements_presentation/ # AnnouncementBox, CurrentAnnouncement. The list,
-│   │                                # who each is for and its button: app/lib/announcements.dart
-│   ├── account/                    # iCloud account status + non-blocking sync banner. No login:
-│   │   │                            # the Apple Account is the account (§1, §7)
-│   │   ├── account_domain/          # AccountStatus, AccountStatusRepository
-│   │   ├── account_data/            # `steady/account` channel datasource (Swift side in
-│   │   │                            # app/macos MainFlutterWindow, app/ios AppDelegate)
-│   │   └── account_presentation/    # AccountStatusController, ICloudSyncBanner
-│   ├── metrics/                    # Weekly view + metrics history (reads the shared DailyMetric)
-│   │   ├── metrics_domain/          # Dart: entities, repository interfaces
-│   │   ├── metrics_data/            # Dart: SwiftData-channel datasource, repo impl
-│   │   └── metrics_presentation/    # Flutter: weekly view, history page, a metric's week/
-│   │                                # month detail (MetricDetailModule), Notifiers, Module
-│   ├── checkin/                    # End-of-day logged/partial/skipped status
-│   │   ├── checkin_domain/
-│   │   ├── checkin_data/
-│   │   └── checkin_presentation/
-│   ├── cravings/                   # iPhone only: the guided craving flow. Device-only
-│   │   │                            # storage, never synced (see §7)
-│   │   ├── cravings_domain/         # CravingEvent, CravingRepository, weekly summary
-│   │   ├── cravings_data/           # FileCravingRepository: JSON file in app support
-│   │   └── cravings_presentation/   # Flow module, home section, Settings card
-│   ├── coach/                      # iPhone only: weekly session + chat. The Mac has no
-│   │   │                            # coach code path (§11)
-│   │   ├── coach_domain/
-│   │   ├── coach_data/              # HostedCoachModel (SSE replies from the proxy in
-│   │   │                            # jnnabugwu/steady-backend over steady_proxy, §11),
-│   │   │                            # plus the device-only transcript store, like cravings (§7)
-│   │   └── coach_presentation/       # session + chat screens and the nudge card; reads
-│   │                                 # other features' domains for its context
-│   ├── dance_video/                # iPhone only: Film with Charles (#332; the app may call the
-│   │   │                            # tortoise Charles here). Film with him on the preview, or
-│   │   │                            # choose a video (system picker); DanceVideoComposer.swift
-│   │   │                            # lays the dance's frames over it on the phone; share or
-│   │   │                            # Save to Photos (add-only). Temp files, never sent. All on
-│   │   │                            # steady/dance_video. Entry: "Dance with Charles", in Share your week only
-│   │   ├── dance_video_domain/      # DanceRecording, DancePlacement; permissions, picker,
-│   │   │                            # composer and saver interfaces
-│   │   ├── dance_video_data/        # their method-channel implementations
-│   │   └── dance_video_presentation/ # DanceCameraFlow, DanceCameraModule, PluginDanceCamera
-│   │                                # (the `camera` plugin, with sound). app/pubspec.yaml pins
-│   │                                # camera_avfoundation 0.11.0+1: later ones turn the front
-│   │                                # camera sideways on iPhone 17 Pro (flutter#196204)
-│   ├── food_log/                   # iPhone only: food logging (#205). The log is Apple
-│   │   │                            # Health; estimates come from the proxy (§11)
-│   │   ├── food_log_domain/         # FoodEstimateRequest, FoodEstimator, FoodEstimate,
-│   │   │                            # FoodEstimateFailure; FoodLogRepository, FoodEntry;
-│   │   │                            # PendingEstimate + its repository; FoodEstimateConsent
-│   │   │                            # (copy, version) + its repository; SavedFood +
-│   │   │                            # SavedFoodRepository, RecentFood, FoodPortion (#237); Meal +
-│   │   │                            # MealRepository (My meals, #367);
-│   │   │                            # NutritionLabel, LabelReader, FoodCameraFailure (#239);
-│   │   │                            # FoodEstimateNotifications, FoodBackgroundWork (#231);
-│   │   │                            # FoodPhotoSource, FoodPhotoShrinker, FoodPhotoStore,
-│   │   │                            # the photo's size (#230); FoodProduct, FoodAmount,
-│   │   │                            # productFood, BarcodeScanner, ProductLookup (#238);
-│   │   │                            # FoodSearch, FoodSearchHit, foodSearchQuery,
-│   │   │                            # foodNameMatches (#285); lib/testing.dart fakes
-│   │   ├── food_log_data/           # HostedFoodEstimator (POST /api/food/estimate over
-│   │   │                            # steady_proxy, response DTO), HealthFoodLogRepository
-│   │   │                            # (health_sync's food writes), pending_estimates.json
-│   │   │                            # food_estimate_consent.json and saved_foods.json
-│   │   │                            # (FileSavedFoodRepository), meals.json
-│   │   │                            # (FileMealRepository) (device-only, §7);
-│   │   │                            # MethodChannelLabelReader + parseNutritionLabel (#239,
-│   │   │                            # steady/label_reader); the steady/food_estimates
-│   │   │                            # channel (#231, §8); the photo's shrink (`image`, on an
-│   │   │                            # isolate), its file in caches and the steady/food_photo
-│   │   │                            # channel (#230, §7, §8); MethodChannelBarcodeScanner
-│   │   │                            # (steady/barcode) + OpenFoodFactsProductLookup and
-│   │   │                            # its DTO (#238); OpenFoodFactsFoodSearch
-│   │   │                            # (Search-a-licious) and its DTO (#285);
-│   │   │                            # lib/testing/ contracts
-│   │   └── food_log_presentation/   # Providers; Log food (#202: FoodLogModule, the
-│   │                                # FoodLogFlow Notifier), the + sheet (#229:
-│   │                                # AddSheet, showAddSheet), Today's FoodTodayCard,
-│   │                                # FoodEntryModule; the consent (#203:
-│   │                                # FoodEstimateConsentModule, its Notifier,
-│   │                                # FoodEstimatesSettingsCard) and the limit copy;
-│   │                                # saved and recent foods (#237: SavedFoodsSection in
-│   │                                # the + sheet, QuickLogController, the undo banner,
-│   │                                # SavedFoodsModule, SavedFoodsSettingsCard);
-│   │                                # Read a label's steps (#239: label_steps.dart);
-│   │                                # Scan a barcode's (#238: product_steps.dart);
-│   │                                # Search foods (#285: food_search_step.dart);
-│   │                                # background estimates (#231: PendingMeals, the
-│   │                                # ready banner, the notification prompt); Snap a
-│   │                                # photo (#230: FoodPhotoModule, FoodPhotoFlow,
-│   │                                # FoodCamera over the `camera` plugin)
-│   ├── groups/                     # iPhone only: Groups (#416), a few friends who see each other's
-│   │   │                            # stones: the foundation (#409), start, join and invite (#410),
-│   │   │                            # its tab (#431), managing, leaving and reporting (#412), and the week and
-│   │   │                            # waves (#411)
-│   │   ├── groups_domain/           # GroupsMemberRepository, GroupsRepository,
-│   │   │                            # GroupsManageRepository, GroupsWeekRepository, FriendGroup, MyGroups,
-│   │   │                            # GroupInvite, GroupStone, GroupWave, GroupsWeekNotes + its store,
-│   │   │                            # GroupsConsent (copy, version) + its repository, GroupsFailure;
-│   │   │                            # lib/testing.dart fakes
-│   │   ├── groups_data/             # GroupsClient, HostedGroupsMemberRepository,
-│   │   │                            # HostedGroupsRepository, HostedGroupsManageRepository,
-│   │   │                            # HostedGroupsWeekRepository, groups_week.json (device-only, §7), the
-│   │   │                            # member's secret and the invite
-│   │   │                            # codes in the Keychain (steady/groups_keychain, §8),
-│   │   │                            # groups_consent.json (device-only, §7); lib/testing/ contracts
-│   │   └── groups_presentation/     # providers, GroupsConsentGiven, GroupsConsentModule;
-│   │                                # GroupsHomeModule, StartGroupModule, JoinGroupModule,
-│   │                                # GroupView, GroupWeekView, GroupShelves,
-│   │                                # PersonCairn, GroupInviteModule, ManageGroupModule,
-│   │                                # GroupRulesModule, GroupsNoticesView, GroupsSettingsCard and their
-│   │                                # controllers; GroupsWeekSync
-│   ├── pdf_import/                 # Upload flow; parses on-device via pdfrx_engine,
-│   │                                # writes DailyMetric rows straight to SwiftData
-│   │   ├── pdf_import_domain/
-│   │   ├── pdf_import_data/         # CalAIParser lives here — see §6
-│   │   └── pdf_import_presentation/
-│   ├── onboarding/                 # iPhone only: the ten-screen first-launch flow and
-│   │   │                            # About me. Device-only storage, never synced (§7)
-│   │   ├── onboarding_domain/       # OnboardingRecord, AboutMe, OnboardingStep,
-│   │   │                            # OnboardingRepository; lib/testing/ in-memory fake
-│   │   ├── onboarding_data/         # FileOnboardingRepository: onboarding.json in app support
-│   │   └── onboarding_presentation/ # OnboardingModule (callbacks only), its controller;
-│   │                                # screen 1's stone lands on the mascot's back
-│   │                                # (FirstStone), screen 10 sets it beside the cairn;
-│   │                                # Settings → About me (AboutMeModule, its controller,
-│   │                                # the AboutMeSettingsCard row)
-│   ├── reminder/                   # iPhone only: the check-in reminder (#211), an opt-in
-│   │   │                            # evening notification answered on the lock screen
-│   │   ├── reminder_domain/         # ReminderSettings, ReminderAnswer, reminderTimes,
-│   │   │                            # ReminderScheduler; lib/testing.dart fakes
-│   │   ├── reminder_data/           # steady/checkin_reminder channel, reminder.json
-│   │   └── reminder_presentation/   # ReminderSync (saves answers, schedules the week),
-│   │                                # CheckInReminderSettingsCard and its controller
-│   ├── workouts/                   # iPhone only, free (#297): the workout week. A plan (up to
-│   │   │                            # 5 items, times a week), links to Apple Health workouts
-│   │   │                            # and "yes" answers, device-only (§7)
-│   │   ├── workouts_domain/         # WorkoutPlan, WorkoutLinks, WorkoutAnswer, workoutWeek
-│   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support
-│   │   └── workouts_presentation/   # the controller, the plan / "What counts" / setup
-│   │                                # screens, Today's card, the Week view, Settings' card
-│   ├── workout_reminder/           # iPhone only: the opt-in morning and evening workout
-│   │   │                            # reminders (#295), apart from the check-in reminder
-│   │   ├── workout_reminder_domain/  # settings, workoutReminderNotices (which days get which
-│   │   │                            # notification), the scheduler and settings interfaces
-│   │   ├── workout_reminder_data/    # steady/workout_reminder channel, workout_reminders.json
-│   │   └── workout_reminder_presentation/ # WorkoutReminderSync, the switches' controller
-│   ├── subscription/               # iPhone only: the coach's subscription (#179). Nothing
-│   │   │                            # stored by Steady: the store is the record
-│   │   ├── subscription_domain/     # SubscriptionStatus, SubscriptionOffer,
-│   │   │                            # SubscriptionRepository, failures; lib/testing/ fake
-│   │   ├── subscription_data/       # RevenueCatSubscriptionRepository: the only package
-│   │   │                            # that imports purchases_flutter; lib/testing/ contract
-│   │   └── subscription_presentation/ # PaywallModule (Steady's own, shadcn), the status
-│   │                                # controller, CoachSubscriptionCard, the Settings card
-│   ├── speech/                     # iPhone only, headless: on-device speech-to-text for
-│   │   │                            # describing a meal (#201). The audio is never stored
-│   │   │                            # or sent. A feature, not packages/shared: it owns a
-│   │   │                            # native channel, is bound on iOS only and changes on
-│   │   │                            # its own (SpeechAnalyzer later), like health_sync (§3)
-│   │   ├── speech_domain/           # SpeechRecognizer, SpeechSession, SpeechEvent,
-│   │   │                            # SpeechFailure, the 3 s / 60 s limits; lib/testing.dart fake
-│   │   └── speech_data/             # steady/speech channel (app/ios/Runner/SpeechChannel.swift):
-│   │                                # MethodChannelSpeechRecognizer runs the limits
-│   ├── workouts/                   # iPhone only: the workout week (#291, tracking #297): a plan
-│   │   │                            # of up to 5 items, links from Health's workout types and the
-│   │   │                            # person's "yes" answers. Device-only storage, never synced (§7)
-│   │   ├── workouts_domain/         # PlanItem, WorkoutPlan, WorkoutAnswer, WorkoutsData (the
-│   │   │                            # rules), WorkoutsRepository, workoutWeek (pure);
-│   │   │                            # lib/testing.dart in-memory fake
-│   │   ├── workouts_data/           # FileWorkoutsRepository: workouts.json in app support;
-│   │   │                            # lib/testing/ contract
-│   │   └── workouts_presentation/   # providers, WorkoutsController, workoutWindowContaining,
-│   │                                # the plan / "What counts" / setup / Log a workout screens,
-│   │                                # the undo banner, Today's card, the Week view
-│   └── notes/                      # Planned (RAG) — headless for now, see docs §8
-│       ├── notes_domain/
-│       └── notes_data/              # Talks to RAGKitCore via rag_kit plugin (see §8)
-│
-├── packages/
-│   └── shared/
-│       ├── ui_kit/                  # Design tokens from docs §10, brand-agnostic widgets,
-│       │                            # the mascot (SteadyTortoise, #176; §5, "App shell") and
-│       │                            # loading: SteadyLoading, SteadyProgressBar, SteadySkeleton
-│       │                            # (docs/ux_practices.md, "Loading")
-│       ├── failures/                # Shared typed Failure classes, Result, Unit
-│       ├── analytics/               # AnalyticsEvent (every usage event,
-│       │                            # §1) + analyticsProvider, lib/testing.dart
-│       ├── daily_metrics_domain/    # Shared DailyMetric entity + DailyMetricRepository
-│       ├── daily_metrics_data/      # SwiftDataDailyMetricRepository (the shared store, §7,
-│       │                            # §9), in-memory + file impls, lib/testing/ contract
-│       ├── golden_testing/          # Tests only: how goldens compare (macOS edge smoothing
-│       │                            # allowed). scripts/test-goldens.sh runs them all
-│       └── steady_proxy/            # The proxy's transport, for every caller (coach, food
-│                                     # log): SteadyProxyClient, SteadyProxyConfig, App
-│                                     # Attest (§8), the subscription proof; lib/testing.dart
-│
-├── packages_native/
-│   ├── daily_metrics_store/         # Flutter plugin: SwiftData @Model behind the
-│   │   └── darwin/                   # steady/daily_metrics channel, thin bridge (§7, §8)
-│   ├── rag_kit/                     # Thin Flutter plugin — MethodChannel bridge only
-│   │   ├── ios/Classes/
-│   │   └── macos/Classes/
-│   └── RAGKitCore/                  # Standalone Swift Package — embeddings, chunk store,
-│                                     # cosine-similarity retrieval. Zero Flutter dependency,
-│                                     # unit-testable via `swift test`. See docs §8.
-│
-└── docs/
-    ├── steady_product_overview.md
-    ├── technical_decisions.md        # Decision records (D1–D6 and others)
-    ├── BUILD_CHECKLIST.md            # What's built vs. outstanding
-    ├── ROADMAP.md                    # What each version changed, and what's planned
-    ├── ios_release.md                # Building, signing and uploading an iOS release
-    └── freezed_riverpod_migration.md # Migration plan + factory run record
-```
+One Flutter app in `app/`; everything else is a package. `ls features packages/shared
+packages_native` is the map, and `app/test/architecture_test.dart` holds the boundaries.
+
+- `features/<name>/<name>_domain|_data|_presentation`: FFCA layers (§3). Feature
+  `_presentation` packages never import the router; `app/lib/app_router.dart` wires their
+  callbacks (§5). Generated `*.g.dart` / `*.freezed.dart` are committed (§9).
+- `packages/shared/*`: `ui_kit` (tokens, mascot, loading, boulders, stickers),
+  `failures` (`Result`, `Failure`), `analytics` (`AnalyticsEvent`, the whole list of usage
+  events), `daily_metrics_domain` / `daily_metrics_data` (the shared store, §7, §9),
+  `steady_proxy` (transport for every proxy caller, §8, §11), `golden_testing`.
+- `packages_native/*`: `daily_metrics_store` (SwiftData plugin), `RAGKitCore` (Swift
+  package, no Flutter) and `rag_kit` (its bridge). iOS runner channels live in
+  `app/ios/Runner/*Channel.swift` (§8).
+- **iPhone only** (bound in `appProviderOverridesFor(isIOS: true)`, §9): coach, cravings,
+  food_log, groups, onboarding, reminder, workouts, workout_reminder, subscription,
+  dance_video, speech, health_sync. The Mac is parked (§1).
+- **Headless** (domain + data only): `health_sync`, `speech`, `notes` (§3).
+- `docs/`: `technical_decisions.md` (decision records), `PRIVACY.md` (change with what
+  leaves the phone), `ROADMAP.md`, `BUILD_CHECKLIST.md`, `ios_release.md`, `testflight.md`.
 
 **Before pushing code, run `scripts/test.sh --base origin/main` on the Mac** (decided
 2026-12-25). It tests the changed packages and everything that depends on them, goldens
@@ -404,8 +180,8 @@ doesn't list them.
 
 **Wiring feature packages in:** each `*_presentation` package depends on its own
 `*_domain` via a local path dependency, and may depend on **another feature's `_domain`
-only** (never another feature's `_data` or `_presentation` — that's the FFCA boundary,
-enforced by the dependency graph, not a review comment). Shared packages under
+only** (never another feature's `_data` or `_presentation`; `app/test/architecture_test.dart`
+checks every pubspec). Shared packages under
 `packages/shared/*` are allowed too: `checkin_presentation` depends on `failures` and
 `ui_kit` (plus `shadcn_flutter`, for its widgets; §5, "App shell"):
 
@@ -469,8 +245,8 @@ whole repo first.
 Full guide: `docs/riverpod.md`.
 
 Use **Riverpod with code generation** (`@riverpod`). This replaced an earlier Bloc
-mandate before any screen existed, so no Blocs were ever written; don't add `bloc` or
-`flutter_bloc` to any package. The full decision record (D1–D6) is in
+mandate before any screen existed, so no Blocs were ever written (`architecture_test.dart` rejects `bloc`,
+`flutter_bloc` and `get_it`). The full decision record (D1–D6) is in
 `docs/technical_decisions.md`; the migration steps are in
 `docs/freezed_riverpod_migration.md`.
 
@@ -671,9 +447,8 @@ Facts about that route worth knowing before adding the next one:
 - `go_router_builder` 4.x generates a public mixin, `$CheckInRoute` (not
   `_$CheckInRoute`), plus the `$appRoutes` list that `routerProvider` hands to
   `GoRouter`.
-- **Constructors use the classic form, `const ClassName(...)`**, not `const new(...)`.
-  The `unnecessary_type_name_in_constructor` lint, which suggests `new(...)`, is disabled
-  in every package's `analysis_options.yaml`.
+- **Constructors use `const ClassName(...)`**, never `const new(...)` (checked by
+  `architecture_test.dart`; the lint that suggests `new` is disabled).
 - **Date encoding.** `encodeCheckInDate` writes only the calendar date, `yyyy-MM-dd`
   (`/checkin/2026-10-19`), and drops any time component. `decodeCheckInDate` keeps only
   the path segment's leading `yyyy-MM-dd` (via `checkInCalendarDate`) and ignores any
@@ -1368,12 +1143,8 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   build.
 
 **App shell.** `main.dart` builds `ShadcnApp.router(theme: steadyTheme, routerConfig:
-ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided
-(2026-10-22): feature screens use `shadcn_flutter` / `ui_kit` widgets only, never
-Material.** No `package:flutter/material.dart` import in any feature or app `lib/` (the
-only one left is the `rag_kit` plugin's generated example app). Steady's tokens reach a
-screen through `steadyTheme` and `ui_kit` widgets; a Material widget reads neither.
-`CheckInModule` is built this way: shadcn `Scaffold` + `AppBar` around checkin's
+ref.watch(routerProvider))` and adds no Material localizations delegate. **Decided (2026-10-22): screens use shadcn only, never Material** (enforced by
+`architecture_test.dart`; no Material localizations delegate). `CheckInModule` is built this way: shadcn `Scaffold` + `AppBar` around checkin's
 `CheckInCard` (a `GlassCard` with a `StatusOptionTile` per status) and `CairnWeekCard`
 (a `GlassCard` with the week's `CairnWeek` and `CairnLegend`), and `ui_kit`'s `SteadyLoading`
 while loading (the progress bar on each card, and each card's skeleton on a first read). It
@@ -1403,8 +1174,7 @@ shows a progress bar (`SteadyProgressBar`) and, where content is coming, a skele
 like it (`SteadySkeleton`), both in `ui_kit`: real progress or an indeterminate bar, never a
 made-up percentage; nothing for the first 300 ms; a refresh keeps the content and shows only
 the bar. Screens write it once as `SteadyLoading(loading:, label:, skeleton:, child:)`, with
-`child` `null` until there's content. No screen uses a spinner (`CircularProgressIndicator`);
-new screens don't either. Rules and timing: `docs/ux_practices.md`.
+`child` `null` until there's content. No spinner (`architecture_test.dart` rejects `CircularProgressIndicator`). Rules and timing: `docs/ux_practices.md`.
 
 **Boulders (#491).** A day in a cairn is a grey boulder drawn in code (`Boulder`, `ui_kit`): a lit top, a
 shaded side, and specks and a crack only when it's big enough. How the day went is its **size and grey, never a
@@ -2018,8 +1788,7 @@ and the profiles are regenerated (#148), so it signs.
   and CI can analyze and test without running `build_runner` first. After changing an
   annotated class, run `scripts/codegen.sh <package path>` (or `scripts/codegen.sh`
   with no arguments for every codegen package) and commit the output in the same
-  commit. Don't pass `--delete-conflicting-outputs`: current `build_runner` ignores it
-  with a warning, since deleting stale outputs is now the default.
+  commit. `architecture_test.dart` fails if a `part` file is missing.
   Generated files are excluded from analysis in each package's `analysis_options.yaml`.
 
 ### DI: providers declared in features, overridden at the app root
@@ -2128,9 +1897,7 @@ and the profiles are regenerated (#148), so it signs.
   `steadyProxyClientProvider`, the one `SteadyProxyClient` built from them (keepAlive, bound
   on iOS only). Callers take that one client, never build their own: they share the App
   Attest key, and the client keeps one request in flight across all of them.
-- No `get_it`. It was removed in migration step 5 (W5, PR #22), along with
-  `app/lib/bootstrap.dart`; the invariant test kept its name,
-  `app/test/bootstrap_test.dart`. Don't reintroduce either.
+- The invariant test is `app/test/bootstrap_test.dart`; there is no `get_it` (§4).
 
 ---
 
