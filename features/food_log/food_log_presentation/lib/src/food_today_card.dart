@@ -34,6 +34,10 @@ import 'package:ui_kit/ui_kit.dart';
 /// (why, then Try again, Add by hand and Discard). They count nowhere until
 /// reviewed: the tiles, the cairn and the coach read Apple Health only.
 ///
+/// **Charles thinks beside one of them** (#519, [ThinkingCharles]): the first
+/// still being estimated. Once none is, he's calm beside the first, whether
+/// its estimate came or not: he never celebrates food, and he's never sad.
+///
 /// [macrosEaten] is the day's protein, carbs and fat from Apple Health,
 /// Steady's own and other apps' (#232), which the app reads with the
 /// calories tile's Health totals: shown under the title as labelled chips,
@@ -109,6 +113,12 @@ class FoodTodayCard extends ConsumerWidget {
     final pending = waiting.value ?? const [];
     final cantReadWaiting = waiting.hasError && !waiting.hasValue;
     final rows = _rowsOf(meals, pending);
+    final waitingRows = [for (final row in rows) ?row.pending];
+    final withCharles =
+        waitingRows
+            .where((m) => m.status == PendingMealStatus.estimating)
+            .firstOrNull ??
+        waitingRows.firstOrNull;
     final macros = switch (macrosEaten) {
       final totals? when !foodMacrosAreEmpty(totals) => totals,
       _ => null,
@@ -178,6 +188,7 @@ class FoodTodayCard extends ConsumerWidget {
                       ),
                       (meal: _, pending: final pending?) => _PendingMealRow(
                         meal: pending,
+                        charles: pending.id == withCharles?.id,
                         day: day,
                         photosAvailable: photosAvailable,
                         onReviewRequested: onReviewRequested,
@@ -269,6 +280,7 @@ List<({FoodMeal? meal, PendingMeal? pending})> _rowsOf(
 class _PendingMealRow extends ConsumerWidget {
   const _PendingMealRow({
     required this.meal,
+    required this.charles,
     required this.day,
     required this.photosAvailable,
     required this.onReviewRequested,
@@ -277,6 +289,9 @@ class _PendingMealRow extends ConsumerWidget {
   });
 
   final PendingMeal meal;
+
+  /// Whether Charles is beside this one.
+  final bool charles;
 
   /// The card's day: a meal from another day says which.
   final DateTime day;
@@ -376,13 +391,28 @@ class _PendingMealRow extends ConsumerWidget {
         ),
       ],
     };
-    return Column(
-      key: Key('foodTodayPending-$id'),
+    final row = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
         Text(when, style: _caption(context)),
         ...body,
+      ],
+    );
+    return Row(
+      key: Key('foodTodayPending-$id'),
+      children: [
+        if (charles) ...[
+          ThinkingCharles(
+            key: Key('foodTodayCharles-$id'),
+            thinking: meal.status == PendingMealStatus.estimating,
+          ),
+          SizedBox(
+            width:
+                ThinkingCharles.bubbleOverhang(ThinkingCharles.defaultSize) + 8,
+          ),
+        ],
+        Expanded(child: row),
       ],
     );
   }

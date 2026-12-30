@@ -38,10 +38,21 @@ class TalkingCharles extends StatelessWidget {
 /// the Friday nudge. Decorative, like [MeditatingCharles].
 class CharlesFace extends StatelessWidget {
   /// Creates the face, [size] across.
-  const CharlesFace({this.size = 34, super.key});
+  const CharlesFace({
+    this.size = 34,
+    this.lookUp = 0,
+    this.eyeOpen = 1,
+    super.key,
+  });
 
   /// Its diameter.
   final double size;
+
+  /// How far up he looks, in degrees: 0 is straight ahead.
+  final double lookUp;
+
+  /// How far open his eye is, 0 to 1.
+  final double eyeOpen;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -50,7 +61,15 @@ class CharlesFace extends StatelessWidget {
         color: SteadyColors.bgInputAlt,
         child: CustomPaint(
           size: Size.square(size),
-          painter: const _CartoonPainter(_paintCharlesFace),
+          painter: _CartoonPainter(
+            lookUp == 0 && eyeOpen == 1
+                ? _paintCharlesFace
+                : (canvas) => _paintCharlesFace(
+                    canvas,
+                    lookUp: lookUp,
+                    eyeOpen: eyeOpen,
+                  ),
+          ),
         ),
       ),
     ),
@@ -179,7 +198,7 @@ void _paintMeditatingCharles(Canvas canvas) {
 }
 
 /// Charles from the shoulders up, facing right.
-void _paintCharlesHead(Canvas canvas) {
+void _paintCharlesHead(Canvas canvas, {double lookUp = 0, double eyeOpen = 1}) {
   canvas
     ..drawPath(
       Path()
@@ -197,25 +216,50 @@ void _paintCharlesHead(Canvas canvas) {
         ..close(),
       _fill(SteadyColors.mascotOliveSage),
     )
+    // The head turns about the neck.
+    ..save()
+    ..translate(19, 40.4)
+    ..rotate(-lookUp * math.pi / 180)
+    ..translate(-19, -40.4)
     ..drawCircle(const Offset(33, 38), 18, _fill(SteadyColors.mascotSage));
   _shine(canvas, 25, 28, 5, 2.8, -32);
+  // Looking up, his eye moves on his head too.
+  final up = (lookUp / 7.5).clamp(0.0, 1.0);
+  final eye = Offset(39 + 1.2 * up, 35 - 1.4 * up);
+  if (eyeOpen <= 0.15) {
+    canvas.drawPath(
+      _curve(eye.dx - 5, eye.dx + 5, eye.dy, 4.6),
+      _line(SteadyColors.bgBase, 2.6),
+    );
+  } else {
+    canvas
+      ..save()
+      ..translate(eye.dx, eye.dy)
+      ..scale(1, eyeOpen)
+      ..drawCircle(Offset.zero, 3.6, _fill(SteadyColors.bgBase))
+      ..drawCircle(
+        const Offset(1.3, -1.3),
+        1.3,
+        _fill(SteadyColors.textPrimary),
+      )
+      ..restore();
+  }
   canvas
-    ..drawCircle(const Offset(39, 35), 3.6, _fill(SteadyColors.bgBase))
-    ..drawCircle(const Offset(40.3, 33.7), 1.3, _fill(SteadyColors.textPrimary))
     ..drawPath(
       _curve(32, 43.5, 44.5, 4.5),
       _line(SteadyColors.mascotSageDeep, 2.2),
-    );
+    )
+    ..restore();
 }
 
 /// Charles's head filling the 64 by 64 space: the 50 by 48 around it,
 /// scaled up and centred.
-void _paintCharlesFace(Canvas canvas) {
+void _paintCharlesFace(Canvas canvas, {double lookUp = 0, double eyeOpen = 1}) {
   canvas
     ..save()
     ..scale(64 / 50)
     ..translate(-4, -13);
-  _paintCharlesHead(canvas);
+  _paintCharlesHead(canvas, lookUp: lookUp, eyeOpen: eyeOpen);
   canvas.restore();
 }
 

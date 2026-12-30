@@ -172,6 +172,47 @@ TortoisePose tortoiseStretchAt(double seconds) {
   );
 }
 
+/// One round of [tortoiseThinkingAt].
+const tortoiseThinkingCycle = Duration(milliseconds: 4800);
+
+/// How long his thought bubble takes to come.
+const tortoiseThoughtIn = Duration(milliseconds: 350);
+
+/// Thinking (#519), [seconds] in: head up, one slow blink, and three dots
+/// lighting up in turn in a bubble.
+TortoisePose tortoiseThinkingAt(double seconds) {
+  // Three rounds of the dots in one of his.
+  double dot(int i) => _track((seconds - 0.3 * i) % 1.6, const [
+    (0, 0.25),
+    (0.25, 1),
+    (0.6, 1),
+    (1, 0.25),
+  ]);
+  return TortoisePose(
+    headNod: -_radians(tortoiseThinkingLookUp(seconds)),
+    eyeDx: 0.6,
+    eyeDy: -0.7,
+    eyeOpen: tortoiseThinkingEye(seconds),
+    thought: (shown: 1, one: dot(0), two: dot(1), three: dot(2)),
+  );
+}
+
+/// How far up he looks while thinking, in degrees.
+double tortoiseThinkingLookUp(double seconds) =>
+    _mix(7.5, 12, _breath(seconds, tortoiseThinkingCycle));
+
+/// How open his eye is while thinking.
+double tortoiseThinkingEye(double seconds) =>
+    _blinks(seconds % _seconds(tortoiseThinkingCycle), const [3], 0.65);
+
+/// Thinking with no movement, for Reduce Motion.
+final tortoiseThinkingStill = TortoisePose(
+  headNod: -_radians(tortoiseThinkingLookUp(0)),
+  eyeDx: 0.6,
+  eyeDy: -0.7,
+  thought: (shown: 1, one: 1, two: 1, three: 1),
+);
+
 double _seconds(Duration d) => d.inMilliseconds / 1000;
 
 double _mix(double from, double to, double t) => from + (to - from) * t;

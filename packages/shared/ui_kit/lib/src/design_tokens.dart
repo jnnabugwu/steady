@@ -239,6 +239,12 @@ abstract final class SteadyColors {
   /// The inside of his mouth when he yawns (#518).
   static const mascotYawn = Color(0xFF5E4A4A);
 
+  /// His thought bubble (#519), and the dots in it.
+  static const mascotThought = Color(0xFFC7D3E4);
+
+  /// See [mascotThought].
+  static const mascotThoughtDot = Color(0xFF4E6A94);
+
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 
