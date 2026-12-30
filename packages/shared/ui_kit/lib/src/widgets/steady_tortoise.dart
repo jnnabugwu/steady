@@ -324,7 +324,7 @@ abstract final class _Geometry {
   /// His neck, when he stretches it out (#520): behind his head and shell.
   static final outNeck = RRect.fromRectAndRadius(
     const Rect.fromLTWH(63, 61.6, 20, 8),
-    const Radius.circular(4),
+    const Radius.circular(SteadyRadii.xs),
   );
 
   /// How far his head and neck go, stretched all the way out.
