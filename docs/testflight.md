@@ -102,13 +102,13 @@ TestFlight → Test Information:
 
   2. Purpose and audience: for adults who want a calm view of their week: calories eaten and burned, steps, weight trend, a one-tap evening check-in, a guided pause for cravings, optional small groups of friends, and an optional AI coach (Claude, by Anthropic). No streaks or red marks. Not medical advice; it never gives calorie targets, weight goals or diets.
 
-  3. Setup: no credentials. Open the app to Today.
-  - Sample data: Settings (gear on Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. Seven made-up days from January 2025, in the Week tab.
+  3. Setup: no credentials. The first launch shows a short introduction, then Today.
+  - Sample data: Settings (gear on Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. Seven made-up days from January 2025, in Week > See every day.
   - Apple Health: Settings > Apple Health > Connect Apple Health. Read live, never stored in iCloud. Steady writes only a weight or food the user saves.
-  - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
+  - Check-in: on Today, tap Went well, Partly or Not today. Change is under the answer.
   - Log food: +. Cravings: + > Having a craving?
-  - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. Settings > Charles turns it off.
-  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap Wave on one, pick a line or sticker if you like, then Send wave. To see your own stone, check in on Today first.
+  - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. The switch in Settings > Charles, your AI coach turns it off.
+  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap a friend's stones, pick a line or sticker if you like, then Send wave. To see your own stone, check in on Today first.
 
   4. User-generated content (1.2): the only things people write for others are a name and a group name. Groups are private, up to 8 people, by invite only; no chat, photos or search. A wave can carry one of our set lines or drawn stickers, never typed text or a photo; only the person waved at sees it. Names are filtered. Report: Groups > Manage group > tap a name > Report this name. Reports are looked at within 2 days, and we can reset a name or ban a person. Whoever runs a group can remove someone; anyone can leave. Contact: the email in the privacy policy.
 
@@ -119,7 +119,8 @@ TestFlight → Test Information:
   7. Regulation: not a medical device, diagnoses and treats nothing, no protected third-party material.
   ```
 
-- **These are the notes for 1.4.0** (rewritten 2026-12-24 for Groups and the subscription; the old ones
+- **These are the notes for 1.4.1** (button names checked against the app 2026-12-27; rewritten
+  2026-12-24 for Groups and the subscription, when the old ones
   had grown past the limit and still said there were no in-app purchases).
 - **Groups for the reviewer.** Alone, a reviewer sees only their own stones, so keep one demo group:
   1. On an iPhone with a TestFlight or App Store build, start a group with a made-up name. Have at least
@@ -132,16 +133,17 @@ TestFlight → Test Information:
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:
   1. Tap the Steady icon.
-  2. Today: tap tonight's stone, then **Went well**.
+  2. Today: tap **Went well**.
   3. **Settings → Cal AI import → Import Cal AI PDF → Try a sample export → Import 7 days → Done**.
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.
   5. **Having a craving?**, through the whole guided check-in.
   6. **+ → Talk to Charles → Turn on your AI coach**: the consent screen, **Allow and continue**, then **Start
      a chat**: one message, the reply, then end the session.
-  7. **Groups → Join with a code**: the consent, the demo code, the group, **Wave**, **Manage group → a name → Report this name**,
-     then **Settings → Groups → Delete my group data**.
-  8. Settings: the **Talk to Charles** switch (off and on again, through the consent screen),
+  7. **Groups → Join with a code**: the consent, the demo code, the group, a friend's stones → **Send wave**, **Manage group → a name → Report this name**,
+     then **Settings → Groups → Delete my group data**. Record on an iPhone that isn't one of the demo
+     group's, since deleting takes that person out of it.
+  8. Settings: the **Charles, your AI coach** switch (off and on again, through the consent screen),
      **Privacy policy**, **Export**, **Delete conversations**, then **Sample data → Remove
      sample days**.
 
