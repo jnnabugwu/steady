@@ -106,10 +106,10 @@ PromiseRepository promiseRepository(Ref ref) =>
 @Riverpod(keepAlive: true)
 void Function() promisesChanged(Ref ref) => () {};
 
-/// Whether Charles keeps moving a little by himself: breathing, blinking, z's
-/// (#518). `main.dart` turns it on. Off by default, since a screen that never
-/// stops moving never settles, and tests wait for that. What he does once (a
-/// check-in, a tap, the morning stretch) plays either way.
+/// Whether Charles moves by himself (#518): breathing, blinking, z's, dozing
+/// off and the morning stretch. `main.dart` turns it on. Off by default, since
+/// a screen that never stops moving never settles, and tests wait for that.
+/// What the person starts (a check-in, a tap) plays either way.
 @Riverpod(keepAlive: true)
 bool charlesIdles(Ref ref) => false;
 
