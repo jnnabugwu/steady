@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/src/check_in_controller.dart';
 import 'package:checkin_presentation/src/check_in_format.dart';
+import 'package:checkin_presentation/src/check_in_line.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/last_week_stack.dart';
@@ -22,8 +23,9 @@ import 'package:ui_kit/ui_kit.dart';
 /// and the three answers on the ground below. The one place on Today to
 /// check in.
 ///
-/// Answered, the boulder lands, Charles shimmies, and a line with Change
-/// takes the buttons' place.
+/// Answered, the boulder lands, Charles is glad you came ([CheckInTortoise]),
+/// and a line of his ([checkInLine]) with Change takes the buttons' place.
+/// Both are the same for every answer.
 ///
 /// **With the weekly promise (#398)** ([promiseSupportAvailableProvider]) the
 /// promise is under the question, and the first answer is Kept it. With none,
@@ -58,8 +60,12 @@ class TodayCheckIn extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// How long the boulder and Charles's shimmy take after a saved check-in.
-  static const Duration shimmy = CheckInTortoise.duration;
+  /// How long the boulder and Charles's reaction take after a saved
+  /// check-in.
+  static const Duration reaction = CheckInTortoise.duration;
+
+  /// [reaction] with Reduce Motion on: his happy face, held still.
+  static const Duration stillReaction = CheckInTortoise.stillDuration;
 
   /// Today (any time of day; normalized to midnight).
   final DateTime date;
@@ -232,6 +238,8 @@ class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
         _narrow(
           _inset(
             _Answers(
+              day: day,
+              newWeek: day == weekStart,
               checkIn: checkIn,
               promised: promise != null,
               changing: _changing,
@@ -484,6 +492,8 @@ class _Quote extends StatelessWidget {
 /// The three answers, or, once there's one, a line with Change.
 class _Answers extends ConsumerWidget {
   const _Answers({
+    required this.day,
+    required this.newWeek,
     required this.checkIn,
     required this.promised,
     required this.changing,
@@ -492,6 +502,10 @@ class _Answers extends ConsumerWidget {
     required this.onShare,
   });
 
+  final DateTime day;
+
+  /// Whether [day] is the week's first.
+  final bool newWeek;
   final AsyncValue<CheckInStatus?> checkIn;
   final bool promised;
   final bool changing;
@@ -504,8 +518,6 @@ class _Answers extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hour = ref.read(checkInClockProvider)().hour;
-    final evening = hour >= 17 || hour < 5;
     final answered = checkIn.value != null && !changing;
     final share = onShare;
     return Column(
@@ -515,7 +527,11 @@ class _Answers extends ConsumerWidget {
           const SizedBox(height: _buttonsHeight)
         else if (answered)
           SteadySectionTitle(
-            evening ? 'That’s tonight. Sleep well.' : 'That’s today’s stone.',
+            checkInLine(
+              day,
+              now: ref.read(checkInClockProvider)().toLocal(),
+              newWeek: newWeek,
+            ),
             key: const Key('todayAnswered'),
             trailing: SteadyLink(
               'Change',

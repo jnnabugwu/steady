@@ -491,8 +491,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
       child: TodayScreen(
         onCheckInCompleted: () {
           final takes = MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : TodayCheckIn.shimmy;
+              ? TodayCheckIn.stillReaction
+              : TodayCheckIn.reaction;
           // Maybe Apple's review prompt, once the stone has landed.
           unawaited(
             container

@@ -230,6 +230,12 @@ abstract final class SteadyColors {
   /// The smile: a darker sage, drawn on [mascotSage].
   static const mascotSageDeep = Color(0xFF6B7860);
 
+  /// His wider smile when he's happy (#517): darker, so it carries.
+  static const mascotSmile = Color(0xFF4F5B46);
+
+  /// His cheeks when he's happy: pink at 0.75, drawn on [mascotSage].
+  static const mascotCheek = Color(0xBFD99A9A);
+
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 

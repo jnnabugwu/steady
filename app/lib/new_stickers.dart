@@ -15,7 +15,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 part 'new_stickers.g.dart';
 
-/// Whether tonight's stone is still landing, with Charles's shimmy after it.
+/// Whether tonight's stone is still landing, or Charles is still reacting to
+/// it.
 ///
 /// `keepAlive`: it holds a timer that Today's rebuilds must not lose.
 @Riverpod(keepAlive: true)
