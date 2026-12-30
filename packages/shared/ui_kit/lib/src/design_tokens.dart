@@ -245,6 +245,9 @@ abstract final class SteadyColors {
   /// See [mascotThought].
   static const mascotThoughtDot = Color(0xFF4E6A94);
 
+  /// His neck when it's stretched out (#520): between the head and the legs.
+  static const mascotNeck = Color(0xFF9DAA8D);
+
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 

@@ -32,6 +32,9 @@ import 'package:ui_kit/ui_kit.dart';
 /// time Today is up in a morning ([MorningStretch]). He changes at 9 PM and
 /// 6 AM with Today open, and on the way back to the app.
 ///
+/// **While the week is empty (#520)** he's turned to today's place, curious.
+/// The first check-in ends it.
+///
 /// **With the weekly promise (#398)** ([promiseSupportAvailableProvider]) the
 /// promise is under the question, and the first answer is Kept it. With none,
 /// there's a link to make one, or keep last week's.
@@ -158,6 +161,19 @@ class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
     ].firstWhere((at) => at.isAfter(now));
     _turn?.cancel();
     _turn = Timer(next.difference(now), _lookAtClock);
+  }
+
+  /// Asleep at night, whatever the week. Otherwise curious while the week has
+  /// no boulders and today isn't answered (#520), and calm.
+  CharlesMood _moodOf(
+    AsyncValue<WeekCardData> week,
+    AsyncValue<CheckInStatus?> checkIn,
+  ) {
+    if (isCharlesNight(_now())) return CharlesMood.asleep;
+    final emptyWeek =
+        week.value?.days.every((day) => day.status == null) ?? false;
+    final unanswered = checkIn.hasValue && checkIn.value == null;
+    return emptyWeek && unanswered ? CharlesMood.curious : CharlesMood.calm;
   }
 
   void _stretchIfMorning() {
@@ -291,9 +307,7 @@ class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
                     quote: largeText ? null : quote,
                     dances: _dances,
                     stretches: _stretches,
-                    mood: isCharlesNight(_now())
-                        ? CharlesMood.asleep
-                        : CharlesMood.calm,
+                    mood: _moodOf(week, checkIn),
                     fit: fit,
                     onLastWeekRequested: lastWeek,
                   ),
