@@ -123,7 +123,7 @@ void main() {
     final container = await pumpApp(tester, before: two);
     await answer(tester, CheckInStatus.partial);
     expect(requester.asks, 0);
-    await tester.pump(TodayCheckIn.shimmy);
+    await tester.pump(TodayCheckIn.reaction);
     await tester.pumpAndSettle();
     expect(requester.asks, 1);
     expect(store.askedAt, [3]);
@@ -139,7 +139,7 @@ void main() {
   });
 
   Future<void> land(WidgetTester tester) async {
-    await tester.pump(TodayCheckIn.shimmy);
+    await tester.pump(TodayCheckIn.reaction);
     await tester.pumpAndSettle();
   }
 

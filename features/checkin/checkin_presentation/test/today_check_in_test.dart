@@ -5,6 +5,7 @@ import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:checkin_presentation/src/check_in_line.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
@@ -85,6 +86,8 @@ void main() {
 
     final logged = find.byKey(const Key('checkInButton_logged'));
     final answered = find.byKey(const Key('todayAnswered'));
+    String said(WidgetTester tester) =>
+        tester.widget<SteadySectionTitle>(answered).text;
 
     testWidgets('asks, over the week, with the three answers ready', (
       tester,
@@ -124,7 +127,7 @@ void main() {
 
       expect(repository.logCheckInCalls, [(today, CheckInStatus.logged)]);
       expect(logged, findsNothing);
-      expect(find.text('That’s tonight. Sleep well.'), findsOneWidget);
+      expect(checkInNightLines, contains(said(tester)));
       expect(
         tester.widget<CairnWeek>(find.byType(CairnWeek)).days.last.status,
         LoggingStatus.logged,
@@ -132,22 +135,43 @@ void main() {
       expect(done, 1);
     });
 
-    testWidgets('every answer gets the same words', (tester) async {
+    testWidgets('every answer gets the same line and the same reaction', (
+      tester,
+    ) async {
+      final lines = <String>{};
+      final reactions = <String>{};
       for (final status in CheckInStatus.values) {
         await tester.pumpWidget(const SizedBox());
         repository = FakeCheckInRepository();
-        await show(tester);
+        await show(tester, now: DateTime(2026, 10, 22, 14));
         await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
+        await tester.pump();
+        // There as soon as the answer is saved.
+        lines.add(said(tester));
+        final frames = <int>[];
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          frames.add(
+            tester
+                .widget<PosedTortoise>(find.byType(PosedTortoise))
+                .pose
+                .hashCode,
+          );
+        }
+        expect(frames.toSet().length, greaterThan(20));
+        reactions.add(frames.join(','));
         await tester.pumpAndSettle();
-        expect(find.text('That’s tonight. Sleep well.'), findsOneWidget);
+        lines.add(said(tester));
       }
+      expect(lines, hasLength(1));
+      expect(reactions, hasLength(1));
     });
 
-    testWidgets('before the evening, nobody is sent to sleep', (tester) async {
-      await show(tester, now: DateTime(2026, 10, 22, 14));
+    testWidgets('until 9 PM, nobody is sent to sleep', (tester) async {
+      await show(tester, now: DateTime(2026, 10, 22, 20, 59));
       await tester.tap(logged);
       await tester.pumpAndSettle();
-      expect(find.text('That’s today’s stone.'), findsOneWidget);
+      expect(checkInDayLines, contains(said(tester)));
     });
 
     testWidgets('Change brings the answers back, and saves another', (
@@ -156,6 +180,7 @@ void main() {
       await show(tester);
       await tester.tap(logged);
       await tester.pumpAndSettle();
+      final line = said(tester);
       await tester.tap(find.byKey(const Key('checkInChange')));
       await tester.pumpAndSettle();
       expect(logged, findsOneWidget);
@@ -163,7 +188,7 @@ void main() {
       await tester.tap(find.byKey(const Key('checkInButton_partial')));
       await tester.pumpAndSettle();
       expect(repository.logCheckInCalls.last, (today, CheckInStatus.partial));
-      expect(answered, findsOneWidget);
+      expect(said(tester), line);
     });
 
     testWidgets('a failed save keeps the answers and says so', (tester) async {
@@ -227,6 +252,21 @@ void main() {
         expect(tester.getRect(last).bottom, lessThan(tester.getRect(spot).top));
         await tester.tap(last);
         expect(opened, 1);
+      });
+
+      testWidgets('there is no pile to talk about on its first day', (
+        tester,
+      ) async {
+        // Both lines would come round in eleven Fridays.
+        for (var week = 0; week < 11; week++) {
+          await tester.pumpWidget(const SizedBox());
+          final now = DateTime(2026, 10, 16 + 7 * week, 14);
+          await show(tester, now: now);
+          await tester.tap(logged);
+          await tester.pumpAndSettle();
+          expect(checkInDayLines, contains(said(tester)));
+          expect(checkInPileLines, isNot(contains(said(tester))));
+        }
       });
 
       testWidgets('without a recap to open, the hill is empty', (tester) async {

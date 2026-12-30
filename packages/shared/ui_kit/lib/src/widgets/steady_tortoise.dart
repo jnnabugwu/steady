@@ -25,9 +25,10 @@ import 'package:ui_kit/src/design_tokens.dart';
 ///   eye and no smile or catchlight. The small form also drops the space
 ///   above the shell that holds the stones, so it's wider for its height.
 ///
-/// One calm expression, always: the tortoise is never sad or hurt, and its
-/// stones never fall (product doc §1, no shame visuals). No streak or
-/// weight imagery.
+/// His face is calm here. A check-in makes him happy for a moment
+/// ([tortoiseCheckInAt]): **he's glad you showed up, he never judges the
+/// answer, and he never looks sad** (product doc §1, no shame visuals). His
+/// stones never fall. No streak or weight imagery.
 ///
 /// Screen readers get one label ([semanticsLabel], or
 /// [defaultSemanticsLabel]); the painted parts are excluded from
@@ -285,6 +286,22 @@ abstract final class _Geometry {
   static Path smile() => Path()
     ..moveTo(80.2, 67.4)
     ..quadraticBezierTo(82.8, 69.2, 85.4, 67.4);
+
+  /// A wider smile, for his happy face.
+  static Path happySmile() => Path()
+    ..moveTo(80.6, 67)
+    ..quadraticBezierTo(83.4, 71.2, 86.6, 66.8);
+
+  /// The eye curved up, for his happy face.
+  static Path happyEye() => Path()
+    ..moveTo(80.8, 63.6)
+    ..relativeQuadraticBezierTo(2.7, -4.2, 5.4, 0);
+
+  static final cheek = Rect.fromCenter(
+    center: const Offset(79, 67),
+    width: 4.6,
+    height: 3,
+  );
 }
 
 /// A dropping stone's pose at [t] (0 to 1): it falls (ease-in) for the
@@ -419,7 +436,7 @@ class _TortoisePainter extends CustomPainter {
   void _paintBody(Canvas canvas) {
     Paint fill(Color color) => Paint()..color = color;
 
-    if (tail) {
+    if (tail && pose.tail) {
       canvas.drawPath(_Geometry.tail(), fill(SteadyColors.mascotSage));
     }
     // The legs lift on their own (a step, a tuck in the air).
@@ -481,30 +498,51 @@ class _TortoisePainter extends CustomPainter {
         _Geometry.headCenter,
         _Geometry.headRadius,
         fill(SteadyColors.mascotSage),
-      )
-      ..drawCircle(
-        _Geometry.eyeCenter,
-        small ? _Geometry.smallEyeRadius : _Geometry.eyeRadius,
-        fill(SteadyColors.bgBase),
       );
-    if (!small) {
-      canvas
-        ..drawCircle(
-          _Geometry.catchlightCenter,
-          _Geometry.catchlightRadius,
-          fill(SteadyColors.textPrimary),
-        )
-        ..drawPath(
-          _Geometry.smile(),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.9
-            ..strokeCap = StrokeCap.round
-            ..color = SteadyColors.mascotSageDeep,
-        );
+    if (pose.cheeks > 0) {
+      const color = SteadyColors.mascotCheek;
+      canvas.drawOval(
+        _Geometry.cheek,
+        Paint()..color = color.withValues(alpha: color.a * pose.cheeks),
+      );
+    }
+    if (pose.happy) {
+      _paintHappyFace(canvas);
+    } else {
+      _paintCalmFace(canvas);
     }
     canvas.restore();
   }
+
+  void _paintCalmFace(Canvas canvas) {
+    canvas.drawCircle(
+      _Geometry.eyeCenter,
+      small ? _Geometry.smallEyeRadius : _Geometry.eyeRadius,
+      Paint()..color = SteadyColors.bgBase,
+    );
+    if (small) return;
+    canvas.drawCircle(
+      _Geometry.catchlightCenter,
+      _Geometry.catchlightRadius,
+      Paint()..color = SteadyColors.textPrimary,
+    );
+    _stroke(canvas, _Geometry.smile(), 0.9, SteadyColors.mascotSageDeep);
+  }
+
+  void _paintHappyFace(Canvas canvas) {
+    _stroke(canvas, _Geometry.happyEye(), 1.5, SteadyColors.bgBase);
+    _stroke(canvas, _Geometry.happySmile(), 1.2, SteadyColors.mascotSmile);
+  }
+
+  static void _stroke(Canvas canvas, Path path, double width, Color color) =>
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round
+          ..color = color,
+      );
 
   @override
   bool shouldRepaint(_TortoisePainter oldDelegate) =>
@@ -539,8 +577,8 @@ class _StonePainter extends CustomPainter {
   bool shouldRepaint(_StonePainter oldDelegate) => oldDelegate.index != index;
 }
 
-/// How the tortoise's parts are posed in one frame of a dance (#316), in the
-/// drawing's own units (the tortoise is about 100 wide). [rest] is the usual
+/// How the tortoise's parts are posed in one frame of a dance (#316) or a
+/// reaction (#517), and the face he has in it, in the drawing's own units (the tortoise is about 100 wide). [rest] is the usual
 /// tortoise. The stones follow the body, then move by their own offsets, so
 /// they can lag a beat behind.
 @immutable
@@ -560,6 +598,9 @@ class TortoisePose {
     this.stoneDx = const [0, 0, 0],
     this.stoneDy = const [0, 0, 0],
     this.stoneAngle = const [0, 0, 0],
+    this.happy = false,
+    this.cheeks = 0,
+    this.tail = true,
   });
 
   /// Standing still.
@@ -604,6 +645,15 @@ class TortoisePose {
   /// Each stone's own rocking, in radians.
   final List<double> stoneAngle;
 
+  /// Whether he has his happy face: eyes curved up and a wider smile.
+  final bool happy;
+
+  /// How pink his cheeks are, 0 to 1.
+  final double cheeks;
+
+  /// Whether his tail shows, where it's drawn at all.
+  final bool tail;
+
   @override
   bool operator ==(Object other) =>
       other is TortoisePose &&
@@ -619,7 +669,10 @@ class TortoisePose {
       other.shadowScale == shadowScale &&
       _same(other.stoneDx, stoneDx) &&
       _same(other.stoneDy, stoneDy) &&
-      _same(other.stoneAngle, stoneAngle);
+      _same(other.stoneAngle, stoneAngle) &&
+      other.happy == happy &&
+      other.cheeks == cheeks &&
+      other.tail == tail;
 
   @override
   int get hashCode => Object.hash(
@@ -636,6 +689,9 @@ class TortoisePose {
     Object.hashAll(stoneDx),
     Object.hashAll(stoneDy),
     Object.hashAll(stoneAngle),
+    happy,
+    cheeks,
+    tail,
   );
 
   static bool _same(List<double> a, List<double> b) {
@@ -722,6 +778,7 @@ class PosedTortoise extends StatelessWidget {
     this.size = 120,
     this.stones = SteadyTortoise.maxStones,
     this.tail = false,
+    this.semanticsLabel = 'A tortoise dancing',
     super.key,
   });
 
@@ -737,12 +794,15 @@ class PosedTortoise extends StatelessWidget {
   /// Whether to draw the tail.
   final bool tail;
 
+  /// What screen readers hear.
+  final String semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
       image: true,
-      label: 'A tortoise dancing',
+      label: semanticsLabel,
       excludeSemantics: true,
       child: CustomPaint(
         size: Size(SteadyTortoise.widthFor(size), size),

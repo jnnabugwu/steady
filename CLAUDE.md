@@ -558,8 +558,8 @@ Health" pill (`TodayMetricTiles.onConnectHealth`, which `HomeRoute` wires to
 **Today is one landscape, with no cards (#492).** `TodayCheckIn` (checkin_presentation) is the check-in and the
 week in one scene: the header (the date, the bell, the gear) in the sky, the question as the title, the week's
 promise under it, then this week's boulders and Charles standing on the ground, and the answers right below.
-**The answers are always out** (`checkInButton_<status>`): one tap logs, the boulder settles, he shimmies, and
-they become one quiet line (`todayAnswered`) with Change. There's no greeting, and no counts, letters or calories
+**The answers are always out** (`checkInButton_<status>`): one tap logs, the boulder settles, he's glad, and
+they become one line of his (`todayAnswered`) with Change. There's no greeting, and no counts, letters or calories
 beside the boulders. `SteadyLandscape` (`ui_kit`) draws the sky, the hill and the ground (`sky`, `hill`,
 `bgScreen`) and paints the sky above the top edge too, for a pull past the top. The boulders scale down on a short
 screen and with large text, and past 1.15× the quote moves under the answers. On Friday the ground is empty but
@@ -1097,7 +1097,7 @@ both need new words, and the announcement a new id. Agreeing sends their week at
   Friday to Thursday week with a stone every day: `stickersEarned` (`groups_domain`, pure). `StickerUnlocks`
   works it out in each `GroupsWeekSync` run, so only for someone in a group, and keeps it for good in
   `stickers.json` (device-only, §7); deleting group data forgets it. `NewStickers` (`app/lib/new_stickers.dart`)
-  wraps Today and shows `NewStickersSheet` once, after the stone and the shimmy (`stoneLandingProvider`),
+  wraps Today and shows `NewStickersSheet` once, after the stone and his reaction (`stoneLandingProvider`),
   never after "Not today". "Choose a friend" opens a group, where the wave sheet starts on the new one
   (`stickerToSendProvider`). A new pack goes at the end of `unlockOrder`, its IDs on the server first, like the cozy pack (#475), which Charles mentions once on Today (`cozyPackAnnouncement`) to people in a group (`groupsNoticesProvider`'s last read, no request). A `WaveExtra` ID this version doesn't know is a plain wave, never an error. The
   words match steady-backend's `src/groups/wave-extras.ts`: change both. Received ones are read for today
@@ -1192,8 +1192,9 @@ carrying the icon's three stones (tan, mauve, blue), drawn with a `CustomPainter
 or image assets. Its colours are `SteadyColors.mascot*` tokens plus existing ones. It takes
 a `size` (its height) and `stones` (0–3); a stone added drops into place, and just appears
 with reduced motion. Below 48 px it drops the stones (the small form). It has one
-semantics label. One calm expression only: never sad, the stones never fall, and no streak
-or weight imagery. `stoneRect` and `TortoiseStone` let a screen move a stone by hand and
+semantics label. **His rule (#517): he's glad you showed up, he never judges the answer, and he never
+looks sad.** The stones never fall; no streak or weight imagery. What he does is poses at a moment in time
+(`TortoisePose`, `tortoise_moods.dart`); the Story card, the film and the stickers keep his calm face. `stoneRect` and `TortoiseStone` let a screen move a stone by hand and
 land it where the tortoise carries it. Onboarding's screen 1 does that (`FirstStone`: the
 first stone lands on its back), and screen 10 sets the tortoise beside the cairn. The
 header's small `OnboardingCairn` stays on screens 1–9; screen 10's header keeps only its
@@ -1207,8 +1208,9 @@ Full cairn, the cozy pack) are the ones #473 to #475 use; the rest wait for late
 in the app offers them. Not the paused photo stickers (`app/lib/stickers.dart`).
 
 **He stands beside this week's boulders on Today, and on the check-in screen's card** (`CheckInTortoise`,
-checkin_presentation), and does one 3-second Shimmy after each saved check-in, the same for logged,
-partial and skipped. With Reduce Motion on he stays still.
+checkin_presentation). After each saved check-in he looks up, hops and shimmies with a happy face (3.4 s), and
+says one line (`checkInLine`, by date, night lines from 9 PM): **the same for logged, partial and skipped**.
+With Reduce Motion on only his face changes.
 
 ---
 
