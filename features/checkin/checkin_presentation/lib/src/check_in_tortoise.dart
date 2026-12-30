@@ -11,6 +11,9 @@ enum CharlesMood {
 
   /// Eyes shut, head low, z's drifting up.
   asleep,
+
+  /// Turned to the empty place on his left, neck out for a look (#520).
+  curious,
 }
 
 /// The tortoise standing on top of the check-in card, or beside the cairn on
@@ -109,6 +112,9 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
 
   bool _still = false;
 
+  /// The way he faces through a check-in or a stretch: the way he was.
+  double _facing = 1;
+
   /// The boulder's landing, for the haptic.
   Timer? _landing;
 
@@ -130,13 +136,16 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
   @override
   void didUpdateWidget(CheckInTortoise oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // The first check-in of a week also changes his mood: he reacts from
+    // where he was, not from the new one.
+    final before = _pose(oldWidget.mood);
     if (widget.mood != oldWidget.mood) {
       _changeMood(oldWidget.mood);
     } else if (widget.idles != oldWidget.idles) {
       _breathe();
     }
     if (widget.dances > oldWidget.dances) {
-      _checkedIn();
+      _checkedIn(before);
     } else if (widget.stretches > oldWidget.stretches &&
         widget.idles &&
         !_still) {
@@ -145,13 +154,14 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
     }
   }
 
-  void _checkedIn() {
+  void _checkedIn(TortoisePose before) {
     _landing?.cancel();
     _happy?.cancel();
     _happy = null;
     if (_still) {
       // The boulder is just there, so there's nothing to wait for.
       unawaited(HapticFeedback.lightImpact());
+      _facing = before.facing < 0 ? -1 : 1;
       _happy = Timer(
         CheckInTortoise.stillDuration,
         () => setState(() => _happy = null),
@@ -162,16 +172,18 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
       CairnWeek.dropDuration,
       () => unawaited(HapticFeedback.lightImpact()),
     );
-    _start(_Act.checkIn);
+    _start(_Act.checkIn, from: before);
   }
 
-  /// Starts [act], or goes back to his mood with `null`, from wherever he is.
-  void _start(_Act? act) {
-    final from = _pose(widget.mood);
+  /// Starts [act], or goes back to his mood with `null`, [from] wherever he
+  /// is.
+  void _start(_Act? act, {TortoisePose? from}) {
+    final start = from ?? _pose(widget.mood);
     setState(() {
       _act = act;
+      _facing = start.facing < 0 ? -1 : 1;
       _moveOnFrom(
-        from,
+        start,
         over: act == null && widget.mood == CharlesMood.asleep
             ? tortoiseDozeOff
             : tortoiseWake,
@@ -217,6 +229,7 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
       ..duration = switch (widget.mood) {
         CharlesMood.calm => tortoiseCalmCycle,
         CharlesMood.asleep => tortoiseAsleepCycle,
+        CharlesMood.curious => tortoiseCuriousCycle,
       }
       ..repeat();
   }
@@ -252,12 +265,16 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
         _secondsOf(_breath),
       ),
       CharlesMood.asleep => tortoiseAsleepStill,
+      CharlesMood.curious when breathing => tortoiseCuriousAt(
+        _secondsOf(_breath),
+      ),
+      CharlesMood.curious => tortoiseCuriousStill,
     };
     final seconds = _secondsOf(_doing);
     final now = switch (_act) {
       null => base,
-      _Act.checkIn => tortoiseCheckInAt(seconds),
-      _Act.stretch => tortoiseStretchAt(seconds),
+      _Act.checkIn => tortoiseCheckInAt(seconds, facing: _facing),
+      _Act.stretch => tortoiseStretchAt(seconds, facing: _facing),
       _Act.tappedAwake => tortoiseTappedAwakeAt(base, seconds),
       _Act.tappedAsleep => tortoiseTappedAsleepAt(base, seconds),
     };
@@ -269,7 +286,9 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
   }
 
   Widget _tortoise() {
-    final pose = _happy != null ? tortoiseHappyStill : _pose(widget.mood);
+    final pose = _happy != null
+        ? TortoisePose(happy: true, cheeks: 1, facing: _facing)
+        : _pose(widget.mood);
     if (pose == TortoisePose.rest) {
       return SteadyTortoise(size: widget.height, stones: widget.stones);
     }

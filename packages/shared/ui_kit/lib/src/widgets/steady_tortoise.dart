@@ -321,6 +321,15 @@ abstract final class _Geometry {
   static const zFrom = Offset(89, 52);
   static const zTo = Offset(94, 37);
 
+  /// His neck, when he stretches it out (#520): behind his head and shell.
+  static final outNeck = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(63, 61.6, 20, 8),
+    const Radius.circular(4),
+  );
+
+  /// How far his head and neck go, stretched all the way out.
+  static const reach = Offset(8, 1.6);
+
   /// The thought bubble (#519): a cloud, two puffs on the way up to it, and
   /// three dots. It grows from the lowest puff.
   static const bubbleFrom = Offset(86, 53);
@@ -432,6 +441,14 @@ class _TortoisePainter extends CustomPainter {
       ..save()
       ..scale(size.height / view.height)
       ..translate(-view.left, -view.top);
+    if (pose.facing != 1) {
+      // He turns about his middle. Never quite edge on, where he'd vanish.
+      final facing = pose.facing.abs() < 0.05 ? 0.05 : pose.facing;
+      canvas
+        ..translate(view.center.dx, 0)
+        ..scale(facing, 1)
+        ..translate(-view.center.dx, 0);
+    }
     _paintShadow(canvas);
     // The body and the stones it carries move together, then the stones a
     // beat behind (the pose's own offsets).
@@ -540,6 +557,13 @@ class _TortoisePainter extends CustomPainter {
     if (tail && pose.tail) {
       canvas.drawPath(_Geometry.tail(), fill(SteadyColors.mascotSage));
     }
+    final reach = _Geometry.reach * pose.reach;
+    if (pose.reach > 0) {
+      canvas.drawRRect(
+        _Geometry.outNeck.shift(reach),
+        fill(SteadyColors.mascotNeck),
+      );
+    }
     // The legs lift on their own (a step, a tuck in the air).
     canvas
       ..save()
@@ -597,7 +621,7 @@ class _TortoisePainter extends CustomPainter {
       ..restore()
       // The head nods and shakes about the neck.
       ..save()
-      ..translate(pose.headDx, pose.headDy)
+      ..translate(pose.headDx + reach.dx, pose.headDy + reach.dy)
       ..translate(_Geometry.neck.dx, _Geometry.neck.dy)
       ..rotate(pose.headNod)
       ..translate(-_Geometry.neck.dx, -_Geometry.neck.dy)
@@ -764,6 +788,8 @@ class TortoisePose {
     this.eyeDx = 0,
     this.eyeDy = 0,
     this.thought,
+    this.reach = 0,
+    this.facing = 1,
   });
 
   /// [t] of the way (0 to 1) from [a] to [b], so he moves from one thing to
@@ -816,6 +842,8 @@ class TortoisePose {
           three: (to ?? from)!.three,
         ),
       },
+      reach: mix(a.reach, b.reach),
+      facing: mix(a.facing, b.facing),
     );
   }
 
@@ -897,6 +925,13 @@ class TortoisePose {
   /// The bubble over him while he thinks, or `null` for none.
   final TortoiseThought? thought;
 
+  /// How far out his neck is, 0 to 1.
+  final double reach;
+
+  /// Which way he faces: 1 is right, -1 is left, and between them he's
+  /// turning.
+  final double facing;
+
   /// This pose with his head and eye somewhere else, for a small reaction
   /// on top of whatever he's doing.
   TortoisePose withHead({
@@ -930,6 +965,8 @@ class TortoisePose {
     eyeDx: eyeDx,
     eyeDy: eyeDy,
     thought: thought,
+    reach: reach,
+    facing: facing,
   );
 
   @override
@@ -959,7 +996,9 @@ class TortoisePose {
       listEquals(other.zs, zs) &&
       other.eyeDx == eyeDx &&
       other.eyeDy == eyeDy &&
-      other.thought == thought;
+      other.thought == thought &&
+      other.reach == reach &&
+      other.facing == facing;
 
   @override
   int get hashCode => Object.hashAll([
@@ -988,6 +1027,8 @@ class TortoisePose {
     eyeDx,
     eyeDy,
     thought,
+    reach,
+    facing,
   ]);
 
   static bool _same(List<double> a, List<double> b) {

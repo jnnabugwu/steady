@@ -338,6 +338,93 @@ void main() {
       });
     });
 
+    group('an empty week (#520)', () {
+      CharlesMood mood(WidgetTester tester) =>
+          tester.widget<CheckInTortoise>(find.byType(CheckInTortoise)).mood;
+
+      void week(List<LoggingStatus?> days) => metrics = FakeMetricsRepository(
+        onGetRange: (_, _) => Ok([
+          for (final (i, status) in days.indexed)
+            DailyMetric(
+              date: DateTime(2026, 10, 16 + i),
+              loggingStatus: status,
+              caloriesEaten: 1800,
+            ),
+        ]),
+      );
+
+      testWidgets('he is curious on its first day, and calm once it is '
+          'answered, whatever the answer', (tester) async {
+        for (final status in CheckInStatus.values) {
+          await tester.pumpWidget(const SizedBox());
+          repository = FakeCheckInRepository();
+          week([]);
+          await show(tester, now: DateTime(2026, 10, 16, 14));
+          expect(mood(tester), CharlesMood.curious);
+          await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
+          await tester.pumpAndSettle();
+          expect(mood(tester), CharlesMood.calm);
+        }
+      });
+
+      testWidgets('later in a week with no boulders too, food logged or not', (
+        tester,
+      ) async {
+        week([null, null, null]);
+        await show(tester, now: DateTime(2026, 10, 18, 14));
+        expect(mood(tester), CharlesMood.curious);
+      });
+
+      testWidgets('not with a boulder, a "Not today" included', (tester) async {
+        week([LoggingStatus.skipped]);
+        await show(tester, now: DateTime(2026, 10, 17, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('not when today is already answered', (tester) async {
+        repository = FakeCheckInRepository(
+          onGetStatus: (_) => const Ok(CheckInStatus.partial),
+        );
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('asleep from 9 PM, never curious', (tester) async {
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 20, 59));
+        expect(mood(tester), CharlesMood.curious);
+        for (final hour in [0, 5, 21, 23]) {
+          await tester.pumpWidget(const SizedBox());
+          await show(tester, now: DateTime(2026, 10, 16, hour));
+          expect(mood(tester), CharlesMood.asleep, reason: '$hour');
+        }
+      });
+
+      testWidgets('not when the week could not be read', (tester) async {
+        metrics = FakeMetricsRepository(
+          onGetRange: (_, _) =>
+              const Err(PlatformChannelFailure('no', code: 'E_IO')),
+        );
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('with his neck out he stays clear of the boulders', (
+        tester,
+      ) async {
+        await loadGoldenFonts();
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        final box = tester.getRect(find.byType(CheckInTortoise));
+        // Mirrored and stretched out, his head goes 5 of 64 units past it.
+        expect(
+          tester.getRect(find.byKey(const Key('checkInCairn'))).right,
+          lessThan(box.left - box.height * 5 / 64),
+        );
+      });
+    });
+
     group('a new week', () {
       final friday = DateTime(2026, 10, 16, 21);
       setUp(() {

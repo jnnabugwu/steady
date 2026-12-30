@@ -17,8 +17,8 @@ const tortoiseHappyStill = TortoisePose(happy: true, cheeks: 1);
 
 /// His reaction to a check-in (#517), [seconds] in: he looks up as the
 /// boulder lands, crouches, hops once and shimmies, happy from the hop on.
-/// The same whatever the answer was.
-TortoisePose tortoiseCheckInAt(double seconds) {
+/// The same whatever the answer was. He keeps [facing] the way he was.
+TortoisePose tortoiseCheckInAt(double seconds, {double facing = 1}) {
   final t = seconds;
   double at(List<(double, double)> keys) => _track(t, keys);
   final hop = at([(0.5, 0), (0.665, 1), (0.83, 0)]);
@@ -55,6 +55,7 @@ TortoisePose tortoiseCheckInAt(double seconds) {
     happy: t >= 0.5 && t < 3.3,
     cheeks: at([(0.5, 0), (0.7, 1), (3.1, 1), (3.4, 0)]),
     tail: t < 0.3 || t >= 3.1,
+    facing: facing,
   );
 }
 
@@ -154,8 +155,8 @@ TortoisePose tortoiseTappedAsleepAt(TortoisePose base, double seconds) {
 const tortoiseStretchDuration = Duration(milliseconds: 2600);
 
 /// His morning stretch (#518), [seconds] in: he rises on his legs, puts his
-/// head back and yawns.
-TortoisePose tortoiseStretchAt(double seconds) {
+/// head back and yawns. He keeps [facing] the way he was.
+TortoisePose tortoiseStretchAt(double seconds, {double facing = 1}) {
   final back = _track(seconds, const [(0, 0), (0.83, 1), (1.6, 1), (2.07, 0)]);
   return TortoisePose(
     scaleY: _track(seconds, const [
@@ -169,6 +170,7 @@ TortoisePose tortoiseStretchAt(double seconds) {
     headNod: -_radians(16) * back,
     eyeOpen: _track(seconds, const [(0.27, 1), (0.37, 0), (2, 0), (2.1, 1)]),
     yawn: _track(seconds, const [(0.33, 0), (0.8, 1), (1.53, 1), (1.9, 0)]),
+    facing: facing,
   );
 }
 
@@ -211,6 +213,44 @@ final tortoiseThinkingStill = TortoisePose(
   eyeDx: 0.6,
   eyeDy: -0.7,
   thought: (shown: 1, one: 1, two: 1, three: 1),
+);
+
+/// One look of [tortoiseCuriousAt], with the rest after it.
+const tortoiseCuriousCycle = Duration(milliseconds: 5200);
+
+const _curiousNod = 5.7;
+const _curiousEye = 1.2;
+
+/// Curious (#520), [seconds] in: facing the empty place on his left, he
+/// stretches his neck out, tilts his head for a second look, then draws back
+/// and rests. Interested, never waiting.
+TortoisePose tortoiseCuriousAt(double seconds) {
+  final out = _track(seconds, const [(0.4, 0), (1.2, 1), (3.8, 1), (4.5, 0)]);
+  return TortoisePose(
+    facing: -1,
+    reach: out,
+    shell: _mix(0.99, 1.014, _breath(seconds, tortoiseCuriousCycle)),
+    headNod: _radians(
+      _track(seconds, const [
+        (0.4, 0),
+        (1.2, _curiousNod),
+        (1.97, _curiousNod),
+        (2.4, -8),
+        (3.1, -8),
+        (3.8, 0),
+      ]),
+    ),
+    eyeScale: _mix(1, _curiousEye, out),
+    eyeOpen: _blinks(seconds, const [1.65], 0.25),
+  );
+}
+
+/// Curious with no movement, for Reduce Motion: his neck out.
+final tortoiseCuriousStill = TortoisePose(
+  facing: -1,
+  reach: 1,
+  headNod: _radians(_curiousNod),
+  eyeScale: _curiousEye,
 );
 
 double _seconds(Duration d) => d.inMilliseconds / 1000;

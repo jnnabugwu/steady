@@ -170,6 +170,50 @@ void main() {
     semantics.dispose();
   });
 
+  group('curious (#520)', () {
+    const curious = CharlesMood.curious;
+
+    testWidgets('a check-in: he reacts still facing the place, then turns '
+        'back, calm', (tester) async {
+      await tester.pumpWidget(host(0, mood: curious));
+      expect(pose(tester), tortoiseCuriousStill);
+
+      // The answer ends the empty week in the same moment.
+      await tester.pumpWidget(host(1));
+      await tester.pump();
+      await tester.pump(seconds * 2);
+      expect(pose(tester), tortoiseCheckInAt(2, facing: -1));
+      await tester.pumpAndSettle();
+      expect(find.byType(SteadyTortoise), findsOneWidget);
+    });
+
+    testWidgets('looks out and draws back, over and over', (tester) async {
+      await tester.pumpWidget(host(0, mood: curious, idles: true));
+      await tester.pump();
+      await tester.pump(seconds * 2);
+      expect(pose(tester).reach, 1);
+      await tester.pump(seconds * 3);
+      expect(pose(tester).reach, 0);
+      await tester.pump(seconds * 2);
+      expect(pose(tester).reach, 1);
+    });
+
+    testWidgets('with reduced motion: neck out and still; a check-in changes '
+        'his face, still facing it', (tester) async {
+      await tester.pumpWidget(
+        host(0, mood: curious, idles: true, reducedMotion: true),
+      );
+      expect(pose(tester), tortoiseCuriousStill);
+      expect(tester.hasRunningAnimations, isFalse);
+      await tester.pumpWidget(host(1, idles: true, reducedMotion: true));
+      expect(pose(tester).happy, isTrue);
+      expect(pose(tester).facing, -1);
+      expect(pose(tester).reach, 0);
+      await tester.pump(CheckInTortoise.stillDuration);
+      expect(find.byType(SteadyTortoise), findsOneWidget);
+    });
+  });
+
   testWidgets('a check-in takes over from the morning stretch', (tester) async {
     await tester.pumpWidget(host(0, idles: true));
     await tester.pumpWidget(host(0, idles: true, stretches: 1));

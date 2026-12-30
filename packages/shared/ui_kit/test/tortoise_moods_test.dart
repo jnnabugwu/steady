@@ -149,6 +149,56 @@ void main() {
     });
   });
 
+  group('curious (#520)', () {
+    test('out for a look, a second one, back in, then a rest', () {
+      for (final (at, reach) in [
+        (0.0, 0.0),
+        (.4, 0.0),
+        (1.2, 1.0),
+        (3.8, 1.0),
+        (4.5, 0.0),
+        (5.2, 0.0),
+      ]) {
+        expect(
+          tortoiseCuriousAt(at).reach,
+          closeTo(reach, 1e-9),
+          reason: '$at',
+        );
+      }
+      expect(tortoiseCuriousAt(1.5).headNod, greaterThan(0));
+      expect(tortoiseCuriousAt(2.7).headNod, lessThan(0));
+      expect(tortoiseCuriousAt(1.65).eyeOpen, closeTo(0, 1e-9));
+      expect(tortoiseCuriousAt(1.3).eyeScale, 1.2);
+    });
+
+    test('always faces the empty place on his left', () {
+      for (var t = 0.0; t < 5.2; t += .1) {
+        expect(tortoiseCuriousAt(t).facing, -1);
+      }
+      expect(tortoiseCuriousStill.facing, -1);
+      expect(tortoiseCuriousStill.reach, 1);
+      expect(tortoiseCheckInAt(2, facing: -1).facing, -1);
+    });
+
+    testWidgets('facing left is his mirror image, neck and all', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: PosedTortoise(pose: tortoiseCuriousStill)),
+        ),
+      );
+      expect(
+        find.byType(CustomPaint),
+        paints
+          ..scale()
+          ..scale(x: -1, y: 1)
+          ..rrect(color: SteadyColors.mascotNeck),
+      );
+    });
+  });
+
   test('the Story card and the film dance with his usual face', () {
     for (final dance in TortoiseDance.values) {
       for (var f = 0; f < 72; f++) {
