@@ -26,7 +26,7 @@ import 'package:ui_kit/src/design_tokens.dart';
 ///   above the shell that holds the stones, so it's wider for its height.
 ///
 /// His face is calm here. A check-in makes him happy for a moment
-/// ([tortoiseCheckInAt]): **he's glad you showed up, he never judges the
+/// (`tortoiseCheckInAt`): **he's glad you showed up, he never judges the
 /// answer, and he never looks sad** (product doc §1, no shame visuals). His
 /// stones never fall. No streak or weight imagery.
 ///
@@ -578,8 +578,9 @@ class _StonePainter extends CustomPainter {
 }
 
 /// How the tortoise's parts are posed in one frame of a dance (#316) or a
-/// reaction (#517), and the face he has in it, in the drawing's own units (the tortoise is about 100 wide). [rest] is the usual
-/// tortoise. The stones follow the body, then move by their own offsets, so
+/// reaction (#517), and the face he has in it, in the drawing's own units
+/// (the tortoise is about 100 wide). [rest] is the usual tortoise, with his
+/// calm face. The stones follow the body, then move by their own offsets, so
 /// they can lag a beat behind.
 @immutable
 class TortoisePose {
