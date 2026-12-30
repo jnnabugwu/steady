@@ -217,6 +217,13 @@ class _WorkoutSetupModuleState extends ConsumerState<WorkoutSetupModule> {
       final type = _typeOfItem[item.id];
       if (type != null && linked.add(type)) await link(type, item.id);
     }
+    // A row typed in by hand with a type's name stands for that type too.
+    for (final item in items) {
+      final type = workoutTypeNamed(item.name);
+      if (_typeOfItem[item.id] == null && type != null && linked.add(type)) {
+        await link(type, item.id);
+      }
+    }
     for (final type in _recorded) {
       if (linked.add(type)) await link(type, null);
     }

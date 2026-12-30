@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:workouts_domain/src/logged_workout.dart';
 import 'package:workouts_domain/src/workout_answer.dart';
 import 'package:workouts_domain/src/workout_plan.dart';
+import 'package:workouts_domain/src/workout_type_names.dart';
 
 part 'workouts_data.freezed.dart';
 
@@ -51,8 +52,26 @@ abstract class WorkoutsData with _$WorkoutsData {
   /// Replaces the plan. A link to an item that's gone becomes unlinked (the
   /// person is asked again), and answers for it are dropped. A workout
   /// logged toward it is kept, and counts under "Other" from then on.
+  ///
+  /// An item called what Health calls a type ("Tennis") gets that type's link
+  /// when the type has none, so its workouts count without a visit to "What
+  /// counts". A type that counts toward another item stays there. "Not in the
+  /// plan" stays too, unless the item is new or was just given that name: the
+  /// later choice wins. The file store reads through here with the plan
+  /// unchanged, which links a plan saved before this rule.
   WorkoutsData withPlan(WorkoutPlan next) {
     final ids = {for (final item in next.items) item.id};
+    final nextLinks = {
+      for (final e in links.entries)
+        if (e.value == null || ids.contains(e.value)) e.key: e.value,
+    };
+    for (final item in next.items) {
+      final type = workoutTypeNamed(item.name);
+      if (type == null || nextLinks[type] != null) continue;
+      final before = plan.itemById(item.id);
+      final justNamed = before == null || workoutTypeNamed(before.name) != type;
+      if (justNamed || !nextLinks.containsKey(type)) nextLinks[type] = item.id;
+    }
     return WorkoutsData(
       plan: next,
       logged: [
@@ -62,10 +81,7 @@ abstract class WorkoutsData with _$WorkoutsData {
           else
             w,
       ],
-      links: {
-        for (final e in links.entries)
-          if (e.value == null || ids.contains(e.value)) e.key: e.value,
-      },
+      links: nextLinks,
       answers: [
         for (final a in answers)
           if (ids.contains(a.planItemId)) a,

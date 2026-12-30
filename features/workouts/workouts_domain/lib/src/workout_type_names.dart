@@ -44,3 +44,13 @@ const Map<String, String> _names = {
 /// What a workout type is called on screen. [otherWorkoutType], or a code
 /// a later Steady names, reads as "Other workout", never as the raw code.
 String workoutTypeName(String code) => _names[code] ?? 'Other workout';
+
+/// The workout type called [name] on screen, ignoring case and spaces around
+/// it, or `null` when none is. "Other workout" names no type.
+String? workoutTypeNamed(String name) {
+  final wanted = name.trim().toLowerCase();
+  for (final MapEntry(key: code, value: name) in _names.entries) {
+    if (name.toLowerCase() == wanted) return code;
+  }
+  return null;
+}

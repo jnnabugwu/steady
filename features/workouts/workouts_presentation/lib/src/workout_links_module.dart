@@ -274,33 +274,75 @@ class _TypeRow extends StatelessWidget {
 }
 
 /// "Something new": the first workout type Apple Health has that the person
-/// hasn't chosen for ("Pickleball showed up in Apple Health. Does it count
-/// toward anything?"), with a chip for each plan item and "Not in the plan".
-/// Asked once: a choice, "Not in the plan" included, is kept
-/// (`linkWorkoutType`) and the type is never asked about again.
+/// hasn't chosen for, asked about with [WorkoutTypeQuestion]. Asked once: a
+/// choice, "Not in the plan" included, is kept.
 ///
 /// Renders nothing when there's nothing new, or no plan to count toward.
-/// The links screen shows it; Today can too.
-class NewWorkoutTypeCard extends ConsumerStatefulWidget {
+class NewWorkoutTypeCard extends ConsumerWidget {
   /// Creates the card.
   const NewWorkoutTypeCard({super.key});
 
   @override
-  ConsumerState<NewWorkoutTypeCard> createState() => _NewWorkoutTypeCardState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unlinked = ref.watch(unlinkedWorkoutTypesProvider).value;
+    final plan = ref.watch(workoutsControllerProvider).value?.plan;
+    if (unlinked == null || unlinked.isEmpty || plan == null || plan.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return GlassCard(
+      key: const Key('newWorkoutTypeCard'),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(WorkoutCopy.somethingNew, style: context.steadyType.cardTitle),
+          WorkoutTypeQuestion(
+            key: ValueKey('workoutTypeQuestion-${unlinked.first}'),
+            type: unlinked.first,
+            items: plan.items,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _NewWorkoutTypeCardState extends ConsumerState<NewWorkoutTypeCard> {
+/// "Pickleball showed up in Apple Health. Does it count toward anything?",
+/// with a chip for each plan item and "Not in the plan". A choice is saved at
+/// once (`linkWorkoutType`, WorkoutTypeLinked); a failed one says so and can
+/// be tapped again. "What counts" and Today's workouts card show it.
+class WorkoutTypeQuestion extends ConsumerStatefulWidget {
+  /// Creates the question about [type].
+  const WorkoutTypeQuestion({
+    required this.type,
+    required this.items,
+    super.key,
+  });
+
+  /// The workout type's code.
+  final String type;
+
+  /// The plan's items, to count toward.
+  final List<PlanItem> items;
+
+  @override
+  ConsumerState<WorkoutTypeQuestion> createState() =>
+      _WorkoutTypeQuestionState();
+}
+
+class _WorkoutTypeQuestionState extends ConsumerState<WorkoutTypeQuestion> {
   var _writing = false;
   Failure? _problem;
 
-  Future<void> _answer(String type, String? itemId) async {
+  Future<void> _answer(String? itemId) async {
     setState(() {
       _writing = true;
       _problem = null;
     });
     final result = await ref
         .read(workoutsControllerProvider.notifier)
-        .linkWorkoutType(type, itemId);
+        .linkWorkoutType(widget.type, itemId);
     if (!mounted) return;
     setState(() {
       _writing = false;
@@ -310,56 +352,41 @@ class _NewWorkoutTypeCardState extends ConsumerState<NewWorkoutTypeCard> {
 
   @override
   Widget build(BuildContext context) {
-    final unlinked = ref.watch(unlinkedWorkoutTypesProvider).value;
-    final plan = ref.watch(workoutsControllerProvider).value?.plan;
-    if (unlinked == null || unlinked.isEmpty || plan == null || plan.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final type = unlinked.first;
-    return GlassCard(
-      key: const Key('newWorkoutTypeCard'),
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Text(WorkoutCopy.somethingNew, style: context.steadyType.cardTitle),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 12,
+      children: [
+        Text(
+          WorkoutCopy.newTypeQuestion(workoutTypeName(widget.type)),
+          key: const Key('newWorkoutTypeQuestion'),
+          style: context.steadyType.body,
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in widget.items)
+              WorkoutChip(
+                key: Key('newWorkoutType-${item.id}'),
+                label: item.name,
+                selected: false,
+                onPressed: _writing ? null : () => unawaited(_answer(item.id)),
+              ),
+            WorkoutChip(
+              key: const Key('newWorkoutTypeNone'),
+              label: WorkoutCopy.notInPlan,
+              selected: false,
+              onPressed: _writing ? null : () => unawaited(_answer(null)),
+            ),
+          ],
+        ),
+        if (_problem case final failure?)
           Text(
-            WorkoutCopy.newTypeQuestion(workoutTypeName(type)),
-            key: const Key('newWorkoutTypeQuestion'),
+            WorkoutCopy.saveFailed(failure.message),
+            key: const Key('newWorkoutTypeFailed'),
             style: context.steadyType.body,
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final item in plan.items)
-                WorkoutChip(
-                  key: Key('newWorkoutType-${item.id}'),
-                  label: item.name,
-                  selected: false,
-                  onPressed: _writing
-                      ? null
-                      : () => unawaited(_answer(type, item.id)),
-                ),
-              WorkoutChip(
-                key: const Key('newWorkoutTypeNone'),
-                label: WorkoutCopy.notInPlan,
-                selected: false,
-                onPressed: _writing
-                    ? null
-                    : () => unawaited(_answer(type, null)),
-              ),
-            ],
-          ),
-          if (_problem case final failure?)
-            Text(
-              WorkoutCopy.saveFailed(failure.message),
-              key: const Key('newWorkoutTypeFailed'),
-              style: context.steadyType.body,
-            ),
-        ],
-      ),
+      ],
     );
   }
 }

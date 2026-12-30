@@ -100,6 +100,11 @@ class WorkoutWeekState {
       item.logged.any((w) => _midnight(w.date) == date) ||
       item.saidYes.any((a) => _midnight(a.date) == date);
 
+  /// The workout type recorded this week that the person hasn't chosen for,
+  /// to ask about: its workouts count toward nothing until they do. `null`
+  /// with no plan to count toward.
+  String? get typeToAskAbout => hasPlan ? week.unlinkedTypes.firstOrNull : null;
+
   /// The first plan item that's planned for today with nothing recorded and
   /// no "yes", and that [dismissed] (item ids) hasn't dropped: the one to
   /// ask about. `null` when there's no question.
