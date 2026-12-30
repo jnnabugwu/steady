@@ -1,3 +1,5 @@
+import 'package:checkin_domain/checkin_domain.dart' show CheckInStatus;
+
 /// A time of day for the evening reminder, 24-hour.
 typedef ReminderTime = ({int hour, int minute});
 
@@ -11,6 +13,7 @@ class OnboardingPromise {
     required this.load,
     required this.save,
     this.reminder,
+    this.checkIn,
   });
 
   /// A few promises to start from; a tap fills the field.
@@ -27,6 +30,30 @@ class OnboardingPromise {
 
   /// The evening reminder, or `null` where there isn't one.
   final OnboardingReminder? reminder;
+
+  /// Today's check-in, or `null` for none on screen 10.
+  final OnboardingCheckIn? checkIn;
+}
+
+/// Screen 10's check-in for today (#512): the real one, optional, saved the
+/// moment it's tapped.
+class OnboardingCheckIn {
+  /// Creates the wiring.
+  const OnboardingCheckIn({
+    required this.load,
+    required this.save,
+    required this.label,
+  });
+
+  /// Today's answer so far, or `null` for none (or one that can't be read).
+  final Future<CheckInStatus?> Function() load;
+
+  /// Saves today's answer; whether it was saved.
+  final Future<bool> Function(CheckInStatus status) save;
+
+  /// The check-in's own words for an answer, in a week with a promise or
+  /// without.
+  final String Function(CheckInStatus status, {required bool promised}) label;
 }
 
 /// Screen 10's evening reminder: offered on, asked for only when the person

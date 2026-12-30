@@ -66,7 +66,7 @@ final class ReminderSettingsControllerProvider
 }
 
 String _$reminderSettingsControllerHash() =>
-    r'374ec624d17e8a0e9241a4a42a5ec4a704943418';
+    r'793665d8b2efe16c2f23566cb3154c96b8a5467f';
 
 /// The check-in reminder's setting (#211), for Settings, Today's offer
 /// (#396), the promise editor and onboarding. Turning it on shows iOS's

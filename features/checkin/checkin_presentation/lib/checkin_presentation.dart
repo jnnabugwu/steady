@@ -1,6 +1,7 @@
 export 'src/cairn_week_card.dart';
 export 'src/check_in_card.dart';
 export 'src/check_in_controller.dart';
+export 'src/check_in_format.dart' show checkInLabel;
 export 'src/check_in_module.dart';
 export 'src/promise_editor.dart';
 export 'src/providers.dart';

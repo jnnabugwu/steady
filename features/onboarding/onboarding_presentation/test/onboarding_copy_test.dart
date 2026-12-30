@@ -82,6 +82,11 @@ List<String> _everyString() => [
   OnboardingCopy.firstWeekContinue,
   OnboardingCopy.cairnTitle,
   OnboardingCopy.cairnNext,
+  OnboardingCopy.cairnToday,
+  OnboardingCopy.checkInTitle,
+  OnboardingCopy.checkInReason,
+  OnboardingCopy.checkInSaved,
+  OnboardingCopy.checkInSaveFailed,
   OnboardingCopy.cairnSkipped,
   OnboardingCopy.goToToday,
   OnboardingCopy.aboutMeTitle,
@@ -93,6 +98,7 @@ List<String> _everyString() => [
   OnboardingCopy.aboutMeHardPartsHeading,
   OnboardingCopy.aboutMeVoiceHeading,
   OnboardingCopy.aboutMeNoteHeading,
+  OnboardingCopy.aboutMeNotSentYet,
 ];
 
 void main() {
@@ -114,6 +120,16 @@ void main() {
     for (final text in _everyString()) {
       expect(text, isNot(matches(banned)), reason: text);
     }
+  });
+
+  // Until #173 he isn't sent any of About me.
+  test('nothing says Charles already uses the answers', () {
+    final banned = RegExp('Charles plans|used by Charles');
+    for (final text in _everyString()) {
+      expect(text, isNot(matches(banned)), reason: text);
+    }
+    expect(OnboardingCopy.voiceReason, contains('can’t use it yet'));
+    expect(OnboardingCopy.aboutMeNotSentYet, contains('can’t use this yet'));
   });
 
   test('no body or goal questions', () {

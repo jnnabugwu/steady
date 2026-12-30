@@ -58,8 +58,12 @@ class ReminderSettingsController extends _$ReminderSettingsController {
   /// Asks iOS first (the sheet shows only if it never has). Only a yes
   /// turns the reminder on; a no stores it as off, so Today doesn't offer it
   /// again, and Settings points to iOS Settings.
+  ///
+  /// [askAgainOn] is a day to ask about in the evening even if it has a
+  /// check-in already ([ReminderSettings.askAgainOn]).
   Future<void> turnOnCheckInReminder({
     required ReminderAnsweredFrom from,
+    DateTime? askAgainOn,
   }) async {
     final current = state.value;
     if (!ref.mounted || state.isLoading || current == null) return;
@@ -76,6 +80,7 @@ class ReminderSettingsController extends _$ReminderSettingsController {
           ),
           permission: permission,
           answeredFrom: from,
+          askAgainOn: askAgainOn,
         );
     }
   }
@@ -118,8 +123,18 @@ class ReminderSettingsController extends _$ReminderSettingsController {
     ReminderSettings next, {
     required ReminderPermission permission,
     ReminderAnsweredFrom? answeredFrom,
+    DateTime? askAgainOn,
   }) async {
-    final saved = await ref.read(reminderSettingsRepositoryProvider).save(next);
+    final repository = ref.read(reminderSettingsRepositoryProvider);
+    // The sync may have cleared the stored day since this was read.
+    final stored = switch (await repository.read()) {
+      Ok(:final value) => value.askAgainOn,
+      Err() => null,
+    };
+    if (!ref.mounted) return;
+    final saved = await repository.save(
+      next.copyWith(askAgainOn: askAgainOn ?? stored),
+    );
     if (!ref.mounted) return;
     switch (saved) {
       case Ok(:final value):

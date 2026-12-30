@@ -99,7 +99,8 @@ class OnboardingModule extends ConsumerWidget {
   final Future<({bool morning, bool evening})?> Function()?
   onWorkoutRemindersRead;
 
-  /// Screen 9's weekly promise and screen 10's evening reminder (#403), or
+  /// Screen 9's weekly promise, and screen 10's check-in (#512) and evening
+  /// reminder (#403), or
   /// `null` where there are no promises: screen 9 is then "Your first week".
   final OnboardingPromise? promise;
 
@@ -533,6 +534,8 @@ class _FlowState extends ConsumerState<_Flow> {
         CairnReminderScreen(
           stones: _flow.cairn,
           reminder: promise!.reminder!,
+          checkIn: promise.checkIn,
+          readPromise: promise.load,
           busy: _busy,
           saveFailed: saveFailed,
           onFinish: _finish,

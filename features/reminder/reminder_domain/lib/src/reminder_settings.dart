@@ -17,6 +17,11 @@ abstract class ReminderSettings with _$ReminderSettings {
     required bool enabled,
     required int hour,
     required int minute,
+
+    /// A day (local midnight) that's asked about in the evening even though
+    /// it has a check-in: the one from onboarding was only about the day so
+    /// far (#512). Checking in again that day clears it.
+    DateTime? askAgainOn,
   }) = _ReminderSettings;
 
   const ReminderSettings._();
