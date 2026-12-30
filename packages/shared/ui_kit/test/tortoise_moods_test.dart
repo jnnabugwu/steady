@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -60,6 +62,90 @@ void main() {
       expect(still.happy, isTrue);
       expect(still.cheeks, 1);
       expect(still, const TortoisePose(happy: true, cheeks: 1));
+    });
+  });
+
+  group('through the day (#518)', () {
+    test('calm: he breathes, and blinks once a breath', () {
+      final seconds = tortoiseCalmCycle.inMilliseconds / 1000;
+      final frames = [
+        for (var t = 0.0; t < seconds; t += 0.02) tortoiseCalmAt(t),
+      ];
+      for (final pose in frames) {
+        expect(pose.shell, inInclusiveRange(.989, 1.015));
+        expect(pose.headDy, inInclusiveRange(-.5, 0));
+        expect(pose.zs, isEmpty);
+      }
+      final shut = frames.where((p) => p.eyeOpen < 1).length * .02;
+      expect(shut, closeTo(.25, .04));
+      expect(frames.map((p) => p.eyeOpen).reduce(math.min), lessThan(.05));
+      expect(
+        tortoiseCalmAt(seconds).shell,
+        closeTo(tortoiseCalmAt(0).shell, 1e-9),
+      );
+    });
+
+    test("asleep: eyes shut, head low, two z's half a breath apart", () {
+      final seconds = tortoiseAsleepCycle.inMilliseconds / 1000;
+      for (var t = 0.0; t < seconds; t += 0.05) {
+        final pose = tortoiseAsleepAt(t);
+        expect(pose.eyeOpen, 0);
+        expect(pose.headDy, greaterThan(0));
+        expect(pose.headNod, greaterThan(0));
+        expect(pose.zs, hasLength(2));
+        expect((pose.zs[0].rise - pose.zs[1].rise).abs(), closeTo(.5, 1e-9));
+      }
+      expect(tortoiseAsleepAt(0).zs.first.opacity, 0);
+      expect(tortoiseAsleepStill.zs, hasLength(1));
+      expect(tortoiseAsleepStill.eyeOpen, 0);
+    });
+
+    test('tapped awake: up, wide-eyed, and two blinks', () {
+      TortoisePose at(double t) => tortoiseTappedAwakeAt(TortoisePose.rest, t);
+      expect(at(0), TortoisePose.rest);
+      expect(at(.25).headDy, -1.2);
+      expect(at(.25).eyeScale, 1.25);
+      expect(at(.43).eyeOpen, closeTo(0, 1e-9));
+      expect(at(.55).eyeOpen, 1);
+      expect(at(.67).eyeOpen, closeTo(0, 1e-9));
+      expect(at(1.2), TortoisePose.rest);
+    });
+
+    test('tapped asleep: his eye opens halfway, no further', () {
+      final base = tortoiseAsleepAt(1);
+      TortoisePose at(double t) => tortoiseTappedAsleepAt(base, t);
+      expect(at(0), base);
+      expect(at(.7).eyeOpen, .55);
+      expect(at(.7).zs, base.zs);
+      for (var t = 0.0; t < 1.6; t += .02) {
+        expect(at(t).eyeOpen, lessThanOrEqualTo(.55));
+      }
+      expect(at(1.6), base);
+    });
+
+    test('the stretch: up on his legs, head back, one yawn, then calm', () {
+      expect(tortoiseStretchAt(0), TortoisePose.rest);
+      final yawning = tortoiseStretchAt(1.2);
+      expect(yawning.scaleY, 1.06);
+      expect(yawning.headNod, lessThan(-.25));
+      expect(yawning.eyeOpen, 0);
+      expect(yawning.yawn, 1);
+      expect(tortoiseStretchAt(2.6), TortoisePose.rest);
+    });
+
+    test("between two poses, z's fade and nothing jumps", () {
+      final half = TortoisePose.lerp(
+        TortoisePose.rest,
+        tortoiseAsleepStill,
+        .5,
+      );
+      expect(half.eyeOpen, .5);
+      expect(half.headDy, tortoiseAsleepStill.headDy / 2);
+      expect(half.zs.single.opacity, tortoiseAsleepStill.zs.single.opacity / 2);
+      expect(
+        TortoisePose.lerp(TortoisePose.rest, tortoiseAsleepStill, 0),
+        TortoisePose.rest,
+      );
     });
   });
 

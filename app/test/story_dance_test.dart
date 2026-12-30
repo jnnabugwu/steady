@@ -8,6 +8,7 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:steady/main.dart';
 import 'package:steady/providers.dart';
+import 'package:steady/story_share.dart';
 import 'package:steady/story_video.dart';
 import 'package:steady/usage_sharing.dart';
 import 'package:ui_kit/ui_kit.dart';
@@ -60,6 +61,13 @@ void main() {
     encoder = _Encoder();
     sharedVideos = [];
   });
+
+  /// The dancing tortoise on the card. Today's own Charles is behind the
+  /// dialog, asleep at this hour (#518).
+  final cardTortoise = find.descendant(
+    of: find.byType(StoryCard),
+    matching: find.byType(PosedTortoise),
+  );
 
   /// The shimmy loops while the dialog is open, so nothing ever settles.
   Future<void> settle(WidgetTester tester) async {
@@ -171,20 +179,20 @@ void main() {
       );
     }
     expect(find.byKey(const Key('storyTab_stickers')), findsNothing);
-    expect(find.byType(PosedTortoise), findsOneWidget);
+    expect(cardTortoise, findsOneWidget);
     await tap(tester, 'storyDance_none');
     await settle(tester);
-    expect(find.byType(PosedTortoise), findsNothing);
+    expect(cardTortoise, findsNothing);
     await tap(tester, 'storyDance_hop');
     await settle(tester);
-    expect(find.byType(PosedTortoise), findsOneWidget);
+    expect(cardTortoise, findsOneWidget);
   });
 
   testWidgets('with Reduce Motion on there is no picker and the card is '
       'still', (tester) async {
     await openStory(tester, reduceMotion: true);
     expect(find.byKey(const Key('storyDance_hop')), findsNothing);
-    expect(find.byType(PosedTortoise), findsNothing);
+    expect(cardTortoise, findsNothing);
   });
 
   testWidgets('without a video encoder (the Mac) there is no picker', (
@@ -192,7 +200,7 @@ void main() {
   ) async {
     await openStory(tester, encoderBound: false);
     expect(find.byKey(const Key('storyDance_hop')), findsNothing);
-    expect(find.byType(PosedTortoise), findsNothing);
+    expect(cardTortoise, findsNothing);
   });
 
   testWidgets('the dance plays with the weight change on the card too', (
@@ -201,14 +209,14 @@ void main() {
     await openStory(tester, withWeight: true);
     expect(find.byKey(const Key('storyWeightSwitch')), findsOneWidget);
     expect(find.byKey(const Key('storyDance_hop')), findsOneWidget);
-    expect(find.byType(PosedTortoise), findsOneWidget);
+    expect(cardTortoise, findsOneWidget);
   });
 
   testWidgets('sharing a dance renders every frame at 1080x1920, shares the '
       'MP4, deletes it and records the dance', (tester) async {
     await openStory(tester);
     // The card being rendered carries the dancing tortoise.
-    expect(find.byType(PosedTortoise), findsOneWidget);
+    expect(cardTortoise, findsOneWidget);
     await share(tester);
 
     expect(encoder.calls.first, 'begin 1080 x 1920 @ 24');

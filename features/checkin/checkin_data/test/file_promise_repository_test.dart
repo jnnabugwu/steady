@@ -51,9 +51,8 @@ void main() {
   test('an unreadable file reads as none and is replaced', () async {
     file.writeAsStringSync('not json');
     expect(await read(week), isNull);
-    await FilePromiseRepository(
-      file,
-    ).save(WeekPromise(weekStart: week, text: 'Walk'));
+    await FilePromiseRepository(file)
+        .save(WeekPromise(weekStart: week, text: 'Walk'));
     expect((await read(week))?.text, 'Walk');
   });
 }

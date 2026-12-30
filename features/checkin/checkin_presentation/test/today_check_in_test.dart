@@ -214,6 +214,130 @@ void main() {
       expect(shared, 1);
     });
 
+    group('Charles follows the clock (#518)', () {
+      CharlesMood mood(WidgetTester tester) =>
+          tester.widget<CheckInTortoise>(find.byType(CheckInTortoise)).mood;
+      int stretches(WidgetTester tester) => tester
+          .widget<CheckInTortoise>(find.byType(CheckInTortoise))
+          .stretches;
+      late DateTime clock;
+
+      Future<void> open(WidgetTester tester, {bool visible = true}) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              checkInRepositoryProvider.overrideWithValue(repository),
+              weekMetricsRepositoryProvider.overrideWithValue(metrics),
+              checkInClockProvider.overrideWithValue(() => clock),
+            ],
+            child: ShadcnApp(
+              theme: steadyTheme,
+              home: TickerMode(
+                enabled: visible,
+                child: SingleChildScrollView(child: TodayCheckIn(date: today)),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      void comeBack(WidgetTester tester) => tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      testWidgets('asleep from 9 PM to 6 AM, awake at 6 PM', (tester) async {
+        for (final (hour, minute, asleep) in [
+          (5, 59, true),
+          (6, 0, false),
+          (18, 0, false),
+          (20, 59, false),
+          (21, 0, true),
+          (23, 59, true),
+          (0, 0, true),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          clock = DateTime(2026, 10, 22, hour, minute);
+          await open(tester);
+          expect(
+            mood(tester),
+            asleep ? CharlesMood.asleep : CharlesMood.calm,
+            reason: '$hour:$minute',
+          );
+        }
+      });
+
+      testWidgets('falls asleep at 9 PM and wakes at 6 AM with Today open', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 20, 30);
+        await open(tester);
+        expect(mood(tester), CharlesMood.calm);
+
+        clock = DateTime(2026, 10, 22, 21);
+        await tester.pump(const Duration(minutes: 30));
+        expect(mood(tester), CharlesMood.asleep);
+
+        clock = DateTime(2026, 10, 23, 6);
+        await tester.pump(const Duration(hours: 9));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('reads the clock on the way back to the app', (tester) async {
+        clock = DateTime(2026, 10, 22, 20);
+        await open(tester);
+        clock = DateTime(2026, 10, 22, 22);
+        comeBack(tester);
+        await tester.pump();
+        expect(mood(tester), CharlesMood.asleep);
+      });
+
+      testWidgets('stretches the first time Today is up in a morning, once', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 8);
+        await open(tester);
+        expect(stretches(tester), 1);
+        clock = DateTime(2026, 10, 22, 9);
+        comeBack(tester);
+        await tester.pump();
+        await tester.pump();
+        expect(stretches(tester), 1);
+        // The next morning, still in memory.
+        clock = DateTime(2026, 10, 23, 7);
+        comeBack(tester);
+        await tester.pump();
+        await tester.pump();
+        expect(stretches(tester), 2);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('no stretch before 6 AM or from noon', (tester) async {
+        for (final (hour, minute, times) in [
+          (5, 59, 0),
+          (6, 0, 1),
+          (11, 59, 1),
+          (12, 0, 0),
+          (20, 0, 0),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          clock = DateTime(2026, 10, 22, hour, minute);
+          await open(tester);
+          expect(stretches(tester), times, reason: '$hour:$minute');
+        }
+      });
+
+      testWidgets('under another tab, the stretch waits for Today', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 8);
+        await open(tester, visible: false);
+        expect(stretches(tester), 0);
+        await open(tester);
+        expect(stretches(tester), 1);
+      });
+    });
+
     group('a new week', () {
       final friday = DateTime(2026, 10, 16, 21);
       setUp(() {

@@ -236,6 +236,9 @@ abstract final class SteadyColors {
   /// His cheeks when he's happy: pink at 0.75, drawn on [mascotSage].
   static const mascotCheek = Color(0xBFD99A9A);
 
+  /// The inside of his mouth when he yawns (#518).
+  static const mascotYawn = Color(0xFF5E4A4A);
+
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 

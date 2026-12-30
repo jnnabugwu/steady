@@ -113,6 +113,8 @@ Future<void> main() async {
       ),
       appearanceStoreProvider.overrideWithValue(appearanceStore),
       launchAppearanceProvider.overrideWithValue(appearance),
+      // Off in tests, which wait for screens to stop moving.
+      charlesIdlesProvider.overrideWithValue(true),
       if (postHog != null) postHogAnalyticsProvider.overrideWithValue(postHog),
     ],
   );

@@ -5,12 +5,25 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
 void main() {
-  Widget host(int dances, {bool reducedMotion = false}) => ShadcnApp(
+  Widget host(
+    int dances, {
+    bool reducedMotion = false,
+    CharlesMood mood = CharlesMood.calm,
+    bool idles = false,
+    int stretches = 0,
+  }) => ShadcnApp(
     theme: steadyTheme,
     home: Builder(
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),
-        child: Center(child: CheckInTortoise(dances: dances)),
+        child: Center(
+          child: CheckInTortoise(
+            dances: dances,
+            mood: mood,
+            idles: idles,
+            stretches: stretches,
+          ),
+        ),
       ),
     ),
   );
@@ -80,5 +93,151 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(PosedTortoise), findsNothing);
     expect(find.byType(SteadyTortoise), findsOneWidget);
+  });
+
+  const seconds = Duration(seconds: 1);
+  const asleep = CharlesMood.asleep;
+  final charles = find.byType(CheckInTortoise);
+
+  testWidgets('a check-in wakes him for the whole reaction, then he sleeps '
+      'again', (tester) async {
+    await tester.pumpWidget(host(0, mood: asleep));
+    expect(pose(tester), tortoiseAsleepStill);
+
+    await tester.pumpWidget(host(1, mood: asleep));
+    await tester.pump();
+    await tester.pump(seconds * 2);
+    expect(pose(tester), tortoiseCheckInAt(2));
+    // Still up near the end of it, then dozing off.
+    await tester.pump(const Duration(milliseconds: 1390));
+    expect(pose(tester).eyeOpen, 1);
+    await tester.pumpAndSettle();
+    expect(pose(tester), tortoiseAsleepStill);
+  });
+
+  testWidgets('falls asleep and wakes up where he stands', (tester) async {
+    await tester.pumpWidget(host(0, idles: true));
+    await tester.pumpWidget(host(0, idles: true, mood: asleep));
+    await tester.pump();
+    await tester.pump(tortoiseDozeOff ~/ 2);
+    expect(pose(tester).eyeOpen, inExclusiveRange(0, 1));
+    await tester.pump(tortoiseDozeOff ~/ 2);
+    expect(pose(tester).eyeOpen, 0);
+
+    await tester.pumpWidget(host(0, idles: true));
+    await tester.pump();
+    await tester.pump(tortoiseWake);
+    expect(pose(tester).eyeOpen, 1);
+    expect(pose(tester).zs, isEmpty);
+  });
+
+  testWidgets('tapped awake, he looks and blinks; tapped asleep, he opens an '
+      'eye halfway', (tester) async {
+    await tester.pumpWidget(host(0));
+    await tester.tap(charles);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(pose(tester).eyeScale, 1.25);
+    await tester.pumpAndSettle();
+    expect(find.byType(SteadyTortoise), findsOneWidget);
+
+    await tester.pumpWidget(host(0, mood: asleep));
+    await tester.pumpAndSettle();
+    await tester.tap(charles);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(pose(tester).eyeOpen, .55);
+    await tester.pumpAndSettle();
+    expect(pose(tester), tortoiseAsleepStill);
+  });
+
+  testWidgets('a tap does nothing during a check-in, and is no button to a '
+      'screen reader', (tester) async {
+    await tester.pumpWidget(host(0));
+    await tester.pumpWidget(host(1));
+    await tester.pump();
+    await tester.pump(seconds);
+    await tester.tap(charles);
+    await tester.pump(seconds);
+    expect(pose(tester), tortoiseCheckInAt(2));
+    await tester.pumpAndSettle();
+
+    final semantics = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.byType(SteadyTortoise)),
+      isNot(isSemantics(hasTapAction: true)),
+    );
+    semantics.dispose();
+  });
+
+  testWidgets('a check-in takes over from the morning stretch', (tester) async {
+    await tester.pumpWidget(host(0, idles: true));
+    await tester.pumpWidget(host(0, idles: true, stretches: 1));
+    await tester.pump();
+    await tester.pump(seconds);
+    expect(pose(tester), tortoiseStretchAt(1));
+
+    await tester.pumpWidget(host(1, idles: true, stretches: 1));
+    await tester.pump();
+    await tester.pump(seconds);
+    expect(pose(tester), tortoiseCheckInAt(1));
+  });
+
+  testWidgets('without idle motion nothing starts by itself, so a screen '
+      'settles whatever the time is', (tester) async {
+    await tester.pumpWidget(host(0));
+    await tester.pumpWidget(host(0, stretches: 1));
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.pumpWidget(host(0, stretches: 1, mood: asleep));
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(pose(tester), tortoiseAsleepStill);
+    await tester.pumpWidget(host(0, stretches: 1));
+    expect(tester.hasRunningAnimations, isFalse);
+    expect(find.byType(SteadyTortoise), findsOneWidget);
+  });
+
+  testWidgets("left alone he breathes, and z's drift up while he sleeps", (
+    tester,
+  ) async {
+    await tester.pumpWidget(host(0, idles: true));
+    await tester.pump(seconds);
+    final first = pose(tester);
+    await tester.pump(seconds);
+    expect(pose(tester).shell, isNot(first.shell));
+
+    await tester.pumpWidget(host(0, idles: true, mood: asleep));
+    await tester.pump();
+    await tester.pump(seconds * 2);
+    expect(pose(tester).zs, hasLength(2));
+    expect(tester.hasRunningAnimations, isTrue);
+  });
+
+  testWidgets('with reduced motion he is still: no breathing, stretch or tap, '
+      'one z, and his face still changes', (tester) async {
+    Widget still({
+      int dances = 0,
+      int stretches = 0,
+      CharlesMood mood = CharlesMood.calm,
+    }) => host(
+      dances,
+      stretches: stretches,
+      mood: mood,
+      idles: true,
+      reducedMotion: true,
+    );
+    await tester.pumpWidget(still());
+    await tester.pumpWidget(still(stretches: 1));
+    await tester.tap(charles);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(SteadyTortoise), findsOneWidget);
+    expect(tester.hasRunningAnimations, isFalse);
+
+    await tester.pumpWidget(still(stretches: 1, mood: asleep));
+    expect(pose(tester), tortoiseAsleepStill);
+    await tester.pumpWidget(still(dances: 1, stretches: 1, mood: asleep));
+    expect(pose(tester), tortoiseHappyStill);
+    await tester.pump(CheckInTortoise.stillDuration);
+    expect(pose(tester), tortoiseAsleepStill);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }

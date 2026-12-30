@@ -4,18 +4,36 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
+/// What Charles does while nothing else is going on.
+enum CharlesMood {
+  /// Breathing, with a blink now and then.
+  calm,
+
+  /// Eyes shut, head low, z's drifting up.
+  asleep,
+}
+
 /// The tortoise standing on top of the check-in card, or beside the cairn on
-/// Today. Each time [dances] goes up he's glad you showed up: he looks up as
-/// the boulder lands, with a light haptic, hops and shimmies with a happy
-/// face ([tortoiseCheckInAt]), then he's calm again.
+/// Today.
 ///
-/// It's never told what was answered, so it can't reward one answer over
-/// another. With reduced motion on, only his face changes, for
-/// [stillDuration].
+/// - Each time [dances] goes up he's glad you showed up: he looks up as the
+///   boulder lands, with a light haptic, hops and shimmies with a happy face
+///   ([tortoiseCheckInAt]). It wakes him, takes over from anything else he's
+///   doing, and then he goes back to his [mood]. He's never told what was
+///   answered, so he can't reward one answer over another.
+/// - Each time [stretches] goes up he has his morning stretch.
+/// - Tapped, he looks at you: that's all, so screen readers aren't told
+///   there's anything to tap.
+///
+/// With reduced motion on he never moves: a check-in only changes his face,
+/// for [stillDuration], and there's no stretch and no answer to a tap.
 class CheckInTortoise extends StatefulWidget {
   /// Creates the tortoise; raise [dances] to make it react.
   const CheckInTortoise({
     required this.dances,
+    this.stretches = 0,
+    this.mood = CharlesMood.calm,
+    this.idles = false,
     this.height = size,
     this.stones = SteadyTortoise.maxStones,
     super.key,
@@ -23,6 +41,17 @@ class CheckInTortoise extends StatefulWidget {
 
   /// How many check-ins have been saved on this card.
   final int dances;
+
+  /// How many morning stretches he's had.
+  final int stretches;
+
+  /// What he does in between.
+  final CharlesMood mood;
+
+  /// Whether he moves by himself (`charlesIdlesProvider`). Without it his
+  /// [mood] is a still picture, a new one is there at once, and he has no
+  /// stretch.
+  final bool idles;
 
   /// The tortoise's height, with the room for its stones.
   final double height;
@@ -47,12 +76,38 @@ class CheckInTortoise extends StatefulWidget {
   State<CheckInTortoise> createState() => _CheckInTortoiseState();
 }
 
+/// Something he does once.
+enum _Act {
+  checkIn(tortoiseCheckInDuration),
+  stretch(tortoiseStretchDuration),
+  tappedAwake(tortoiseTappedAwakeDuration),
+  tappedAsleep(tortoiseTappedAsleepDuration);
+
+  _Act(this.duration);
+
+  final Duration duration;
+}
+
 class _CheckInTortoiseState extends State<CheckInTortoise>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _reaction = AnimationController(
-    vsync: this,
-    duration: CheckInTortoise.duration,
-  );
+    with TickerProviderStateMixin {
+  /// One breath of his mood, over and over.
+  late final _breath = AnimationController(vsync: this);
+
+  /// How far into [_act] he is.
+  late final _doing = AnimationController(vsync: this)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _start(null);
+    });
+
+  /// How far he has moved on from [_from].
+  late final _blend = AnimationController(vsync: this, value: 1);
+
+  /// Where he was when he began what he's doing now.
+  TortoisePose _from = TortoisePose.rest;
+
+  _Act? _act;
+
+  bool _still = false;
 
   /// The boulder's landing, for the haptic.
   Timer? _landing;
@@ -61,60 +116,185 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
   Timer? _happy;
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_still) {
+      _act = null;
+      _doing.stop();
+      _blend.value = 1;
+    }
+    _breathe();
+  }
+
+  @override
   void didUpdateWidget(CheckInTortoise oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.dances <= oldWidget.dances) return;
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (widget.mood != oldWidget.mood) {
+      _changeMood(oldWidget.mood);
+    } else if (widget.idles != oldWidget.idles) {
+      _breathe();
+    }
+    if (widget.dances > oldWidget.dances) {
+      _checkedIn();
+    } else if (widget.stretches > oldWidget.stretches &&
+        widget.idles &&
+        !_still) {
+      // Never over a check-in.
+      if (_act != _Act.checkIn) _start(_Act.stretch);
+    }
+  }
+
+  void _checkedIn() {
     _landing?.cancel();
     _happy?.cancel();
-    if (still) {
+    _happy = null;
+    if (_still) {
       // The boulder is just there, so there's nothing to wait for.
       unawaited(HapticFeedback.lightImpact());
-      _reaction.reset();
       _happy = Timer(
         CheckInTortoise.stillDuration,
         () => setState(() => _happy = null),
       );
-    } else {
-      _landing = Timer(
-        CairnWeek.dropDuration,
-        () => unawaited(HapticFeedback.lightImpact()),
-      );
-      _happy = null;
-      _reaction.forward(from: 0);
+      return;
     }
+    _landing = Timer(
+      CairnWeek.dropDuration,
+      () => unawaited(HapticFeedback.lightImpact()),
+    );
+    _start(_Act.checkIn);
+  }
+
+  /// Starts [act], or goes back to his mood with `null`, from wherever he is.
+  void _start(_Act? act) {
+    final from = _pose(widget.mood);
+    setState(() {
+      _act = act;
+      _moveOnFrom(
+        from,
+        over: act == null && widget.mood == CharlesMood.asleep
+            ? tortoiseDozeOff
+            : tortoiseWake,
+      );
+    });
+    if (act == null) return;
+    _doing
+      ..duration = act.duration
+      ..forward(from: 0);
+  }
+
+  void _changeMood(CharlesMood old) {
+    final from = _pose(old);
+    _breathe();
+    // A check-in or a stretch goes on, and ends in the new mood.
+    if (_act == _Act.checkIn || _act == _Act.stretch) return;
+    _act = null;
+    _doing.stop();
+    if (!widget.idles) {
+      _blend.value = 1;
+      return;
+    }
+    _moveOnFrom(
+      from,
+      over: widget.mood == CharlesMood.asleep ? tortoiseDozeOff : tortoiseWake,
+    );
+  }
+
+  void _moveOnFrom(TortoisePose from, {required Duration over}) {
+    if (_still) return;
+    _from = from;
+    _blend
+      ..duration = over
+      ..forward(from: 0);
+  }
+
+  void _breathe() {
+    if (_still || !widget.idles) {
+      _breath.stop();
+      return;
+    }
+    _breath
+      ..duration = switch (widget.mood) {
+        CharlesMood.calm => tortoiseCalmCycle,
+        CharlesMood.asleep => tortoiseAsleepCycle,
+      }
+      ..repeat();
+  }
+
+  void _tapped() {
+    if (_still || _act != null) return;
+    _start(
+      widget.mood == CharlesMood.asleep ? _Act.tappedAsleep : _Act.tappedAwake,
+    );
   }
 
   @override
   void dispose() {
     _landing?.cancel();
     _happy?.cancel();
-    _reaction.dispose();
+    _breath.dispose();
+    _doing.dispose();
+    _blend.dispose();
     super.dispose();
   }
 
-  Widget _posed(TortoisePose pose) => PosedTortoise(
-    pose: pose,
-    size: widget.height,
-    stones: widget.stones,
-    tail: true,
-    semanticsLabel: SteadyTortoise.defaultSemanticsLabel(stones: widget.stones),
-  );
+  static double _secondsOf(AnimationController controller) =>
+      controller.value *
+      (controller.duration ?? Duration.zero).inMicroseconds /
+      Duration.microsecondsPerSecond;
 
-  @override
-  Widget build(BuildContext context) {
-    if (_happy != null) return _posed(tortoiseHappyStill);
-    return AnimatedBuilder(
-      animation: _reaction,
-      builder: (_, _) => _reaction.isAnimating
-          ? _posed(
-              tortoiseCheckInAt(
-                _reaction.value *
-                    CheckInTortoise.duration.inMilliseconds /
-                    Duration.millisecondsPerSecond,
-              ),
-            )
-          : SteadyTortoise(size: widget.height, stones: widget.stones),
+  TortoisePose _pose(CharlesMood mood) {
+    final breathing = _breath.isAnimating;
+    final base = switch (mood) {
+      CharlesMood.calm when breathing => tortoiseCalmAt(_secondsOf(_breath)),
+      CharlesMood.calm => TortoisePose.rest,
+      CharlesMood.asleep when breathing => tortoiseAsleepAt(
+        _secondsOf(_breath),
+      ),
+      CharlesMood.asleep => tortoiseAsleepStill,
+    };
+    final seconds = _secondsOf(_doing);
+    final now = switch (_act) {
+      null => base,
+      _Act.checkIn => tortoiseCheckInAt(seconds),
+      _Act.stretch => tortoiseStretchAt(seconds),
+      _Act.tappedAwake => tortoiseTappedAwakeAt(base, seconds),
+      _Act.tappedAsleep => tortoiseTappedAsleepAt(base, seconds),
+    };
+    return TortoisePose.lerp(
+      _from,
+      now,
+      Curves.easeInOut.transform(_blend.value),
     );
   }
+
+  Widget _tortoise() {
+    final pose = _happy != null ? tortoiseHappyStill : _pose(widget.mood);
+    if (pose == TortoisePose.rest) {
+      return SteadyTortoise(size: widget.height, stones: widget.stones);
+    }
+    return PosedTortoise(
+      pose: pose,
+      size: widget.height,
+      stones: widget.stones,
+      tail: true,
+      semanticsLabel: SteadyTortoise.defaultSemanticsLabel(
+        stones: widget.stones,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: _tapped,
+    behavior: HitTestBehavior.opaque,
+    excludeFromSemantics: true,
+    // He moves all the time; what's around him doesn't.
+    child: RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: Listenable.merge([_breath, _doing, _blend]),
+        builder: (_, _) => _tortoise(),
+      ),
+    ),
+  );
 }

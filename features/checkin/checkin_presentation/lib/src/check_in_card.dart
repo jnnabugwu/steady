@@ -187,7 +187,10 @@ class _CheckInCardState extends ConsumerState<CheckInCard> {
             alignment: Alignment.centerRight,
             child: Padding(
               padding: const EdgeInsets.only(right: 24),
-              child: CheckInTortoise(dances: _dances),
+              child: CheckInTortoise(
+                dances: _dances,
+                idles: ref.watch(charlesIdlesProvider),
+              ),
             ),
           ),
         ),
