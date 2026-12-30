@@ -598,7 +598,9 @@ in rather than build a workout app, and to keep the feature free.
 3. **Links come from the person's own workouts.** Steady lists the workout types Apple Health has
    for them (recent history), and they choose which plan item each counts toward, or "not in the
    plan". A type seen for the first time asks once. With no workouts in Health, they pick from
-   Apple's full list instead.
+   Apple's full list instead. *(2026-12-30: a plan item called what Health calls a type, like
+   "Tennis", is linked to it by itself, and Today asks about a type that counts toward nothing.
+   Before, a workout added on the plan screen stayed at "0 of 1" however often it was recorded.)*
 4. **A "yes" counts.** For a planned workout Health didn't record (no watch, or it wasn't worn),
    the person can say they did it. That answer is kept in Steady only, on the phone, and shown
    apart from a recorded workout (a dashed stone, not a solid one). It is never written to Apple

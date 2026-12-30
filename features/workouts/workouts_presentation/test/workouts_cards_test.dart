@@ -234,6 +234,55 @@ void main() {
       expect(find.textContaining('Also today'), findsOneWidget);
     });
 
+    testWidgets('a type that counts toward nothing is asked about, and the '
+        'answer counts its workouts', (tester) async {
+      health.workouts = [workout('tableTennis', DateTime(2026, 12, 14, 8))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('0 of 3, planned for today'), findsOneWidget);
+      expect(
+        find.text(WorkoutCopy.newTypeQuestion('Table tennis')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('newWorkoutType-tennis')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('1 of 3'), findsOneWidget);
+      expect(find.textContaining('Also today'), findsNothing);
+      expect(find.byKey(const Key('newWorkoutTypeQuestion')), findsNothing);
+    });
+
+    testWidgets('"Not in the plan" ends the question for good', (tester) async {
+      health.workouts = [workout('tableTennis', DateTime(2026, 12, 14, 8))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      await tester.tap(find.byKey(const Key('newWorkoutTypeNone')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('newWorkoutTypeQuestion')), findsNothing);
+      expect(find.textContaining('Also today'), findsOneWidget);
+      expect(repo.data.isLinked('tableTennis'), isTrue);
+    });
+
+    testWidgets('only one question at a time', (tester) async {
+      // Sunday's unchosen workout waits behind today's planned Tennis.
+      health.workouts = [workout('tableTennis', DateTime(2026, 12, 13, 8))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.byKey(const Key('newWorkoutTypeQuestion')), findsNothing);
+      await tester.tap(find.byKey(const Key('workoutQuestionNotToday')));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(const Key('newWorkoutTypeQuestion')), findsOneWidget);
+    });
+
+    testWidgets('Tennis added on the plan counts a recorded tennis workout', (
+      tester,
+    ) async {
+      repo.data = const WorkoutsData(plan: WorkoutPlan(items: [lift]));
+      await repo.savePlan(
+        WorkoutPlan(items: [lift, tennis.copyWith(timesPerWeek: 1)]),
+      );
+      health.workouts = [workout('tennis', DateTime(2026, 12, 14, 8))];
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('1 of 1'), findsOneWidget);
+      expect(find.textContaining('Also today'), findsNothing);
+    });
+
     testWidgets('a failed save keeps the question and says so', (tester) async {
       final answers = <bool>[];
       await pump(

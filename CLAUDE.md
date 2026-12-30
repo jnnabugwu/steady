@@ -661,6 +661,9 @@ The card's one question ("Did you get X in today?") saves a "yes" through
 `workoutsControllerProvider`; "Not today" is in memory only (`WorkoutQuestionDismissals`).
 Each answer is a `workout_answered` usage event (`TodayWorkoutsCard.onAnswered`, recorded by
 the router). The card's "Plan" and the Week view's "Edit plan" push `WorkoutPlanRoute`.
+With no such question, a recorded type that counts toward nothing is asked about
+(`WorkoutTypeQuestion`). A plan item called what Health calls a type is linked to it by itself
+(`WorkoutsData.withPlan`, which the file store also reads through).
 
 **The dancing Story card (#316).** The Card tab has a Dance row: Still (default, today's PNG), Two-step, Hop,
 Shimmy. A dance shares a 1080×1920, 3 s, 24 fps looping H.264 MP4: `renderDanceVideo` (`app/lib/story_video.dart`)

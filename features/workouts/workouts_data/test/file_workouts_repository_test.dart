@@ -219,6 +219,24 @@ void main() {
       },
     );
 
+    test("a plan saved before links followed names gets its type's link, and "
+        '"not in the plan" is kept', () async {
+      Future<WorkoutsData> stored(String links) async {
+        await file.parent.create(recursive: true);
+        await file.writeAsString(
+          '{"version":1,"plan":{"items":[{"id":"a","name":"Tennis","timesPerWeek":1,"days":[]}]},"links":$links,"answers":[]}',
+        );
+        return ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+            .value;
+      }
+
+      expect((await stored('{"yoga":null}')).links, {
+        'yoga': null,
+        'tennis': 'a',
+      });
+      expect((await stored('{"tennis":null}')).links, {'tennis': null});
+    });
+
     test('a save replaces an unreadable file', () async {
       await file.parent.create(recursive: true);
       await file.writeAsString('nope');

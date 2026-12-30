@@ -70,20 +70,26 @@ void runWorkoutsRepositoryContractTests(WorkoutsRepository Function() build) {
     'a type is unlinked until chosen; "not in the plan" is a choice',
     () async {
       await store.savePlan(plan);
-      expect(ok(await store.read()).isLinked('tennis'), isFalse);
-      await store.linkWorkoutType('tennis', 'tennis');
+      expect(ok(await store.read()).isLinked('pickleball'), isFalse);
+      await store.linkWorkoutType('pickleball', 'tennis');
       final data = ok(await store.linkWorkoutType('running', null));
-      expect(data.planItemIdFor('tennis'), 'tennis');
+      expect(data.planItemIdFor('pickleball'), 'tennis');
       expect(data.isLinked('running'), isTrue);
       expect(data.planItemIdFor('running'), isNull);
       expect(ok(await store.read()), data);
     },
   );
 
+  test('saving a plan links an item named like a Health type', () async {
+    final data = ok(await store.savePlan(plan));
+    expect(data.links, {'tennis': 'tennis'});
+    expect(ok(await store.read()), data);
+  });
+
   test('a link to an item that is not in the plan is not stored', () async {
     await store.savePlan(plan);
-    final data = ok(await store.linkWorkoutType('tennis', 'nope'));
-    expect(data.isLinked('tennis'), isFalse);
+    final data = ok(await store.linkWorkoutType('pickleball', 'nope'));
+    expect(data.isLinked('pickleball'), isFalse);
   });
 
   test('keeps a yes, one per day and item', () async {

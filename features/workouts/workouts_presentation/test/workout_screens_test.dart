@@ -463,6 +463,28 @@ void main() {
       expect(log, ['access', 'finished']);
     });
 
+    testWidgets('a removed row typed back in by hand still counts', (
+      tester,
+    ) async {
+      recorded = const [RecordedWorkoutType(activityType: 'tennis', count: 13)];
+      await pump(tester, setup(log: []));
+      await tester.tap(key('workoutSetupContinue'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byWidgetPredicate(
+          (w) => w.key.toString().contains('workoutRemove-'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(key('workoutAdd'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Tennis');
+      await tester.pumpAndSettle();
+      await tester.tap(key('workoutSetupSave'));
+      await tester.pumpAndSettle();
+      expect(repo.data.links, {'tennis': repo.data.plan.items.single.id});
+    });
+
     testWidgets("Health declined still works, from Apple's list", (
       tester,
     ) async {
