@@ -48,8 +48,9 @@ class CheckInTortoise extends StatefulWidget {
   /// What he does in between.
   final CharlesMood mood;
 
-  /// Whether he keeps moving a little by himself (`charlesIdlesProvider`).
-  /// Without it his [mood] is a still picture.
+  /// Whether he moves by himself (`charlesIdlesProvider`). Without it his
+  /// [mood] is a still picture, a new one is there at once, and he has no
+  /// stretch.
   final bool idles;
 
   /// The tortoise's height, with the room for its stones.
@@ -136,7 +137,9 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
     }
     if (widget.dances > oldWidget.dances) {
       _checkedIn();
-    } else if (widget.stretches > oldWidget.stretches && !_still) {
+    } else if (widget.stretches > oldWidget.stretches &&
+        widget.idles &&
+        !_still) {
       // Never over a check-in.
       if (_act != _Act.checkIn) _start(_Act.stretch);
     }
@@ -187,6 +190,10 @@ class _CheckInTortoiseState extends State<CheckInTortoise>
     if (_act == _Act.checkIn || _act == _Act.stretch) return;
     _act = null;
     _doing.stop();
+    if (!widget.idles) {
+      _blend.value = 1;
+      return;
+    }
     _moveOnFrom(
       from,
       over: widget.mood == CharlesMood.asleep ? tortoiseDozeOff : tortoiseWake,
