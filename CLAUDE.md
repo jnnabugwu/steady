@@ -1211,6 +1211,10 @@ in the app offers them. Not the paused photo stickers (`app/lib/stickers.dart`).
 checkin_presentation). After each saved check-in he looks up, hops and shimmies with a happy face (3.4 s), and
 says one line (`checkInLine`, by date, night lines from 9 PM): **the same for logged, partial and skipped**.
 With Reduce Motion on only his face changes.
+On Today he's asleep from 9 PM to 6 AM by the clock (`isCharlesNight`), never by the dark look, stretches once a
+morning (`MorningStretch`, in memory), and looks at you when tapped, with no button for VoiceOver. **He never stops
+moving in the app, so tests turn that off:** `charlesIdlesProvider` is `false` unless `main.dart` binds it. A new
+idle motion goes behind it, and stops with Reduce Motion.
 
 ---
 

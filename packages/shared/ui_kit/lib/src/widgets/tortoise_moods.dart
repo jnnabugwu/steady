@@ -58,6 +58,142 @@ TortoisePose tortoiseCheckInAt(double seconds) {
   );
 }
 
+/// One breath of [tortoiseCalmAt].
+const tortoiseCalmCycle = Duration(milliseconds: 4300);
+
+/// Calm (#518), [seconds] into a breath: he breathes, his head drifts a
+/// little, and he blinks once.
+TortoisePose tortoiseCalmAt(double seconds) {
+  final breath = _breath(seconds, tortoiseCalmCycle);
+  return TortoisePose(
+    shell: _mix(0.99, 1.014, breath),
+    headDy: -0.5 * breath,
+    headNod: _radians(1.1 * _sway(seconds, tortoiseCalmCycle)),
+    eyeOpen: _blinks(seconds, const [3], 0.25),
+  );
+}
+
+/// One breath of [tortoiseAsleepAt].
+const tortoiseAsleepCycle = Duration(milliseconds: 5600);
+
+/// How long he takes to fall asleep, and to wake up.
+const tortoiseDozeOff = Duration(milliseconds: 900);
+
+/// See [tortoiseDozeOff]. Also how long he takes between any other two
+/// things he does.
+const tortoiseWake = Duration(milliseconds: 250);
+
+const _asleepDx = -1.5;
+const _asleepDy = 2.4;
+const _asleepNod = 9.0;
+
+/// Asleep (#518), [seconds] into a breath: eyes shut, head low, slower
+/// breathing, and two z's drifting up in turn.
+TortoisePose tortoiseAsleepAt(double seconds) {
+  final phase = seconds / _seconds(tortoiseAsleepCycle) % 1;
+  return TortoisePose(
+    shell: _mix(0.982, 1.022, _breath(seconds, tortoiseAsleepCycle)),
+    headDx: _asleepDx,
+    headDy: _asleepDy,
+    headNod: _radians(_asleepNod + 2.2 * _sway(seconds, tortoiseAsleepCycle)),
+    eyeOpen: 0,
+    zs: [_zAt(phase, 1), _zAt((phase + 0.5) % 1, 0.75)],
+  );
+}
+
+/// Asleep with no movement, for Reduce Motion: one still z.
+final tortoiseAsleepStill = TortoisePose(
+  headDx: _asleepDx,
+  headDy: _asleepDy,
+  headNod: _radians(_asleepNod),
+  eyeOpen: 0,
+  zs: [_zAt(0.5, 1)],
+);
+
+TortoiseZ _zAt(double phase, double scale) => (
+  rise: phase,
+  size: _mix(0.56, 0.96, phase) * scale,
+  opacity: _track(phase, const [(0, 0), (0.2, 1), (0.65, 1), (1, 0)]),
+);
+
+/// How long [tortoiseTappedAwakeAt] runs.
+const tortoiseTappedAwakeDuration = Duration(milliseconds: 1200);
+
+/// Tapped while awake (#518), over whatever [base] he's in: his head comes
+/// up, his eyes widen and he blinks twice.
+TortoisePose tortoiseTappedAwakeAt(TortoisePose base, double seconds) {
+  final up = _track(seconds, const [(0, 0), (0.2, 1), (0.87, 1), (1.2, 0)]);
+  return base.withHead(
+    headDy: base.headDy - 1.2 * up,
+    headNod: base.headNod - _radians(6) * up,
+    eyeScale: base.eyeScale * _mix(1, 1.25, up),
+    eyeOpen: _mix(base.eyeOpen, _blinks(seconds, const [0.43, 0.67], 0.2), up),
+  );
+}
+
+/// How long [tortoiseTappedAsleepAt] runs.
+const tortoiseTappedAsleepDuration = Duration(milliseconds: 1600);
+
+/// Tapped while asleep (#518), over his sleeping [base]: his head lifts a
+/// little and one eye opens halfway, then he dozes on.
+TortoisePose tortoiseTappedAsleepAt(TortoisePose base, double seconds) {
+  final up = _track(seconds, const [(0, 0), (0.3, 1), (1.1, 1), (1.6, 0)]);
+  return base.withHead(
+    headDy: base.headDy - 0.9 * up,
+    headNod: base.headNod - _radians(4) * up,
+    eyeOpen: _track(seconds, const [
+      (0.23, 0),
+      (0.43, 0.55),
+      (1.03, 0.55),
+      (1.27, 0),
+    ]),
+  );
+}
+
+/// How long [tortoiseStretchAt] runs.
+const tortoiseStretchDuration = Duration(milliseconds: 2600);
+
+/// His morning stretch (#518), [seconds] in: he rises on his legs, puts his
+/// head back and yawns.
+TortoisePose tortoiseStretchAt(double seconds) {
+  final back = _track(seconds, const [(0, 0), (0.83, 1), (1.6, 1), (2.07, 0)]);
+  return TortoisePose(
+    scaleY: _track(seconds, const [
+      (0, 1),
+      (0.83, 1.06),
+      (1.6, 1.06),
+      (2.07, 0.98),
+      (2.6, 1),
+    ]),
+    headDy: -1.4 * back,
+    headNod: -_radians(16) * back,
+    eyeOpen: _track(seconds, const [(0.27, 1), (0.37, 0), (2, 0), (2.1, 1)]),
+    yawn: _track(seconds, const [(0.33, 0), (0.8, 1), (1.53, 1), (1.9, 0)]),
+  );
+}
+
+double _seconds(Duration d) => d.inMilliseconds / 1000;
+
+double _mix(double from, double to, double t) => from + (to - from) * t;
+
+/// 0 to 1 and back over one [cycle], easing at both ends.
+double _breath(double seconds, Duration cycle) =>
+    (1 - math.cos(2 * math.pi * seconds / _seconds(cycle))) / 2;
+
+/// -1 to 1 and back over one [cycle].
+double _sway(double seconds, Duration cycle) =>
+    math.sin(2 * math.pi * seconds / _seconds(cycle));
+
+/// How open an eye is that shuts at each of [middles], each blink taking
+/// [length].
+double _blinks(double seconds, List<double> middles, double length) {
+  for (final middle in middles) {
+    final away = (seconds - middle).abs() / (length / 2);
+    if (away < 1) return Curves.easeInOut.transform(away);
+  }
+  return 1;
+}
+
 double _radians(double degrees) => degrees * math.pi / 180;
 
 /// The value at [t] of a track through [keys] (time, value), easing in and

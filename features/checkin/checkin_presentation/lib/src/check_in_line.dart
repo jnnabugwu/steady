@@ -8,9 +8,16 @@
 /// you showed up, nothing about how the day went.
 library;
 
-/// Whether [now] is late enough for the night lines: from 9 PM to 6 AM, by
-/// the clock.
-bool isCharlesNight(DateTime now) => now.hour >= 21 || now.hour < 6;
+/// Whether [now] is late enough for the night lines, and for Charles to be
+/// asleep: from 9 PM to 6 AM, by the clock.
+bool isCharlesNight(DateTime now) =>
+    now.hour >= charlesSleepsAt || now.hour < charlesWakesAt;
+
+/// The hour the night lines start and Charles falls asleep: 9 PM.
+const charlesSleepsAt = 21;
+
+/// The hour he wakes up: 6 AM.
+const charlesWakesAt = 6;
 
 /// The line for a check-in on [day], read at [now]. [newWeek] is the week's
 /// first day, when there's no pile yet.

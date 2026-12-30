@@ -105,3 +105,28 @@ PromiseRepository promiseRepository(Ref ref) =>
 /// Called after a promise is saved, so the app can reschedule the reminder.
 @Riverpod(keepAlive: true)
 void Function() promisesChanged(Ref ref) => () {};
+
+/// Whether Charles keeps moving a little by himself: breathing, blinking, z's
+/// (#518). `main.dart` turns it on. Off by default, since a screen that never
+/// stops moving never settles, and tests wait for that. What he does once (a
+/// check-in, a tap, the morning stretch) plays either way.
+@Riverpod(keepAlive: true)
+bool charlesIdles(Ref ref) => false;
+
+/// The day Charles last had his morning stretch, or `null` for not since
+/// Steady was opened. In memory only: a relaunch the same morning may show it
+/// again.
+@Riverpod(keepAlive: true)
+class MorningStretch extends _$MorningStretch {
+  @override
+  DateTime? build() => null;
+
+  /// Domain event: MorningStretched. Whether it's time for one, at [now]:
+  /// the first time between 6 AM and noon that day. Asking takes it.
+  bool stretchNow(DateTime now) {
+    final day = DateTime(now.year, now.month, now.day);
+    if (now.hour < 6 || now.hour >= 12 || state == day) return false;
+    state = day;
+    return true;
+  }
+}

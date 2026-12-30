@@ -541,3 +541,123 @@ final class PromisesChangedProvider
 }
 
 String _$promisesChangedHash() => r'abe312fc3e1c9a20edf3bfd2d473eae6466f07f8';
+
+/// Whether Charles keeps moving a little by himself: breathing, blinking, z's
+/// (#518). `main.dart` turns it on. Off by default, since a screen that never
+/// stops moving never settles, and tests wait for that. What he does once (a
+/// check-in, a tap, the morning stretch) plays either way.
+
+@ProviderFor(charlesIdles)
+final charlesIdlesProvider = CharlesIdlesProvider._();
+
+/// Whether Charles keeps moving a little by himself: breathing, blinking, z's
+/// (#518). `main.dart` turns it on. Off by default, since a screen that never
+/// stops moving never settles, and tests wait for that. What he does once (a
+/// check-in, a tap, the morning stretch) plays either way.
+
+final class CharlesIdlesProvider extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Whether Charles keeps moving a little by himself: breathing, blinking, z's
+  /// (#518). `main.dart` turns it on. Off by default, since a screen that never
+  /// stops moving never settles, and tests wait for that. What he does once (a
+  /// check-in, a tap, the morning stretch) plays either way.
+  CharlesIdlesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'charlesIdlesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$charlesIdlesHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return charlesIdles(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$charlesIdlesHash() => r'bd2387a5461155e1746f6223c5de949c1d9f0d6d';
+
+/// The day Charles last had his morning stretch, or `null` for not since
+/// Steady was opened. In memory only: a relaunch the same morning may show it
+/// again.
+
+@ProviderFor(MorningStretch)
+final morningStretchProvider = MorningStretchProvider._();
+
+/// The day Charles last had his morning stretch, or `null` for not since
+/// Steady was opened. In memory only: a relaunch the same morning may show it
+/// again.
+final class MorningStretchProvider
+    extends $NotifierProvider<MorningStretch, DateTime?> {
+  /// The day Charles last had his morning stretch, or `null` for not since
+  /// Steady was opened. In memory only: a relaunch the same morning may show it
+  /// again.
+  MorningStretchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'morningStretchProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$morningStretchHash();
+
+  @$internal
+  @override
+  MorningStretch create() => MorningStretch();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(DateTime? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<DateTime?>(value),
+    );
+  }
+}
+
+String _$morningStretchHash() => r'510154f140025faecd8d7994839d7d1c41ea9e73';
+
+/// The day Charles last had his morning stretch, or `null` for not since
+/// Steady was opened. In memory only: a relaunch the same morning may show it
+/// again.
+
+abstract class _$MorningStretch extends $Notifier<DateTime?> {
+  DateTime? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<DateTime?, DateTime?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<DateTime?, DateTime?>,
+              DateTime?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
