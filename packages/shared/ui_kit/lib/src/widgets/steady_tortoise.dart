@@ -321,6 +321,32 @@ abstract final class _Geometry {
   static const zFrom = Offset(89, 52);
   static const zTo = Offset(94, 37);
 
+  /// The thought bubble (#519): a cloud, two puffs on the way up to it, and
+  /// three dots. It grows from the lowest puff.
+  static const bubbleFrom = Offset(86, 53);
+  static const _bubbleCircles = <(Offset, double)>[
+    (Offset(86.8, 39.8), 5),
+    (Offset(91.6, 36.6), 6.3),
+    (Offset(98.4, 38.2), 5.7),
+    (Offset(95.4, 42), 5.2),
+    (Offset(90, 42.2), 4.8),
+    (Offset(88.4, 49.8), 1.7),
+    (bubbleFrom, 1.1),
+  ];
+
+  /// One path, so it fades as one shape.
+  static final bubble = _bubbleCircles.fold(
+    Path(),
+    (path, circle) =>
+        path..addOval(Rect.fromCircle(center: circle.$1, radius: circle.$2)),
+  );
+  static const bubbleDots = [
+    Offset(88.5, 39),
+    Offset(93, 39),
+    Offset(97.5, 39),
+  ];
+  static const bubbleDotRadius = 1.5;
+
   static final cheek = Rect.fromCenter(
     center: const Offset(79, 67),
     width: 4.6,
@@ -445,7 +471,37 @@ class _TortoisePainter extends CustomPainter {
       }
     }
     canvas.restore();
-    if (!small) _paintZs(canvas);
+    if (!small) {
+      _paintZs(canvas);
+      if (pose.thought case final thought?) _paintThought(canvas, thought);
+    }
+    canvas.restore();
+  }
+
+  void _paintThought(Canvas canvas, TortoiseThought thought) {
+    if (thought.shown <= 0) return;
+    const from = _Geometry.bubbleFrom;
+    canvas
+      ..save()
+      ..translate(from.dx, from.dy)
+      ..scale(0.6 + 0.4 * thought.shown)
+      ..translate(-from.dx, -from.dy)
+      ..drawPath(
+        _Geometry.bubble,
+        Paint()
+          ..color = SteadyColors.mascotThought.withValues(alpha: thought.shown),
+      );
+    final lit = [thought.one, thought.two, thought.three];
+    for (final (i, dot) in _Geometry.bubbleDots.indexed) {
+      canvas.drawCircle(
+        dot,
+        _Geometry.bubbleDotRadius,
+        Paint()
+          ..color = SteadyColors.mascotThoughtDot.withValues(
+            alpha: lit[i] * thought.shown,
+          ),
+      );
+    }
     canvas.restore();
   }
 
@@ -567,7 +623,12 @@ class _TortoisePainter extends CustomPainter {
 
   void _paintCalmFace(Canvas canvas) {
     if (pose.eyeOpen <= _Geometry.eyeShutBelow) {
-      _stroke(canvas, _Geometry.shutEye(), 1.3, SteadyColors.bgBase);
+      _stroke(
+        canvas,
+        _Geometry.shutEye().shift(Offset(pose.eyeDx, pose.eyeDy)),
+        1.3,
+        SteadyColors.bgBase,
+      );
     } else {
       _paintOpenEye(canvas);
     }
@@ -590,7 +651,7 @@ class _TortoisePainter extends CustomPainter {
     const center = _Geometry.eyeCenter;
     canvas
       ..save()
-      ..translate(center.dx, center.dy)
+      ..translate(center.dx + pose.eyeDx, center.dy + pose.eyeDy)
       ..scale(pose.eyeScale, pose.eyeScale * pose.eyeOpen)
       ..translate(-center.dx, -center.dy)
       ..drawCircle(
@@ -660,6 +721,15 @@ class _StonePainter extends CustomPainter {
 /// it is and how see-through.
 typedef TortoiseZ = ({double rise, double size, double opacity});
 
+/// His thought bubble: how far in it is (0 to 1), and how lit each of its
+/// three dots is.
+typedef TortoiseThought = ({
+  double shown,
+  double one,
+  double two,
+  double three,
+});
+
 /// How the tortoise's parts are posed in one frame of a dance (#316) or a
 /// reaction (#517), and the face he has in it, in the drawing's own units
 /// (the tortoise is about 100 wide). [rest] is the usual tortoise, with his
@@ -691,6 +761,9 @@ class TortoisePose {
     this.eyeScale = 1,
     this.yawn = 0,
     this.zs = const [],
+    this.eyeDx = 0,
+    this.eyeDy = 0,
+    this.thought,
   });
 
   /// [t] of the way (0 to 1) from [a] to [b], so he moves from one thing to
@@ -732,6 +805,17 @@ class TortoisePose {
         for (final z in b.zs)
           (rise: z.rise, size: z.size, opacity: z.opacity * t),
       ],
+      eyeDx: mix(a.eyeDx, b.eyeDx),
+      eyeDy: mix(a.eyeDy, b.eyeDy),
+      thought: switch ((a.thought, b.thought)) {
+        (null, null) => null,
+        (final from, final to) => (
+          shown: mix(from?.shown ?? 0, to?.shown ?? 0),
+          one: (to ?? from)!.one,
+          two: (to ?? from)!.two,
+          three: (to ?? from)!.three,
+        ),
+      },
     );
   }
 
@@ -804,6 +888,15 @@ class TortoisePose {
   /// The z's over him while he's asleep.
   final List<TortoiseZ> zs;
 
+  /// How far his eye has moved on his head: he looks somewhere.
+  final double eyeDx;
+
+  /// See [eyeDx].
+  final double eyeDy;
+
+  /// The bubble over him while he thinks, or `null` for none.
+  final TortoiseThought? thought;
+
   /// This pose with his head and eye somewhere else, for a small reaction
   /// on top of whatever he's doing.
   TortoisePose withHead({
@@ -834,6 +927,9 @@ class TortoisePose {
     eyeScale: eyeScale ?? this.eyeScale,
     yawn: yawn,
     zs: zs,
+    eyeDx: eyeDx,
+    eyeDy: eyeDy,
+    thought: thought,
   );
 
   @override
@@ -860,7 +956,10 @@ class TortoisePose {
       other.eyeOpen == eyeOpen &&
       other.eyeScale == eyeScale &&
       other.yawn == yawn &&
-      listEquals(other.zs, zs);
+      listEquals(other.zs, zs) &&
+      other.eyeDx == eyeDx &&
+      other.eyeDy == eyeDy &&
+      other.thought == thought;
 
   @override
   int get hashCode => Object.hashAll([
@@ -886,6 +985,9 @@ class TortoisePose {
     eyeScale,
     yawn,
     ...zs,
+    eyeDx,
+    eyeDy,
+    thought,
   ]);
 
   static bool _same(List<double> a, List<double> b) {

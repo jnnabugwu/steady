@@ -1216,7 +1216,9 @@ With Reduce Motion on only his face changes.
 On Today he's asleep from 9 PM to 6 AM by the clock (`isCharlesNight`), never by the dark look, stretches once a
 morning (`MorningStretch`, in memory), and looks at you when tapped, with no button for VoiceOver. **He never stops
 moving in the app, so tests turn that off:** `charlesIdlesProvider` is `false` unless `main.dart` binds it. Whatever
-he starts by himself goes behind it, and stops with Reduce Motion.
+he starts by himself goes behind it, and stops with Reduce Motion. **He thinks beside a wait (#519,
+`ThinkingCharles`):** the first meal still being estimated on Today, and his face beside the coach's typing dots.
+Once it's over he's calm, ready or failed: he never celebrates food.
 
 ---
 

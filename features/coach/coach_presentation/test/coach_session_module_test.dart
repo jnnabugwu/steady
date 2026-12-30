@@ -599,11 +599,14 @@ void main() {
     expect(find.byType(CharlesFace), findsNothing);
 
     await send(tester, 'Hi');
-    // Beside the typing dots, then beside the reply; never the person's.
+    // Beside the typing dots, thinking (#519), then beside the reply; never
+    // the person's.
     expect(find.byType(CharlesFace), findsOneWidget);
+    expect(find.byType(ThinkingCharlesFace), findsOneWidget);
     model.say('Hello there.');
     await tester.pump();
     expect(find.byType(CharlesFace), findsOneWidget);
+    expect(find.byType(ThinkingCharlesFace), findsNothing);
     final face = tester.getRect(find.byType(CharlesFace));
     final reply = tester.getRect(find.text('Hello there.'));
     expect(face.right, lessThan(reply.left));
