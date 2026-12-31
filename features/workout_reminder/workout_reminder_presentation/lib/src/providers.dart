@@ -9,11 +9,11 @@ part 'providers.g.dart';
 /// Reads the plan, links and "yes" answers (the workout week's own store).
 typedef WorkoutReminderReadWorkoutsData = ResultFuture<WorkoutsData> Function();
 
-/// Reads the workouts Apple Health recorded from [from] to [to], live. An
-/// empty list when Health can't be read: the reminders then ask about a
-/// planned item rather than say nothing.
+/// Reads the workouts Apple Health recorded from [from] to [to], live. A
+/// failure when Health can't be read (the iPhone is locked), never an empty
+/// list: that would say nothing was done this week.
 typedef WorkoutReminderReadHealthWorkouts =
-    Future<List<HealthWorkout>> Function(DateTime from, DateTime to);
+    ResultFuture<List<HealthWorkout>> Function(DateTime from, DateTime to);
 
 /// Saves a "yes" for the plan item [planItemId] on [date]. The app binds it
 /// to the workout week's controller, so every screen showing the week
@@ -66,7 +66,7 @@ WorkoutReminderReadWorkoutsData workoutReminderReadWorkoutsData(Ref ref) =>
 /// `keepAlive`: cheap and stateless.
 @Riverpod(keepAlive: true)
 WorkoutReminderReadHealthWorkouts workoutReminderReadHealthWorkouts(Ref ref) =>
-    (from, to) async => const <HealthWorkout>[];
+    (from, to) async => const Ok(<HealthWorkout>[]);
 
 /// Where a "yes" given on the lock screen is saved.
 ///

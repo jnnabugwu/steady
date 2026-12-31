@@ -9,7 +9,7 @@ const reminderSchemaVersion = 1;
 
 /// A [ReminderSettingsRepository] in one small JSON file on this iPhone,
 /// `reminder.json`: `{"version": 1, "enabled": bool, "hour": int,
-/// "minute": int}`.
+/// "minute": int, "askAgainOn"?: "yyyy-MM-dd"}`.
 ///
 /// **Device-only** (CLAUDE.md §7), next to `onboarding.json`: never
 /// SwiftData or CloudKit. A reminder belongs to one phone.
@@ -50,31 +50,33 @@ class FileReminderSettingsRepository implements ReminderSettingsRepository {
   });
 
   @override
-  ResultFuture<ReminderSettings> save(ReminderSettings settings) =>
-      _run((file) async {
-        final tmp = File('${file.path}.tmp');
-        try {
-          await file.parent.create(recursive: true);
-          await tmp.writeAsString(
-            jsonEncode({
-              'version': reminderSchemaVersion,
-              'enabled': settings.enabled,
-              'hour': settings.hour,
-              'minute': settings.minute,
-            }),
-            flush: true,
-          );
-          await tmp.rename(file.path);
-          return Ok(settings);
-        } on FileSystemException catch (e) {
-          return Err(
-            ReminderStorageFailure(
-              'Could not write the reminder file ${file.path}',
-              cause: e,
-            ),
-          );
-        }
-      });
+  ResultFuture<ReminderSettings> save(ReminderSettings settings) => _run((
+    file,
+  ) async {
+    final tmp = File('${file.path}.tmp');
+    try {
+      await file.parent.create(recursive: true);
+      await tmp.writeAsString(
+        jsonEncode({
+          'version': reminderSchemaVersion,
+          'enabled': settings.enabled,
+          'hour': settings.hour,
+          'minute': settings.minute,
+          if (settings.askAgainOn case final day?) 'askAgainOn': _dayText(day),
+        }),
+        flush: true,
+      );
+      await tmp.rename(file.path);
+      return Ok(settings);
+    } on FileSystemException catch (e) {
+      return Err(
+        ReminderStorageFailure(
+          'Could not write the reminder file ${file.path}',
+          cause: e,
+        ),
+      );
+    }
+  });
 
   Future<Result<ReminderSettings>> _read(File file) async {
     final List<int> bytes;
@@ -115,13 +117,29 @@ class FileReminderSettingsRepository implements ReminderSettingsRepository {
   }
 }
 
+String _dayText(DateTime day) =>
+    '${day.year.toString().padLeft(4, '0')}-'
+    '${day.month.toString().padLeft(2, '0')}-'
+    '${day.day.toString().padLeft(2, '0')}';
+
+/// A stored day at local midnight, or `null` for none or one that isn't a
+/// real date: the reminder still reads without it.
+DateTime? _day(Object? text) {
+  if (text is! String) return null;
+  final parsed = DateTime.tryParse(text);
+  if (parsed == null) return null;
+  final day = DateTime(parsed.year, parsed.month, parsed.day);
+  return _dayText(day) == text ? day : null;
+}
+
 /// `reminder.json`'s text as a setting. Anything that isn't the shape
 /// Steady writes (bad JSON, no `version` of at least 1, a field missing or
 /// out of range) is [ReminderSettings.initial]: off. A newer version with
 /// the same fields still reads.
 ReminderSettings decodeReminderFile(String text) {
   try {
-    if (jsonDecode(text)
+    final json = jsonDecode(text);
+    if (json
         case {
           'version': final int version,
           'enabled': final bool enabled,
@@ -133,7 +151,12 @@ ReminderSettings decodeReminderFile(String text) {
             hour < 24 &&
             minute >= 0 &&
             minute < 60) {
-      return ReminderSettings(enabled: enabled, hour: hour, minute: minute);
+      return ReminderSettings(
+        enabled: enabled,
+        hour: hour,
+        minute: minute,
+        askAgainOn: _day(json['askAgainOn']),
+      );
     }
   } on FormatException {
     // Falls through to off.

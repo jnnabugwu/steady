@@ -435,7 +435,12 @@ that touches Today shows before and after screenshots** (`pr-screenshots` skill)
   in memory only; logging a workout by hand writes no calories and nothing to Apple Health and
   says "Apple Health already has one" before a double count. Plan item ids come from
   `newPlanItemId` only, never from a name or a type. Workout type names come from
-  `workoutTypeName`. The plan is 1 to 7 a week; what's counted isn't capped.
+  `workoutTypeName`. The plan is 1 to 7 a week; what's counted isn't capped. With no question
+  due, a recorded type that counts toward nothing is asked about (`WorkoutTypeQuestion`), and a
+  plan item named like a Health type is linked to it by itself (`WorkoutsData.withPlan`).
+- **Onboarding's screen 10** also asks "How's today going so far?" (#512, `OnboardingCheckIn`):
+  optional, saved through Today's own `CheckInController`; that evening's reminder still comes
+  (`ReminderSettings.askAgainOn`) until they answer.
 - Announcements ship with the release (no server): how to add one is documented at
   the top of `app/lib/announcements.dart`. The quote of the day is a pure function of the date, calm, and
   never about weight, dieting or grinding.
@@ -537,8 +542,15 @@ refresh keeps the content. Rules and timing: `docs/ux_practices.md`.
 **Boulders, Charles and stickers.** How a day went is a boulder's **size and grey, never a
 color**; a day with no answer is a faint place, not a gap or a miss. The shape comes from the
 date (`boulderSeed`): **don't touch the outlines or random numbers in `boulder.dart`**: it
-redraws everyone's past. Friends' stone colors say who, never how a day went. Charles has one
-calm expression: never sad, the stones never fall, no streak or weight imagery. New stickers:
+redraws everyone's past. Friends' stone colors say who, never how a day went. **Charles's rule
+(#517): he's glad you showed up, he never judges the answer, and he never looks sad.** The stones
+never fall; no streak or weight imagery. After a saved check-in he reacts and says one line
+(`checkInLine`), **the same for logged, partial and skipped**. On Today he's asleep 9 PM to 6 AM by
+the clock (`isCharlesNight`), never by the dark look. **He never stops moving in the app, so tests
+turn that off:** `charlesIdlesProvider` is `false` unless `main.dart` binds it; whatever he starts by
+himself goes behind it and stops with Reduce Motion. He thinks beside a wait (`ThinkingCharles`) and
+is calm once it's over: he never celebrates food. The Story card, film and stickers keep his calm
+face. New stickers:
 add an enum value and a function in `sticker_art.dart` (no image files or fonts).
 
 ---
@@ -645,7 +657,7 @@ reads as empty/off unless noted, and the next write replaces it. The shape of ea
   from its first line, before the file is deleted.
 - Onboarding (unreadable counts as done), early coach user flag (decided once, never changed),
   weekly promise (≤80 chars per Friday–Thursday week; never sent to the coach; in the export),
-  check-in reminder and workout reminder settings (a lock-screen answer waits in native
+  check-in reminder (with `askAgainOn`, the day of onboarding's check-in) and workout reminder settings (a lock-screen answer waits in native
   `UserDefaults` until Dart saves it; "Not today" is never kept; nothing is ever written as
   "skipped" on its own), announcements seen, notifications seen (ids only, the last 200),
   review-prompt asks, unlocked stickers, groups' week notes (random IDs, days, line IDs; never a

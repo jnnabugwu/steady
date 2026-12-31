@@ -200,6 +200,10 @@ void main() {
             estimate,
           ) as Ok<PendingEstimate>).value;
         }
+        // Each repository here counts its ids from one.
+        stored = stored.copyWith(
+          id: '${stored.id}${fakes.pending.stored.length}',
+        );
         id = stored.id;
         fakes.pending.stored = [...fakes.pending.stored, stored];
       });
@@ -231,6 +235,94 @@ void main() {
           tester.getTopLeft(find.textContaining(text)).dy,
       ];
       expect(times, orderedEquals([...times]..sort()));
+    });
+
+    group('Charles (#519)', () {
+      const soup = FoodEstimate(
+        items: [
+          EstimatedItem(
+            name: 'Soup',
+            kcal: 300,
+            confidence: EstimateConfidence.high,
+          ),
+        ],
+      );
+      final charles = find.byType(ThinkingCharles);
+      bool thinks(WidgetTester tester) =>
+          tester.widget<ThinkingCharles>(charles).thinking;
+
+      testWidgets('thinks beside the first meal being estimated only, with '
+          'the bar still there', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final first = await waiting(tester, at: DateTime(2026, 12, 9, 9));
+        await waiting(tester, at: DateTime(2026, 12, 9, 10));
+        await pump(tester);
+        await tester.pump(const Duration(milliseconds: 400));
+        final row = find.byKey(Key('foodTodayPending-$first'));
+        expect(charles, findsOneWidget);
+        expect(thinks(tester), isTrue);
+        expect(find.descendant(of: row, matching: charles), findsOneWidget);
+        final bar = find.descendant(
+          of: row,
+          matching: find.byType(SteadyProgressBar),
+        );
+        // Beside it, bubble and all.
+        expect(
+          tester.getRect(charles).right +
+              ThinkingCharles.bubbleOverhang(tester.getSize(charles).height),
+          lessThan(tester.getRect(bar).left),
+        );
+        expect(find.bySemanticsLabel(RegExp('tortoise')), findsNothing);
+        semantics.dispose();
+      });
+
+      testWidgets('is calm once the estimate is ready', (tester) async {
+        await waiting(tester, estimate: soup);
+        await pump(tester);
+        expect(charles, findsOneWidget);
+        expect(thinks(tester), isFalse);
+      });
+
+      testWidgets('is calm when it fails', (tester) async {
+        fakes.estimator.results.add(const Err(FoodEstimateOfflineFailure()));
+        await pump(tester);
+        final container = containerOf(tester);
+        await tester.runAsync(() async {
+          final pending = container.read(pendingMealsProvider.notifier);
+          await pending.estimateMealInBackground(
+            kind: FoodEstimateKind.described,
+            locale: 'en-US',
+            text: 'soup',
+          );
+          await pending.settled;
+        });
+        await tester.pumpAndSettle();
+        expect(charles, findsOneWidget);
+        expect(thinks(tester), isFalse);
+      });
+
+      testWidgets('goes to the one still being estimated, past one that is '
+          'ready', (tester) async {
+        await waiting(tester, at: DateTime(2026, 12, 9, 9), estimate: soup);
+        final second = await waiting(tester, at: DateTime(2026, 12, 9, 10));
+        await pump(tester);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(charles, findsOneWidget);
+        expect(thinks(tester), isTrue);
+        expect(
+          find.descendant(
+            of: find.byKey(Key('foodTodayPending-$second')),
+            matching: charles,
+          ),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('is not there with nothing waiting', (tester) async {
+        await saveMeals();
+        await pump(tester);
+        expect(charles, findsNothing);
+      });
     });
 
     testWidgets('ready: about its calories, not counted until checked; '

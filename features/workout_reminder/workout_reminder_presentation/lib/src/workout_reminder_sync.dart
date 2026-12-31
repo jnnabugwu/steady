@@ -29,8 +29,10 @@ typedef WorkoutReminderSyncResult = ({
 ///    today" was never kept: it saves nothing.
 /// 2. **Schedules the next week** ([workoutReminderNotices]), from the plan,
 ///    what Health recorded and the "yes" answers; or none while both are
-///    off. If the settings or the plan can't be read, the schedule is left
-///    as it is until the next sync, rather than cancelled.
+///    off. If the settings, the plan or Health can't be read, the schedule
+///    is left as it is until the next sync: a locked iPhone can't read
+///    Health, and counting that as no workouts would say the whole plan is
+///    left.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -82,20 +84,15 @@ class WorkoutReminderSync extends _$WorkoutReminderSync {
           ));
       }
       final week = workoutReminderWeekOf(today);
-      List<HealthWorkout> workouts;
-      try {
-        workouts = await ref.read(workoutReminderReadHealthWorkoutsProvider)(
-          week.first,
-          now,
-        );
-      } on Object catch (e, st) {
-        developer.log(
-          'Workout reminders: Health could not be read',
-          name: 'steady',
-          error: e,
-          stackTrace: st,
-        );
-        workouts = const [];
+      final List<HealthWorkout> workouts;
+      switch (await _readHealth(week.first, now)) {
+        case Ok(:final value):
+          workouts = value;
+        case Err(:final failure):
+          return _logged<WorkoutReminderSyncResult>(failure, (
+            savedDays: savedDays,
+            scheduled: const <WorkoutReminderNotice>[],
+          ));
       }
       notices = workoutReminderNotices(
         now: now,
@@ -150,6 +147,20 @@ class WorkoutReminderSync extends _$WorkoutReminderSync {
   ResultFuture<WorkoutsData> _readData() async {
     try {
       return await ref.read(workoutReminderReadWorkoutsDataProvider)();
+    } on Object catch (e) {
+      return Err(UnknownFailure(e.toString(), cause: e));
+    }
+  }
+
+  ResultFuture<List<HealthWorkout>> _readHealth(
+    DateTime from,
+    DateTime to,
+  ) async {
+    try {
+      return await ref.read(workoutReminderReadHealthWorkoutsProvider)(
+        from,
+        to,
+      );
     } on Object catch (e) {
       return Err(UnknownFailure(e.toString(), cause: e));
     }

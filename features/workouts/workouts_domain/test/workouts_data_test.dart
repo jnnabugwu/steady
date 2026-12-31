@@ -120,6 +120,65 @@ void main() {
       expect(next.answers.single.planItemId, 'lift');
     });
 
+    group("an item with a Health type's name", () {
+      const lifting = WorkoutsData(plan: WorkoutPlan(items: [lift]));
+
+      test('is linked when it is added, whatever the case', () {
+        final next = lifting.withPlan(
+          WorkoutPlan(
+            items: [
+              lift,
+              tennis.copyWith(name: ' tennis '),
+            ],
+          ),
+        );
+        expect(next.links, {'tennis': 'tennis'});
+      });
+
+      test('is linked when an item is renamed to it', () {
+        final next = lifting.withPlan(
+          WorkoutPlan(items: [lift.copyWith(name: 'Tennis')]),
+        );
+        expect(next.links, {'tennis': 'lift'});
+      });
+
+      test('takes over from an earlier "not in the plan" when added', () {
+        final next = lifting
+            .withLink('tennis', null)
+            .withPlan(const WorkoutPlan(items: [lift, tennis]));
+        expect(next.planItemIdFor('tennis'), 'tennis');
+      });
+
+      test('keeps a later "not in the plan" through other edits', () {
+        final next = base
+            .withLink('tennis', null)
+            .withPlan(
+              WorkoutPlan(items: [lift, tennis.copyWith(timesPerWeek: 4)]),
+            );
+        expect(next.isLinked('tennis'), isTrue);
+        expect(next.planItemIdFor('tennis'), isNull);
+      });
+
+      test('never takes a type from the item it counts toward', () {
+        final next = lifting
+            .withLink('tennis', 'lift')
+            .withPlan(const WorkoutPlan(items: [lift, tennis]));
+        expect(next.planItemIdFor('tennis'), 'lift');
+      });
+
+      test('no other name links anything, "Other workout" included', () {
+        final next = lifting.withPlan(
+          WorkoutPlan(
+            items: [
+              lift.copyWith(name: 'Other workout'),
+              tennis.copyWith(name: 'Tennis with Sam'),
+            ],
+          ),
+        );
+        expect(next.links, isEmpty);
+      });
+    });
+
     test('a second yes for the same day and item replaces the first', () {
       final first = WorkoutAnswer(
         date: DateTime(2026, 12, 5),

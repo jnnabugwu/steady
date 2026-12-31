@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:ui_kit/src/design_tokens.dart';
@@ -25,9 +26,10 @@ import 'package:ui_kit/src/design_tokens.dart';
 ///   eye and no smile or catchlight. The small form also drops the space
 ///   above the shell that holds the stones, so it's wider for its height.
 ///
-/// One calm expression, always: the tortoise is never sad or hurt, and its
-/// stones never fall (product doc §1, no shame visuals). No streak or
-/// weight imagery.
+/// His face is calm here. A check-in makes him happy for a moment
+/// (`tortoiseCheckInAt`): **he's glad you showed up, he never judges the
+/// answer, and he never looks sad** (product doc §1, no shame visuals). His
+/// stones never fall. No streak or weight imagery.
 ///
 /// Screen readers get one label ([semanticsLabel], or
 /// [defaultSemanticsLabel]); the painted parts are excluded from
@@ -285,6 +287,80 @@ abstract final class _Geometry {
   static Path smile() => Path()
     ..moveTo(80.2, 67.4)
     ..quadraticBezierTo(82.8, 69.2, 85.4, 67.4);
+
+  /// A wider smile, for his happy face.
+  static Path happySmile() => Path()
+    ..moveTo(80.6, 67)
+    ..quadraticBezierTo(83.4, 71.2, 86.6, 66.8);
+
+  /// The eye curved up, for his happy face.
+  static Path happyEye() => Path()
+    ..moveTo(80.8, 63.6)
+    ..relativeQuadraticBezierTo(2.7, -4.2, 5.4, 0);
+
+  /// The eye shut: a small curve down.
+  static Path shutEye() => Path()
+    ..moveTo(81, 62.4)
+    ..relativeQuadraticBezierTo(2.5, 2.3, 5, 0);
+
+  /// How far open the eye still is when it's drawn shut.
+  static const eyeShutBelow = 0.15;
+
+  /// His open mouth, fully into a yawn.
+  static const yawnCenter = Offset(83.4, 68.4);
+  static const yawnSize = Size(4.4, 5.2);
+
+  /// A z, from its top left.
+  static Path z() => Path()
+    ..moveTo(0, 0)
+    ..relativeLineTo(5, 0)
+    ..relativeLineTo(-5, 6)
+    ..relativeLineTo(5, 0);
+
+  /// Where a z starts, by his head, and where it has gone by the end.
+  static const zFrom = Offset(89, 52);
+  static const zTo = Offset(94, 37);
+
+  /// His neck, when he stretches it out (#520): behind his head and shell.
+  static final outNeck = RRect.fromRectAndRadius(
+    const Rect.fromLTWH(63, 61.6, 20, 8),
+    const Radius.circular(SteadyRadii.xs),
+  );
+
+  /// How far his head and neck go, stretched all the way out.
+  static const reach = Offset(8, 1.6);
+
+  /// The thought bubble (#519): a cloud, two puffs on the way up to it, and
+  /// three dots. It grows from the lowest puff.
+  static const bubbleFrom = Offset(86, 53);
+  static const _bubbleCircles = <(Offset, double)>[
+    (Offset(86.8, 39.8), 5),
+    (Offset(91.6, 36.6), 6.3),
+    (Offset(98.4, 38.2), 5.7),
+    (Offset(95.4, 42), 5.2),
+    (Offset(90, 42.2), 4.8),
+    (Offset(88.4, 49.8), 1.7),
+    (bubbleFrom, 1.1),
+  ];
+
+  /// One path, so it fades as one shape.
+  static final bubble = _bubbleCircles.fold(
+    Path(),
+    (path, circle) =>
+        path..addOval(Rect.fromCircle(center: circle.$1, radius: circle.$2)),
+  );
+  static const bubbleDots = [
+    Offset(88.5, 39),
+    Offset(93, 39),
+    Offset(97.5, 39),
+  ];
+  static const bubbleDotRadius = 1.5;
+
+  static final cheek = Rect.fromCenter(
+    center: const Offset(79, 67),
+    width: 4.6,
+    height: 3,
+  );
 }
 
 /// A dropping stone's pose at [t] (0 to 1): it falls (ease-in) for the
@@ -365,6 +441,14 @@ class _TortoisePainter extends CustomPainter {
       ..save()
       ..scale(size.height / view.height)
       ..translate(-view.left, -view.top);
+    if (pose.facing != 1) {
+      // He turns about his middle. Never quite edge on, where he'd vanish.
+      final facing = pose.facing.abs() < 0.05 ? 0.05 : pose.facing;
+      canvas
+        ..translate(view.center.dx, 0)
+        ..scale(facing, 1)
+        ..translate(-view.center.dx, 0);
+    }
     _paintShadow(canvas);
     // The body and the stones it carries move together, then the stones a
     // beat behind (the pose's own offsets).
@@ -379,13 +463,16 @@ class _TortoisePainter extends CustomPainter {
     _paintBody(canvas);
     if (!small) {
       final drop = _dropPose(this.drop.value);
+      // They ride the shell as it breathes.
+      final shellTop =
+          (1 - pose.shell) * (_Geometry.domeBase - _Geometry.dome.top);
       for (var i = 0; i < stones; i++) {
         if (i < dropFrom) {
           _paintStone(
             canvas,
             i,
             dx: pose.stoneDx[i],
-            dy: pose.stoneDy[i],
+            dy: shellTop + pose.stoneDy[i],
             rockAngle: pose.stoneAngle[i],
           );
         } else {
@@ -393,16 +480,64 @@ class _TortoisePainter extends CustomPainter {
             canvas,
             i,
             dx: pose.stoneDx[i],
-            dy: drop.dy + pose.stoneDy[i],
+            dy: shellTop + drop.dy + pose.stoneDy[i],
             rockAngle: drop.angle + pose.stoneAngle[i],
             opacity: drop.opacity,
           );
         }
       }
     }
+    canvas.restore();
+    if (!small) {
+      _paintZs(canvas);
+      if (pose.thought case final thought?) _paintThought(canvas, thought);
+    }
+    canvas.restore();
+  }
+
+  void _paintThought(Canvas canvas, TortoiseThought thought) {
+    if (thought.shown <= 0) return;
+    const from = _Geometry.bubbleFrom;
     canvas
-      ..restore()
-      ..restore();
+      ..save()
+      ..translate(from.dx, from.dy)
+      ..scale(0.6 + 0.4 * thought.shown)
+      ..translate(-from.dx, -from.dy)
+      ..drawPath(
+        _Geometry.bubble,
+        Paint()
+          ..color = SteadyColors.mascotThought.withValues(alpha: thought.shown),
+      );
+    final lit = [thought.one, thought.two, thought.three];
+    for (final (i, dot) in _Geometry.bubbleDots.indexed) {
+      canvas.drawCircle(
+        dot,
+        _Geometry.bubbleDotRadius,
+        Paint()
+          ..color = SteadyColors.mascotThoughtDot.withValues(
+            alpha: lit[i] * thought.shown,
+          ),
+      );
+    }
+    canvas.restore();
+  }
+
+  /// The z's rise on their own, whatever his body does.
+  void _paintZs(Canvas canvas) {
+    for (final z in pose.zs) {
+      final at = Offset.lerp(_Geometry.zFrom, _Geometry.zTo, z.rise)!;
+      canvas
+        ..save()
+        ..translate(at.dx, at.dy)
+        ..scale(z.size);
+      _stroke(
+        canvas,
+        _Geometry.z(),
+        1.6,
+        SteadyColors.steps.withValues(alpha: z.opacity),
+      );
+      canvas.restore();
+    }
   }
 
   void _paintShadow(Canvas canvas) {
@@ -419,8 +554,15 @@ class _TortoisePainter extends CustomPainter {
   void _paintBody(Canvas canvas) {
     Paint fill(Color color) => Paint()..color = color;
 
-    if (tail) {
+    if (tail && pose.tail) {
       canvas.drawPath(_Geometry.tail(), fill(SteadyColors.mascotSage));
+    }
+    final reach = _Geometry.reach * pose.reach;
+    if (pose.reach > 0) {
+      canvas.drawRRect(
+        _Geometry.outNeck.shift(reach),
+        fill(SteadyColors.mascotNeck),
+      );
     }
     // The legs lift on their own (a step, a tuck in the air).
     canvas
@@ -445,6 +587,11 @@ class _TortoisePainter extends CustomPainter {
       ..addArc(_Geometry.dome, math.pi, math.pi)
       ..close();
     canvas
+      // He breathes from the base of the shell.
+      ..save()
+      ..translate(0, _Geometry.domeBase)
+      ..scale(1, pose.shell)
+      ..translate(0, -_Geometry.domeBase)
       ..drawPath(
         dome,
         Paint()
@@ -471,9 +618,10 @@ class _TortoisePainter extends CustomPainter {
         fill(SteadyColors.mascotShellHighlight),
       )
       ..restore()
+      ..restore()
       // The head nods and shakes about the neck.
       ..save()
-      ..translate(pose.headDx, 0)
+      ..translate(pose.headDx + reach.dx, pose.headDy + reach.dy)
       ..translate(_Geometry.neck.dx, _Geometry.neck.dy)
       ..rotate(pose.headNod)
       ..translate(-_Geometry.neck.dx, -_Geometry.neck.dy)
@@ -481,30 +629,84 @@ class _TortoisePainter extends CustomPainter {
         _Geometry.headCenter,
         _Geometry.headRadius,
         fill(SteadyColors.mascotSage),
-      )
-      ..drawCircle(
-        _Geometry.eyeCenter,
-        small ? _Geometry.smallEyeRadius : _Geometry.eyeRadius,
-        fill(SteadyColors.bgBase),
       );
-    if (!small) {
-      canvas
-        ..drawCircle(
-          _Geometry.catchlightCenter,
-          _Geometry.catchlightRadius,
-          fill(SteadyColors.textPrimary),
-        )
-        ..drawPath(
-          _Geometry.smile(),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.9
-            ..strokeCap = StrokeCap.round
-            ..color = SteadyColors.mascotSageDeep,
-        );
+    if (pose.cheeks > 0) {
+      const color = SteadyColors.mascotCheek;
+      canvas.drawOval(
+        _Geometry.cheek,
+        Paint()..color = color.withValues(alpha: color.a * pose.cheeks),
+      );
+    }
+    if (pose.happy) {
+      _paintHappyFace(canvas);
+    } else {
+      _paintCalmFace(canvas);
     }
     canvas.restore();
   }
+
+  void _paintCalmFace(Canvas canvas) {
+    if (pose.eyeOpen <= _Geometry.eyeShutBelow) {
+      _stroke(
+        canvas,
+        _Geometry.shutEye().shift(Offset(pose.eyeDx, pose.eyeDy)),
+        1.3,
+        SteadyColors.bgBase,
+      );
+    } else {
+      _paintOpenEye(canvas);
+    }
+    if (small) return;
+    if (pose.yawn > 0) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: _Geometry.yawnCenter,
+          width: _Geometry.yawnSize.width * pose.yawn,
+          height: _Geometry.yawnSize.height * pose.yawn,
+        ),
+        Paint()..color = SteadyColors.mascotYawn,
+      );
+    } else {
+      _stroke(canvas, _Geometry.smile(), 0.9, SteadyColors.mascotSageDeep);
+    }
+  }
+
+  void _paintOpenEye(Canvas canvas) {
+    const center = _Geometry.eyeCenter;
+    canvas
+      ..save()
+      ..translate(center.dx + pose.eyeDx, center.dy + pose.eyeDy)
+      ..scale(pose.eyeScale, pose.eyeScale * pose.eyeOpen)
+      ..translate(-center.dx, -center.dy)
+      ..drawCircle(
+        center,
+        small ? _Geometry.smallEyeRadius : _Geometry.eyeRadius,
+        Paint()..color = SteadyColors.bgBase,
+      );
+    if (!small) {
+      canvas.drawCircle(
+        _Geometry.catchlightCenter,
+        _Geometry.catchlightRadius,
+        Paint()..color = SteadyColors.textPrimary,
+      );
+    }
+    canvas.restore();
+  }
+
+  void _paintHappyFace(Canvas canvas) {
+    _stroke(canvas, _Geometry.happyEye(), 1.5, SteadyColors.bgBase);
+    _stroke(canvas, _Geometry.happySmile(), 1.2, SteadyColors.mascotSmile);
+  }
+
+  static void _stroke(Canvas canvas, Path path, double width, Color color) =>
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round
+          ..color = color,
+      );
 
   @override
   bool shouldRepaint(_TortoisePainter oldDelegate) =>
@@ -539,9 +741,23 @@ class _StonePainter extends CustomPainter {
   bool shouldRepaint(_StonePainter oldDelegate) => oldDelegate.index != index;
 }
 
-/// How the tortoise's parts are posed in one frame of a dance (#316), in the
-/// drawing's own units (the tortoise is about 100 wide). [rest] is the usual
-/// tortoise. The stones follow the body, then move by their own offsets, so
+/// One z over a sleeping tortoise: how far up it has gone (0 to 1), how big
+/// it is and how see-through.
+typedef TortoiseZ = ({double rise, double size, double opacity});
+
+/// His thought bubble: how far in it is (0 to 1), and how lit each of its
+/// three dots is.
+typedef TortoiseThought = ({
+  double shown,
+  double one,
+  double two,
+  double three,
+});
+
+/// How the tortoise's parts are posed in one frame of a dance (#316) or a
+/// reaction (#517), and the face he has in it, in the drawing's own units
+/// (the tortoise is about 100 wide). [rest] is the usual tortoise, with his
+/// calm face. The stones follow the body, then move by their own offsets, so
 /// they can lag a beat behind.
 @immutable
 class TortoisePose {
@@ -560,7 +776,76 @@ class TortoisePose {
     this.stoneDx = const [0, 0, 0],
     this.stoneDy = const [0, 0, 0],
     this.stoneAngle = const [0, 0, 0],
+    this.happy = false,
+    this.cheeks = 0,
+    this.tail = true,
+    this.shell = 1,
+    this.headDy = 0,
+    this.eyeOpen = 1,
+    this.eyeScale = 1,
+    this.yawn = 0,
+    this.zs = const [],
+    this.eyeDx = 0,
+    this.eyeDy = 0,
+    this.thought,
+    this.reach = 0,
+    this.facing = 1,
   });
+
+  /// [t] of the way (0 to 1) from [a] to [b], so he moves from one thing to
+  /// the next without a jump. What can't be part way (which face, the tail)
+  /// changes in the middle, and z's fade.
+  factory TortoisePose.lerp(TortoisePose a, TortoisePose b, double t) {
+    if (t <= 0) return a;
+    if (t >= 1) return b;
+    double mix(double from, double to) => from + (to - from) * t;
+    List<double> all(List<double> from, List<double> to) => [
+      for (var i = 0; i < from.length; i++) mix(from[i], to[i]),
+    ];
+    final near = t < 0.5 ? a : b;
+    return TortoisePose(
+      dx: mix(a.dx, b.dx),
+      dy: mix(a.dy, b.dy),
+      rotation: mix(a.rotation, b.rotation),
+      scaleX: mix(a.scaleX, b.scaleX),
+      scaleY: mix(a.scaleY, b.scaleY),
+      backLegLift: mix(a.backLegLift, b.backLegLift),
+      frontLegLift: mix(a.frontLegLift, b.frontLegLift),
+      headNod: mix(a.headNod, b.headNod),
+      headDx: mix(a.headDx, b.headDx),
+      shadowScale: mix(a.shadowScale, b.shadowScale),
+      stoneDx: all(a.stoneDx, b.stoneDx),
+      stoneDy: all(a.stoneDy, b.stoneDy),
+      stoneAngle: all(a.stoneAngle, b.stoneAngle),
+      happy: near.happy,
+      cheeks: mix(a.cheeks, b.cheeks),
+      tail: near.tail,
+      shell: mix(a.shell, b.shell),
+      headDy: mix(a.headDy, b.headDy),
+      eyeOpen: mix(a.eyeOpen, b.eyeOpen),
+      eyeScale: mix(a.eyeScale, b.eyeScale),
+      yawn: mix(a.yawn, b.yawn),
+      zs: [
+        for (final z in a.zs)
+          (rise: z.rise, size: z.size, opacity: z.opacity * (1 - t)),
+        for (final z in b.zs)
+          (rise: z.rise, size: z.size, opacity: z.opacity * t),
+      ],
+      eyeDx: mix(a.eyeDx, b.eyeDx),
+      eyeDy: mix(a.eyeDy, b.eyeDy),
+      thought: switch ((a.thought, b.thought)) {
+        (null, null) => null,
+        (final from, final to) => (
+          shown: mix(from?.shown ?? 0, to?.shown ?? 0),
+          one: (to ?? from)!.one,
+          two: (to ?? from)!.two,
+          three: (to ?? from)!.three,
+        ),
+      },
+      reach: mix(a.reach, b.reach),
+      facing: mix(a.facing, b.facing),
+    );
+  }
 
   /// Standing still.
   static const rest = TortoisePose();
@@ -604,6 +889,86 @@ class TortoisePose {
   /// Each stone's own rocking, in radians.
   final List<double> stoneAngle;
 
+  /// Whether he has his happy face: eyes curved up and a wider smile.
+  final bool happy;
+
+  /// How pink his cheeks are, 0 to 1.
+  final double cheeks;
+
+  /// Whether his tail shows, where it's drawn at all.
+  final bool tail;
+
+  /// The shell's height, from its base: he breathes.
+  final double shell;
+
+  /// The head's vertical move (up is negative).
+  final double headDy;
+
+  /// How far open his eye is, 0 to 1.
+  final double eyeOpen;
+
+  /// How big his eye is, 1 at rest.
+  final double eyeScale;
+
+  /// How far into a yawn his mouth is, 0 to 1. It hides the smile.
+  final double yawn;
+
+  /// The z's over him while he's asleep.
+  final List<TortoiseZ> zs;
+
+  /// How far his eye has moved on his head: he looks somewhere.
+  final double eyeDx;
+
+  /// See [eyeDx].
+  final double eyeDy;
+
+  /// The bubble over him while he thinks, or `null` for none.
+  final TortoiseThought? thought;
+
+  /// How far out his neck is, 0 to 1.
+  final double reach;
+
+  /// Which way he faces: 1 is right, -1 is left, and between them he's
+  /// turning.
+  final double facing;
+
+  /// This pose with his head and eye somewhere else, for a small reaction
+  /// on top of whatever he's doing.
+  TortoisePose withHead({
+    required double headDy,
+    required double headNod,
+    required double eyeOpen,
+    double? eyeScale,
+  }) => TortoisePose(
+    dx: dx,
+    dy: dy,
+    rotation: rotation,
+    scaleX: scaleX,
+    scaleY: scaleY,
+    backLegLift: backLegLift,
+    frontLegLift: frontLegLift,
+    headNod: headNod,
+    headDx: headDx,
+    shadowScale: shadowScale,
+    stoneDx: stoneDx,
+    stoneDy: stoneDy,
+    stoneAngle: stoneAngle,
+    happy: happy,
+    cheeks: cheeks,
+    tail: tail,
+    shell: shell,
+    headDy: headDy,
+    eyeOpen: eyeOpen,
+    eyeScale: eyeScale ?? this.eyeScale,
+    yawn: yawn,
+    zs: zs,
+    eyeDx: eyeDx,
+    eyeDy: eyeDy,
+    thought: thought,
+    reach: reach,
+    facing: facing,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is TortoisePose &&
@@ -619,10 +984,24 @@ class TortoisePose {
       other.shadowScale == shadowScale &&
       _same(other.stoneDx, stoneDx) &&
       _same(other.stoneDy, stoneDy) &&
-      _same(other.stoneAngle, stoneAngle);
+      _same(other.stoneAngle, stoneAngle) &&
+      other.happy == happy &&
+      other.cheeks == cheeks &&
+      other.tail == tail &&
+      other.shell == shell &&
+      other.headDy == headDy &&
+      other.eyeOpen == eyeOpen &&
+      other.eyeScale == eyeScale &&
+      other.yawn == yawn &&
+      listEquals(other.zs, zs) &&
+      other.eyeDx == eyeDx &&
+      other.eyeDy == eyeDy &&
+      other.thought == thought &&
+      other.reach == reach &&
+      other.facing == facing;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     dx,
     dy,
     rotation,
@@ -633,10 +1012,24 @@ class TortoisePose {
     headNod,
     headDx,
     shadowScale,
-    Object.hashAll(stoneDx),
-    Object.hashAll(stoneDy),
-    Object.hashAll(stoneAngle),
-  );
+    ...stoneDx,
+    ...stoneDy,
+    ...stoneAngle,
+    happy,
+    cheeks,
+    tail,
+    shell,
+    headDy,
+    eyeOpen,
+    eyeScale,
+    yawn,
+    ...zs,
+    eyeDx,
+    eyeDy,
+    thought,
+    reach,
+    facing,
+  ]);
 
   static bool _same(List<double> a, List<double> b) {
     for (var i = 0; i < a.length; i++) {
@@ -722,6 +1115,7 @@ class PosedTortoise extends StatelessWidget {
     this.size = 120,
     this.stones = SteadyTortoise.maxStones,
     this.tail = false,
+    this.semanticsLabel = 'A tortoise dancing',
     super.key,
   });
 
@@ -737,12 +1131,15 @@ class PosedTortoise extends StatelessWidget {
   /// Whether to draw the tail.
   final bool tail;
 
+  /// What screen readers hear.
+  final String semanticsLabel;
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
       container: true,
       image: true,
-      label: 'A tortoise dancing',
+      label: semanticsLabel,
       excludeSemantics: true,
       child: CustomPaint(
         size: Size(SteadyTortoise.widthFor(size), size),

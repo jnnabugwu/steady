@@ -85,6 +85,69 @@ void main() {
     expect(scheduler.scheduled, hasLength(6));
   });
 
+  group('a day to ask about again (#512)', () {
+    final today = DateTime(2026, 12, 2);
+    final tonight = DateTime(2026, 12, 2, 20, 30);
+
+    setUp(() {
+      settings.settings = on.copyWith(askAgainOn: today);
+      checkIns.statuses[today] = CheckInStatus.logged;
+    });
+
+    test('is asked about although it has a check-in', () async {
+      final container = makeContainer();
+      await sync(container);
+      await sync(container);
+      expect(scheduler.scheduled, contains(tonight));
+      expect(scheduler.scheduled, hasLength(7));
+    });
+
+    test('only that day: another answered day is still left out', () async {
+      checkIns.statuses[DateTime(2026, 12, 3)] = CheckInStatus.logged;
+      await sync(makeContainer());
+      expect(
+        scheduler.scheduled,
+        isNot(contains(DateTime(2026, 12, 3, 20, 30))),
+      );
+    });
+
+    test('checking in again in the app cancels it', () async {
+      await makeContainer()
+          .read(reminderSyncProvider.notifier)
+          .checkInLoggedInApp(today);
+      expect(scheduler.scheduled, isNot(contains(tonight)));
+      expect(settings.settings, on);
+    });
+
+    test('a new time after that does not bring it back', () async {
+      final container = makeContainer();
+      container.listen(reminderSettingsControllerProvider, (_, _) {});
+      await container.read(reminderSettingsControllerProvider.future);
+      await container
+          .read(reminderSyncProvider.notifier)
+          .checkInLoggedInApp(today);
+      await container
+          .read(reminderSettingsControllerProvider.notifier)
+          .changeCheckInReminderTime(hour: 21, minute: 0);
+      expect(settings.settings, on.copyWith(hour: 21, minute: 0));
+      expect(scheduler.scheduled, hasLength(6));
+    });
+
+    test('answering it replaces the earlier answer and ends it', () async {
+      scheduler.answers.add(
+        ReminderAnswer(
+          date: today,
+          choice: ReminderChoice.partial,
+          answeredAt: DateTime(2026, 12, 2, 8),
+        ),
+      );
+      await sync(makeContainer());
+      expect(checkIns.statuses[today], CheckInStatus.partial);
+      expect(scheduler.scheduled, isNot(contains(tonight)));
+      expect(settings.settings, on);
+    });
+  });
+
   test('a setting that cannot be read leaves the schedule as it is', () async {
     settings.failWith = const ReminderStorageFailure('disk');
     scheduler.answers.add(answer(28, ReminderChoice.logged));

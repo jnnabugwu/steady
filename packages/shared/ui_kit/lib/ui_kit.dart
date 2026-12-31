@@ -32,3 +32,5 @@ export 'src/widgets/steady_skeleton.dart';
 export 'src/widgets/steady_staged_progress.dart';
 export 'src/widgets/steady_tab_bar.dart';
 export 'src/widgets/steady_tortoise.dart';
+export 'src/widgets/thinking_charles.dart';
+export 'src/widgets/tortoise_moods.dart';

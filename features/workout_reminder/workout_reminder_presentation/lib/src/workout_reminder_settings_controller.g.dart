@@ -77,7 +77,7 @@ final class WorkoutReminderSettingsControllerProvider
 }
 
 String _$workoutReminderSettingsControllerHash() =>
-    r'170b3034f5dcac01e91f3e9ee046dede27d05b3e';
+    r'557b864b1fe85e3ea5a0dfbafd7055deb7247d80';
 
 /// The workout reminders' switches (#295): Settings, the plan screens' setup
 /// and onboarding's screen 9 all change them through this.

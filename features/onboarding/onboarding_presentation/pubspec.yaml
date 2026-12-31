@@ -9,14 +9,17 @@ environment:
   flutter: ">=1.17.0"
 
 dependencies:
+  # Its CheckInStatus only, for screen 10's check-in: another feature's
+  # domain, never checkin_presentation (CLAUDE.md §3).
+  checkin_domain:
+    path: ../../checkin/checkin_domain
   failures:
     path: ../../../packages/shared/failures
   flutter:
     sdk: flutter
   flutter_riverpod: ^3.4.3
   freezed_annotation: ^3.1.0
-  # Domain only: never onboarding_data (CLAUDE.md §3). No other feature's
-  # packages either: the coach's consent and Apple Health are reached
+  # Domain only: never onboarding_data (CLAUDE.md §3). The coach's consent and Apple Health are reached
   # through the Module's callbacks, which the app wires.
   onboarding_domain:
     path: ../onboarding_domain

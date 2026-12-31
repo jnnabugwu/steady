@@ -8,6 +8,7 @@ import 'package:workouts_presentation/src/providers.dart';
 import 'package:workouts_presentation/src/workout_copy.dart';
 import 'package:workouts_presentation/src/workout_count.dart';
 import 'package:workouts_presentation/src/workout_format.dart';
+import 'package:workouts_presentation/src/workout_links_module.dart';
 import 'package:workouts_presentation/src/workout_marks.dart';
 import 'package:workouts_presentation/src/workout_week_state.dart';
 import 'package:workouts_presentation/src/workouts_controller.dart';
@@ -15,7 +16,7 @@ import 'package:workouts_presentation/src/workouts_controller.dart';
 /// Today's "This week's workouts" card (#294): a row per plan item with its
 /// stones (solid: Health recorded it, dashed: the person said yes, dim: not
 /// yet) and "N of M", whatever else Health recorded today as chips, and the
-/// one question the card ever asks.
+/// question about today.
 ///
 /// **Shows only when there's something to show:** a plan, or a workout
 /// recorded this week (Friday to Thursday). With neither it takes no space,
@@ -29,6 +30,10 @@ import 'package:workouts_presentation/src/workouts_controller.dart';
 /// Yes keeps the person's answer on the phone (`answerYes`, never written to
 /// Health); Not today drops the question for the day. One answer and it's
 /// gone. One question at a time.
+///
+/// With that one not asked, a workout type recorded this week that counts
+/// toward nothing yet is asked about ([WorkoutTypeQuestion]), so a workout is
+/// never left out of the plan without saying so.
 ///
 /// Knows no routes: [onOpenPlan] is the "Plan" link, or `null` for none.
 /// [onAnswered] hears each answer to the question (the app records the
@@ -162,6 +167,15 @@ class _Card extends ConsumerWidget {
               ],
             ),
           ],
+          if (question == null)
+            if (state.typeToAskAbout case final type?) ...[
+              const SizedBox(height: 14),
+              WorkoutTypeQuestion(
+                key: ValueKey('workoutTypeQuestion-$type'),
+                type: type,
+                items: [for (final i in state.week.items) i.item],
+              ),
+            ],
         ],
       ),
     );

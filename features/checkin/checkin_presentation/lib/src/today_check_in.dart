@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_presentation/src/check_in_controller.dart';
 import 'package:checkin_presentation/src/check_in_format.dart';
+import 'package:checkin_presentation/src/check_in_line.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:checkin_presentation/src/date_labels.dart';
 import 'package:checkin_presentation/src/last_week_stack.dart';
@@ -22,8 +23,17 @@ import 'package:ui_kit/ui_kit.dart';
 /// and the three answers on the ground below. The one place on Today to
 /// check in.
 ///
-/// Answered, the boulder lands, Charles shimmies, and a line with Change
-/// takes the buttons' place.
+/// Answered, the boulder lands, Charles is glad you came ([CheckInTortoise]),
+/// and a line of his ([checkInLine]) with Change takes the buttons' place.
+/// Both are the same for every answer.
+///
+/// **Charles follows the day (#518)**, by the clock and not by the app's dark
+/// look: asleep from 9 PM to 6 AM ([isCharlesNight]), with a stretch the first
+/// time Today is up in a morning ([MorningStretch]). He changes at 9 PM and
+/// 6 AM with Today open, and on the way back to the app.
+///
+/// **While the week is empty (#520)** he's turned to today's place, curious.
+/// The first check-in ends it.
 ///
 /// **With the weekly promise (#398)** ([promiseSupportAvailableProvider]) the
 /// promise is under the question, and the first answer is Kept it. With none,
@@ -58,8 +68,12 @@ class TodayCheckIn extends ConsumerStatefulWidget {
     super.key,
   });
 
-  /// How long the boulder and Charles's shimmy take after a saved check-in.
-  static const Duration shimmy = CheckInTortoise.duration;
+  /// How long the boulder and Charles's reaction take after a saved
+  /// check-in.
+  static const Duration reaction = CheckInTortoise.duration;
+
+  /// [reaction] with Reduce Motion on: his happy face, held still.
+  static const Duration stillReaction = CheckInTortoise.stillDuration;
 
   /// Today (any time of day; normalized to midnight).
   final DateTime date;
@@ -100,7 +114,79 @@ class TodayCheckIn extends ConsumerStatefulWidget {
 
 class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
   int _dances = 0;
+  int _stretches = 0;
   bool _changing = false;
+
+  /// Set for the next 9 PM or 6 AM.
+  Timer? _turn;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _lookAtClock);
+    _waitForTurn();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Today can be built under another tab or screen: it isn't open then.
+    if (TickerMode.valuesOf(context).enabled) _stretchIfMorning();
+  }
+
+  @override
+  void dispose() {
+    _turn?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  DateTime _now() => ref.read(checkInClockProvider)().toLocal();
+
+  /// Reads the clock again: he may have to wake up or fall asleep, and what
+  /// he says changes with him.
+  void _lookAtClock() {
+    setState(() {});
+    _waitForTurn();
+    if (TickerMode.valuesOf(context).enabled) _stretchIfMorning();
+  }
+
+  void _waitForTurn() {
+    final now = _now();
+    final next = [
+      DateTime(now.year, now.month, now.day, charlesWakesAt),
+      DateTime(now.year, now.month, now.day, charlesSleepsAt),
+      DateTime(now.year, now.month, now.day + 1, charlesWakesAt),
+    ].firstWhere((at) => at.isAfter(now));
+    _turn?.cancel();
+    _turn = Timer(next.difference(now), _lookAtClock);
+  }
+
+  /// Asleep at night, whatever the week. Otherwise curious while the week has
+  /// no boulders and today isn't answered (#520), and calm.
+  CharlesMood _moodOf(
+    AsyncValue<WeekCardData> week,
+    AsyncValue<CheckInStatus?> checkIn,
+  ) {
+    if (isCharlesNight(_now())) return CharlesMood.asleep;
+    final emptyWeek =
+        week.value?.days.every((day) => day.status == null) ?? false;
+    final unanswered = checkIn.hasValue && checkIn.value == null;
+    return emptyWeek && unanswered ? CharlesMood.curious : CharlesMood.calm;
+  }
+
+  void _stretchIfMorning() {
+    if (MediaQuery.disableAnimationsOf(context)) return;
+    // After the frame: asking changes a provider.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          !ref.read(morningStretchProvider.notifier).stretchNow(_now())) {
+        return;
+      }
+      setState(() => _stretches++);
+    });
+  }
 
   Future<void> _log(DateTime day, CheckInStatus status) async {
     final provider = checkInControllerProvider(day);
@@ -220,6 +306,8 @@ class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
                     promised: promise != null,
                     quote: largeText ? null : quote,
                     dances: _dances,
+                    stretches: _stretches,
+                    mood: _moodOf(week, checkIn),
                     fit: fit,
                     onLastWeekRequested: lastWeek,
                   ),
@@ -232,6 +320,8 @@ class _TodayCheckInState extends ConsumerState<TodayCheckIn> {
         _narrow(
           _inset(
             _Answers(
+              day: day,
+              newWeek: day == weekStart,
               checkIn: checkIn,
               promised: promise != null,
               changing: _changing,
@@ -331,6 +421,8 @@ class _Scene extends ConsumerWidget {
     required this.promised,
     required this.quote,
     required this.dances,
+    required this.stretches,
+    required this.mood,
     required this.fit,
     required this.onLastWeekRequested,
   });
@@ -341,6 +433,8 @@ class _Scene extends ConsumerWidget {
   final bool promised;
   final Widget? quote;
   final int dances;
+  final int stretches;
+  final CharlesMood mood;
   final double fit;
   final VoidCallback? onLastWeekRequested;
 
@@ -407,6 +501,9 @@ class _Scene extends ConsumerWidget {
                     offset: const Offset(0, 6),
                     child: CheckInTortoise(
                       dances: dances,
+                      stretches: stretches,
+                      mood: mood,
+                      idles: ref.watch(charlesIdlesProvider),
                       height: _tortoise,
                       stones: 0,
                     ),
@@ -484,6 +581,8 @@ class _Quote extends StatelessWidget {
 /// The three answers, or, once there's one, a line with Change.
 class _Answers extends ConsumerWidget {
   const _Answers({
+    required this.day,
+    required this.newWeek,
     required this.checkIn,
     required this.promised,
     required this.changing,
@@ -492,6 +591,10 @@ class _Answers extends ConsumerWidget {
     required this.onShare,
   });
 
+  final DateTime day;
+
+  /// Whether [day] is the week's first.
+  final bool newWeek;
   final AsyncValue<CheckInStatus?> checkIn;
   final bool promised;
   final bool changing;
@@ -504,8 +607,6 @@ class _Answers extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hour = ref.read(checkInClockProvider)().hour;
-    final evening = hour >= 17 || hour < 5;
     final answered = checkIn.value != null && !changing;
     final share = onShare;
     return Column(
@@ -515,7 +616,11 @@ class _Answers extends ConsumerWidget {
           const SizedBox(height: _buttonsHeight)
         else if (answered)
           SteadySectionTitle(
-            evening ? 'That’s tonight. Sleep well.' : 'That’s today’s stone.',
+            checkInLine(
+              day,
+              now: ref.read(checkInClockProvider)().toLocal(),
+              newWeek: newWeek,
+            ),
             key: const Key('todayAnswered'),
             trailing: SteadyLink(
               'Change',

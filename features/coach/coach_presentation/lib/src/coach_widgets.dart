@@ -86,23 +86,27 @@ class CoachMessageBubble extends StatelessWidget {
 
 /// [child], one of Charles's bubbles, with his face at its foot (#433).
 class _BesideCharles extends StatelessWidget {
-  const _BesideCharles({required this.child});
+  const _BesideCharles({required this.child, this.thinking = false});
 
   final Widget child;
+
+  /// Whether he's still working on it (#519).
+  final bool thinking;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.end,
     spacing: 8,
     children: [
-      const CharlesFace(),
+      if (thinking) const ThinkingCharlesFace() else const CharlesFace(),
       Flexible(child: child),
     ],
   );
 }
 
-/// The coach's "typing" bubble: three teal dots, fading in turn. Still
-/// with Reduce Motion on. Screen readers hear [semanticLabel] once.
+/// The coach's "typing" bubble: three teal dots, fading in turn, beside his
+/// face looking up ([ThinkingCharlesFace]). Still with Reduce Motion on.
+/// Screen readers hear [semanticLabel] once.
 class CoachTypingIndicator extends StatefulWidget {
   /// Creates the indicator.
   const CoachTypingIndicator({
@@ -148,6 +152,7 @@ class _CoachTypingIndicatorState extends State<CoachTypingIndicator>
       label: widget.semanticLabel,
       excludeSemantics: true,
       child: _BesideCharles(
+        thinking: true,
         child: DecoratedBox(
           key: const Key('coachTyping'),
           decoration: BoxDecoration(

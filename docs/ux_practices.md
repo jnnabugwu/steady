@@ -128,6 +128,11 @@ The coach's streamed reply is the one place a skeleton doesn't fit: text arrives
 written. It keeps its typing indicator and gets the bar, across the top of the conversation,
 while waiting for the first words.
 
+**Charles can wait with you (#519).** `ThinkingCharles` goes beside a wait's bar, never instead of
+it: a meal being estimated on Today has him. `ThinkingCharlesFace` is his face beside the typing
+dots. Both show nothing new for the first 300 ms, are still with Reduce Motion on, and are skipped by
+VoiceOver, since the bar has the label. When the wait is over he's calm, however it ended.
+
 ---
 
 ## Work that takes a while runs in the background

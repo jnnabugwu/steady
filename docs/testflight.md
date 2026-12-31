@@ -102,13 +102,13 @@ TestFlight → Test Information:
 
   2. Purpose and audience: for adults who want a calm view of their week: calories eaten and burned, steps, weight trend, a one-tap evening check-in, a guided pause for cravings, optional small groups of friends, and an optional AI coach (Claude, by Anthropic). No streaks or red marks. Not medical advice; it never gives calorie targets, weight goals or diets.
 
-  3. Setup: no credentials. Open the app to Today.
-  - Sample data: Settings (gear on Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. Seven made-up days from January 2025, in the Week tab.
+  3. Setup: no credentials. The first launch shows a short introduction, then Today.
+  - Sample data: Settings (gear on Today) > Cal AI import > Import Cal AI PDF > Try a sample export > Import 7 days > Done. Seven made-up days from January 2025, in Week > See every day.
   - Apple Health: Settings > Apple Health > Connect Apple Health. Read live, never stored in iCloud. Steady writes only a weight or food the user saves.
-  - Check-in: on Today, tap tonight's stone, then Went well, Partly or Not today.
+  - Check-in: on Today, tap Went well, Partly or Not today. Change is under the answer.
   - Log food: +. Cravings: + > Having a craving?
-  - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. Settings > Charles turns it off.
-  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap Wave on one, pick a line or sticker if you like, then Send wave. To see your own stone, check in on Today first.
+  - Coach: + > Talk to Charles > Continue free (test build) > Allow and continue > Start a chat. Off until the user agrees. The switch in Settings > Charles, your AI coach turns it off.
+  - Groups: Groups tab > Join with a code > Agree and continue > code CODE-HERE, any name. It opens a demo group with other members, all made up. Tap a friend's stones, pick a line or sticker if you like, then Send wave. To see your own stone, check in on Today first.
 
   4. User-generated content (1.2): the only things people write for others are a name and a group name. Groups are private, up to 8 people, by invite only; no chat, photos or search. A wave can carry one of our set lines or drawn stickers, never typed text or a photo; only the person waved at sees it. Names are filtered. Report: Groups > Manage group > tap a name > Report this name. Reports are looked at within 2 days, and we can reset a name or ban a person. Whoever runs a group can remove someone; anyone can leave. Contact: the email in the privacy policy.
 
@@ -119,7 +119,8 @@ TestFlight → Test Information:
   7. Regulation: not a medical device, diagnoses and treats nothing, no protected third-party material.
   ```
 
-- **These are the notes for 1.4.0** (rewritten 2026-12-24 for Groups and the subscription; the old ones
+- **These are the notes for 1.4.1** (button names checked against the app 2026-12-27; rewritten
+  2026-12-24 for Groups and the subscription, when the old ones
   had grown past the limit and still said there were no in-app purchases).
 - **Groups for the reviewer.** Alone, a reviewer sees only their own stones, so keep one demo group:
   1. On an iPhone with a TestFlight or App Store build, start a group with a made-up name. Have at least
@@ -132,16 +133,17 @@ TestFlight → Test Information:
   record on a physical iPhone updated to the latest iOS, with Control Center → Screen
   Recording, 2 to 4 minutes, starting on the Home Screen:
   1. Tap the Steady icon.
-  2. Today: tap tonight's stone, then **Went well**.
+  2. Today: tap **Went well**.
   3. **Settings → Cal AI import → Import Cal AI PDF → Try a sample export → Import 7 days → Done**.
   4. **Settings → Apple Health → Connect Apple Health**, through the permission sheet, back
      to Today's numbers.
   5. **Having a craving?**, through the whole guided check-in.
   6. **+ → Talk to Charles → Turn on your AI coach**: the consent screen, **Allow and continue**, then **Start
      a chat**: one message, the reply, then end the session.
-  7. **Groups → Join with a code**: the consent, the demo code, the group, **Wave**, **Manage group → a name → Report this name**,
-     then **Settings → Groups → Delete my group data**.
-  8. Settings: the **Talk to Charles** switch (off and on again, through the consent screen),
+  7. **Groups → Join with a code**: the consent, the demo code, the group, a friend's stones → **Send wave**, **Manage group → a name → Report this name**,
+     then **Settings → Groups → Delete my group data**. Record on an iPhone that isn't one of the demo
+     group's, since deleting takes that person out of it.
+  8. Settings: the **Charles, your AI coach** switch (off and on again, through the consent screen),
      **Privacy policy**, **Export**, **Delete conversations**, then **Sample data → Remove
      sample days**.
 
@@ -158,8 +160,9 @@ TestFlight → Test Information:
 
 App Store Connect → App Privacy. Answers that match `docs/PRIVACY.md`. **Decided
 2026-11-17, amended for the paywall (User ID, Purchase History) and 1.2.0 (Photos or Videos).
-Entered and published in App Store Connect on 2026-12-12**, every row below (User ID a few
-minutes after the rest: this table hadn't listed it until then). Until
+Entered and published in App Store Connect on 2026-12-12**, and again for Groups on
+2026-12-28 (below, "Groups, #408"). User ID was recorded here as entered on 2026-12-12 too, but
+App Store Connect didn't list it on 2026-12-28, when it was added. Until
 2026-12-12 the published label was 1.0's "Data Not Collected", while 1.1.x on the App Store
 already sent coach data, usage events and purchases. The App Privacy section can be edited at
 any time, without a new build: change it here first, then in App Store Connect, whenever what
@@ -181,8 +184,9 @@ sent only after consent and used only for the reply. Calories eaten and check-in
 user's own CloudKit **private** database still aren't collected (the developer can't read
 them).
 
-The answers (all **not linked to the user's identity** and **not used for tracking**; purpose
-**App Functionality** for the coach's data, **Analytics** for the usage events):
+The answers before Groups (all **not linked to the user's identity** and **not used for tracking**;
+Health, Other User Content, Device ID and User ID have been **Linked** since 2026-12-28, "Groups, #408"
+below; purpose **App Functionality** for the coach's data, **Analytics** for the usage events):
 
 | Data type | Declare? | Why |
 |---|---|---|
@@ -265,16 +269,16 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
-**Decided 2026-12-23 (Groups, #408): not entered yet.** Enter these when the first version with
-Groups is submitted, not before: until then no App Store version collects anything about Groups. Groups stores data with
-a member ID and a name, so what it collects is **Linked to you**. All of it is App Functionality and
+**Decided 2026-12-23 (Groups, #408). Entered and published 2026-12-28**, with 1.4.1, the first version
+with Groups, waiting for review and 1.3.8 on the App Store. The label is per app, not per version,
+so until 1.4.1 is out it declares more than 1.3.8 collects. Groups stores data with a member ID and a name, so what it collects is **Linked to you**. All of it is App Functionality and
 none is used for tracking.
 
-| Data type | Today | With Groups | Why |
+| Data type | Before | Now | Why |
 |---|---|---|---|
 | **Contact Info → Name** | Not declared | **Linked** | The name someone chooses. |
 | **Contacts → Contacts** | Not declared | **Linked** | Who is in a group with whom. Apple's definition includes a "social graph". Steady never reads the address book. |
-| **Identifiers → User ID** | Not linked | **Linked** | The member ID. |
+| **Identifiers → User ID** | Not in App Store Connect | **Linked** | The member ID, and RevenueCat's random ID. |
 | **Identifiers → Device ID** | Not linked | **Linked** | The push token for waves. |
 | **Health & Fitness → Health** | Not linked | **Linked** | Stones are check-in statuses, already declared as Health. |
 | **User Content → Other User Content** | Not linked | **Linked** | Group names, waves and reports. |
@@ -291,7 +295,7 @@ none is used for tracking.
   wave, which Other User Content already covers (Linked, App Functionality). It comes from a fixed list,
   so there's still no free text. Which stickers someone has unlocked stays on the iPhone. If a usage
   event ever said *which* line or sticker, this would need checking again.
-- The label is per data type, so Health, User ID, Device ID and Other User Content will read "Linked
+- The label is per data type, so Health, User ID, Device ID and Other User Content read "Linked
   to you" for the coach and food estimates too, though they aren't linked. Declaring them "not linked"
   because only one feature links them would be under-declaring.
 - The coach's "not linked" reasoning above still holds, and depends on the App Attest key never being

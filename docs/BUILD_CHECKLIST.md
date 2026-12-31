@@ -429,7 +429,10 @@ Design: `docs/design/onboarding.md`.
 - [x] The mascot in onboarding (#176): screen 1's first stone lands on the tortoise's back
       (tap, drag, spring and the accessible tap kept); screen 10 sets the tortoise,
       carrying its three stones, beside the cairn. The header's `OnboardingCairn` stays.
-- [ ] About me reaching the coach (the proxy's context).
+- [x] Screen 10 asks for today's check-in (#512): optional, the same save as Today's
+      (`OnboardingCheckIn`, wired in `app/lib/onboarding_promise.dart`).
+- [ ] About me reaching the coach (the proxy's context, #173). Until then the copy says
+      Charles can't use it yet; put the old lines back with it.
 - [ ] Not yet run on a physical iPhone (the Health sheet from screen 4, VoiceOver, a
       first launch after updating from 1.0).
 

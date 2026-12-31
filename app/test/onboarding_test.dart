@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:analytics/analytics.dart';
 import 'package:announcements_domain/testing.dart';
 import 'package:announcements_presentation/announcements_presentation.dart';
+import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart';
@@ -342,10 +343,57 @@ void main() {
         expect(find.byType(TodayScreen), findsOneWidget);
         expect(promises.saved[week]?.text, 'Read a page');
         expect(byKey('weekPromise'), findsOneWidget);
+        final now = DateTime.now();
         final stored = await reminder.read() as Ok<ReminderSettings>;
         expect(
           stored.value,
-          const ReminderSettings(enabled: true, hour: 20, minute: 30),
+          ReminderSettings(
+            enabled: true,
+            hour: 20,
+            minute: 30,
+            askAgainOn: DateTime(now.year, now.month, now.day),
+          ),
+        );
+      });
+
+      testWidgets("screen 10's check-in is today's real one (#512)", (
+        tester,
+      ) async {
+        final analytics = await sharing(InstallSource.testFlight);
+        final reminder = InMemoryReminderSettingsRepository();
+        final container = await pumpApp(
+          tester,
+          InMemoryOnboardingRepository(
+            const OnboardingRecord(step: OnboardingStep.cairn),
+          ),
+          analytics: analytics,
+          promises: InMemoryPromiseRepository(),
+          reminder: reminder,
+        );
+        await tapKey(tester, 'onboardingCheckIn_partial');
+        final now = DateTime.now();
+        final stored = await container
+            .read(checkInRepositoryProvider)
+            .getStatus(DateTime(now.year, now.month, now.day));
+        expect((stored as Ok<CheckInStatus?>).value, CheckInStatus.partial);
+        expect(
+          postHog.captured
+              .where((e) => e.$1 == 'check_in_logged')
+              .map((e) => e.$2),
+          [
+            {'status': 'partial'},
+          ],
+        );
+
+        await tapKey(tester, 'onboardingContinue');
+        expect(find.byType(TodayScreen), findsOneWidget);
+        expect(byKey('todayAnswered'), findsOneWidget);
+        expect(byKey('checkInPicker'), findsNothing);
+        // Answered so far, and still asked about this evening.
+        final settings = await reminder.read() as Ok<ReminderSettings>;
+        expect(
+          settings.value.askAgainOn,
+          DateTime(now.year, now.month, now.day),
         );
       });
 

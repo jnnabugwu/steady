@@ -230,6 +230,24 @@ abstract final class SteadyColors {
   /// The smile: a darker sage, drawn on [mascotSage].
   static const mascotSageDeep = Color(0xFF6B7860);
 
+  /// His wider smile when he's happy (#517): darker, so it carries.
+  static const mascotSmile = Color(0xFF4F5B46);
+
+  /// His cheeks when he's happy: pink at 0.75, drawn on [mascotSage].
+  static const mascotCheek = Color(0xBFD99A9A);
+
+  /// The inside of his mouth when he yawns (#518).
+  static const mascotYawn = Color(0xFF5E4A4A);
+
+  /// His thought bubble (#519), and the dots in it.
+  static const mascotThought = Color(0xFFC7D3E4);
+
+  /// See [mascotThought].
+  static const mascotThoughtDot = Color(0xFF4E6A94);
+
+  /// His neck when it's stretched out (#520): between the head and the legs.
+  static const mascotNeck = Color(0xFF9DAA8D);
+
   /// Legs: a darker olive-sage, so they read as under the shell.
   static const mascotOliveSage = Color(0xFF8E9C78);
 

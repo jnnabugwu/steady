@@ -5,6 +5,7 @@ import 'package:analytics/testing.dart';
 import 'package:checkin_domain/checkin_domain.dart';
 import 'package:checkin_domain/testing.dart';
 import 'package:checkin_presentation/checkin_presentation.dart';
+import 'package:checkin_presentation/src/check_in_line.dart';
 import 'package:checkin_presentation/src/check_in_tortoise.dart';
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
@@ -85,6 +86,8 @@ void main() {
 
     final logged = find.byKey(const Key('checkInButton_logged'));
     final answered = find.byKey(const Key('todayAnswered'));
+    String said(WidgetTester tester) =>
+        tester.widget<SteadySectionTitle>(answered).text;
 
     testWidgets('asks, over the week, with the three answers ready', (
       tester,
@@ -124,7 +127,7 @@ void main() {
 
       expect(repository.logCheckInCalls, [(today, CheckInStatus.logged)]);
       expect(logged, findsNothing);
-      expect(find.text('That’s tonight. Sleep well.'), findsOneWidget);
+      expect(checkInNightLines, contains(said(tester)));
       expect(
         tester.widget<CairnWeek>(find.byType(CairnWeek)).days.last.status,
         LoggingStatus.logged,
@@ -132,22 +135,43 @@ void main() {
       expect(done, 1);
     });
 
-    testWidgets('every answer gets the same words', (tester) async {
+    testWidgets('every answer gets the same line and the same reaction', (
+      tester,
+    ) async {
+      final lines = <String>{};
+      final reactions = <String>{};
       for (final status in CheckInStatus.values) {
         await tester.pumpWidget(const SizedBox());
         repository = FakeCheckInRepository();
-        await show(tester);
+        await show(tester, now: DateTime(2026, 10, 22, 14));
         await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
+        await tester.pump();
+        // There as soon as the answer is saved.
+        lines.add(said(tester));
+        final frames = <int>[];
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          frames.add(
+            tester
+                .widget<PosedTortoise>(find.byType(PosedTortoise))
+                .pose
+                .hashCode,
+          );
+        }
+        expect(frames.toSet().length, greaterThan(20));
+        reactions.add(frames.join(','));
         await tester.pumpAndSettle();
-        expect(find.text('That’s tonight. Sleep well.'), findsOneWidget);
+        lines.add(said(tester));
       }
+      expect(lines, hasLength(1));
+      expect(reactions, hasLength(1));
     });
 
-    testWidgets('before the evening, nobody is sent to sleep', (tester) async {
-      await show(tester, now: DateTime(2026, 10, 22, 14));
+    testWidgets('until 9 PM, nobody is sent to sleep', (tester) async {
+      await show(tester, now: DateTime(2026, 10, 22, 20, 59));
       await tester.tap(logged);
       await tester.pumpAndSettle();
-      expect(find.text('That’s today’s stone.'), findsOneWidget);
+      expect(checkInDayLines, contains(said(tester)));
     });
 
     testWidgets('Change brings the answers back, and saves another', (
@@ -156,6 +180,7 @@ void main() {
       await show(tester);
       await tester.tap(logged);
       await tester.pumpAndSettle();
+      final line = said(tester);
       await tester.tap(find.byKey(const Key('checkInChange')));
       await tester.pumpAndSettle();
       expect(logged, findsOneWidget);
@@ -163,7 +188,7 @@ void main() {
       await tester.tap(find.byKey(const Key('checkInButton_partial')));
       await tester.pumpAndSettle();
       expect(repository.logCheckInCalls.last, (today, CheckInStatus.partial));
-      expect(answered, findsOneWidget);
+      expect(said(tester), line);
     });
 
     testWidgets('a failed save keeps the answers and says so', (tester) async {
@@ -187,6 +212,217 @@ void main() {
       await show(tester, onShare: () => shared++);
       await tester.tap(share);
       expect(shared, 1);
+    });
+
+    group('Charles follows the clock (#518)', () {
+      CharlesMood mood(WidgetTester tester) =>
+          tester.widget<CheckInTortoise>(find.byType(CheckInTortoise)).mood;
+      int stretches(WidgetTester tester) => tester
+          .widget<CheckInTortoise>(find.byType(CheckInTortoise))
+          .stretches;
+      late DateTime clock;
+
+      Future<void> open(WidgetTester tester, {bool visible = true}) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              checkInRepositoryProvider.overrideWithValue(repository),
+              weekMetricsRepositoryProvider.overrideWithValue(metrics),
+              checkInClockProvider.overrideWithValue(() => clock),
+            ],
+            child: ShadcnApp(
+              theme: steadyTheme,
+              home: TickerMode(
+                enabled: visible,
+                child: SingleChildScrollView(child: TodayCheckIn(date: today)),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      void comeBack(WidgetTester tester) => tester.binding
+        ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+        ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      testWidgets('asleep from 9 PM to 6 AM, awake at 6 PM', (tester) async {
+        for (final (hour, minute, asleep) in [
+          (5, 59, true),
+          (6, 0, false),
+          (18, 0, false),
+          (20, 59, false),
+          (21, 0, true),
+          (23, 59, true),
+          (0, 0, true),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          clock = DateTime(2026, 10, 22, hour, minute);
+          await open(tester);
+          expect(
+            mood(tester),
+            asleep ? CharlesMood.asleep : CharlesMood.calm,
+            reason: '$hour:$minute',
+          );
+        }
+      });
+
+      testWidgets('falls asleep at 9 PM and wakes at 6 AM with Today open', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 20, 30);
+        await open(tester);
+        expect(mood(tester), CharlesMood.calm);
+
+        clock = DateTime(2026, 10, 22, 21);
+        await tester.pump(const Duration(minutes: 30));
+        expect(mood(tester), CharlesMood.asleep);
+
+        clock = DateTime(2026, 10, 23, 6);
+        await tester.pump(const Duration(hours: 9));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('reads the clock on the way back to the app', (tester) async {
+        clock = DateTime(2026, 10, 22, 20);
+        await open(tester);
+        clock = DateTime(2026, 10, 22, 22);
+        comeBack(tester);
+        await tester.pump();
+        expect(mood(tester), CharlesMood.asleep);
+      });
+
+      testWidgets('stretches the first time Today is up in a morning, once', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 8);
+        await open(tester);
+        expect(stretches(tester), 1);
+        clock = DateTime(2026, 10, 22, 9);
+        comeBack(tester);
+        await tester.pump();
+        await tester.pump();
+        expect(stretches(tester), 1);
+        // The next morning, still in memory.
+        clock = DateTime(2026, 10, 23, 7);
+        comeBack(tester);
+        await tester.pump();
+        await tester.pump();
+        expect(stretches(tester), 2);
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('no stretch before 6 AM or from noon', (tester) async {
+        for (final (hour, minute, times) in [
+          (5, 59, 0),
+          (6, 0, 1),
+          (11, 59, 1),
+          (12, 0, 0),
+          (20, 0, 0),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          clock = DateTime(2026, 10, 22, hour, minute);
+          await open(tester);
+          expect(stretches(tester), times, reason: '$hour:$minute');
+        }
+      });
+
+      testWidgets('under another tab, the stretch waits for Today', (
+        tester,
+      ) async {
+        clock = DateTime(2026, 10, 22, 8);
+        await open(tester, visible: false);
+        expect(stretches(tester), 0);
+        await open(tester);
+        expect(stretches(tester), 1);
+      });
+    });
+
+    group('an empty week (#520)', () {
+      CharlesMood mood(WidgetTester tester) =>
+          tester.widget<CheckInTortoise>(find.byType(CheckInTortoise)).mood;
+
+      void week(List<LoggingStatus?> days) => metrics = FakeMetricsRepository(
+        onGetRange: (_, _) => Ok([
+          for (final (i, status) in days.indexed)
+            DailyMetric(
+              date: DateTime(2026, 10, 16 + i),
+              loggingStatus: status,
+              caloriesEaten: 1800,
+            ),
+        ]),
+      );
+
+      testWidgets('he is curious on its first day, and calm once it is '
+          'answered, whatever the answer', (tester) async {
+        for (final status in CheckInStatus.values) {
+          await tester.pumpWidget(const SizedBox());
+          repository = FakeCheckInRepository();
+          week([]);
+          await show(tester, now: DateTime(2026, 10, 16, 14));
+          expect(mood(tester), CharlesMood.curious);
+          await tester.tap(find.byKey(Key('checkInButton_${status.name}')));
+          await tester.pumpAndSettle();
+          expect(mood(tester), CharlesMood.calm);
+        }
+      });
+
+      testWidgets('later in a week with no boulders too, food logged or not', (
+        tester,
+      ) async {
+        week([null, null, null]);
+        await show(tester, now: DateTime(2026, 10, 18, 14));
+        expect(mood(tester), CharlesMood.curious);
+      });
+
+      testWidgets('not with a boulder, a "Not today" included', (tester) async {
+        week([LoggingStatus.skipped]);
+        await show(tester, now: DateTime(2026, 10, 17, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('not when today is already answered', (tester) async {
+        repository = FakeCheckInRepository(
+          onGetStatus: (_) => const Ok(CheckInStatus.partial),
+        );
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('asleep from 9 PM, never curious', (tester) async {
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 20, 59));
+        expect(mood(tester), CharlesMood.curious);
+        for (final hour in [0, 5, 21, 23]) {
+          await tester.pumpWidget(const SizedBox());
+          await show(tester, now: DateTime(2026, 10, 16, hour));
+          expect(mood(tester), CharlesMood.asleep, reason: '$hour');
+        }
+      });
+
+      testWidgets('not when the week could not be read', (tester) async {
+        metrics = FakeMetricsRepository(
+          onGetRange: (_, _) =>
+              const Err(PlatformChannelFailure('no', code: 'E_IO')),
+        );
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        expect(mood(tester), CharlesMood.calm);
+      });
+
+      testWidgets('with his neck out he stays clear of the boulders', (
+        tester,
+      ) async {
+        await loadGoldenFonts();
+        week([]);
+        await show(tester, now: DateTime(2026, 10, 16, 14));
+        final box = tester.getRect(find.byType(CheckInTortoise));
+        // Mirrored and stretched out, his head goes 5 of 64 units past it.
+        expect(
+          tester.getRect(find.byKey(const Key('checkInCairn'))).right,
+          lessThan(box.left - box.height * 5 / 64),
+        );
+      });
     });
 
     group('a new week', () {
@@ -227,6 +463,21 @@ void main() {
         expect(tester.getRect(last).bottom, lessThan(tester.getRect(spot).top));
         await tester.tap(last);
         expect(opened, 1);
+      });
+
+      testWidgets('there is no pile to talk about on its first day', (
+        tester,
+      ) async {
+        // Both lines would come round in eleven Fridays.
+        for (var week = 0; week < 11; week++) {
+          await tester.pumpWidget(const SizedBox());
+          final now = DateTime(2026, 10, 16 + 7 * week, 14);
+          await show(tester, now: now);
+          await tester.tap(logged);
+          await tester.pumpAndSettle();
+          expect(checkInDayLines, contains(said(tester)));
+          expect(checkInPileLines, isNot(contains(said(tester))));
+        }
       });
 
       testWidgets('without a recap to open, the hill is empty', (tester) async {

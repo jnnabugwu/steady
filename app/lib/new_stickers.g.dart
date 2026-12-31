@@ -8,18 +8,21 @@ part of 'new_stickers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Whether tonight's stone is still landing, with Charles's shimmy after it.
+/// Whether tonight's stone is still landing, or Charles is still reacting to
+/// it.
 ///
 /// `keepAlive`: it holds a timer that Today's rebuilds must not lose.
 
 @ProviderFor(StoneLanding)
 final stoneLandingProvider = StoneLandingProvider._();
 
-/// Whether tonight's stone is still landing, with Charles's shimmy after it.
+/// Whether tonight's stone is still landing, or Charles is still reacting to
+/// it.
 ///
 /// `keepAlive`: it holds a timer that Today's rebuilds must not lose.
 final class StoneLandingProvider extends $NotifierProvider<StoneLanding, bool> {
-  /// Whether tonight's stone is still landing, with Charles's shimmy after it.
+  /// Whether tonight's stone is still landing, or Charles is still reacting to
+  /// it.
   ///
   /// `keepAlive`: it holds a timer that Today's rebuilds must not lose.
   StoneLandingProvider._()
@@ -51,7 +54,8 @@ final class StoneLandingProvider extends $NotifierProvider<StoneLanding, bool> {
 
 String _$stoneLandingHash() => r'c2cccfc854d2a7754ab1505276dbc41eba31f60b';
 
-/// Whether tonight's stone is still landing, with Charles's shimmy after it.
+/// Whether tonight's stone is still landing, or Charles is still reacting to
+/// it.
 ///
 /// `keepAlive`: it holds a timer that Today's rebuilds must not lose.
 

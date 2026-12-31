@@ -27,7 +27,9 @@ typedef ReminderSyncResult = ({
 ///    answer given before a check-in made in the app for the same day
 ///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off. If the
+///    check-in, at the set time, or none while the reminder is off. The day
+///    of onboarding's check-in is asked about anyway
+///    ([ReminderSettings.askAgainOn]), until it's answered again. If the
 ///    setting can't be read, the schedule is left as it is until the next
 ///    sync, rather than cancelled.
 ///
@@ -51,11 +53,36 @@ class ReminderSync extends _$ReminderSync {
   /// the notification before now is older, so it's dropped rather than
   /// saved over this one (say, one whose earlier save failed). Then syncs,
   /// which also cancels [day]'s reminder.
-  Future<ReminderSyncResult> checkInLoggedInApp(DateTime day) {
+  Future<ReminderSyncResult> checkInLoggedInApp(DateTime day) async {
     _inAppAt[DateTime(day.year, day.month, day.day)] = ref.read(
       reminderClockProvider,
     )();
-    return syncCheckInReminders();
+    // In the queue, so it's done before a reminder turned on after this
+    // check-in stores its own day to ask about.
+    final next = _queue.then((_) async {
+      await _answeredAgain([day]);
+      return await _sync();
+    });
+    _queue = next.then<void>((_) {}, onError: (Object _) {});
+    return await next;
+  }
+
+  /// Any of [days] that was to be asked about again now has its answer.
+  Future<void> _answeredAgain(List<DateTime> days) async {
+    final repository = ref.read(reminderSettingsRepositoryProvider);
+    if (await repository.read() case Ok(:final value)) {
+      final again = value.askAgainOn;
+      if (again == null ||
+          !days.any((d) => DateTime(d.year, d.month, d.day) == again)) {
+        return;
+      }
+      if (await repository.save(value.copyWith(askAgainOn: null)) case Err(
+        :final failure,
+      )) {
+        // One reminder too many, at worst.
+        _logged(failure, null);
+      }
+    }
   }
 
   /// Domain event: CheckInRemindersSynced.
@@ -70,7 +97,10 @@ class ReminderSync extends _$ReminderSync {
     final checkIns = ref.read(reminderCheckInRepositoryProvider);
 
     final savedDays = await _saveAnswers(scheduler, checkIns);
-    if (savedDays.isNotEmpty) ref.read(reminderAnswersSavedProvider)(savedDays);
+    if (savedDays.isNotEmpty) {
+      ref.read(reminderAnswersSavedProvider)(savedDays);
+      await _answeredAgain(savedDays);
+    }
 
     final ReminderSettings settings;
     switch (await ref.read(reminderSettingsRepositoryProvider).read()) {
@@ -88,6 +118,7 @@ class ReminderSync extends _$ReminderSync {
       final today = DateTime(now.year, now.month, now.day);
       for (var i = 0; i < reminderHorizonDays; i++) {
         final day = DateTime(today.year, today.month, today.day + i);
+        if (day == settings.askAgainOn) continue;
         // A day that can't be read still gets its reminder: asking about a
         // day that's answered is better than missing one that isn't.
         if (await checkIns.getStatus(day) case Ok(value: _?)) {

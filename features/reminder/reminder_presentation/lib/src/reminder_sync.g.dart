@@ -19,7 +19,9 @@ part of 'reminder_sync.dart';
 ///    answer given before a check-in made in the app for the same day
 ///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off. If the
+///    check-in, at the set time, or none while the reminder is off. The day
+///    of onboarding's check-in is asked about anyway
+///    ([ReminderSettings.askAgainOn]), until it's answered again. If the
 ///    setting can't be read, the schedule is left as it is until the next
 ///    sync, rather than cancelled.
 ///
@@ -42,7 +44,9 @@ final reminderSyncProvider = ReminderSyncProvider._();
 ///    answer given before a check-in made in the app for the same day
 ///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off. If the
+///    check-in, at the set time, or none while the reminder is off. The day
+///    of onboarding's check-in is asked about anyway
+///    ([ReminderSettings.askAgainOn]), until it's answered again. If the
 ///    setting can't be read, the schedule is left as it is until the next
 ///    sync, rather than cancelled.
 ///
@@ -62,7 +66,9 @@ final class ReminderSyncProvider extends $NotifierProvider<ReminderSync, void> {
   ///    answer given before a check-in made in the app for the same day
   ///    ([checkInLoggedInApp]) is dropped, never written over it.
   /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-  ///    check-in, at the set time, or none while the reminder is off. If the
+  ///    check-in, at the set time, or none while the reminder is off. The day
+  ///    of onboarding's check-in is asked about anyway
+  ///    ([ReminderSettings.askAgainOn]), until it's answered again. If the
   ///    setting can't be read, the schedule is left as it is until the next
   ///    sync, rather than cancelled.
   ///
@@ -97,7 +103,7 @@ final class ReminderSyncProvider extends $NotifierProvider<ReminderSync, void> {
   }
 }
 
-String _$reminderSyncHash() => r'd11084d3dce7c8f22087a6e9ef4f290b19bea1a7';
+String _$reminderSyncHash() => r'220bd47596764522bc837f8e7b14264ce27afff6';
 
 /// Brings the phone's reminders in line with Steady (#211). Run at launch,
 /// on every return to the app, after every check-in, and when an answer
@@ -110,7 +116,9 @@ String _$reminderSyncHash() => r'd11084d3dce7c8f22087a6e9ef4f290b19bea1a7';
 ///    answer given before a check-in made in the app for the same day
 ///    ([checkInLoggedInApp]) is dropped, never written over it.
 /// 2. **Schedules the next week** ([reminderTimes]): one per day without a
-///    check-in, at the set time, or none while the reminder is off. If the
+///    check-in, at the set time, or none while the reminder is off. The day
+///    of onboarding's check-in is asked about anyway
+///    ([ReminderSettings.askAgainOn]), until it's answered again. If the
 ///    setting can't be read, the schedule is left as it is until the next
 ///    sync, rather than cancelled.
 ///
