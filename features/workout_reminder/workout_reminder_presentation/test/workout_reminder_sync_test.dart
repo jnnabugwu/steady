@@ -43,6 +43,7 @@ void main() {
   late InMemoryWorkoutsRepository workouts;
   late List<HealthWorkout> health;
   late Exception? healthThrows;
+  late Failure? healthFails;
   late Failure? saveYesFails;
 
   ProviderContainer makeContainer() {
@@ -59,7 +60,8 @@ void main() {
           to,
         ) async {
           if (healthThrows != null) throw healthThrows!;
-          return health;
+          if (healthFails != null) return Err(healthFails!);
+          return Ok(health);
         }),
         workoutReminderSaveYesProvider.overrideWithValue((date, id) async {
           if (saveYesFails != null) return Err(saveYesFails!);
@@ -91,6 +93,7 @@ void main() {
     );
     health = [];
     healthThrows = null;
+    healthFails = null;
     saveYesFails = null;
   });
 
@@ -129,10 +132,24 @@ void main() {
     expect(scheduler.scheduled, hasLength(2));
   });
 
-  test('Health that cannot be read still schedules', () async {
+  // A locked iPhone can't read Health. Taking that for "nothing recorded"
+  // told someone their whole plan was left (2026-12-31).
+  test('Health that cannot be read leaves the schedule as it is', () async {
+    health = [recorded('running', DateTime(2026, 12, 14, 7))];
+    final container = makeContainer();
+    await sync(container);
+    final before = scheduler.scheduled;
+    expect(before, hasLength(1));
+
+    healthFails = const UnknownFailure('Protected health data is inaccessible');
+    await sync(container);
+    expect(scheduler.scheduled, before);
+
+    healthFails = null;
     healthThrows = Exception('no health');
-    await sync(makeContainer());
-    expect(scheduler.scheduled, hasLength(2));
+    await sync(container);
+    expect(scheduler.scheduled, before);
+    expect(scheduler.scheduleCalls, 1);
   });
 
   test('an empty plan schedules nothing', () async {
