@@ -96,6 +96,10 @@ enum AnalyticsScreen {
   /// `/week/days`, every day's numbers (#493; never which day or number).
   everyDay,
 
+  /// `/week/calculator`, the calorie calculator (#532; never what's entered or
+  /// the range).
+  calorieCalculator,
+
   /// `/import`, the Cal AI PDF import.
   import,
 

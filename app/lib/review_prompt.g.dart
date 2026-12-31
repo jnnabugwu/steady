@@ -112,7 +112,7 @@ final class ReviewPromptProvider extends $NotifierProvider<ReviewPrompt, void> {
   }
 }
 
-String _$reviewPromptHash() => r'4af6308c7ec507c932d30bf4624bfc9b68363626';
+String _$reviewPromptHash() => r'579dd1d462c03425260f9b3034420846e799c834';
 
 /// Decides when to ask.
 ///

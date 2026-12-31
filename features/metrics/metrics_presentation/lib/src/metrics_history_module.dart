@@ -43,6 +43,7 @@ class MetricsHistoryModule extends ConsumerWidget {
     this.weeksBefore,
     this.onOpenRecap,
     this.onSeeEveryDay,
+    this.onOpenCalculator,
     this.onOpenMetric,
     this.onOpenWeight,
     super.key,
@@ -71,6 +72,10 @@ class MetricsHistoryModule extends ConsumerWidget {
 
   /// "See every day" tapped, or `null` for no such row.
   final VoidCallback? onSeeEveryDay;
+
+  /// "Calorie calculator" tapped (#532), or `null` for no such row. The only
+  /// way in: it's never on Today and never suggested.
+  final VoidCallback? onOpenCalculator;
 
   /// A row was tapped (#345): open that metric's week, or `null` for rows
   /// that aren't buttons.
@@ -131,10 +136,20 @@ class MetricsHistoryModule extends ConsumerWidget {
                     key: const Key('weekEveryDay'),
                     label: 'See every day',
                     onPressed: open,
-                    divider: false,
+                    divider: onOpenCalculator != null,
                   ),
                 ),
               ],
+              if (onOpenCalculator case final open?)
+                inset(
+                  SteadyRow(
+                    key: const Key('weekCalculator'),
+                    label: 'Calorie calculator',
+                    detail: 'A rough range, never a target',
+                    onPressed: open,
+                    divider: false,
+                  ),
+                ),
               const SizedBox(height: 16),
             ],
           ),

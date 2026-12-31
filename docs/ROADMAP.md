@@ -332,6 +332,9 @@ and 1.4.1's.
   everything Apple Health has, next to Week and Month. Weight is one line through every weigh-in, with the change
   since the first. The others are a bar per month with its daily average, or per year once there are more than two
   years, and leave today out, since it isn't over (#531). Read live from Apple Health and never stored. No new App Privacy answer.
+- **A calorie calculator** (#532; not tried on a phone). A row on the Week tab opens it: a few questions, then a
+  rough range to stay around your weight. Nothing entered is saved or sent, and Steady never compares a day with it.
+  No new App Privacy answer.
 
 ---
 

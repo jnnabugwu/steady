@@ -1,3 +1,4 @@
+export 'src/calorie_calculator_module.dart' show CalorieCalculatorModule;
 export 'src/live_health.dart'
     show
         healthDayTotalsProvider,

@@ -155,6 +155,11 @@ RouteBase get $appShellRoute => StatefulShellRouteData.$route(
               hasOverriddenOnExit: false,
               factory: $EveryDayRoute._fromState,
             ),
+            GoRouteData.$route(
+              path: 'calculator',
+              hasOverriddenOnExit: false,
+              factory: $CalorieCalculatorRoute._fromState,
+            ),
           ],
         ),
       ],
@@ -696,6 +701,27 @@ mixin $EveryDayRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/week/days');
+
+  @override
+  void go(BuildContext context) => context.go(location);
+
+  @override
+  Future<T?> push<T>(BuildContext context) => context.push<T>(location);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location);
+
+  @override
+  void replace(BuildContext context) => context.replace(location);
+}
+
+mixin $CalorieCalculatorRoute on GoRouteData {
+  static CalorieCalculatorRoute _fromState(GoRouterState state) =>
+      const CalorieCalculatorRoute();
+
+  @override
+  String get location => GoRouteData.$location('/week/calculator');
 
   @override
   void go(BuildContext context) => context.go(location);
