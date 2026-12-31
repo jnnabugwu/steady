@@ -132,6 +132,46 @@ class MethodChannelHealthKitRepository implements HealthKitRepository {
   }
 
   @override
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  }) async {
+    final first = start == null ? null : healthLocalDay(start);
+    final last = healthLocalDay(end);
+    if ((first != null && !isSupportedHealthDate(first)) ||
+        !isSupportedHealthDate(last)) {
+      return const Err(
+        ValidationFailure('start and end must be in the years 0000 to 9999'),
+      );
+    }
+    if (first != null && first.isAfter(last)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    return await _call(
+      'Could not read past days from Apple Health',
+      () async => healthDayTotalsFromWire(
+        await _channel.invokeMethod<Object?>(
+          HealthKitChannel.dailyHistoryMethod,
+          {
+            'kind': kind.name,
+            if (first != null) 'start': formatHealthDate(first),
+            'end': formatHealthDate(last),
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  ResultFuture<List<HealthWeighIn>> weighIns() => _call(
+    'Could not read weigh-ins from Apple Health',
+    () async => healthWeighInsFromWire(
+      await _channel.invokeMethod<Object?>(HealthKitChannel.weighInsMethod),
+    ),
+  );
+
+  @override
   ResultFuture<WeightUnit> preferredWeightUnit() => _call(
     'Could not read the weight unit from Apple Health',
     () async => weightUnitFromWire(

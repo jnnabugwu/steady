@@ -1970,6 +1970,8 @@ class LogWeightRoute extends GoRouteData with $LogWeightRoute {
 void _refreshFoodReaders(ProviderContainer container) => container
   ..invalidate(foodEntriesForDayProvider)
   ..invalidate(healthDayTotalsProvider)
+  ..invalidate(healthHistoryProvider)
+  ..invalidate(healthWeighInsProvider)
   ..invalidate(announcementCandidatesProvider);
 
 /// Where food logging isn't bound (the Mac), `/`; else `null`.

@@ -129,6 +129,8 @@ class LogWeightController extends _$LogWeightController {
     if (saved case Err(:final failure)) return _fail(failure);
     ref
       ..invalidate(healthDayTotalsProvider)
+      ..invalidate(healthHistoryProvider)
+      ..invalidate(healthWeighInsProvider)
       ..invalidate(healthWeightUnitProvider);
     state = const AsyncData(null);
     return true;

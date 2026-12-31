@@ -7,6 +7,22 @@ import 'package:health_sync_domain/src/health_write_failure.dart';
 import 'package:health_sync_domain/src/health_write_status.dart';
 import 'package:health_sync_domain/src/weight_unit.dart';
 
+/// What [HealthKitRepository.dailyHistory] reads. The name is the channel's
+/// wire value, so don't rename one.
+enum HealthHistoryKind {
+  /// Steps.
+  steps,
+
+  /// Active and resting energy.
+  burned,
+
+  /// Dietary energy, Steady's own and other apps'.
+  eaten,
+}
+
+/// One day's latest weigh-in, in kilograms. `day` is a local midnight.
+typedef HealthWeighIn = ({DateTime day, double kg});
+
 /// Reads daily totals from Apple Health, and writes two things to it: a
 /// weight the person enters in Steady ([saveWeight]) and the food they log
 /// in Steady ([saveFoodEntries]). Nothing else is ever written to Health,
@@ -81,6 +97,27 @@ abstract class HealthKitRepository {
   /// write them, even without read access (HealthKit always lets an app
   /// read what it wrote).
   ResultFuture<List<HealthDayTotals>> dailyTotals(DateTime start, DateTime end);
+
+  /// The days from [start] to [end] (inclusive, local calendar days) that
+  /// have a value for [kind], oldest first, with only [kind]'s fields set:
+  /// the same values as [dailyTotals], without reading every other type for
+  /// a year or more of days. A `null` [start] is the first day Health has.
+  /// `Err(ValidationFailure)` as [dailyTotals].
+  ///
+  /// An empty list is ambiguous, like [weighIns]'.
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  });
+
+  /// Every day with a weight in Health, oldest first, each with its latest
+  /// reading: the same reading as [dailyTotals]' `weightKg`, without
+  /// reading the other types for years of days.
+  ///
+  /// An empty list is ambiguous: no weigh-ins, read access the person didn't
+  /// allow, or a permission sheet not shown yet.
+  ResultFuture<List<HealthWeighIn>> weighIns();
 
   /// The unit the Health app shows weight in, so Steady shows the same.
   /// Fails until the permission sheet has been shown.

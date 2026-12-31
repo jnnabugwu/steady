@@ -1,5 +1,5 @@
-/// One metric over a week or a month (#345): Eaten, Burned or Steps, opened
-/// from its tile on Today or the Week tab.
+/// One metric over a week, a month, a year or all time (#345, #529):
+/// Eaten, Burned or Steps, opened from its tile on Today or the Week tab.
 ///
 /// The pure parts (the periods, the averages, the totals) are here, apart
 /// from the screen (`metric_detail_module.dart`), so they're tested
@@ -11,6 +11,7 @@ library;
 
 import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:failures/failures.dart';
+import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_domain/metrics_domain.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/providers.dart';
@@ -49,6 +50,13 @@ enum MetricKind {
     MetricKind.steps => day.steps,
   };
 
+  /// What to read from Apple Health for its year and all-time views.
+  HealthHistoryKind get history => switch (this) {
+    MetricKind.eaten => HealthHistoryKind.eaten,
+    MetricKind.burned => HealthHistoryKind.burned,
+    MetricKind.steps => HealthHistoryKind.steps,
+  };
+
   /// The [MetricKind] named [name] (a route's path segment), or `null`.
   static MetricKind? byName(String name) {
     for (final kind in values) {
@@ -58,7 +66,7 @@ enum MetricKind {
   }
 }
 
-/// How much a detail screen shows at once.
+/// The day-by-day periods of a detail screen.
 enum MetricRange {
   /// Seven days, Friday to Thursday.
   week(7),
@@ -70,6 +78,93 @@ enum MetricRange {
 
   /// How many days one period covers.
   final int days;
+}
+
+/// How much a detail screen shows at once: its switch.
+enum DetailRange {
+  /// Seven days, Friday to Thursday ([MetricRange.week]).
+  week('Week'),
+
+  /// Thirty days ending today ([MetricRange.month]).
+  month('Month'),
+
+  /// Twelve months, up to today.
+  year('Year'),
+
+  /// From the first day with a value to today.
+  all('All');
+
+  DetailRange(this.label);
+
+  /// The switch's word for it.
+  final String label;
+
+  /// The day-by-day period this shows, or `null` for
+  /// a year and all time.
+  MetricRange? get days => switch (this) {
+    week => MetricRange.week,
+    month => MetricRange.month,
+    year || all => null,
+  };
+}
+
+/// The calendar month holding [today] and the eleven before it, or [back]
+/// years before that: from the first of a month to [today], or to the end
+/// of a month.
+({DateTime start, DateTime end}) metricYear(DateTime today, {int back = 0}) => (
+  start: DateTime(today.year - back, today.month - 11),
+  end: back == 0 ? today : DateTime(today.year - back, today.month + 1, 0),
+);
+
+/// One bar of a year or all-time chart: a month's or a year's daily average
+/// over the `days` with a value, or `null` with none. `resting` is the
+/// resting part of a burned average.
+typedef MetricBucket = ({DateTime start, int? average, int resting, int days});
+
+/// Whether an all-time chart from [first] to [today] has a bar a year: over
+/// 24 months, a bar a month is too thin to tap.
+bool metricBarsAreYears(DateTime first, DateTime today) =>
+    (today.year - first.year) * 12 + today.month - first.month >= 24;
+
+/// [kind]'s daily average in each calendar month from [start] to [end], or
+/// each calendar year when [byYear], oldest first. Days with no value are
+/// left out, never counted as 0.
+List<MetricBucket> metricBuckets(
+  MetricKind kind,
+  List<DailyMetric> rows, {
+  required DateTime start,
+  required DateTime end,
+  required bool byYear,
+}) {
+  DateTime bucketOf(DateTime d) => DateTime(d.year, byYear ? 1 : d.month);
+  final sums = <DateTime, ({int total, int resting, int days})>{};
+  for (final row in rows) {
+    final value = kind.read(row);
+    if (value == null) continue;
+    final at = bucketOf(row.date);
+    final sum = sums[at] ?? (total: 0, resting: 0, days: 0);
+    sums[at] = (
+      total: sum.total + value,
+      resting: sum.resting + (row.caloriesBurnedBasal ?? 0),
+      days: sum.days + 1,
+    );
+  }
+  return [
+    for (
+      var d = bucketOf(start);
+      !d.isAfter(end);
+      d = byYear ? DateTime(d.year + 1) : DateTime(d.year, d.month + 1)
+    )
+      switch (sums[d]) {
+        null => (start: d, average: null, resting: 0, days: 0),
+        final s => (
+          start: d,
+          average: (s.total / s.days).round(),
+          resting: kind == MetricKind.burned ? (s.resting / s.days).round() : 0,
+          days: s.days,
+        ),
+      },
+  ];
 }
 
 /// One period of a [MetricRange]: `days` calendar days from `start` to

@@ -52,7 +52,7 @@ final class LogWeightControllerProvider
 }
 
 String _$logWeightControllerHash() =>
-    r'29ec776167b76d92266abef03ed403ff62c2455b';
+    r'0d1f3dff954de7db75972e3a60567219e33bd8ba';
 
 /// Saving a weight to Health. `AsyncData(null)` until something happens;
 /// `AsyncLoading` while saving; `AsyncError` with a typed [Failure] when it

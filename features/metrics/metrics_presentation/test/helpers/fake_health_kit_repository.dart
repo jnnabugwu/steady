@@ -36,6 +36,10 @@ class FakeHealthKitRepository implements HealthKitRepository {
 
   int preferredWeightUnitCalls = 0;
 
+  int weighInsCalls = 0;
+
+  final List<(HealthHistoryKind, DateTime?, DateTime)> dailyHistoryCalls = [];
+
   /// What [weightWriteStatus] answers. Until [writeSheetAnswered],
   /// [requestWeightWriteAccess] "shows the sheet": it becomes `allowed`, or
   /// `denied` when [allowWriteWhenAsked] is false.
@@ -71,6 +75,55 @@ class FakeHealthKitRepository implements HealthKitRepository {
 
   @override
   ResultFuture<Unit> requestAuthorization() async => const Ok(unit);
+
+  @override
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  }) async {
+    dailyHistoryCalls.add((kind, start, end));
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    return Ok(
+      [
+        for (final day in days.values)
+          if (!day.date.isBefore(start ?? DateTime(0)) &&
+              !day.date.isAfter(end))
+            if (switch (kind) {
+                  HealthHistoryKind.steps => HealthDayTotals(
+                    date: day.date,
+                    steps: day.steps,
+                  ),
+                  HealthHistoryKind.burned => HealthDayTotals(
+                    date: day.date,
+                    caloriesBurnedActive: day.caloriesBurnedActive,
+                    caloriesBurnedBasal: day.caloriesBurnedBasal,
+                  ),
+                  HealthHistoryKind.eaten => HealthDayTotals(
+                    date: day.date,
+                    caloriesEatenOther: day.caloriesEatenOther,
+                    caloriesEatenSteady: day.caloriesEatenSteady,
+                  ),
+                }
+                case final only when only.hasMetricValue)
+              only,
+      ]..sort((a, b) => a.date.compareTo(b.date)),
+    );
+  }
+
+  @override
+  ResultFuture<List<HealthWeighIn>> weighIns() async {
+    weighInsCalls++;
+    final failure = this.failure;
+    if (failure != null) return Err(failure);
+    return Ok(
+      [
+        for (final MapEntry(:key, :value) in days.entries)
+          if (value.weightKg case final kg?) (day: key, kg: kg),
+      ]..sort((a, b) => a.day.compareTo(b.day)),
+    );
+  }
 
   @override
   ResultFuture<WeightUnit> preferredWeightUnit() async {

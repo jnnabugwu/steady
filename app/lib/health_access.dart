@@ -227,6 +227,8 @@ class HealthAccessController extends _$HealthAccessController {
     if (status == HealthAuthorizationStatus.requested) {
       ref
         ..invalidate(healthDayTotalsProvider)
+        ..invalidate(healthHistoryProvider)
+        ..invalidate(healthWeighInsProvider)
         ..invalidate(healthWeightUnitProvider);
       _refreshWorkouts();
       await _reportHealthConnected(health);

@@ -237,4 +237,133 @@ void main() {
       expect(opened, [MetricKind.eaten]);
     });
   });
+
+  group('year and all time', () {
+    Future<void> choose(WidgetTester tester, String range) async {
+      await tester.tap(find.byKey(Key('metricRange_$range')));
+      await tester.pumpAndSettle();
+    }
+
+    HealthDayTotals steps(DateTime date, int steps) =>
+        HealthDayTotals(date: date, steps: steps, caloriesBurnedActive: 1);
+
+    testWidgets('Year has a bar a month, averaged over days with a value', (
+      tester,
+    ) async {
+      final health = FakeHealthKitRepository(
+        days: [
+          steps(DateTime(2026, 3, 2), 4000),
+          steps(DateTime(2026, 3, 9), 6000),
+          steps(DateTime(2026, 12, 14), 8000),
+          steps(DateTime(2025, 12, 31), 100),
+        ],
+      );
+      await pump(tester, MetricKind.steps, health: health);
+      await choose(tester, 'year');
+
+      expect(text(tester, 'metricPeriodLabel'), 'Jan 2026 – Dec 2026');
+      expect(health.dailyHistoryCalls, [
+        (HealthHistoryKind.steps, DateTime(2026), today),
+      ]);
+      expect(text(tester, 'metricReadoutValue'), '6,000');
+      expect(find.byKey(const Key('metricBar_11')), findsOneWidget);
+      expect(find.byKey(const Key('metricBar_12')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('metricBar_2')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricReadoutLabel'), 'Mar 2026');
+      expect(text(tester, 'metricReadoutValue'), '5,000');
+      expect(text(tester, 'metricReadoutSub'), 'Daily average over 2 days');
+
+      await tester.tap(find.byKey(const Key('metricBar_4')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricReadoutSub'), 'Nothing for this month');
+
+      await tester.tap(find.byKey(const Key('metricEarlier')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricPeriodLabel'), 'Jan 2025 – Dec 2025');
+      expect(text(tester, 'metricReadoutValue'), '100');
+    });
+
+    testWidgets('All has a bar a year over 24 months, and splits Burned', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        MetricKind.burned,
+        health: FakeHealthKitRepository(
+          days: [
+            HealthDayTotals(
+              date: DateTime(2023, 5, 4),
+              caloriesBurnedActive: 500,
+              caloriesBurnedBasal: 1700,
+            ),
+            HealthDayTotals(date: today, caloriesBurnedBasal: 1800),
+          ],
+        ),
+      );
+      await choose(tester, 'all');
+
+      expect(text(tester, 'metricPeriodLabel'), 'Since May 4 2023');
+      expect(find.byKey(const Key('metricEarlier')), findsNothing);
+      expect(find.text('Daily average by year'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('metricBar_0')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricReadoutLabel'), '2023');
+      expect(
+        text(tester, 'metricReadoutSub'),
+        'Active 500, resting 1,700 a day',
+      );
+    });
+
+    testWidgets('Eaten adds imported days to what Health has', (tester) async {
+      await pump(
+        tester,
+        MetricKind.eaten,
+        health: FakeHealthKitRepository(
+          days: [
+            // Steady's own food adds to that day's import (2,290).
+            HealthDayTotals(
+              date: DateTime(2026, 12, 12),
+              caloriesEatenSteady: 110,
+            ),
+            HealthDayTotals(
+              date: DateTime(2026, 10, 5),
+              caloriesEatenOther: 1900,
+            ),
+          ],
+        ),
+      );
+      await choose(tester, 'all');
+
+      expect(text(tester, 'metricPeriodLabel'), 'Since Oct 5 2026');
+      expect(find.text('2,400 cal'), findsOneWidget);
+      // 1900, 1800, 2010, 2400 and 1520.
+      expect(text(tester, 'metricReadoutValue'), '1,926');
+    });
+
+    testWidgets('nothing at all says so', (tester) async {
+      await pump(tester, MetricKind.steps, health: FakeHealthKitRepository());
+      await choose(tester, 'all');
+      expect(text(tester, 'metricPeriodLabel'), 'All time');
+      expect(text(tester, 'metricReadoutSub'), 'Nothing yet');
+      expect(find.text('Highest day'), findsNothing);
+    });
+
+    testWidgets("a failed Health read isn't shown as an average", (
+      tester,
+    ) async {
+      final health = FakeHealthKitRepository();
+      await pump(tester, MetricKind.eaten, health: health);
+      health.failure = const UnknownFailure('Health is locked');
+      await choose(tester, 'year');
+      expect(find.textContaining('Health is locked'), findsOneWidget);
+      expect(find.byKey(const Key('metricReadoutValue')), findsNothing);
+
+      health.failure = null;
+      await tester.tap(find.byKey(const Key('metricDetailRetry')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricReadoutValue'), '1,905');
+    });
+  });
 }

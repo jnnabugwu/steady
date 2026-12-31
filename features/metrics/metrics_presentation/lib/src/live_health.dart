@@ -96,6 +96,47 @@ Future<Map<DateTime, HealthDayTotals>> healthDayTotals(
   };
 }
 
+/// One [kind]'s days in Apple Health from [start] (`null` for the first one
+/// Health has) to [end], keyed by local midnight, for a detail screen's year
+/// and all-time views. Only days with a value. Empty where
+/// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+/// throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+@Riverpod(retry: _retryUnlessFailure)
+Future<Map<DateTime, HealthDayTotals>> healthHistory(
+  Ref ref,
+  HealthHistoryKind kind,
+  DateTime? start,
+  DateTime end,
+) async {
+  final health = ref.watch(metricsHealthKitRepositoryProvider);
+  if (health == null) return const {};
+  return switch (await health.dailyHistory(kind, start: start, end: end)) {
+    Ok(:final value) => Map.unmodifiable({
+      for (final day in value) _midnight(day.date): day,
+    }),
+    Err(:final failure) => throw failure,
+  };
+}
+
+/// Every weigh-in in Apple Health, oldest first, for the Weight screen's
+/// year and all-time views. Empty where [metricsHealthKitRepositoryProvider]
+/// is `null` (macOS). A Health error throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+@Riverpod(retry: _retryUnlessFailure)
+Future<List<HealthWeighIn>> healthWeighIns(Ref ref) async {
+  final health = ref.watch(metricsHealthKitRepositoryProvider);
+  if (health == null) return const [];
+  return switch (await health.weighIns()) {
+    Ok(:final value) => value,
+    Err(:final failure) => throw failure,
+  };
+}
+
 /// The unit the Health app shows weight in, for Today's weight card.
 /// Kilograms where [metricsHealthKitRepositoryProvider] is `null` (macOS,
 /// which has no weight to show anyway). A Health error throws its

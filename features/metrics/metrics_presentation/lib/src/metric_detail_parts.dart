@@ -48,12 +48,20 @@ String periodLabel(MetricPeriod period, DateTime today) {
   return '${shortDay(s)} – ${shortDay(e)}';
 }
 
-/// The Week | Month switch.
+/// "Sat, Dec 12", or "Dec 12 2025" when it isn't in [today]'s year.
+String dayWithYear(DateTime d, DateTime today) =>
+    d.year == today.year ? longDay(d) : '${shortDay(d)} ${d.year}';
+
+/// Whether text is large enough that four dates don't fit under a chart.
+bool largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(12) > 12 * 1.3;
+
+/// The Week | Month | Year | All switch.
 class RangeSwitch extends StatelessWidget {
   const RangeSwitch({required this.range, required this.onChanged, super.key});
 
-  final MetricRange range;
-  final ValueChanged<MetricRange> onChanged;
+  final DetailRange range;
+  final ValueChanged<DetailRange> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -67,36 +75,47 @@ class RangeSwitch extends StatelessWidget {
         padding: const EdgeInsets.all(3),
         child: Row(
           children: [
-            for (final r in MetricRange.values)
+            for (final r in DetailRange.values)
               Expanded(
                 child: SizedBox(
-                  height: 38,
+                  height: largeText(context) ? 48 : 38,
                   child: Semantics(
                     selected: r == range,
                     child: Button(
                       key: Key('metricRange_${r.name}'),
-                      style: r == range
-                          ? const ButtonStyle.secondary()
-                                .withBackgroundColor(
-                                  color:
-                                      context.steadyColors.glassControlBorder,
-                                )
-                                .withBorder(
-                                  border: Border.all(
-                                    color: const Color(0x00000000),
-                                  ),
-                                )
-                          : const ButtonStyle.ghost(),
+                      style:
+                          (r == range
+                                  ? const ButtonStyle.secondary()
+                                        .withBackgroundColor(
+                                          color: context
+                                              .steadyColors
+                                              .glassControlBorder,
+                                        )
+                                        .withBorder(
+                                          border: Border.all(
+                                            color: const Color(0x00000000),
+                                          ),
+                                        )
+                                  : const ButtonStyle.ghost())
+                              .withPadding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                ),
+                              ),
                       alignment: Alignment.center,
                       onPressed: () => onChanged(r),
-                      child: Text(
-                        r == MetricRange.week ? 'Week' : 'Month',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: r == range
-                              ? context.steadyColors.textPrimary
-                              : context.steadyColors.textTertiary,
+                      // Four words side by side: larger text shrinks to fit.
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          r.label,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: r == range
+                                ? context.steadyColors.textPrimary
+                                : context.steadyColors.textTertiary,
+                          ),
                         ),
                       ),
                     ),
@@ -120,7 +139,7 @@ class PeriodNav extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback onEarlier;
+  final VoidCallback? onEarlier;
   final VoidCallback? onLater;
 
   @override
@@ -130,6 +149,7 @@ class PeriodNav extends StatelessWidget {
         Semantics(
           label: 'Earlier',
           button: true,
+          enabled: onEarlier != null,
           child: IconButton.ghost(
             key: const Key('metricEarlier'),
             icon: const Icon(LucideIcons.chevronLeft, size: 18),
@@ -161,6 +181,32 @@ class PeriodNav extends StatelessWidget {
       ],
     );
   }
+}
+
+/// "Since Nov 1 2024", where the other views have ‹ the period ›.
+class AllTimeLabel extends StatelessWidget {
+  const AllTimeLabel({required this.since, super.key});
+
+  /// The first day with a value, or `null` with none (or not read yet).
+  final DateTime? since;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 8),
+    child: Text(
+      switch (since) {
+        null => 'All time',
+        final d => 'Since ${shortDay(d)} ${d.year}',
+      },
+      key: const Key('metricPeriodLabel'),
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: context.steadyColors.textSecondary,
+      ),
+    ),
+  );
 }
 
 /// The figure above the chart: the average, or the tapped day.

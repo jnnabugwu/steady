@@ -604,6 +604,14 @@ is a button that opens its metric on the Friday–Thursday week holding that day
 week), `MetricDetailModule.initialDay`. Today's and Week's rows open the current week. A day with only a
 weigh-in isn't in the list.
 
+**Year and All (#529).** All four screens switch between Week, Month, Year and All (`DetailRange`; `MetricRange` is
+only the day-by-day two). Weight draws every weigh-in by its date (`WeightLongChart`; a tap or drag picks one): Year is
+the twelve months ending today, All starts at the first weigh-in. Eaten, Burned and Steps have a bar a month with its
+daily average (`metricBuckets`): Year is this month and the eleven before, All a bar a year from the 25th month. Days
+with nothing are left out of every average. They read `healthWeighInsProvider` and `healthHistoryProvider` (the
+channel's `weighIns` and `dailyHistory`), never `healthDayTotalsProvider`, which reads every type for every day; both
+are invalidated beside it. Unlike Week and Month, these wait for Health and show an error when it fails.
+
 **The weekly recap (#453).** `/recap` (`WeeklyRecapRoute`, top-level on the root navigator, iPhone only) is how
 the last finished Friday–Thursday week went: `WeeklyRecapPage` (`app/lib/weekly_recap_page.dart`) composes
 checkin's `CairnWeekSummary` (`showHeading: false`) and that week's promise with metrics' `RecapAverageTiles` and
