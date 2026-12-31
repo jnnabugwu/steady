@@ -254,7 +254,9 @@ void main() {
         days: [
           steps(DateTime(2026, 3, 2), 4000),
           steps(DateTime(2026, 3, 9), 6000),
-          steps(DateTime(2026, 12, 14), 8000),
+          steps(DateTime(2026, 12, 13), 8000),
+          // Today, not over yet: in no average.
+          steps(today, 20),
           steps(DateTime(2025, 12, 31), 100),
         ],
       );
@@ -338,8 +340,9 @@ void main() {
 
       expect(text(tester, 'metricPeriodLabel'), 'Since Oct 5 2026');
       expect(find.text('2,400 cal'), findsOneWidget);
-      // 1900, 1800, 2010, 2400 and 1520.
-      expect(text(tester, 'metricReadoutValue'), '1,926');
+      // 1900, 1800, 2010 and 2400, without today's 1520.
+      expect(text(tester, 'metricReadoutValue'), '2,028');
+      expect(find.text('1,520 cal'), findsNothing);
     });
 
     testWidgets('nothing at all says so', (tester) async {
@@ -363,7 +366,56 @@ void main() {
       health.failure = null;
       await tester.tap(find.byKey(const Key('metricDetailRetry')));
       await tester.pumpAndSettle();
-      expect(text(tester, 'metricReadoutValue'), '1,905');
+      expect(text(tester, 'metricReadoutValue'), '2,033');
+    });
+
+    testWidgets('a month with only today in it starts tomorrow', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        MetricKind.steps,
+        health: FakeHealthKitRepository(
+          days: [steps(DateTime(2026, 11, 30), 7000), steps(today, 20)],
+        ),
+      );
+      await choose(tester, 'year');
+      expect(text(tester, 'metricReadoutValue'), '7,000');
+
+      await tester.tap(find.byKey(const Key('metricBar_11')));
+      await tester.pumpAndSettle();
+      expect(text(tester, 'metricReadoutLabel'), 'Dec 2026');
+      expect(text(tester, 'metricReadoutValue'), '—');
+      expect(
+        text(tester, 'metricReadoutSub'),
+        'Starts tomorrow, once today is done',
+      );
+    });
+
+    testWidgets('only today: the average starts tomorrow', (tester) async {
+      await pump(
+        tester,
+        MetricKind.steps,
+        health: FakeHealthKitRepository(days: [steps(today, 20)]),
+      );
+      for (final range in ['year', 'all']) {
+        await choose(tester, range);
+        expect(text(tester, 'metricReadoutValue'), '—');
+        expect(
+          text(tester, 'metricReadoutSub'),
+          'Starts tomorrow, once today is done',
+        );
+        expect(find.text('Lowest day'), findsNothing);
+      }
+    });
+
+    testWidgets('Week still shows today', (tester) async {
+      await pump(
+        tester,
+        MetricKind.steps,
+        health: FakeHealthKitRepository(days: [steps(today, 20)]),
+      );
+      expect(text(tester, 'metricReadoutValue'), '20');
     });
   });
 }

@@ -191,7 +191,8 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
 
   /// The year and all-time views, a bar a month or a year. These wait for
   /// Health and say when it fails: an average over part of the days would
-  /// look like a real one.
+  /// look like a real one. Today is left out: it isn't over, so its part of
+  /// a day would pull an average down (#531).
   List<Widget> _long() {
     final metric = widget.metric;
     final today = widget.today;
@@ -210,13 +211,15 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     );
     final stored = ref.watch(storedProvider);
     final health = ref.watch(healthProvider);
-    final rows = switch ((stored.value, health.value)) {
+    final withToday = switch ((stored.value, health.value)) {
       (final stored?, final health?) => [
         for (final d in mergeLiveHealth(stored, health).reversed)
           if (metric.read(d) != null) d,
       ],
       _ => null,
     };
+    final rows = withToday?.where((d) => d.date != today).toList();
+    final todayLeftOut = withToday?.length != rows?.length;
     final start = year?.start ?? rows?.firstOrNull?.date ?? today;
     return [
       if (year != null)
@@ -234,7 +237,9 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
         retry: () => ref
           ..invalidate(storedProvider)
           ..invalidate(healthProvider),
-        child: rows == null ? null : _longContent(rows, start, end),
+        child: rows == null
+            ? null
+            : _longContent(rows, start, end, todayLeftOut: todayLeftOut),
       ),
     ];
   }
@@ -261,8 +266,14 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     );
   }
 
-  /// [rows] are the days with a value, oldest first.
-  Widget _longContent(List<DailyMetric> rows, DateTime start, DateTime end) {
+  /// [rows] are the finished days with a value, oldest first.
+  /// [todayLeftOut] is whether today has a value too, which isn't in them.
+  Widget _longContent(
+    List<DailyMetric> rows,
+    DateTime start,
+    DateTime end, {
+    required bool todayLeftOut,
+  }) {
     final metric = widget.metric;
     final today = widget.today;
     final byYear =
@@ -288,16 +299,21 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
       null => (
         'Daily average',
         summary.average,
-        rows.isEmpty
-            ? _range == DetailRange.year
-                  ? 'Nothing for these months'
-                  : 'Nothing yet'
-            : null,
+        rows.isNotEmpty
+            ? null
+            : todayLeftOut
+            ? _startsTomorrow
+            : _range == DetailRange.year
+            ? 'Nothing for these months'
+            : 'Nothing yet',
       ),
       final i => (
         name(bars[i]),
         bars[i].average,
         switch (bars[i]) {
+          (average: null, start: _, resting: _, days: _)
+              when todayLeftOut && i == bars.length - 1 =>
+            _startsTomorrow,
           (average: null, start: _, resting: _, days: _) =>
             byYear ? 'Nothing for this year' : 'Nothing for this month',
           (:final average?, :final resting, days: _, start: _)
@@ -366,6 +382,9 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
       ],
     );
   }
+
+  /// Only today has a value, and today isn't over.
+  static const _startsTomorrow = 'Starts tomorrow, once today is done';
 
   static String _monthYear(DateTime d) =>
       '${monthNames[d.month - 1]} ${d.year}';
