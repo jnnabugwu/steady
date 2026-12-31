@@ -449,42 +449,4 @@ class CodePointLimitFormatter extends TextInputFormatter {
 /// Shows [sheet] over everything, sliding up from the bottom. Completes with
 /// what it was closed with.
 Future<T?> showGroupsSheet<T>(BuildContext context, Widget sheet) =>
-    showGeneralDialog<T>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Close',
-      barrierColor: context.steadyColors.sheetScrim,
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (context, _, _) {
-        final padding = MediaQuery.paddingOf(context);
-        return Align(
-          alignment: Alignment.bottomCenter,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              12,
-              padding.top + 12,
-              12,
-              padding.bottom + 12,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: GroupsPage.maxWidth),
-              child: sheet,
-            ),
-          ),
-        );
-      },
-      transitionBuilder: (context, animation, _, child) {
-        if (MediaQuery.disableAnimationsOf(context)) return child;
-        final curved = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-        );
-        return SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.25),
-            end: Offset.zero,
-          ).animate(curved),
-          child: FadeTransition(opacity: curved, child: child),
-        );
-      },
-    );
+    showSteadySheet<T>(context, sheet);

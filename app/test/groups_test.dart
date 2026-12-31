@@ -323,6 +323,34 @@ void main() {
       expect(find.text(cozyPackAnnouncement.title), findsNothing);
     });
 
+    testWidgets('the cozy pack again, from the bell: what it said in full, '
+        'then the group', (tester) async {
+      announcements.seenIds.add(cozyPackAnnouncement.id);
+      await inCrew();
+      final container = await pumpApp(tester, coldStart: '/');
+      expect(find.text(cozyPackAnnouncement.title), findsNothing);
+      await tapKey(tester, 'notificationBell');
+      await tester.tap(find.text(cozyPackAnnouncement.title));
+      await tester.pumpAndSettle();
+      expect(find.text(cozyPackAnnouncement.body), findsOneWidget);
+
+      // Closing it leaves them on the list.
+      await tapKey(tester, 'announcementSheetClose');
+      expect(find.byKey(const Key('announcementSheet')), findsNothing);
+      expect(location(container), '/notifications');
+
+      await tester.tap(find.text(cozyPackAnnouncement.title));
+      await tester.pumpAndSettle();
+      await tapKey(tester, 'announcementSheetOpen');
+      expect(find.byKey(const Key('announcementSheet')), findsNothing);
+      expect(location(container), '/groups');
+      expect(find.text('Crew'), findsOneWidget);
+      expect(
+        analytics.events.map((e) => e.properties['button']),
+        contains('openAnnouncement'),
+      );
+    });
+
     testWidgets('in no group: nothing about the cozy pack', (tester) async {
       consent.agreed = GroupsConsent.currentVersion;
       await members.createMember('Maya');

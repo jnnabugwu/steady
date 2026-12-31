@@ -320,7 +320,8 @@ enum AnalyticsButton {
   /// The coach nudge's "Talk now".
   talkNow,
 
-  /// The announcement box's button.
+  /// An announcement's button: in Today's box, or in the sheet the
+  /// notification center opens.
   openAnnouncement,
 
   /// Settings' "Import Cal AI PDF" button (#370; it was Week's header).
