@@ -37,6 +37,7 @@ AnalyticsScreen analyticsScreenFor(String? fullPath) => switch (fullPath) {
   '/notifications' => AnalyticsScreen.notifications,
   '/week' => AnalyticsScreen.week,
   '/week/days' => AnalyticsScreen.everyDay,
+  '/week/calculator' => AnalyticsScreen.calorieCalculator,
   '/import' => AnalyticsScreen.import,
   '/coach' => AnalyticsScreen.coach,
   '/coach/chat' => AnalyticsScreen.coachChat,

@@ -46,7 +46,9 @@ Apple-only), each with their own private copy of their data.*
 
 - No streaks, red X's, or shame-coded visuals for missed days.
 - The coach never originates specific calorie targets or diet prescriptions — it reflects on
-  the user's own logged data and asks questions, it doesn't hand down numbers.
+  the user's own logged data and asks questions, it doesn't hand down numbers. The one number
+  Steady gives is the calorie calculator's range (#532), only to someone who opens it, and it's
+  never saved or compared with anything (`docs/technical_decisions.md`).
 - "Coach," not "therapist" — avoids clinical framing/claims.
 
 ## 2. Platform & Stack

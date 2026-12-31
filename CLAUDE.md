@@ -430,6 +430,10 @@ that touches Today shows before and after screenshots** (`pr-screenshots` skill)
   invalidate all three together. Unlike Week and Month, they wait for Health and show an error when
   it fails, since an average over some of the days would look real. A day with nothing is left out
   of every average, never 0, and so is today (#531; Weight counts today's weigh-in).
+- **The calorie calculator (`/week/calculator`, #532)** is the only place Steady gives a calorie
+  number. Nothing entered, nor the range, leaves the widget's state: no provider, store, route,
+  usage event, export or coach context, and it never shows beside what someone ate. A range to stay
+  around a weight only, never to lose; none under 18, pregnant or breastfeeding, or under a BMI of 18.5.
 - The weekly recap (`/recap`) opens Friday and Saturday only (`isRecapDay`).
 - **The notification center (`/notifications`)** lists what happened, never what to do:
   check-in, workout, reminder and Health prompts never go in. It keeps no history

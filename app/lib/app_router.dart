@@ -241,7 +241,10 @@ GoRouter router(Ref ref) {
       routes: [
         TypedGoRoute<WeekRoute>(
           path: '/week',
-          routes: [TypedGoRoute<EveryDayRoute>(path: 'days')],
+          routes: [
+            TypedGoRoute<EveryDayRoute>(path: 'days'),
+            TypedGoRoute<CalorieCalculatorRoute>(path: 'calculator'),
+          ],
         ),
       ],
     ),
@@ -757,6 +760,7 @@ class WeekRoute extends GoRouteData with $WeekRoute {
           // Last week isn't shown twice.
           weeksBefore: WeeksBefore(today: today, skipLastWeek: recap),
           onSeeEveryDay: () => const EveryDayRoute().go(context),
+          onOpenCalculator: () => const CalorieCalculatorRoute().go(context),
           onOpenMetric: (metric) => _openMetric(context, metric),
           // Weight (#351) is Apple Health's, so only where there's a Health
           // to read: the Mac has no weight row and no screen.
@@ -796,6 +800,24 @@ class EveryDayRoute extends GoRouteData with $EveryDayRoute {
       onOpenWeight: ref.watch(metricsHealthKitRepositoryProvider) == null
           ? null
           : (day) => _openMetric(context, null, day: day),
+    ),
+  );
+}
+
+/// `/week/calculator`, the calorie calculator ([CalorieCalculatorModule],
+/// #532), inside the Week tab. What's entered never leaves the screen: not in
+/// the route, a usage event or a store.
+class CalorieCalculatorRoute extends GoRouteData with $CalorieCalculatorRoute {
+  /// Creates the route.
+  const CalorieCalculatorRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => Consumer(
+    builder: (context, ref, _) => CalorieCalculatorModule(
+      today: ref.watch(checkInTodayProvider),
+      onClosed: () => const WeekRoute().go(context),
+      onLinkRequested: (link) =>
+          unawaited(ref.read(appLinkOpenerProvider)(link)),
     ),
   );
 }
