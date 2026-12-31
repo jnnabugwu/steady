@@ -294,7 +294,7 @@ and 1.4.1's.
 
 - **Notifications** (#480; not tried on a phone). A bell beside the gear on Today opens one list of what
   happened: friends' waves, with "Wave back", changes to your groups, estimates ready to check, the weekly
-  recap and past announcements. A small stone marks it when something is new, never a number. In no group,
+  recap and past announcements, which open again in full. A small stone marks it when something is new, never a number. In no group,
   it invites you to start one. Decision record: "A notification center, for what happened".
 - **A line or a sticker with a wave** (#468; not tried on a phone). Waving at a friend can carry one of
   eight set lines, or one of Charles's stickers: ten Better together ones for everyone in a group, and one

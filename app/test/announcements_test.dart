@@ -297,9 +297,25 @@ void main() {
     );
   });
 
-  test("the promise's comes from Charles, with no button of its own", () {
+  test("the promise's comes from Charles, with no button on Today", () {
     expect(promiseAnnouncement.signedBy, 'Charles');
     expect(promiseAnnouncement.actionLabel, isNull);
-    expect(openAnnouncement(promiseAnnouncement), isNull);
+    expect(
+      openAnnouncement(promiseAnnouncement),
+      AnnouncementDestination.today,
+    );
+  });
+
+  test('read again, every announcement has a way to what it is about', () {
+    for (final announcement in [
+      foodLogAnnouncement,
+      groupsAnnouncement,
+      groupsChangedAnnouncement,
+      cozyPackAnnouncement,
+      promiseAnnouncement,
+    ]) {
+      expect(announcementSheetAction(announcement), isNotNull);
+      expect(openAnnouncement(announcement), isNotNull);
+    }
   });
 }

@@ -72,8 +72,10 @@ import 'dart:async';
 
 import 'package:account_presentation/account_presentation.dart';
 import 'package:analytics/analytics.dart';
+import 'package:announcements_domain/announcements_domain.dart'
+    show Announcement;
 import 'package:announcements_presentation/announcements_presentation.dart'
-    show AnnouncementBox, announcementCandidatesProvider;
+    show AnnouncementBox, announcementCandidatesProvider, showAnnouncementSheet;
 import 'package:checkin_presentation/checkin_presentation.dart';
 import 'package:coach_domain/coach_domain.dart' show CoachSessionKind;
 import 'package:coach_presentation/coach_presentation.dart';
@@ -662,7 +664,8 @@ class HomeRoute extends GoRouteData with $HomeRoute {
                 const GroupsRoute().go(context);
               case AnnouncementDestination.groupsConsent:
                 unawaited(_askGroupsConsent(context));
-              case null:
+              // Already there.
+              case AnnouncementDestination.today || null:
                 break;
             }
           },
@@ -2757,17 +2760,33 @@ void _openNotification(BuildContext context, SteadyNotification notification) {
     case RecapNotification():
       unawaited(const WeeklyRecapRoute().push<void>(context));
     case AnnouncementNotification(:final announcement):
-      switch (openAnnouncement(announcement)) {
-        case AnnouncementDestination.addSheet:
-          unawaited(_openAddSheet(context));
-        case AnnouncementDestination.groups:
-          const GroupsRoute().go(context);
-        case AnnouncementDestination.groupsConsent:
-          unawaited(_askGroupsConsent(context));
-        // It's about something on Today.
-        case null:
-          const HomeRoute().go(context);
-      }
+      unawaited(_readAnnouncement(context, announcement));
+  }
+}
+
+/// An announcement again, in full, and then where its button goes.
+Future<void> _readAnnouncement(
+  BuildContext context,
+  Announcement announcement,
+) async {
+  final open = await showAnnouncementSheet(
+    context,
+    announcement: announcement,
+    actionLabel: announcementSheetAction(announcement),
+  );
+  if (!open || !context.mounted) return;
+  _tapped(context, AnalyticsButton.openAnnouncement);
+  switch (openAnnouncement(announcement)) {
+    case AnnouncementDestination.addSheet:
+      await _openAddSheet(context);
+    case AnnouncementDestination.groups:
+      const GroupsRoute().go(context);
+    case AnnouncementDestination.groupsConsent:
+      await _askGroupsConsent(context);
+    case AnnouncementDestination.today:
+      const HomeRoute().go(context);
+    case null:
+      break;
   }
 }
 

@@ -9,6 +9,9 @@
 ///    the newest relevant one shows; the rest wait their turn.
 /// 3. Say where its button goes in [openAnnouncement], or leave out its
 ///    `actionLabel` when it only says something (one "Got it" button).
+/// 4. The notification center opens it again in a sheet, away from Today:
+///    write a body that reads right in both, and give one with no button on
+///    Today its way there in [announcementSheetAction].
 ///
 /// Keep the copy calm (CLAUDE.md §1, no hype, no streaks), and keep the
 /// rule tight: someone who already uses the feature shouldn't be told
@@ -80,7 +83,8 @@ const groupsChangedAnnouncement = Announcement(
 );
 
 /// The cozy pack (#475), said by Charles to people in a group. It has no
-/// button: the stickers come by themselves, and nothing counts down to them.
+/// button on Today: the stickers come by themselves, and nothing counts down
+/// to them.
 const cozyPackAnnouncement = Announcement(
   id: '2026-12-cozy-pack',
   title: 'Something cozy',
@@ -92,14 +96,14 @@ const cozyPackAnnouncement = Announcement(
 
 /// The weekly promise (#400), said by Charles: what a stone means once
 /// there's a promise (until then Today asks how the day went). It has no
-/// button of its own, since the week card right above it has "Make a
-/// promise".
+/// button of its own there, since Today has "Make a promise".
 const promiseAnnouncement = Announcement(
   id: '2026-12-promise',
   title: 'One promise a week',
   body:
-      'Make a small promise above, and this week’s stones stand for that, not '
-      'food logging. Every answer stacks: accountability without the guilt.',
+      'Make a small promise on Today, and this week’s stones stand for '
+      'that, not food logging. Every answer stacks: accountability without '
+      'the guilt.',
   signedBy: 'Charles',
 );
 
@@ -178,11 +182,14 @@ enum AnnouncementDestination {
 
   /// What Groups shares, to agree to again.
   groupsConsent,
+
+  /// Today, where a promise is made.
+  today,
 }
 
-/// Where [announcement]'s button goes, or `null` for one with no button or
-/// one this build doesn't know (nothing happens; it's already recorded as
-/// seen).
+/// Where [announcement]'s button goes, on Today or in the notification
+/// center's sheet, or `null` for one with no button in either or one this
+/// build doesn't know (nothing happens; it's already recorded as seen).
 AnnouncementDestination? openAnnouncement(Announcement announcement) =>
     switch (announcement.id) {
       _ when announcement.id == foodLogAnnouncement.id =>
@@ -191,5 +198,19 @@ AnnouncementDestination? openAnnouncement(Announcement announcement) =>
         AnnouncementDestination.groups,
       _ when announcement.id == groupsChangedAnnouncement.id =>
         AnnouncementDestination.groupsConsent,
+      _ when announcement.id == cozyPackAnnouncement.id =>
+        AnnouncementDestination.groups,
+      _ when announcement.id == promiseAnnouncement.id =>
+        AnnouncementDestination.today,
       _ => null,
+    };
+
+/// What the button says when [announcement] is read again from the
+/// notification center, or `null` for only "Got it". Its own `actionLabel`,
+/// or a way to what it's about for one that needs none on Today.
+String? announcementSheetAction(Announcement announcement) =>
+    switch (announcement.id) {
+      _ when announcement.id == cozyPackAnnouncement.id => 'See Groups',
+      _ when announcement.id == promiseAnnouncement.id => 'Go to Today',
+      _ => announcement.actionLabel,
     };

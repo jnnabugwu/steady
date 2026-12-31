@@ -75,3 +75,49 @@ class SteadySheetScene extends StatelessWidget {
     ],
   );
 }
+
+/// Shows [sheet] over everything, sliding up from the bottom. Completes with
+/// what it was closed with, or `null` when it was dismissed.
+Future<T?> showSteadySheet<T>(
+  BuildContext context,
+  Widget sheet, {
+  double maxWidth = 480,
+}) => showGeneralDialog<T>(
+  context: context,
+  barrierDismissible: true,
+  barrierLabel: 'Close',
+  barrierColor: context.steadyColors.sheetScrim,
+  transitionDuration: const Duration(milliseconds: 220),
+  pageBuilder: (context, _, _) {
+    final padding = MediaQuery.paddingOf(context);
+    return Align(
+      alignment: Alignment.bottomCenter,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          padding.top + 12,
+          12,
+          padding.bottom + 12,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: sheet,
+        ),
+      ),
+    );
+  },
+  transitionBuilder: (context, animation, _, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+    );
+    return SlideTransition(
+      position: Tween(
+        begin: const Offset(0, 0.25),
+        end: Offset.zero,
+      ).animate(curved),
+      child: FadeTransition(opacity: curved, child: child),
+    );
+  },
+);
