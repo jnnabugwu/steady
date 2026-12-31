@@ -59,6 +59,18 @@ abstract final class HealthKitChannel {
   /// access was granted.
   static const dailyTotalsMethod = 'dailyTotals';
 
+  /// Arguments `{kind: 'steps' | 'burned' | 'eaten', start: 'yyyy-MM-dd'?,
+  /// end: 'yyyy-MM-dd'}`, inclusive local calendar days; no `start` is the
+  /// first day Health has. Returns [dailyTotalsMethod]'s maps with only that
+  /// kind's keys, for the days that have a value.
+  static const dailyHistoryMethod = 'dailyHistory';
+
+  /// No arguments. Returns one map per local calendar day with a body mass
+  /// sample, over all of Health: `{date: 'yyyy-MM-dd', weightKg: double}`,
+  /// the day's latest reading. Days without one are left out. An empty list
+  /// means none, no read access, or a sheet not shown yet.
+  static const weighInsMethod = 'weighIns';
+
   /// No arguments. Returns `kg`, `lb` or `st` (see
   /// [weightUnitFromWire]).
   static const preferredWeightUnitMethod = 'preferredWeightUnit';
@@ -373,6 +385,26 @@ List<HealthDayTotals> healthDayTotalsFromWire(Object? raw) {
       else
         throw FormatException('Expected each day to be a map', row),
   ];
+}
+
+/// Decodes the `weighIns` reply, oldest first. Throws [FormatException] if
+/// it isn't a list of maps, each with a date and a positive weight.
+List<HealthWeighIn> healthWeighInsFromWire(Object? raw) {
+  if (raw is! List<Object?>) {
+    throw FormatException('Expected a list of weigh-ins', raw);
+  }
+  return [
+    for (final row in raw)
+      if (row is Map<Object?, Object?>)
+        (
+          day: parseHealthDate(row['date']),
+          kg:
+              _weight(row, 'weightKg') ??
+              (throw FormatException('Expected "weightKg"', row)),
+        )
+      else
+        throw FormatException('Expected each weigh-in to be a map', row),
+  ]..sort((a, b) => a.day.compareTo(b.day));
 }
 
 /// A non-negative whole number, or `null`. A `double` is accepted and

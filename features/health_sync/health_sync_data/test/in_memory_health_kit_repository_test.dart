@@ -501,4 +501,23 @@ void main() {
       },
     );
   });
+
+  test('dailyHistory has only the days and fields of its kind', () async {
+    final repo = InMemoryHealthKitRepository(
+      days: [
+        HealthDayTotals(date: DateTime(2026, 10, 22), steps: 5, weightKg: 80),
+        HealthDayTotals(date: DateTime(2026, 10, 20), steps: 3),
+        HealthDayTotals(date: DateTime(2026, 10, 21), weightKg: 81),
+      ],
+    );
+    final result = await repo.dailyHistory(
+      HealthHistoryKind.steps,
+      start: null,
+      end: DateTime(2026, 10, 23),
+    );
+    expect((result as Ok<List<HealthDayTotals>>).value, [
+      HealthDayTotals(date: DateTime(2026, 10, 20), steps: 3),
+      HealthDayTotals(date: DateTime(2026, 10, 22), steps: 5),
+    ]);
+  });
 }

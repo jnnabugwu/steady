@@ -326,6 +326,13 @@ and 1.4.1's.
 - **Usage events for how things end:** a purchase that didn't go through, how a food estimate ended and which
   notification was tapped. Labels only. Decision record: "Usage events for how things end".
 
+## 1.4.2 — Not released yet
+
+- **Year and All** (#529; not tried on a phone). Weight, Eaten, Burned and Steps can each show a year or
+  everything Apple Health has, next to Week and Month. Weight is one line through every weigh-in, with the change
+  since the first. The others are a bar per month with its daily average, or per year once there are more than two
+  years. Read live from Apple Health and never stored. No new App Privacy answer.
+
 ---
 
 ## Later, not scheduled

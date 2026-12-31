@@ -425,6 +425,11 @@ that touches Today shows before and after screenshots** (`pr-screenshots` skill)
   a miss, a streak or "extra".
 - The week is Friday to Thursday (`weekStartFor`). Averages leave out days with no value and
   today.
+- **Year and All (#529)** on the four metric screens read `healthWeighInsProvider` and
+  `healthHistoryProvider`, never `healthDayTotalsProvider`, which reads every type for every day;
+  invalidate all three together. Unlike Week and Month, they wait for Health and show an error when
+  it fails, since an average over some of the days would look real. A day with nothing is left out
+  of every average, never 0.
 - The weekly recap (`/recap`) opens Friday and Saturday only (`isRecapDay`).
 - **The notification center (`/notifications`)** lists what happened, never what to do:
   check-in, workout, reminder and Health prompts never go in. It keeps no history

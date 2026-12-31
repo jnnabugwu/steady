@@ -1,5 +1,5 @@
-/// Weight over a week or a month (#351): the pure parts of the Weight
-/// screen and of the Week tab's weight row and chips.
+/// Weight over a week, a month, a year or all time (#351, #529): the pure
+/// parts of the Weight screen and of the Week tab's weight row and chips.
 ///
 /// Weight is Apple Health's, read live and never stored (App Store
 /// 5.1.3(ii)): a day's `HealthDayTotals.weightKg`, its latest reading.
@@ -20,7 +20,45 @@ import 'package:metrics_presentation/src/weekly_recap.dart';
 const int weightLookbackDays = 30;
 
 /// One day's latest weigh-in, in kilograms.
-typedef WeightReading = ({DateTime day, double kg});
+typedef WeightReading = HealthWeighIn;
+
+/// The first and last day a year or all-time chart covers.
+typedef WeightSpan = ({DateTime start, DateTime end});
+
+/// The twelve months ending on [today], or [back] years before that. One
+/// starts the day after the one before it ends.
+WeightSpan weightYear(DateTime today, {int back = 0}) => (
+  start: DateTime(today.year - back - 1, today.month, today.day + 1),
+  end: DateTime(today.year - back, today.month, today.day),
+);
+
+/// The weigh-ins in [readings] from [span]'s first day to its last.
+List<WeightReading> weighInsIn(List<WeightReading> readings, WeightSpan span) =>
+    [
+      for (final r in readings)
+        if (!r.day.isBefore(span.start) && !r.day.isAfter(span.end)) r,
+    ];
+
+/// A month's or a year's average weigh-in, by its first day.
+typedef WeightAverage = ({DateTime start, double averageKg});
+
+/// The average weigh-in of each calendar month in [readings], or of each
+/// calendar year when [byYear], newest first. One with no weigh-ins is left
+/// out.
+List<WeightAverage> weightAverages(
+  List<WeightReading> readings, {
+  required bool byYear,
+}) {
+  final groups = <DateTime, List<double>>{};
+  for (final r in readings) {
+    final start = DateTime(r.day.year, byYear ? 1 : r.day.month);
+    (groups[start] ??= []).add(r.kg);
+  }
+  return [
+    for (final MapEntry(:key, :value) in groups.entries)
+      (start: key, averageKg: value.reduce((a, b) => a + b) / value.length),
+  ]..sort((a, b) => b.start.compareTo(a.start));
+}
 
 /// The weigh-ins in [health], oldest first. A day without a weight reading
 /// is left out.

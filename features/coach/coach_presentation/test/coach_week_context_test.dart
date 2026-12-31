@@ -312,6 +312,16 @@ class _ThrowingMetrics implements MetricsRepository {
 
 class _ThrowingHealth implements HealthKitRepository {
   @override
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  }) => throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthWeighIn>> weighIns() => throw UnimplementedError();
+
+  @override
   ResultFuture<List<HealthDayTotals>> dailyTotals(
     DateTime start,
     DateTime end,

@@ -236,6 +236,195 @@ final class HealthDayTotalsFamily extends $Family
   String toString() => r'healthDayTotalsProvider';
 }
 
+/// One [kind]'s days in Apple Health from [start] (`null` for the first one
+/// Health has) to [end], keyed by local midnight, for a detail screen's year
+/// and all-time views. Only days with a value. Empty where
+/// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+/// throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+
+@ProviderFor(healthHistory)
+final healthHistoryProvider = HealthHistoryFamily._();
+
+/// One [kind]'s days in Apple Health from [start] (`null` for the first one
+/// Health has) to [end], keyed by local midnight, for a detail screen's year
+/// and all-time views. Only days with a value. Empty where
+/// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+/// throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+
+final class HealthHistoryProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<DateTime, HealthDayTotals>>,
+          Map<DateTime, HealthDayTotals>,
+          FutureOr<Map<DateTime, HealthDayTotals>>
+        >
+    with
+        $FutureModifier<Map<DateTime, HealthDayTotals>>,
+        $FutureProvider<Map<DateTime, HealthDayTotals>> {
+  /// One [kind]'s days in Apple Health from [start] (`null` for the first one
+  /// Health has) to [end], keyed by local midnight, for a detail screen's year
+  /// and all-time views. Only days with a value. Empty where
+  /// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+  /// throws its [Failure] into `AsyncError`.
+  ///
+  /// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+  /// invalidated with it.
+  HealthHistoryProvider._({
+    required HealthHistoryFamily super.from,
+    required (HealthHistoryKind, DateTime?, DateTime) super.argument,
+  }) : super(
+         retry: _retryUnlessFailure,
+         name: r'healthHistoryProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$healthHistoryHash();
+
+  @override
+  String toString() {
+    return r'healthHistoryProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<Map<DateTime, HealthDayTotals>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Map<DateTime, HealthDayTotals>> create(Ref ref) {
+    final argument = this.argument as (HealthHistoryKind, DateTime?, DateTime);
+    return healthHistory(ref, argument.$1, argument.$2, argument.$3);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is HealthHistoryProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$healthHistoryHash() => r'd87a489ea673dd5fda4ae1410b5e7d92d265d973';
+
+/// One [kind]'s days in Apple Health from [start] (`null` for the first one
+/// Health has) to [end], keyed by local midnight, for a detail screen's year
+/// and all-time views. Only days with a value. Empty where
+/// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+/// throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+
+final class HealthHistoryFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<Map<DateTime, HealthDayTotals>>,
+          (HealthHistoryKind, DateTime?, DateTime)
+        > {
+  HealthHistoryFamily._()
+    : super(
+        retry: _retryUnlessFailure,
+        name: r'healthHistoryProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One [kind]'s days in Apple Health from [start] (`null` for the first one
+  /// Health has) to [end], keyed by local midnight, for a detail screen's year
+  /// and all-time views. Only days with a value. Empty where
+  /// [metricsHealthKitRepositoryProvider] is `null` (macOS). A Health error
+  /// throws its [Failure] into `AsyncError`.
+  ///
+  /// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+  /// invalidated with it.
+
+  HealthHistoryProvider call(
+    HealthHistoryKind kind,
+    DateTime? start,
+    DateTime end,
+  ) => HealthHistoryProvider._(argument: (kind, start, end), from: this);
+
+  @override
+  String toString() => r'healthHistoryProvider';
+}
+
+/// Every weigh-in in Apple Health, oldest first, for the Weight screen's
+/// year and all-time views. Empty where [metricsHealthKitRepositoryProvider]
+/// is `null` (macOS). A Health error throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+
+@ProviderFor(healthWeighIns)
+final healthWeighInsProvider = HealthWeighInsProvider._();
+
+/// Every weigh-in in Apple Health, oldest first, for the Weight screen's
+/// year and all-time views. Empty where [metricsHealthKitRepositoryProvider]
+/// is `null` (macOS). A Health error throws its [Failure] into `AsyncError`.
+///
+/// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+/// invalidated with it.
+
+final class HealthWeighInsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<HealthWeighIn>>,
+          List<HealthWeighIn>,
+          FutureOr<List<HealthWeighIn>>
+        >
+    with
+        $FutureModifier<List<HealthWeighIn>>,
+        $FutureProvider<List<HealthWeighIn>> {
+  /// Every weigh-in in Apple Health, oldest first, for the Weight screen's
+  /// year and all-time views. Empty where [metricsHealthKitRepositoryProvider]
+  /// is `null` (macOS). A Health error throws its [Failure] into `AsyncError`.
+  ///
+  /// Auto-dispose and in memory only, like [healthDayTotalsProvider], and
+  /// invalidated with it.
+  HealthWeighInsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: _retryUnlessFailure,
+        name: r'healthWeighInsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$healthWeighInsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<HealthWeighIn>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<HealthWeighIn>> create(Ref ref) {
+    return healthWeighIns(ref);
+  }
+}
+
+String _$healthWeighInsHash() => r'ea133c5d7ce737c609f7ba039de65a94701896e7';
+
 /// The unit the Health app shows weight in, for Today's weight card.
 /// Kilograms where [metricsHealthKitRepositoryProvider] is `null` (macOS,
 /// which has no weight to show anyway). A Health error throws its

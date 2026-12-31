@@ -55,6 +55,15 @@ import HealthKit
 ///   is `nil` rather than an error, so people who connected Health before
 ///   Steady read those types keep their steps until they're asked about
 ///   them.
+/// - `dailyHistory({kind, start?, end})`, `kind` one of `steps`, `burned`
+///   and `eaten`, returns `dailyTotals`' maps with only that kind's keys,
+///   for the days that have a value, oldest first. No `start` means from
+///   the first sample Health has. Empty before the permission sheet was
+///   shown.
+/// - `weighIns` returns one `{date, weightKg}` map per local calendar day
+///   with a body mass sample, over all of Health, oldest first: the day's
+///   latest reading, in kilograms, as in `dailyTotals`. Empty before the
+///   permission sheet was shown.
 /// - `preferredWeightUnit` returns `kg`, `lb` or `st`: the unit the Health
 ///   app shows weight in. Anything else is `kg`.
 /// - `weightWriteStatus` returns `unavailable`, `notDetermined`, `allowed`
@@ -163,6 +172,10 @@ private final class HealthKitHandler {
       workoutsBetween(call.arguments, result)
     case "dailyTotals":
       dailyTotals(call.arguments, result)
+    case "dailyHistory":
+      dailyHistory(call.arguments, result)
+    case "weighIns":
+      weighIns(result)
     case "preferredWeightUnit":
       preferredWeightUnit(result)
     case "weightWriteStatus":
@@ -937,6 +950,188 @@ private final class HealthKitHandler {
     group.notify(queue: .global(qos: .userInitiated)) {
       completion(found, firstError)
     }
+  }
+
+  // MARK: - dailyHistory
+
+  /// One metric over a year or all of Health: `dailyTotals` over that long
+  /// would read every type for every day.
+  private func dailyHistory(_ arguments: Any?, _ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    let formatter = Self.dayFormatter()
+    var calendar = Calendar.current
+    calendar.timeZone = TimeZone.current
+    guard
+      let args = arguments as? [String: Any],
+      let kind = args["kind"] as? String,
+      let types = Self.historyTypes[kind],
+      let endString = args["end"] as? String,
+      let endDay = formatter.date(from: endString),
+      let endExclusive = calendar.date(
+        byAdding: .day, value: 1, to: calendar.startOfDay(for: endDay))
+    else {
+      result(
+        FlutterError(
+          code: "invalidArguments", message: "Expected {kind, start?, end}", details: nil))
+      return
+    }
+    if let startString = args["start"] as? String {
+      guard let startDay = formatter.date(from: startString) else {
+        result(
+          FlutterError(
+            code: "invalidArguments", message: "Expected start as yyyy-MM-dd", details: nil))
+        return
+      }
+      readHistory(
+        kind, start: calendar.startOfDay(for: startDay), endExclusive: endExclusive,
+        formatter: formatter, result)
+      return
+    }
+    firstSampleDate(of: types) { first, error in
+      if let error = error {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(code: "queryFailed", message: error.localizedDescription, details: nil))
+        }
+        return
+      }
+      guard let first = first, first < endExclusive else {
+        DispatchQueue.main.async { result([[String: Any]]()) }
+        return
+      }
+      self.readHistory(
+        kind, start: calendar.startOfDay(for: first), endExclusive: endExclusive,
+        formatter: formatter, result)
+    }
+  }
+
+  private static let historyTypes: [String: [HKQuantityType]] = [
+    "steps": [stepCount],
+    "burned": [activeEnergy, basalEnergy],
+    "eaten": [dietaryEnergy],
+  ]
+
+  /// When the oldest sample of any of [types] started, or `nil` with none.
+  private func firstSampleDate(
+    of types: [HKQuantityType], completion: @escaping (Date?, Error?) -> Void
+  ) {
+    let group = DispatchGroup()
+    let lock = NSLock()
+    var first: Date?
+    var firstError: Error?
+    for type in types {
+      group.enter()
+      let query = HKSampleQuery(
+        sampleType: type, predicate: nil, limit: 1,
+        sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+      ) { _, samples, error in
+        lock.lock()
+        if let error = error, !Self.isEmptyResult(error, notDeterminedIsEmpty: true) {
+          if firstError == nil { firstError = error }
+        }
+        if let date = samples?.first?.startDate { first = min(first ?? date, date) }
+        lock.unlock()
+        group.leave()
+      }
+      store.execute(query)
+    }
+    group.notify(queue: .global(qos: .userInitiated)) { completion(first, firstError) }
+  }
+
+  private func readHistory(
+    _ kind: String, start: Date, endExclusive: Date, formatter: DateFormatter,
+    _ result: @escaping FlutterResult
+  ) {
+    let group = DispatchGroup()
+    let lock = NSLock()
+    // yyyy-MM-dd → wire key → value.
+    var days: [String: [String: Any]] = [:]
+    var firstError: Error?
+    func record(_ key: String, _ byDay: [String: Double], _ error: Error?) {
+      lock.lock()
+      if let error = error, firstError == nil { firstError = error }
+      for (day, value) in byDay {
+        days[day, default: ["date": day]][key] = Self.rounded(value)
+      }
+      lock.unlock()
+    }
+    func sum(_ key: String, _ type: HKQuantityType, _ unit: HKUnit) {
+      group.enter()
+      queryDaily(
+        type: type, unit: unit, options: .cumulativeSum, notDeterminedIsEmpty: true,
+        sourcePredicate: nil, start: start, endExclusive: endExclusive, formatter: formatter
+      ) { byDay, error in
+        record(key, byDay, error)
+        group.leave()
+      }
+    }
+    switch kind {
+    case "steps":
+      sum("steps", Self.stepCount, .count())
+    case "burned":
+      sum("activeKcal", Self.activeEnergy, .kilocalorie())
+      sum("basalKcal", Self.basalEnergy, .kilocalorie())
+    default:
+      group.enter()
+      queryDailyBySource(
+        type: Self.dietaryEnergy, unit: .kilocalorie(), start: start,
+        endExclusive: endExclusive, formatter: formatter
+      ) { steady, other, error in
+        record("eatenKcalSteady", steady, error)
+        record("eatenKcalOther", other, nil)
+        group.leave()
+      }
+    }
+    group.notify(queue: .main) {
+      if let error = firstError {
+        result(
+          FlutterError(code: "queryFailed", message: error.localizedDescription, details: nil))
+        return
+      }
+      result(days.sorted { $0.key < $1.key }.map { $0.value })
+    }
+  }
+
+  // MARK: - weighIns
+
+  /// Weight alone, for its year and all-time charts: `dailyTotals` over years
+  /// would read every type for every day.
+  private func weighIns(_ result: @escaping FlutterResult) {
+    guard HKHealthStore.isHealthDataAvailable() else {
+      result(Self.unavailableError)
+      return
+    }
+    let query = HKSampleQuery(
+      sampleType: Self.bodyMass, predicate: nil, limit: HKObjectQueryNoLimit,
+      sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
+    ) { _, samples, error in
+      if let error = error, !Self.isEmptyResult(error, notDeterminedIsEmpty: true) {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(code: "queryFailed", message: error.localizedDescription, details: nil))
+        }
+        return
+      }
+      let formatter = Self.dayFormatter()
+      var rows: [[String: Any]] = []
+      for case let sample as HKQuantitySample in samples ?? [] {
+        let row: [String: Any] = [
+          "date": formatter.string(from: sample.startDate),
+          "weightKg": sample.quantity.doubleValue(for: .gramUnit(with: .kilo)),
+        ]
+        // Oldest first, so a later reading the same day replaces the last.
+        if rows.last?["date"] as? String == row["date"] as? String {
+          rows[rows.count - 1] = row
+        } else {
+          rows.append(row)
+        }
+      }
+      DispatchQueue.main.async { result(rows) }
+    }
+    store.execute(query)
   }
 
   // MARK: - dailyTotals

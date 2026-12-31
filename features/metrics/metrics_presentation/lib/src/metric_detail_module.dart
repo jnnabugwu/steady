@@ -14,11 +14,16 @@ import 'package:ui_kit/ui_kit.dart';
 export 'package:metrics_presentation/src/metric_detail_parts.dart'
     show longDay, periodLabel;
 
-/// One metric over a week or a month (#345): a Week | Month switch, the
-/// period with ‹ › to page back, the daily average (or one day, once its bar
-/// is tapped), a bar chart with a dashed average line, then the highest,
+/// One metric over a week, a month, a year or all time (#345, #529): the
+/// switch, the period with ‹ › to page back, the daily average (or
+/// one day, once its bar is tapped), a bar chart with a dashed average line,
+/// then the highest,
 /// lowest and total days. The week adds the week before's average; the
 /// month, the last four weeks' averages.
+///
+/// A year has a bar a month and all time a bar a month, or a year once
+/// there are over two of them. Each bar is that month's or year's daily
+/// average ([metricBuckets]), listed again underneath.
 ///
 /// No targets, no "over", no streaks: the average line is the only
 /// reference (CLAUDE.md §11's guardrails). A day with no value is a stub
@@ -34,7 +39,7 @@ class MetricDetailModule extends ConsumerStatefulWidget {
     required this.metric,
     required this.today,
     required this.onClosed,
-    this.initialRange = MetricRange.week,
+    this.initialRange = DetailRange.week,
     this.initialDay,
     this.pickInitialDay = true,
     super.key,
@@ -49,8 +54,8 @@ class MetricDetailModule extends ConsumerStatefulWidget {
   /// The back button was tapped.
   final VoidCallback onClosed;
 
-  /// Week or month, when the screen opens.
-  final MetricRange initialRange;
+  /// What it shows when the screen opens.
+  final DetailRange initialRange;
 
   /// A day to open on (#351): the period holding it shows, with its bar
   /// picked. A day after [today] is ignored, and `null` opens on the
@@ -66,7 +71,7 @@ class MetricDetailModule extends ConsumerStatefulWidget {
 }
 
 class _MetricDetailState extends ConsumerState<MetricDetailModule> {
-  late MetricRange _range = widget.initialRange;
+  late DetailRange _range = widget.initialRange;
 
   /// How many periods back from the newest, 0 being the newest.
   int _back = 0;
@@ -78,13 +83,14 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
   void initState() {
     super.initState();
     final day = widget.initialDay;
-    if (day == null) return;
+    final range = _range.days;
+    if (day == null || range == null) return;
     final midnight = DateTime(day.year, day.month, day.day);
     if (midnight.isAfter(widget.today)) return;
-    _back = metricPeriodsBack(_range, widget.today, midnight);
+    _back = metricPeriodsBack(range, widget.today, midnight);
     if (!widget.pickInitialDay) return;
     final index = metricPeriod(
-      _range,
+      range,
       widget.today,
       back: _back,
     ).days.indexOf(midnight);
@@ -92,7 +98,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
   }
 
   /// Domain event: MetricRangeChosen.
-  void _chooseRange(MetricRange range) => setState(() {
+  void _chooseRange(DetailRange range) => setState(() {
     _range = range;
     _back = 0;
     _selected = null;
@@ -111,14 +117,8 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
   @override
   Widget build(BuildContext context) {
     final metric = widget.metric;
-    final period = metricPeriod(_range, widget.today, back: _back);
-    final window = metricReadWindow(_range, period);
-    final rows = ref.watch(metricRowsProvider(window.start, window.end));
-    // `.value` is null while loading and on error: stored days show without
-    // Health rather than waiting on, or failing with, it (as the Week tab).
-    final health =
-        ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
-        const <DateTime, HealthDayTotals>{};
+    final days = _range.days;
+    final body = days == null ? _long() : _byDate(days);
 
     return SteadyFlatSections(
       child: Scaffold(
@@ -146,34 +146,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
             children: [
               RangeSwitch(range: _range, onChanged: _chooseRange),
               const SizedBox(height: 14),
-              PeriodNav(
-                label: periodLabel(period, widget.today),
-                onEarlier: () => _page(1),
-                onLater: _back == 0 ? null : () => _page(-1),
-              ),
-              const SizedBox(height: 10),
-              SteadyLoading(
-                loading: rows.isLoading,
-                label: 'Loading ${metric.title.toLowerCase()}',
-                skeleton: const _DetailSkeleton(),
-                child: switch (rows) {
-                  AsyncValue(:final error?) => DetailErrorCard(
-                    message: error is Failure
-                        ? "Couldn't load ${metric.title.toLowerCase()}: "
-                              '${error.message}'
-                        : "Couldn't load ${metric.title.toLowerCase()}.",
-                    onRetry: () => ref.invalidate(
-                      metricRowsProvider(window.start, window.end),
-                    ),
-                  ),
-                  AsyncValue(:final value?) => _content(
-                    period,
-                    window,
-                    _byDay(mergeLiveHealth(value, health)),
-                  ),
-                  _ => null,
-                },
-              ),
+              ...body,
             ],
           ),
         ),
@@ -181,7 +154,224 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     );
   }
 
+  /// The week and month views, a bar a day.
+  List<Widget> _byDate(MetricRange range) {
+    final period = metricPeriod(range, widget.today, back: _back);
+    final window = metricReadWindow(range, period);
+    final provider = metricRowsProvider(window.start, window.end);
+    final rows = ref.watch(provider);
+    // `.value` is null while loading and on error: stored days show without
+    // Health rather than waiting on, or failing with, it (as the Week tab).
+    final health =
+        ref.watch(healthDayTotalsProvider(window.start, window.end)).value ??
+        const <DateTime, HealthDayTotals>{};
+    return [
+      PeriodNav(
+        label: periodLabel(period, widget.today),
+        onEarlier: () => _page(1),
+        onLater: _back == 0 ? null : () => _page(-1),
+      ),
+      const SizedBox(height: 10),
+      _loaded(
+        loading: rows.isLoading,
+        error: rows.error,
+        retry: () => ref.invalidate(provider),
+        child: switch (rows.value) {
+          final value? => _content(
+            range,
+            period,
+            window,
+            _byDay(mergeLiveHealth(value, health)),
+          ),
+          null => null,
+        },
+      ),
+    ];
+  }
+
+  /// The year and all-time views, a bar a month or a year. These wait for
+  /// Health and say when it fails: an average over part of the days would
+  /// look like a real one.
+  List<Widget> _long() {
+    final metric = widget.metric;
+    final today = widget.today;
+    final year = _range == DetailRange.year
+        ? metricYear(today, back: _back)
+        : null;
+    final end = year?.end ?? today;
+    final storedProvider = metricRowsProvider(
+      year?.start ?? DateTime(2000),
+      end,
+    );
+    final healthProvider = healthHistoryProvider(
+      metric.history,
+      year?.start,
+      end,
+    );
+    final stored = ref.watch(storedProvider);
+    final health = ref.watch(healthProvider);
+    final rows = switch ((stored.value, health.value)) {
+      (final stored?, final health?) => [
+        for (final d in mergeLiveHealth(stored, health).reversed)
+          if (metric.read(d) != null) d,
+      ],
+      _ => null,
+    };
+    final start = year?.start ?? rows?.firstOrNull?.date ?? today;
+    return [
+      if (year != null)
+        PeriodNav(
+          label: '${_monthYear(year.start)} – ${_monthYear(year.end)}',
+          onEarlier: () => _page(1),
+          onLater: _back == 0 ? null : () => _page(-1),
+        )
+      else
+        AllTimeLabel(since: rows == null || rows.isEmpty ? null : start),
+      const SizedBox(height: 10),
+      _loaded(
+        loading: stored.isLoading || health.isLoading,
+        error: stored.error ?? health.error,
+        retry: () => ref
+          ..invalidate(storedProvider)
+          ..invalidate(healthProvider),
+        child: rows == null ? null : _longContent(rows, start, end),
+      ),
+    ];
+  }
+
+  Widget _loaded({
+    required bool loading,
+    required Object? error,
+    required VoidCallback retry,
+    required Widget? child,
+  }) {
+    final name = widget.metric.title.toLowerCase();
+    return SteadyLoading(
+      loading: loading,
+      label: 'Loading $name',
+      skeleton: const _DetailSkeleton(),
+      child: error == null
+          ? child
+          : DetailErrorCard(
+              message: error is Failure
+                  ? "Couldn't load $name: ${error.message}"
+                  : "Couldn't load $name.",
+              onRetry: retry,
+            ),
+    );
+  }
+
+  /// [rows] are the days with a value, oldest first.
+  Widget _longContent(List<DailyMetric> rows, DateTime start, DateTime end) {
+    final metric = widget.metric;
+    final today = widget.today;
+    final byYear =
+        _range == DetailRange.all && metricBarsAreYears(start, today);
+    final bars = metricBuckets(
+      metric,
+      rows,
+      start: start,
+      end: end,
+      byYear: byYear,
+    );
+    String name(MetricBucket b) =>
+        byYear ? '${b.start.year}' : _monthYear(b.start);
+    String amount(int v) => metric == MetricKind.steps
+        ? formatThousands(v)
+        : '${formatThousands(v)} ${metric.unit}';
+    final values = [for (final r in rows) metric.read(r)];
+    final summary = summarizeMetric(values);
+    final picked = _selected;
+    final selected = picked != null && picked < bars.length ? picked : null;
+
+    final (label, value, sub) = switch (selected) {
+      null => (
+        'Daily average',
+        summary.average,
+        rows.isEmpty
+            ? _range == DetailRange.year
+                  ? 'Nothing for these months'
+                  : 'Nothing yet'
+            : null,
+      ),
+      final i => (
+        name(bars[i]),
+        bars[i].average,
+        switch (bars[i]) {
+          (average: null, start: _, resting: _, days: _) =>
+            byYear ? 'Nothing for this year' : 'Nothing for this month',
+          (:final average?, :final resting, days: _, start: _)
+              when metric == MetricKind.burned =>
+            'Active ${formatThousands(average - resting)}, resting '
+                '${formatThousands(resting)} a day',
+          (:final days, average: _, resting: _, start: _) =>
+            'Daily average over $days ${days == 1 ? 'day' : 'days'}',
+        },
+      ),
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Readout(
+          label: label,
+          value: value == null ? '—' : formatThousands(value),
+          unit: metric.unit,
+          sub: sub,
+          color: metric.accent.colorIn(context.steadyColors),
+        ),
+        const SizedBox(height: 12),
+        _MetricChart(
+          key: Key('metricChart_${_range.name}'),
+          metric: metric,
+          names: [for (final b in bars) '${name(b)}, daily average'],
+          resting: [for (final b in bars) b.resting],
+          values: [for (final b in bars) b.average],
+          average: summary.average,
+          selected: selected,
+          futureFrom: bars.length,
+          onSelect: _select,
+          radius: SteadyRadii.xs,
+          gap: bars.length > 12 ? 3 : 6,
+          axis: _BucketAxis(
+            starts: [for (final b in bars) b.start],
+            byYear: byYear,
+            gap: bars.length > 12 ? 3 : 6,
+          ),
+        ),
+        if (rows.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          for (final (label, i) in [
+            ('Highest day', summary.highest!),
+            ('Lowest day', summary.lowest!),
+          ])
+            SteadyRow(
+              label: label,
+              detail: dayWithYear(rows[i].date, today),
+              value: amount(values[i]!),
+            ),
+          const SizedBox(height: 20),
+          SteadySectionTitle(
+            byYear ? 'Daily average by year' : 'Daily average by month',
+          ),
+          for (final b in bars.reversed)
+            if (b.average case final average?)
+              SteadyRow(
+                label: name(b),
+                value: amount(average),
+                divider: b != bars.firstWhere((b) => b.average != null),
+              ),
+        ],
+        if (metric == MetricKind.burned) const _BurnedNote(),
+      ],
+    );
+  }
+
+  static String _monthYear(DateTime d) =>
+      '${monthNames[d.month - 1]} ${d.year}';
+
   Widget _content(
+    MetricRange range,
     MetricPeriod period,
     MetricPeriod window,
     Map<DateTime, DailyMetric> byDay,
@@ -191,6 +381,8 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
     final values = [for (final d in days) d?.let(metric.read)];
     final summary = summarizeMetric(values);
     final selected = _selected;
+    final week = range == MetricRange.week;
+    final gap = week ? 10.0 : 3.0;
     final todayIndex = period.days.indexOf(widget.today);
     // The current Friday–Thursday week runs past today: those days are
     // drawn as empty slots, not as days with nothing logged.
@@ -231,27 +423,33 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
         _MetricChart(
           key: Key('metricChart_${_range.name}'),
           metric: metric,
-          range: _range,
-          days: period.days,
-          rows: days,
+          names: [for (final d in period.days) longDay(d)],
+          resting: [for (final d in days) d?.caloriesBurnedBasal ?? 0],
           values: values,
           average: summary.average,
           selected: selected,
-          todayIndex: todayIndex,
           futureFrom: futureFrom < 0 ? values.length : futureFrom,
           onSelect: _select,
+          radius: week ? SteadyRadii.sm : SteadyRadii.xs,
+          gap: gap,
+          axis: DayAxis(
+            days: period.days,
+            week: week,
+            todayIndex: todayIndex,
+            gap: gap,
+          ),
         ),
         if (summary.daysWithValue > 0) ...[
           const SizedBox(height: 16),
           _Stats(
             metric: metric,
-            range: _range,
+            range: range,
             days: period.days,
             values: values,
             summary: summary,
           ),
         ],
-        if (_range == MetricRange.week)
+        if (week)
           _WeekBefore(
             window: window,
             values: [
@@ -264,16 +462,7 @@ class _MetricDetailState extends ConsumerState<MetricDetailModule> {
             child: _WeekByWeek(weeks: weekByWeek(period.days, values)),
           ),
         // The only bars with two parts say which is which.
-        if (metric == MetricKind.burned) ...[
-          const SizedBox(height: 14),
-          Text(
-            'Bright is active energy, faded is resting energy.',
-            style: context.steadyType.body.copyWith(
-              fontSize: 12,
-              color: context.steadyColors.textTertiary,
-            ),
-          ),
-        ],
+        if (metric == MetricKind.burned) const _BurnedNote(),
       ],
     );
   }
@@ -287,37 +476,123 @@ Map<DateTime, DailyMetric> _byDay(List<DailyMetric> days) => {
   for (final d in days) DateTime(d.date.year, d.date.month, d.date.day): d,
 };
 
-/// The bars, one per day, with the dashed average line. Burned stacks
-/// active energy (full colour) on resting energy (dimmed).
+/// Which of a burned bar's two parts is which.
+class _BurnedNote extends StatelessWidget {
+  const _BurnedNote();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Text(
+      'Bright is active energy, faded is resting energy.',
+      style: context.steadyType.body.copyWith(
+        fontSize: 12,
+        color: context.steadyColors.textTertiary,
+      ),
+    ),
+  );
+}
+
+/// The labels under a year or all-time chart: each month's letter or each
+/// year under its bar, or four months across a longer one.
+class _BucketAxis extends StatelessWidget {
+  const _BucketAxis({
+    required this.starts,
+    required this.byYear,
+    required this.gap,
+  });
+
+  final List<DateTime> starts;
+  final bool byYear;
+  final double gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontSize: 12,
+      color: context.steadyColors.textTertiary,
+    );
+    final n = starts.length;
+    if (!byYear && n > 12) {
+      return ExcludeSemantics(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            for (final i in largeText(context) ? [0, 3] : [0, 1, 2, 3])
+              Text(
+                _MetricDetailState._monthYear(starts[(n - 1) * i ~/ 3]),
+                style: style,
+              ),
+          ],
+        ),
+      );
+    }
+    String label(DateTime d) => !byYear
+        ? monthNames[d.month - 1][0]
+        : n > 6 || largeText(context)
+        ? "'${'${d.year}'.substring(2)}"
+        : '${d.year}';
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (var i = 0; i < n; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            Expanded(
+              child: Text(
+                label(starts[i]),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                softWrap: false,
+                style: style,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The bars, one per day (or per month or year), with the dashed
+/// average line. Burned stacks active energy (full colour) on resting energy
+/// (dimmed).
 class _MetricChart extends StatelessWidget {
   const _MetricChart({
     required this.metric,
-    required this.range,
-    required this.days,
-    required this.rows,
+    required this.names,
+    required this.resting,
     required this.values,
     required this.average,
     required this.selected,
-    required this.todayIndex,
     required this.futureFrom,
     required this.onSelect,
+    required this.radius,
+    required this.gap,
+    required this.axis,
     super.key,
   });
 
   static const double height = 150;
 
   final MetricKind metric;
-  final MetricRange range;
-  final List<DateTime> days;
-  final List<DailyMetric?> rows;
+
+  /// What VoiceOver calls each bar.
+  final List<String> names;
+
+  /// The resting part of each burned bar.
+  final List<int> resting;
   final List<int?> values;
   final int? average;
   final int? selected;
-  final int todayIndex;
 
   /// The first day after today; from here on, no bar.
   final int futureFrom;
   final ValueChanged<int> onSelect;
+  final double radius;
+  final double gap;
+
+  /// The labels under the bars.
+  final Widget axis;
 
   @override
   Widget build(BuildContext context) {
@@ -326,9 +601,6 @@ class _MetricChart extends StatelessWidget {
     final peak = values.fold<int>(0, (p, v) => v == null ? p : math.max(p, v));
     final top = peak == 0 ? 1.0 : peak * 1.1;
     double px(num v) => math.max(2, height * v / top);
-    final week = range == MetricRange.week;
-    final radius = week ? SteadyRadii.sm : SteadyRadii.xs;
-    final gap = week ? 10.0 : 3.0;
 
     Widget bar(int i) {
       if (i >= futureFrom) {
@@ -349,7 +621,7 @@ class _MetricChart extends StatelessWidget {
           ),
         );
       } else if (metric == MetricKind.burned) {
-        final rest = rows[i]?.caloriesBurnedBasal ?? 0;
+        final rest = resting[i];
         body = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -389,7 +661,7 @@ class _MetricChart extends StatelessWidget {
         child: Semantics(
           button: true,
           selected: selected == i,
-          label: '${longDay(days[i])}, $amount',
+          label: '${names[i]}, $amount',
           onTap: () => onSelect(i),
           child: GestureDetector(
             key: Key('metricBar_$i'),
@@ -481,7 +753,7 @@ class _MetricChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        DayAxis(days: days, week: week, todayIndex: todayIndex, gap: gap),
+        axis,
       ],
     );
   }

@@ -255,4 +255,54 @@ void main() {
       expect((f.value, f.zero), ('0.0', true));
     });
   });
+
+  group('year and all time', () {
+    test('years meet: one starts the day after the one before it ends', () {
+      final today = DateTime(2026, 12, 14);
+      expect(weightYear(today), (start: DateTime(2025, 12, 15), end: today));
+      expect(weightYear(today, back: 1), (
+        start: DateTime(2024, 12, 15),
+        end: DateTime(2025, 12, 14),
+      ));
+      for (final day in [DateTime(2028, 2, 29), DateTime(2027, 2, 28)]) {
+        for (var back = 0; back < 5; back++) {
+          final later = weightYear(day, back: back).start;
+          expect(
+            weightYear(day, back: back + 1).end,
+            DateTime(later.year, later.month, later.day - 1),
+            reason: '$day, $back back',
+          );
+        }
+      }
+    });
+
+    final readings = <WeightReading>[
+      (day: DateTime(2025, 11, 30), kg: 90),
+      (day: DateTime(2025, 12), kg: 88),
+      (day: DateTime(2025, 12, 31), kg: 86),
+      (day: DateTime(2026, 3, 5), kg: 84),
+    ];
+
+    test('weighInsIn keeps both ends', () {
+      expect(
+        weighInsIn(readings, (
+          start: DateTime(2025, 12),
+          end: DateTime(2025, 12, 31),
+        )),
+        readings.sublist(1, 3),
+      );
+    });
+
+    test('averages by month or year, newest first, empty ones left out', () {
+      expect(weightAverages(readings, byYear: false), [
+        (start: DateTime(2026, 3), averageKg: 84.0),
+        (start: DateTime(2025, 12), averageKg: 87.0),
+        (start: DateTime(2025, 11), averageKg: 90.0),
+      ]);
+      expect(weightAverages(readings, byYear: true), [
+        (start: DateTime(2026), averageKg: 84.0),
+        (start: DateTime(2025), averageKg: 88.0),
+      ]);
+    });
+  });
 }

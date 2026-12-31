@@ -191,6 +191,60 @@ class InMemoryHealthKitRepository implements HealthKitRepository {
     ]);
   }
 
+  @override
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  }) async {
+    final last = healthLocalDay(end);
+    final first = start == null ? DateTime(0) : healthLocalDay(start);
+    if (first.isAfter(last)) {
+      return const Err(ValidationFailure('start must not be after end'));
+    }
+    // Days with only Steady's own food have no row in [days].
+    final dates = {
+      ...days.keys,
+      for (final e in foodEntries.values) healthLocalDay(e.at),
+    };
+    final all = [
+      for (final date in dates)
+        _withSteadyFood(days[date] ?? HealthDayTotals(date: date)),
+    ];
+    return _or(
+      () => [
+        for (final day in all)
+          if (!day.date.isBefore(first) && !day.date.isAfter(last))
+            if (switch (kind) {
+                  HealthHistoryKind.steps => HealthDayTotals(
+                    date: day.date,
+                    steps: day.steps,
+                  ),
+                  HealthHistoryKind.burned => HealthDayTotals(
+                    date: day.date,
+                    caloriesBurnedActive: day.caloriesBurnedActive,
+                    caloriesBurnedBasal: day.caloriesBurnedBasal,
+                  ),
+                  HealthHistoryKind.eaten => HealthDayTotals(
+                    date: day.date,
+                    caloriesEatenOther: day.caloriesEatenOther,
+                    caloriesEatenSteady: day.caloriesEatenSteady,
+                  ),
+                }
+                case final only when only.hasMetricValue)
+              only,
+      ]..sort((a, b) => a.date.compareTo(b.date)),
+    );
+  }
+
+  @override
+  ResultFuture<List<HealthWeighIn>> weighIns() async => _or(
+    () => [
+      for (final MapEntry(:key, :value) in days.entries)
+        if (value.weightKg case final kg?) (day: key, kg: kg),
+    ]..sort((a, b) => a.day.compareTo(b.day)),
+  );
+
   /// [day] with Steady's own food from [foodEntries], when it has any, as
   /// the native side sums Steady's source.
   HealthDayTotals _withSteadyFood(HealthDayTotals day) {

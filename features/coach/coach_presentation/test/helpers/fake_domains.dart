@@ -68,6 +68,16 @@ class FakeMetrics implements MetricsRepository {
 /// their local calendar day (a UTC `DateTime` converted to local first), so
 /// a test using UTC or a time of day reads the days it means.
 class FakeHealth implements HealthKitRepository {
+  @override
+  ResultFuture<List<HealthDayTotals>> dailyHistory(
+    HealthHistoryKind kind, {
+    required DateTime? start,
+    required DateTime end,
+  }) => throw UnimplementedError();
+
+  @override
+  ResultFuture<List<HealthWeighIn>> weighIns() => throw UnimplementedError();
+
   FakeHealth([Map<DateTime, HealthDayTotals>? totals])
     : totals = {
         for (final MapEntry(:key, :value) in (totals ?? {}).entries)

@@ -1008,6 +1008,79 @@ void main() {
       expect(formatHealthDate(utc), formatHealthDate(local));
     });
   });
+
+  group('weighIns and dailyHistory', () {
+    test('weighIns takes no arguments and decodes days', () async {
+      answer(
+        (_) => [
+          {'date': '2024-11-01', 'weightKg': 90.5},
+          {'date': '2026-12-14', 'weightKg': 82},
+        ],
+      );
+      expect(okValue(await repository.weighIns()), [
+        (day: DateTime(2024, 11), kg: 90.5),
+        (day: DateTime(2026, 12, 14), kg: 82.0),
+      ]);
+      expect(calls.single.method, 'weighIns');
+      expect(calls.single.arguments, isNull);
+    });
+
+    test('dailyHistory leaves out a null start', () async {
+      answer(
+        (_) => [
+          {'date': '2026-12-01', 'steps': 4000},
+        ],
+      );
+      final end = DateTime(2026, 12, 14, 9);
+      expect(
+        okValue(
+          await repository.dailyHistory(
+            HealthHistoryKind.steps,
+            start: null,
+            end: end,
+          ),
+        ),
+        [HealthDayTotals(date: DateTime(2026, 12), steps: 4000)],
+      );
+      await repository.dailyHistory(
+        HealthHistoryKind.eaten,
+        start: DateTime(2026),
+        end: end,
+      );
+      expect(calls.map((c) => c.method), everyElement('dailyHistory'));
+      expect(calls.first.arguments, {'kind': 'steps', 'end': '2026-12-14'});
+      expect(calls.last.arguments, {
+        'kind': 'eaten',
+        'start': '2026-01-01',
+        'end': '2026-12-14',
+      });
+    });
+
+    test('a start after the end never reaches the channel', () async {
+      final result = await repository.dailyHistory(
+        HealthHistoryKind.burned,
+        start: DateTime(2026, 12, 15),
+        end: DateTime(2026, 12, 14),
+      );
+      expect(errFailure(result), isA<ValidationFailure>());
+      expect(calls, isEmpty);
+    });
+
+    test('a failed query is a Failure, not an empty history', () async {
+      throwPlatform('queryFailed', 'locked');
+      expect(errFailure(await repository.weighIns()), isA<Failure>());
+      expect(
+        errFailure(
+          await repository.dailyHistory(
+            HealthHistoryKind.steps,
+            start: null,
+            end: DateTime(2026, 12, 14),
+          ),
+        ),
+        isA<Failure>(),
+      );
+    });
+  });
 }
 
 /// A UTC instant whose local calendar day differs from its UTC one in the

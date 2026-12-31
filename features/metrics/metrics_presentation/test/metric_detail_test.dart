@@ -1,3 +1,4 @@
+import 'package:daily_metrics_domain/daily_metrics_domain.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:metrics_presentation/metrics_presentation.dart';
 import 'package:metrics_presentation/src/metric_detail_module.dart'
@@ -148,6 +149,71 @@ void main() {
 
     test('longDay', () {
       expect(longDay(DateTime(2026, 12, 12)), 'Sat, Dec 12');
+    });
+  });
+
+  group('year and all time', () {
+    test('a year is this month and the eleven before, and pages back', () {
+      expect(metricYear(monday), (start: DateTime(2026), end: monday));
+      expect(metricYear(monday, back: 1), (
+        start: DateTime(2025),
+        end: DateTime(2025, 12, 31),
+      ));
+      final february = DateTime(2028, 2, 10);
+      expect(metricYear(february).start, DateTime(2027, 3));
+      expect(metricYear(february, back: 1), (
+        start: DateTime(2026, 3),
+        end: DateTime(2027, 2, 28),
+      ));
+    });
+
+    test('all time has a bar a year from the 25th month', () {
+      expect(metricBarsAreYears(DateTime(2025, 1, 31), monday), isFalse);
+      expect(metricBarsAreYears(DateTime(2024, 12, 31), monday), isTrue);
+    });
+
+    test('a bucket averages the days with a value, never a missing one', () {
+      final rows = [
+        DailyMetric(
+          date: DateTime(2026, 10),
+          caloriesBurnedActive: 400,
+          caloriesBurnedBasal: 1600,
+        ),
+        DailyMetric(
+          date: DateTime(2026, 10, 31),
+          caloriesBurnedActive: 600,
+          caloriesBurnedBasal: 1700,
+        ),
+        DailyMetric(date: DateTime(2026, 11, 3), caloriesEaten: 2000),
+        DailyMetric(date: DateTime(2026, 12, 14), caloriesBurnedBasal: 900),
+      ];
+      expect(
+        metricBuckets(
+          MetricKind.burned,
+          rows,
+          start: DateTime(2026, 10),
+          end: monday,
+          byYear: false,
+        ),
+        [
+          (start: DateTime(2026, 10), average: 2150, resting: 1650, days: 2),
+          (start: DateTime(2026, 11), average: null, resting: 0, days: 0),
+          (start: DateTime(2026, 12), average: 900, resting: 900, days: 1),
+        ],
+      );
+      expect(
+        metricBuckets(
+          MetricKind.eaten,
+          rows,
+          start: DateTime(2025, 6, 3),
+          end: monday,
+          byYear: true,
+        ),
+        [
+          (start: DateTime(2025), average: null, resting: 0, days: 0),
+          (start: DateTime(2026), average: 2000, resting: 0, days: 1),
+        ],
+      );
     });
   });
 }

@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:failures/failures.dart';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:metrics_presentation/src/live_health.dart';
@@ -9,13 +8,19 @@ import 'package:metrics_presentation/src/metric_detail.dart';
 import 'package:metrics_presentation/src/metric_detail_parts.dart';
 import 'package:metrics_presentation/src/metric_format.dart';
 import 'package:metrics_presentation/src/weight_detail.dart';
+import 'package:metrics_presentation/src/weight_long_chart.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:ui_kit/ui_kit.dart';
 
-/// Weight over a week or a month (#351): the same shape as
-/// `MetricDetailModule` (a Week | Month switch, ‹ › to page back, a readout,
-/// a chart, three figures, and the week before or week by week), with a line
+/// Weight over a week, a month, a year or all time (#351): the same shape as
+/// `MetricDetailModule` (a switch, ‹ › to page back, a readout, a chart, its
+/// highest and lowest, and the week before or week by week), with a line
 /// through the days that have a weigh-in instead of bars.
+///
+/// Year is the twelve months ending today and All starts at the first
+/// weigh-in. Both draw every weigh-in by its date ([WeightLongChart]), show
+/// the change since the first one drawn, and average by month (All by year,
+/// once there's more than one).
 ///
 /// A day without a weigh-in is skipped and the line joins the ones either
 /// side; days still to come in the current Friday–Thursday week are empty
@@ -25,7 +30,8 @@ import 'package:ui_kit/ui_kit.dart';
 ///
 /// Apple Health's weight, read live in memory and never stored (App Store
 /// 5.1.3(ii)): [healthDayTotalsProvider] over the period and the 30 days
-/// before it, shown in the unit the Health app uses
+/// before it, or [healthWeighInsProvider] for a year and all time, shown in
+/// the unit the Health app uses
 /// ([healthWeightUnitProvider]).
 ///
 /// Knows nothing about routing (CLAUDE.md §5): [onClosed] is the back
@@ -37,7 +43,7 @@ class WeightDetailModule extends ConsumerStatefulWidget {
     required this.today,
     required this.onClosed,
     this.onLogWeight,
-    this.initialRange = MetricRange.week,
+    this.initialRange = DetailRange.week,
     this.initialDay,
     super.key,
   });
@@ -51,8 +57,8 @@ class WeightDetailModule extends ConsumerStatefulWidget {
   /// "Log weight" was tapped, or `null` for no such button.
   final VoidCallback? onLogWeight;
 
-  /// Week or month, when the screen opens.
-  final MetricRange initialRange;
+  /// What it shows when the screen opens.
+  final DetailRange initialRange;
 
   /// A day to open on: the period holding it shows, with its point picked.
   /// A day after [today] is ignored, and `null` opens on the current period
@@ -64,30 +70,32 @@ class WeightDetailModule extends ConsumerStatefulWidget {
 }
 
 class _WeightDetailState extends ConsumerState<WeightDetailModule> {
-  late MetricRange _range = widget.initialRange;
+  late DetailRange _range = widget.initialRange;
   int _back = 0;
 
-  /// The tapped point's index into the period, or `null` for the latest.
+  /// The tapped point's index into the period's days (or, for a year and
+  /// all time, into the weigh-ins drawn), or `null` for the latest.
   int? _selected;
 
   @override
   void initState() {
     super.initState();
     final day = widget.initialDay;
-    if (day == null) return;
+    final range = _range.days;
+    if (day == null || range == null) return;
     final midnight = DateTime(day.year, day.month, day.day);
     if (midnight.isAfter(widget.today)) return;
-    _back = metricPeriodsBack(_range, widget.today, midnight);
+    _back = metricPeriodsBack(range, widget.today, midnight);
     final index = metricPeriod(
-      _range,
+      range,
       widget.today,
       back: _back,
     ).days.indexOf(midnight);
     _selected = index < 0 ? null : index;
   }
 
-  /// Domain event: WeightRangeChosen.
-  void _chooseRange(MetricRange range) => setState(() {
+  /// Domain event: DetailRangeChosen.
+  void _chooseRange(DetailRange range) => setState(() {
     _range = range;
     _back = 0;
     _selected = null;
@@ -105,13 +113,8 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
 
   @override
   Widget build(BuildContext context) {
-    final period = metricPeriod(_range, widget.today, back: _back);
-    final window = weightReadWindow(period);
-    final health = ref.watch(healthDayTotalsProvider(window.start, window.end));
-    // Until the Health sheet has been shown the unit read fails, and so
-    // does everything else: kilograms is never shown with a reading.
-    final unit = ref.watch(healthWeightUnitProvider);
-    final loading = health.isLoading || unit.isLoading;
+    final days = _range.days;
+    final body = days == null ? _long() : _byDay(days);
 
     return SteadyFlatSections(
       child: Scaffold(
@@ -139,33 +142,18 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
             children: [
               RangeSwitch(range: _range, onChanged: _chooseRange),
               const SizedBox(height: 14),
-              PeriodNav(
-                label: periodLabel(period, widget.today),
-                onEarlier: () => _page(1),
-                onLater: _back == 0 ? null : () => _page(-1),
-              ),
-              const SizedBox(height: 10),
-              SteadyLoading(
-                loading: loading,
-                label: 'Loading weight',
-                skeleton: const _WeightSkeleton(),
-                child: switch (health) {
-                  AsyncValue(:final error?) => DetailErrorCard(
-                    message: error is Failure
-                        ? "Couldn't load weight: ${error.message}"
-                        : "Couldn't load weight.",
-                    onRetry: () => ref.invalidate(
-                      healthDayTotalsProvider(window.start, window.end),
-                    ),
+              ...body,
+              if (widget.onLogWeight case final onLog?) ...[
+                const SizedBox(height: 14),
+                SizedBox(
+                  height: 48,
+                  child: OutlineButton(
+                    key: const Key('weightDetailLogWeight'),
+                    onPressed: onLog,
+                    child: const Center(child: Text('Log weight')),
                   ),
-                  AsyncValue(:final value?) => _content(
-                    period,
-                    weightReadings(value),
-                    unit.value ?? WeightUnit.kilograms,
-                  ),
-                  _ => null,
-                },
-              ),
+                ),
+              ],
             ],
           ),
         ),
@@ -173,7 +161,179 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
     );
   }
 
+  /// The week and month views, a slot a day.
+  List<Widget> _byDay(MetricRange range) {
+    final period = metricPeriod(range, widget.today, back: _back);
+    final window = weightReadWindow(period);
+    final provider = healthDayTotalsProvider(window.start, window.end);
+    return [
+      PeriodNav(
+        label: periodLabel(period, widget.today),
+        onEarlier: () => _page(1),
+        onLater: _back == 0 ? null : () => _page(-1),
+      ),
+      const SizedBox(height: 10),
+      _loaded(
+        ref.watch(provider),
+        retry: () => ref.invalidate(provider),
+        content: (health, unit) =>
+            _content(range, period, weightReadings(health), unit),
+      ),
+    ];
+  }
+
+  /// The year and all-time views, every weigh-in by its date.
+  List<Widget> _long() {
+    final today = widget.today;
+    final read = ref.watch(healthWeighInsProvider);
+    final readings = read.value ?? const <WeightReading>[];
+    final year = _range == DetailRange.year;
+    final span = year
+        ? weightYear(today, back: _back)
+        : (start: readings.firstOrNull?.day ?? today, end: today);
+    return [
+      if (year)
+        PeriodNav(
+          label: periodLabel((
+            start: span.start,
+            end: span.end,
+            days: const [],
+          ), today),
+          onEarlier: readings.any((r) => r.day.isBefore(span.start))
+              ? () => _page(1)
+              : null,
+          onLater: _back == 0 ? null : () => _page(-1),
+        )
+      else
+        AllTimeLabel(since: readings.firstOrNull?.day),
+      const SizedBox(height: 10),
+      _loaded(
+        read,
+        retry: () => ref.invalidate(healthWeighInsProvider),
+        content: (all, unit) => _longContent(span, weighInsIn(all, span), unit),
+      ),
+    ];
+  }
+
+  /// [content] once [read] and the unit are in, the skeleton until then, or
+  /// what went wrong.
+  Widget _loaded<T extends Object>(
+    AsyncValue<T> read, {
+    required VoidCallback retry,
+    required Widget Function(T value, WeightUnit unit) content,
+  }) {
+    // Until the Health sheet has been shown the unit read fails, and so
+    // does everything else: kilograms is never shown with a reading.
+    final unit = ref.watch(healthWeightUnitProvider);
+    return SteadyLoading(
+      loading: read.isLoading || unit.isLoading,
+      label: 'Loading weight',
+      skeleton: const _WeightSkeleton(),
+      child: switch (read) {
+        AsyncValue(:final error?) => DetailErrorCard(
+          message: error is Failure
+              ? "Couldn't load weight: ${error.message}"
+              : "Couldn't load weight.",
+          onRetry: retry,
+        ),
+        AsyncValue(:final value?) => content(
+          value,
+          unit.value ?? WeightUnit.kilograms,
+        ),
+        _ => null,
+      },
+    );
+  }
+
+  Widget _longContent(
+    WeightSpan span,
+    List<WeightReading> readings,
+    WeightUnit unit,
+  ) {
+    final today = widget.today;
+    final year = _range == DetailRange.year;
+    final summary = summarizeWeight([for (final r in readings) r.kg]);
+    final picked = _selected;
+    final selected = picked != null && picked < readings.length ? picked : null;
+    String show(double kg) => formatWeight(kg, unit).value;
+    final unitLabel = formatWeight(0, unit).unit;
+
+    final (label, value, sub) = switch (selected) {
+      null when readings.isEmpty => (
+        'Latest weigh-in',
+        '—',
+        year ? 'No weigh-ins in these 12 months' : 'No weigh-ins yet',
+      ),
+      null => (
+        'Latest, ${dayWithYear(readings.last.day, today)}',
+        show(readings.last.kg),
+        readings.length == 1
+            ? 'The only weigh-in here'
+            : _changeText((
+                deltaKg: readings.last.kg - readings.first.kg,
+                since: readings.first.day,
+              ), unit),
+      ),
+      final i => (
+        dayWithYear(readings[i].day, today),
+        show(readings[i].kg),
+        null,
+      ),
+    };
+    final byYear =
+        !year &&
+        readings.isNotEmpty &&
+        readings.first.day.year != readings.last.day.year;
+    final averages = weightAverages(readings, byYear: byYear);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Readout(
+          label: label,
+          value: value,
+          unit: unitLabel,
+          sub: sub,
+          color: context.steadyColors.textPrimary,
+        ),
+        const SizedBox(height: 12),
+        WeightLongChart(
+          key: Key('weightChart_${_range.name}'),
+          span: span,
+          readings: readings,
+          unit: unit,
+          today: today,
+          selected: selected ?? summary.latest,
+          onSelect: (i) => setState(() => _selected = i),
+        ),
+        if (readings.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          for (final (label, i) in [
+            ('Highest', summary.highest!),
+            ('Lowest', summary.lowest!),
+          ])
+            SteadyRow(
+              label: label,
+              detail: dayWithYear(readings[i].day, today),
+              value: '${show(readings[i].kg)} $unitLabel',
+            ),
+          const SizedBox(height: 20),
+          SteadySectionTitle(byYear ? 'Average by year' : 'Average by month'),
+          for (final a in averages)
+            SteadyRow(
+              label: byYear
+                  ? '${a.start.year}'
+                  : '${monthNames[a.start.month - 1]} ${a.start.year}',
+              value: '${show(a.averageKg)} $unitLabel',
+              divider: a != averages.last,
+            ),
+        ],
+      ],
+    );
+  }
+
   Widget _content(
+    MetricRange range,
     MetricPeriod period,
     List<WeightReading> readings,
     WeightUnit unit,
@@ -185,7 +345,7 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
     final todayIndex = days.indexOf(widget.today);
     final futureIndex = days.indexWhere((d) => d.isAfter(widget.today));
     final futureFrom = futureIndex < 0 ? days.length : futureIndex;
-    final week = _range == MetricRange.week;
+    final week = range == MetricRange.week;
 
     String show(double kg) {
       final f = formatWeight(kg, unit);
@@ -248,10 +408,10 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
         ],
         if (week)
           _WeekBeforeCard(
-            period: metricPeriod(_range, widget.today, back: _back + 1),
+            period: metricPeriod(range, widget.today, back: _back + 1),
             averageKg: averageWeight(
               weightsOn(
-                metricPeriod(_range, widget.today, back: _back + 1).days,
+                metricPeriod(range, widget.today, back: _back + 1).days,
                 readings,
               ),
             ),
@@ -265,17 +425,6 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
               unit: unit,
             ),
           ),
-        if (widget.onLogWeight case final onLog?) ...[
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 48,
-            child: OutlineButton(
-              key: const Key('weightDetailLogWeight'),
-              onPressed: onLog,
-              child: const Center(child: Text('Log weight')),
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -293,11 +442,13 @@ class _WeightDetailState extends ConsumerState<WeightDetailModule> {
       period.start,
       latestKg: latestKg,
     );
-    if (change == null) return 'Tap a day to see it';
+    return change == null ? 'Tap a day to see it' : _changeText(change, unit);
+  }
+
+  String _changeText(WeightChange change, WeightUnit unit) {
+    final since = dayWithYear(change.since, widget.today);
     final f = formatWeightChange(change.deltaKg, unit);
-    return f.zero
-        ? 'Same as ${longDay(change.since)}'
-        : '${f.value} ${f.unit} since ${longDay(change.since)}';
+    return f.zero ? 'Same as $since' : '${f.value} ${f.unit} since $since';
   }
 
   static String _when(DateTime day, bool week) =>
@@ -373,7 +524,7 @@ class _WeightChart extends StatelessWidget {
                   Positioned.fill(
                     child: IgnorePointer(
                       child: CustomPaint(
-                        painter: _LinePainter([
+                        painter: WeightLinePainter([
                           for (final p in points) Offset(p.x, height - p.y),
                         ], context.steadyColors.textPrimary),
                       ),
@@ -383,12 +534,12 @@ class _WeightChart extends StatelessWidget {
                     Positioned(
                       right: 0,
                       top: 0,
-                      child: _axisLabel(context, formatWeight(hi, unit).value),
+                      child: WeightAxisLabel(formatWeight(hi, unit).value),
                     ),
                     Positioned(
                       right: 0,
                       bottom: 2,
-                      child: _axisLabel(context, formatWeight(lo, unit).value),
+                      child: WeightAxisLabel(formatWeight(lo, unit).value),
                     ),
                   ],
                   for (final p in points)
@@ -417,15 +568,6 @@ class _WeightChart extends StatelessWidget {
       ],
     );
   }
-
-  static Widget _axisLabel(BuildContext context, String text) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, color: context.steadyColors.textMuted),
-      ),
-    ),
-  );
 }
 
 class _Point extends StatelessWidget {
@@ -470,35 +612,6 @@ class _Point extends StatelessWidget {
       ),
     );
   }
-}
-
-class _LinePainter extends CustomPainter {
-  _LinePainter(this.points, this.color);
-
-  final List<Offset> points;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2) return;
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final p in points.skip(1)) {
-      path.lineTo(p.dx, p.dy);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: 0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_LinePainter old) =>
-      old.color != color || !listEquals(old.points, points);
 }
 
 /// The week view's "Week before" row: its average weigh-in.

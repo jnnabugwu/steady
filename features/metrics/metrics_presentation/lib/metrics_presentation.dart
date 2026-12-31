@@ -2,21 +2,28 @@ export 'src/live_health.dart'
     show
         healthDayTotalsProvider,
         healthHistoryDays,
+        healthHistoryProvider,
         healthHistoryWindow,
+        healthWeighInsProvider,
         healthWeightUnitProvider,
         mergeLiveHealth,
         metricsHealthKitRepositoryProvider;
 export 'src/log_weight.dart' show LogWeightModule, logWeightControllerProvider;
 export 'src/metric_detail.dart'
     show
+        DetailRange,
+        MetricBucket,
         MetricKind,
         MetricPeriod,
         MetricRange,
         MetricSummary,
+        metricBarsAreYears,
+        metricBuckets,
         metricPeriod,
         metricPeriodsBack,
         metricReadWindow,
         metricRowsProvider,
+        metricYear,
         summarizeMetric,
         weekByWeek;
 export 'src/metric_detail_module.dart' show MetricDetailModule;
@@ -48,18 +55,23 @@ export 'src/weekly_recap_cards.dart'
 export 'src/weekly_weight_change.dart';
 export 'src/weight_detail.dart'
     show
+        WeightAverage,
         WeightChange,
         WeightReading,
         WeightRowFigures,
+        WeightSpan,
         WeightSummary,
         WeightWeek,
         averageWeight,
         formatWeightChange,
         summarizeWeight,
+        weighInsIn,
+        weightAverages,
         weightChangeBefore,
         weightReadWindow,
         weightReadings,
         weightRowFigures,
         weightWeekByWeek,
+        weightYear,
         weightsOn;
 export 'src/weight_detail_module.dart' show WeightDetailModule;
