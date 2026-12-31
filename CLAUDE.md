@@ -429,7 +429,7 @@ that touches Today shows before and after screenshots** (`pr-screenshots` skill)
   `healthHistoryProvider`, never `healthDayTotalsProvider`, which reads every type for every day;
   invalidate all three together. Unlike Week and Month, they wait for Health and show an error when
   it fails, since an average over some of the days would look real. A day with nothing is left out
-  of every average, never 0.
+  of every average, never 0, and so is today (#531; Weight counts today's weigh-in).
 - The weekly recap (`/recap`) opens Friday and Saturday only (`isRecapDay`).
 - **The notification center (`/notifications`)** lists what happened, never what to do:
   check-in, workout, reminder and Health prompts never go in. It keeps no history
