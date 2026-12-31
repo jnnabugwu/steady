@@ -20,8 +20,8 @@ const double _cmPerInch = 2.54;
 /// The one place Steady gives a calorie number, so it has rules of its own
 /// (`docs/technical_decisions.md`, "A calorie calculator"):
 /// - **Nothing entered is kept.** The answers and the range live in this
-///   widget's state and go when it closes: no repository, no provider, no
-///   usage event, nothing sent.
+///   widget's state and go when it closes: no repository, no provider, nothing
+///   sent. [onAnswered] says only that there was an answer.
 /// - The range shows here and nowhere else, never beside what someone ate.
 /// - No range for some answers ([whyNoRange]): under 18, pregnant or
 ///   breastfeeding, or underweight.
@@ -33,6 +33,7 @@ class CalorieCalculatorModule extends ConsumerStatefulWidget {
     required this.today,
     required this.onClosed,
     required this.onLinkRequested,
+    this.onAnswered,
     super.key,
   });
 
@@ -44,6 +45,10 @@ class CalorieCalculatorModule extends ConsumerStatefulWidget {
 
   /// A study was tapped: open it in the browser.
   final void Function(Uri link) onLinkRequested;
+
+  /// "Show the range" gave an answer. Never says which: not what was entered,
+  /// the range, or whether there was one.
+  final VoidCallback? onAnswered;
 
   /// The study the formula comes from (Mifflin and others, 1990).
   static final Uri formulaStudy = Uri.parse(
@@ -226,6 +231,7 @@ class _CalorieCalculatorModuleState
               reason: null,
             );
     });
+    if (problem == null) widget.onAnswered?.call();
   }
 
   @override

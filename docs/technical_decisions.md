@@ -9,7 +9,7 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ## A calorie calculator, and never a target (2026-12-31)
 
-**Decided:** the Week tab has one quiet row to a calculator that shows roughly how many calories a day keep
+**Decided:** the Week tab has a calculator that shows roughly how many calories a day keep
 someone around their weight (#532). It's a deliberate exception to "no calorie targets".
 
 **Why it came up:** some people want that number and go looking for it somewhere else, usually in an app
@@ -20,9 +20,10 @@ that then counts every day against it. Steady can give the number and stop there
   (Frankenfield 2013), so one exact number would promise too much. The screen says where it comes from and
   links the studies (App Review 1.4.1).
 - **It goes nowhere.** What's entered and the range live on the screen and go when it closes: not saved,
-  synced, sent, exported or in a usage event (only that the screen was opened). The coach never gets it, and
+  synced, sent, exported or in a usage event. Those count opens, which way in, and that it
+  answered, the same whether or not it gave a range, so they can't hint at why someone got none. The coach never gets it, and
   it never shows beside what someone ate.
-- **Only if you look for it.** One row on Week. Never on Today, in onboarding, a notification or the coach.
+- **Only if you look for it.** A button in the Week tab's header and a row under Weight. Never on Today, in onboarding, a notification or the coach.
 - **A caution first,** and the helpline with every answer.
 - **Some answers get no number:** under 18; pregnant or breastfeeding, which the equation doesn't cover; and
   a BMI under 18.5, where a number for staying there would be bad advice. They're told who to ask instead.

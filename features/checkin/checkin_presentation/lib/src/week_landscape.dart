@@ -226,11 +226,16 @@ class _Title extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  'This week',
-                  key: const Key('weekTitle'),
-                  style: context.steadyType.headline.copyWith(
-                    fontWeight: FontWeight.w600,
+                // Shrinks beside the buttons at large text, never mid-word.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    'This week',
+                    key: const Key('weekTitle'),
+                    style: context.steadyType.headline.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),

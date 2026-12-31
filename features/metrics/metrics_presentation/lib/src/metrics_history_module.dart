@@ -73,8 +73,9 @@ class MetricsHistoryModule extends ConsumerWidget {
   /// "See every day" tapped, or `null` for no such row.
   final VoidCallback? onSeeEveryDay;
 
-  /// "Calorie calculator" tapped (#532), or `null` for no such row. The only
-  /// way in: it's never on Today and never suggested.
+  /// "Calorie calculator", under Weight, tapped (#532), or `null` for no such
+  /// row. The header's button opens it too; it's never on Today and never
+  /// suggested.
   final VoidCallback? onOpenCalculator;
 
   /// A row was tapped (#345): open that metric's week, or `null` for rows
@@ -125,6 +126,7 @@ class MetricsHistoryModule extends ConsumerWidget {
                   today: today,
                   onOpenMetric: onOpenMetric,
                   onOpenWeight: onOpenWeight,
+                  onOpenCalculator: onOpenCalculator,
                 ),
               ),
               if (workouts case final view?) inset(view),
@@ -136,20 +138,10 @@ class MetricsHistoryModule extends ConsumerWidget {
                     key: const Key('weekEveryDay'),
                     label: 'See every day',
                     onPressed: open,
-                    divider: onOpenCalculator != null,
-                  ),
-                ),
-              ],
-              if (onOpenCalculator case final open?)
-                inset(
-                  SteadyRow(
-                    key: const Key('weekCalculator'),
-                    label: 'Calorie calculator',
-                    detail: 'A rough range, never a target',
-                    onPressed: open,
                     divider: false,
                   ),
                 ),
+              ],
               const SizedBox(height: 16),
             ],
           ),
@@ -201,11 +193,13 @@ class _Numbers extends ConsumerWidget {
     required this.today,
     required this.onOpenMetric,
     required this.onOpenWeight,
+    required this.onOpenCalculator,
   });
 
   final DateTime today;
   final void Function(MetricKind metric)? onOpenMetric;
   final VoidCallback? onOpenWeight;
+  final VoidCallback? onOpenCalculator;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -272,7 +266,10 @@ class _Numbers extends ConsumerWidget {
               metric,
               average,
               finished.length,
-              divider: weight != null || i < averages.length - 1,
+              divider:
+                  weight != null ||
+                  onOpenCalculator != null ||
+                  i < averages.length - 1,
             ),
         ],
         if (weight != null)
@@ -280,7 +277,16 @@ class _Numbers extends ConsumerWidget {
             today: today,
             figures: weight,
             unit: weights!.unit,
+            divider: onOpenCalculator != null,
             onPressed: onOpenWeight!,
+          ),
+        if (onOpenCalculator case final open?)
+          SteadyRow(
+            key: const Key('weekCalculator'),
+            label: 'Calorie calculator',
+            detail: 'A rough range, never a target',
+            onPressed: open,
+            divider: false,
           ),
         if (note != null)
           Padding(
@@ -394,12 +400,14 @@ class _WeightRow extends StatelessWidget {
     required this.today,
     required this.figures,
     required this.unit,
+    required this.divider,
     required this.onPressed,
   });
 
   final DateTime today;
   final WeightRowFigures figures;
   final WeightUnit unit;
+  final bool divider;
   final VoidCallback onPressed;
 
   @override
@@ -426,7 +434,7 @@ class _WeightRow extends StatelessWidget {
       label: 'Weight',
       detail: change ?? 'Weighed $weighed',
       value: '${weight.value} ${weight.unit}',
-      divider: false,
+      divider: divider,
       onPressed: onPressed,
       semanticsLabel:
           'Weight, ${weight.value} ${weight.unit} '
