@@ -322,7 +322,7 @@ final class WorkoutReminderReadHealthWorkoutsProvider
 }
 
 String _$workoutReminderReadHealthWorkoutsHash() =>
-    r'79b84338ff574326439a7738f037dc28e7c53b71';
+    r'78e8585921aa25682f1a314b696003ea431204a6';
 
 /// Where a "yes" given on the lock screen is saved.
 ///

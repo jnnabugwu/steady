@@ -602,13 +602,9 @@ List<Override> appProviderOverridesFor({required bool isIOS}) => [
     ),
     workoutReminderReadHealthWorkoutsProvider.overrideWith((ref) {
       final health = ref.watch(healthKitRepositoryProvider);
-      return (from, to) async {
-        if (health == null) return const <HealthWorkout>[];
-        return switch (await health.workoutsBetween(from, to)) {
-          Ok(:final value) => value,
-          Err() => const <HealthWorkout>[],
-        };
-      };
+      return (from, to) async => health == null
+          ? const Ok(<HealthWorkout>[])
+          : await health.workoutsBetween(from, to);
     }),
     // Each saved lock-screen "yes" is a `workout_answered` usage event, as
     // a Yes on Today's card is: never which workout, or when.

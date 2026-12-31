@@ -20,8 +20,10 @@ part of 'workout_reminder_sync.dart';
 ///    today" was never kept: it saves nothing.
 /// 2. **Schedules the next week** ([workoutReminderNotices]), from the plan,
 ///    what Health recorded and the "yes" answers; or none while both are
-///    off. If the settings or the plan can't be read, the schedule is left
-///    as it is until the next sync, rather than cancelled.
+///    off. If the settings, the plan or Health can't be read, the schedule
+///    is left as it is until the next sync: a locked iPhone can't read
+///    Health, and counting that as no workouts would say the whole plan is
+///    left.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -43,8 +45,10 @@ final workoutReminderSyncProvider = WorkoutReminderSyncProvider._();
 ///    today" was never kept: it saves nothing.
 /// 2. **Schedules the next week** ([workoutReminderNotices]), from the plan,
 ///    what Health recorded and the "yes" answers; or none while both are
-///    off. If the settings or the plan can't be read, the schedule is left
-///    as it is until the next sync, rather than cancelled.
+///    off. If the settings, the plan or Health can't be read, the schedule
+///    is left as it is until the next sync: a locked iPhone can't read
+///    Health, and counting that as no workouts would say the whole plan is
+///    left.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
@@ -64,8 +68,10 @@ final class WorkoutReminderSyncProvider
   ///    today" was never kept: it saves nothing.
   /// 2. **Schedules the next week** ([workoutReminderNotices]), from the plan,
   ///    what Health recorded and the "yes" answers; or none while both are
-  ///    off. If the settings or the plan can't be read, the schedule is left
-  ///    as it is until the next sync, rather than cancelled.
+  ///    off. If the settings, the plan or Health can't be read, the schedule
+  ///    is left as it is until the next sync: a locked iPhone can't read
+  ///    Health, and counting that as no workouts would say the whole plan is
+  ///    left.
   ///
   /// Runs one at a time: a call made while one is running runs after it, so
   /// two never read the same answers.
@@ -99,7 +105,7 @@ final class WorkoutReminderSyncProvider
 }
 
 String _$workoutReminderSyncHash() =>
-    r'8ea686700082c3de0a728b02b4983a7a9fbe22a6';
+    r'924f97b659351be67406a72ae8fdac394a5456b8';
 
 /// Brings the phone's workout notifications in line with Steady (#295). Run
 /// at launch, on every return to the app, after every answer or workout
@@ -113,8 +119,10 @@ String _$workoutReminderSyncHash() =>
 ///    today" was never kept: it saves nothing.
 /// 2. **Schedules the next week** ([workoutReminderNotices]), from the plan,
 ///    what Health recorded and the "yes" answers; or none while both are
-///    off. If the settings or the plan can't be read, the schedule is left
-///    as it is until the next sync, rather than cancelled.
+///    off. If the settings, the plan or Health can't be read, the schedule
+///    is left as it is until the next sync: a locked iPhone can't read
+///    Health, and counting that as no workouts would say the whole plan is
+///    left.
 ///
 /// Runs one at a time: a call made while one is running runs after it, so
 /// two never read the same answers.
