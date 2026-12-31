@@ -13,10 +13,12 @@ void main() {
   final today = DateTime(2026, 12, 14);
   late List<Uri> links;
   late int closed;
+  late int answered;
 
   setUp(() {
     links = [];
     closed = 0;
+    answered = 0;
   });
 
   Future<void> pump(
@@ -42,6 +44,7 @@ void main() {
                 today: today,
                 onClosed: () => closed++,
                 onLinkRequested: links.add,
+                onAnswered: () => answered++,
               ),
             ),
           ),
@@ -219,6 +222,7 @@ void main() {
     await enter(tester, 'Age', '1.5');
     await tap(tester, 'calculatorShow');
     expect(text(tester, 'calculatorProblem'), startsWith('Check your age'));
+    expect(answered, 0);
   });
 
   testWidgets('says where it comes from, with both studies', (tester) async {

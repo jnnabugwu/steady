@@ -464,7 +464,8 @@ it's what your Mac shows. Steady:
 **Calorie calculator.** From version 1.4.2, the Week tab has a calculator that starts from your latest
 weight in Apple Health and asks your height, age, sex, how active you are and whether you're pregnant or
 breastfeeding. It works out a range on your iPhone. None of it, the range included, is saved, put in iCloud
-or sent anywhere, and closing the screen forgets it.
+or sent anywhere, and closing the screen forgets it. If usage sharing is on, Steady counts that you opened it
+and that it gave an answer, never what the answer was.
 
 **Workouts.** From the version with the workout week, on iPhone and with your permission, Steady also
 reads your workouts from
@@ -515,7 +516,7 @@ any time.
   the last seven days (yes or no, not the amounts). From version 1.1.2, also: which of Steady's screens you open and
   how many seconds you stay on each, and whether you left it by leaving Steady or putting it
   in the background (the screen's name, such as "Today", "Week", "Every day", "Calorie calculator", "Notifications" or "Weekly recap", never what's on it or what you enter); which buttons you tap, by a fixed
-  name such as "Talk now", "Talk to Charles", "Weekly recap" (last week's stack on Today, or the Week tab), the bell and that a notification was opened (never which one), "Share last week" (on the recap, and in earlier versions on Today) or the Week tab; which screens of the first-run introduction you
+  name such as "Talk now", "Talk to Charles", "Weekly recap" (last week's stack on Today, or the Week tab), the bell and that a notification was opened (never which one), "Share last week" (on the recap, and in earlier versions on Today), "Calorie calculator", "Show the range" (never what you entered, the range, or whether there was one) or the Week tab; which screens of the first-run introduction you
   reach, and that you finished it; whether you subscribed or chose "Not now" on the plans
   screen, and whether you allowed the coach, or (from version 1.2.0) food estimates, on its
   permission screen, with where you opened them from (such as Today or Settings); and, when a coach conversation ends, how many

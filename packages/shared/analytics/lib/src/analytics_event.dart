@@ -285,6 +285,17 @@ enum AnalyticsButton {
   /// Week's header gear, to Settings.
   weekSettings,
 
+  /// Week's header button to the calorie calculator (#532).
+  weekCalculator,
+
+  /// Week's "Calorie calculator" row, under Weight (#532).
+  weekCalculatorRow,
+
+  /// The calorie calculator answered (#532): "Show the range" with numbers it
+  /// could use. The same whether or not it showed a range, since why it didn't
+  /// (under 18, pregnant or breastfeeding, underweight) is nobody's business.
+  calculatorShow,
+
   /// The Groups tab's header gear, to Settings (#431).
   groupsSettings,
 

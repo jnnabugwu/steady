@@ -739,14 +739,29 @@ class WeekRoute extends GoRouteData with $WeekRoute {
             today: today,
             maxWidth: MetricsHistoryModule.maxWidth,
             onLastWeekRequested: recap ? openRecap : null,
-            trailing: GlassIconButton(
-              key: const Key('openSettingsButton'),
-              icon: LucideIcons.settings,
-              semanticLabel: 'Settings',
-              onPressed: () {
-                _tapped(context, AnalyticsButton.weekSettings);
-                const SettingsRoute().go(context);
-              },
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                GlassIconButton(
+                  key: const Key('openCalculatorButton'),
+                  icon: LucideIcons.calculator,
+                  semanticLabel: 'Calorie calculator',
+                  onPressed: () {
+                    _tapped(context, AnalyticsButton.weekCalculator);
+                    const CalorieCalculatorRoute().go(context);
+                  },
+                ),
+                GlassIconButton(
+                  key: const Key('openSettingsButton'),
+                  icon: LucideIcons.settings,
+                  semanticLabel: 'Settings',
+                  onPressed: () {
+                    _tapped(context, AnalyticsButton.weekSettings);
+                    const SettingsRoute().go(context);
+                  },
+                ),
+              ],
             ),
           ),
           onOpenRecap: recap ? openRecap : null,
@@ -760,7 +775,10 @@ class WeekRoute extends GoRouteData with $WeekRoute {
           // Last week isn't shown twice.
           weeksBefore: WeeksBefore(today: today, skipLastWeek: recap),
           onSeeEveryDay: () => const EveryDayRoute().go(context),
-          onOpenCalculator: () => const CalorieCalculatorRoute().go(context),
+          onOpenCalculator: () {
+            _tapped(context, AnalyticsButton.weekCalculatorRow);
+            const CalorieCalculatorRoute().go(context);
+          },
           onOpenMetric: (metric) => _openMetric(context, metric),
           // Weight (#351) is Apple Health's, so only where there's a Health
           // to read: the Mac has no weight row and no screen.
@@ -806,7 +824,7 @@ class EveryDayRoute extends GoRouteData with $EveryDayRoute {
 
 /// `/week/calculator`, the calorie calculator ([CalorieCalculatorModule],
 /// #532), inside the Week tab. What's entered never leaves the screen: not in
-/// the route, a usage event or a store.
+/// the route, a usage event or a store. Usage events count opens and answers.
 class CalorieCalculatorRoute extends GoRouteData with $CalorieCalculatorRoute {
   /// Creates the route.
   const CalorieCalculatorRoute();
@@ -818,6 +836,7 @@ class CalorieCalculatorRoute extends GoRouteData with $CalorieCalculatorRoute {
       onClosed: () => const WeekRoute().go(context),
       onLinkRequested: (link) =>
           unawaited(ref.read(appLinkOpenerProvider)(link)),
+      onAnswered: () => _tapped(context, AnalyticsButton.calculatorShow),
     ),
   );
 }
