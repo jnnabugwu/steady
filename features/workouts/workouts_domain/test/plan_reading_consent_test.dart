@@ -21,7 +21,13 @@ void main() {
           contains('language and region'),
         ),
       );
-      expect(PlanReadingConsent.serverChecks, contains('your subscription'));
+      expect(
+        PlanReadingConsent.serverChecks,
+        allOf(
+          contains('your subscription'),
+          contains('Neither check goes to Anthropic'),
+        ),
+      );
     });
 
     test('never promises that a name in the plan stays behind', () {
@@ -42,6 +48,7 @@ void main() {
           contains('Photos, PDFs and recordings'),
           contains("on your iPhone and aren't sent"),
           contains('Apple Health data'),
+          contains('your check-ins'),
           contains('what you lift'),
         ),
       );

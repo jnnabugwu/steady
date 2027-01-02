@@ -38,14 +38,14 @@ abstract final class PlanReadingConsent {
   /// What stays on the iPhone.
   static const String onPhone =
       'Photos, PDFs and recordings are turned into words on your iPhone and '
-      "aren't sent. Steady doesn't add your name, your Apple Health data or "
-      'what you lift.';
+      "aren't sent. Steady doesn't add your name, your Apple Health data, "
+      'your check-ins or what you lift.';
 
   /// What Steady's server checks (App Attest, the subscription). Neither
   /// goes on to Anthropic.
   static const String serverChecks =
       "Steady's server also checks that the request comes from Steady on "
-      'this iPhone, and your subscription.';
+      'this iPhone, and your subscription. Neither check goes to Anthropic.';
 
   /// The heading over [retention].
   static const String retentionTitle = "How long it's kept";
