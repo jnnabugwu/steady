@@ -265,10 +265,9 @@ Build 26, uploaded to App Store Connect on 2026-12-23. The release date is the A
 
 ---
 
-## 1.4.0 — Not released yet
+## 1.4.0 — Released 2026-12-31, as part of 1.4.1
 
-The App Store went live with 1.3.8, so if 1.4.0 isn't released on its own, the next release has this section
-and 1.4.1's.
+Not released on its own: the App Store went from 1.3.8 to 1.4.1, which has this section and its own.
 
 - **Groups** (#416; not tried on a phone against the real server). Up to 8 friends see each other's
   stones for the week, and can wave at each other once a day. Joined with an invite code or link, on
@@ -290,7 +289,9 @@ and 1.4.1's.
   AI. Needs steady-backend#34 live first. Decision record: "The coach is Charles, opened from the
   + sheet".
 
-## 1.4.1 — Not released yet
+## 1.4.1 — Released 2026-12-31
+
+The release date is the App Store's own.
 
 - **Notifications** (#480; not tried on a phone). A bell beside the gear on Today opens one list of what
   happened: friends' waves, with "Wave back", changes to your groups, estimates ready to check, the weekly
