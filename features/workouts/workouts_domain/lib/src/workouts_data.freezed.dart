@@ -20,7 +20,9 @@ mixin _$WorkoutsData {
 /// chosen yet, so it's asked once.
  Map<String, String?> get links;/// The person's "yes" answers, oldest first.
  List<WorkoutAnswer> get answers;/// Workouts logged by hand (#340), oldest day first.
- List<LoggedWorkout> get logged;
+ List<LoggedWorkout> get logged;/// Workouts from the plan that were started (#558), oldest first, an
+/// unfinished one included.
+ List<WorkoutSession> get sessions;
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +34,20 @@ $WorkoutsDataCopyWith<WorkoutsData> get copyWith => _$WorkoutsDataCopyWithImpl<W
 @override
 bool operator ==(Object other) {
   final _this = this as WorkoutsData;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutsData&&(identical(other.plan, _this.plan) || other.plan == _this.plan)&&const DeepCollectionEquality().equals(other.links, _this.links)&&const DeepCollectionEquality().equals(other.answers, _this.answers)&&const DeepCollectionEquality().equals(other.logged, _this.logged));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutsData&&(identical(other.plan, _this.plan) || other.plan == _this.plan)&&const DeepCollectionEquality().equals(other.links, _this.links)&&const DeepCollectionEquality().equals(other.answers, _this.answers)&&const DeepCollectionEquality().equals(other.logged, _this.logged)&&const DeepCollectionEquality().equals(other.sessions, _this.sessions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WorkoutsData;
-  return Object.hash(runtimeType,_this.plan,const DeepCollectionEquality().hash(_this.links),const DeepCollectionEquality().hash(_this.answers),const DeepCollectionEquality().hash(_this.logged));
+  return Object.hash(runtimeType,_this.plan,const DeepCollectionEquality().hash(_this.links),const DeepCollectionEquality().hash(_this.answers),const DeepCollectionEquality().hash(_this.logged),const DeepCollectionEquality().hash(_this.sessions));
 }
 
 @override
 String toString() {
   final _this = this as WorkoutsData;
-  return 'WorkoutsData(plan: ${_this.plan}, links: ${_this.links}, answers: ${_this.answers}, logged: ${_this.logged})';
+  return 'WorkoutsData(plan: ${_this.plan}, links: ${_this.links}, answers: ${_this.answers}, logged: ${_this.logged}, sessions: ${_this.sessions})';
 }
 
 
@@ -56,7 +58,7 @@ abstract mixin class $WorkoutsDataCopyWith<$Res>  {
   factory $WorkoutsDataCopyWith(WorkoutsData value, $Res Function(WorkoutsData) _then) = _$WorkoutsDataCopyWithImpl;
 @useResult
 $Res call({
- WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged
+ WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged, List<WorkoutSession> sessions
 });
 
 
@@ -73,13 +75,14 @@ class _$WorkoutsDataCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,Object? sessions = null,}) {
   return _then(WorkoutsData(
 plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
 as WorkoutPlan,links: null == links ? _self.links : links // ignore: cast_nullable_to_non_nullable
 as Map<String, String?>,answers: null == answers ? _self.answers : answers // ignore: cast_nullable_to_non_nullable
 as List<WorkoutAnswer>,logged: null == logged ? _self.logged : logged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,sessions: null == sessions ? _self.sessions : sessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,
   ));
 }
 /// Create a copy of WorkoutsData
@@ -173,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkoutsData() when $default != null:
-return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged,_that.sessions);case _:
   return orElse();
 
 }
@@ -194,10 +197,10 @@ return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutsData():
-return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged,_that.sessions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -214,10 +217,10 @@ return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutPlan plan,  Map<String, String?> links,  List<WorkoutAnswer> answers,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutsData() when $default != null:
-return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
+return $default(_that.plan,_that.links,_that.answers,_that.logged,_that.sessions);case _:
   return null;
 
 }
@@ -229,7 +232,7 @@ return $default(_that.plan,_that.links,_that.answers,_that.logged);case _:
 
 
 class _WorkoutsData extends WorkoutsData {
-  const _WorkoutsData({this.plan = WorkoutPlan.empty,  Map<String, String?> links = const <String, String?>{},  List<WorkoutAnswer> answers = const <WorkoutAnswer>[],  List<LoggedWorkout> logged = const <LoggedWorkout>[]}): _links = links,_answers = answers,_logged = logged,super._();
+  const _WorkoutsData({this.plan = WorkoutPlan.empty,  Map<String, String?> links = const <String, String?>{},  List<WorkoutAnswer> answers = const <WorkoutAnswer>[],  List<LoggedWorkout> logged = const <LoggedWorkout>[],  List<WorkoutSession> sessions = const <WorkoutSession>[]}): _links = links,_answers = answers,_logged = logged,_sessions = sessions,super._();
   
 
 @override@JsonKey() final  WorkoutPlan plan;
@@ -264,6 +267,17 @@ class _WorkoutsData extends WorkoutsData {
   return EqualUnmodifiableListView(_logged);
 }
 
+/// Workouts from the plan that were started (#558), oldest first, an
+/// unfinished one included.
+ final  List<WorkoutSession> _sessions;
+/// Workouts from the plan that were started (#558), oldest first, an
+/// unfinished one included.
+@override@JsonKey() List<WorkoutSession> get sessions {
+  if (_sessions is EqualUnmodifiableListView) return _sessions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sessions);
+}
+
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
@@ -275,18 +289,18 @@ _$WorkoutsDataCopyWith<_WorkoutsData> get copyWith => __$WorkoutsDataCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutsData&&(identical(other.plan, plan) || other.plan == plan)&&const DeepCollectionEquality().equals(other.links, _links)&&const DeepCollectionEquality().equals(other.answers, _answers)&&const DeepCollectionEquality().equals(other.logged, _logged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutsData&&(identical(other.plan, plan) || other.plan == plan)&&const DeepCollectionEquality().equals(other.links, _links)&&const DeepCollectionEquality().equals(other.answers, _answers)&&const DeepCollectionEquality().equals(other.logged, _logged)&&const DeepCollectionEquality().equals(other.sessions, _sessions));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,plan,const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_answers),const DeepCollectionEquality().hash(_logged));
+    return Object.hash(runtimeType,plan,const DeepCollectionEquality().hash(_links),const DeepCollectionEquality().hash(_answers),const DeepCollectionEquality().hash(_logged),const DeepCollectionEquality().hash(_sessions));
 }
 
 @override
 String toString() {
-    return 'WorkoutsData(plan: $plan, links: $links, answers: $answers, logged: $logged)';
+    return 'WorkoutsData(plan: $plan, links: $links, answers: $answers, logged: $logged, sessions: $sessions)';
 }
 
 
@@ -297,7 +311,7 @@ abstract mixin class _$WorkoutsDataCopyWith<$Res> implements $WorkoutsDataCopyWi
   factory _$WorkoutsDataCopyWith(_WorkoutsData value, $Res Function(_WorkoutsData) _then) = __$WorkoutsDataCopyWithImpl;
 @override @useResult
 $Res call({
- WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged
+ WorkoutPlan plan, Map<String, String?> links, List<WorkoutAnswer> answers, List<LoggedWorkout> logged, List<WorkoutSession> sessions
 });
 
 
@@ -314,13 +328,14 @@ class __$WorkoutsDataCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutsData
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? plan = null,Object? links = null,Object? answers = null,Object? logged = null,Object? sessions = null,}) {
   return _then(_WorkoutsData(
 plan: null == plan ? _self.plan : plan // ignore: cast_nullable_to_non_nullable
 as WorkoutPlan,links: null == links ? _self._links : links // ignore: cast_nullable_to_non_nullable
 as Map<String, String?>,answers: null == answers ? _self._answers : answers // ignore: cast_nullable_to_non_nullable
 as List<WorkoutAnswer>,logged: null == logged ? _self._logged : logged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,sessions: null == sessions ? _self._sessions : sessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,
   ));
 }
 

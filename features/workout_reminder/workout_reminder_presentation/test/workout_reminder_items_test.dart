@@ -97,4 +97,30 @@ void main() {
     );
     expect(items.single.doneByDay, {DateTime(2026, 12, 14): 1});
   });
+
+  test('a workout finished from the plan counts on its day, once with the '
+      'one Health recorded (#558)', () {
+    WorkoutSession session(int day, {bool finished = true}) => WorkoutSession(
+      id: 's$day',
+      date: DateTime(2026, 12, day),
+      planItemId: 'lift',
+      workoutId: 'd1',
+      name: 'Day 1',
+      startedAt: DateTime(2026, 12, day, 18),
+      finishedAt: finished ? DateTime(2026, 12, day, 19) : null,
+    );
+    final items = workoutReminderItems(
+      data: WorkoutsData(
+        plan: const WorkoutPlan(items: [lift]),
+        links: const {'running': 'lift'},
+        sessions: [session(12), session(13), session(14, finished: false)],
+      ),
+      workouts: [recorded('running', DateTime(2026, 12, 12, 18))],
+      today: DateTime(2026, 12, 14),
+    );
+    expect(items.single.doneByDay, {
+      DateTime(2026, 12, 12): 1,
+      DateTime(2026, 12, 13): 1,
+    });
+  });
 }

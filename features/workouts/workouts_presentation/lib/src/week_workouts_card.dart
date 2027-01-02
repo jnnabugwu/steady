@@ -111,10 +111,13 @@ class _View extends StatelessWidget {
     final days = [for (var i = 0; i < 7; i++) _dayAt(i)];
     final logged = state.week.allLogged;
     // The Other row (or the only row, with no plan): what Health recorded
-    // that counts toward no item, and what was logged by hand to none.
+    // that counts toward no item, and what was logged to none.
     final otherRecorded = state.hasPlan ? others : workouts;
     final otherLogged = state.hasPlan ? state.week.otherLogged : logged;
-    final otherTotal = otherRecorded.length + otherLogged.length;
+    final sessions = state.week.unrecordedSessions;
+    final otherSessions = state.hasPlan ? state.week.otherSessions : sessions;
+    final otherTotal =
+        otherRecorded.length + otherLogged.length + otherSessions.length;
     return GlassCard(
       key: const Key('weekWorkoutsCard'),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -171,7 +174,8 @@ class _View extends StatelessWidget {
                     mark: item.recorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
                         : item.saidYes.any((a) => _sameDay(a.date, d)) ||
-                              item.logged.any((w) => _sameDay(w.date, d))
+                              item.logged.any((w) => _sameDay(w.date, d)) ||
+                              item.sessions.any((s) => _sameDay(s.date, d))
                         ? WorkoutMark.saidYes
                         : WorkoutMark.empty,
                     count:
@@ -179,7 +183,8 @@ class _View extends StatelessWidget {
                             .where((w) => _sameDay(w.start, d))
                             .length +
                         item.saidYes.where((a) => _sameDay(a.date, d)).length +
-                        item.logged.where((w) => _sameDay(w.date, d)).length,
+                        item.logged.where((w) => _sameDay(w.date, d)).length +
+                        item.sessions.where((s) => _sameDay(s.date, d)).length,
                     planned: item.item.plannedOn(d.weekday),
                   ),
               ],
@@ -198,14 +203,16 @@ class _View extends StatelessWidget {
                     seed: boulderSeed(d),
                     mark: otherRecorded.any((w) => _sameDay(w.start, d))
                         ? WorkoutMark.recorded
-                        : otherLogged.any((w) => _sameDay(w.date, d))
+                        : otherLogged.any((w) => _sameDay(w.date, d)) ||
+                              otherSessions.any((s) => _sameDay(s.date, d))
                         ? WorkoutMark.saidYes
                         : WorkoutMark.empty,
                     count:
                         otherRecorded
                             .where((w) => _sameDay(w.start, d))
                             .length +
-                        otherLogged.where((w) => _sameDay(w.date, d)).length,
+                        otherLogged.where((w) => _sameDay(w.date, d)).length +
+                        otherSessions.where((s) => _sameDay(s.date, d)).length,
                   ),
               ],
             ),
@@ -221,6 +228,7 @@ class _View extends StatelessWidget {
                   label: 'Apple Health',
                 ),
               if (logged.isNotEmpty ||
+                  sessions.isNotEmpty ||
                   state.week.items.any((i) => i.saidYes.isNotEmpty))
                 const _LegendEntry(
                   mark: WorkoutMark.saidYes,

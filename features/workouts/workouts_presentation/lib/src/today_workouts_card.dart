@@ -113,6 +113,10 @@ class _Card extends ConsumerWidget {
       for (final w in state.week.otherLogged)
         if (w.date == state.day) w,
     ];
+    final sessionsToday = [
+      for (final s in state.week.otherSessions)
+        if (s.date == state.day) s,
+    ];
     return GlassCard(
       key: const Key('todayWorkoutsCard'),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -141,7 +145,9 @@ class _Card extends ConsumerWidget {
             Text(
               _noPlanLine(
                 recorded: state.workouts.length,
-                logged: state.week.allLogged.length,
+                logged:
+                    state.week.allLogged.length +
+                    state.week.unrecordedSessions.length,
               ),
               key: const Key('todayWorkoutsNoPlan'),
               style: context.steadyType.body,
@@ -156,14 +162,19 @@ class _Card extends ConsumerWidget {
               onAnswered: onAnswered,
             ),
           ],
-          if (extras.isNotEmpty || loggedToday.isNotEmpty) ...[
+          if (extras.isNotEmpty ||
+              loggedToday.isNotEmpty ||
+              sessionsToday.isNotEmpty) ...[
             const SizedBox(height: 14),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
                 for (final w in extras) _AlsoChip(workout: w),
-                for (final w in loggedToday) _LoggedChip(workout: w),
+                for (final w in loggedToday)
+                  _LoggedChip(id: w.id, name: w.name, minutes: w.minutes),
+                for (final s in sessionsToday)
+                  _LoggedChip(id: s.id, name: s.name),
               ],
             ),
           ],
@@ -203,9 +214,9 @@ class _ItemRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final plan = item.item;
     final recorded = item.recorded.length;
-    // A workout logged by hand is the person's word, like a "yes": a dashed
-    // stone, since Health has nothing for it.
-    final yes = item.saidYes.length + item.logged.length;
+    // A workout logged by hand, or set by set, is the person's word, like a
+    // "yes": a dashed stone, since Health has nothing for it.
+    final yes = item.saidYes.length + item.loggedCount;
     final many = isManyWorkouts(item.count);
     final stones = item.count > plan.timesPerWeek
         ? item.count
@@ -213,7 +224,7 @@ class _ItemRow extends StatelessWidget {
     final doneToday = state.doneOn(item, state.day);
     final notes = [
       if (item.saidYes.isNotEmpty) '${item.saidYes.length} you said yes to',
-      if (item.logged.isNotEmpty) '${item.logged.length} you logged',
+      if (item.loggedCount > 0) '${item.loggedCount} you logged',
       if (!doneToday && plan.plannedOn(state.day.weekday)) 'planned for today',
     ];
     final summary =
@@ -226,7 +237,7 @@ class _ItemRow extends StatelessWidget {
           (item.saidYes.isNotEmpty
               ? ', ${item.saidYes.length} you said yes to'
               : '') +
-          (item.logged.isNotEmpty ? ', ${item.logged.length} you logged' : ''),
+          (item.loggedCount > 0 ? ', ${item.loggedCount} you logged' : ''),
       child: ExcludeSemantics(
         child: Row(
           key: Key('workoutRow_${plan.id}'),
@@ -325,18 +336,20 @@ class _AlsoChip extends StatelessWidget {
   }
 }
 
-/// A workout the person logged today that counts toward no plan item
-/// (#341): "Logged today: Swim · 30 min", a dashed dot like the stones.
+/// A workout the person logged today, by hand or from the plan, that counts
+/// toward no plan item (#341): "Logged today: Swim · 30 min", a dashed dot
+/// like the stones.
 class _LoggedChip extends StatelessWidget {
-  const _LoggedChip({required this.workout});
+  const _LoggedChip({required this.id, required this.name, this.minutes});
 
-  final LoggedWorkout workout;
+  final String id;
+  final String name;
+  final int? minutes;
 
   @override
   Widget build(BuildContext context) {
-    final minutes = workout.minutes;
     return SizedBox(
-      key: Key('todayLogged_${workout.id}'),
+      key: Key('todayLogged_$id'),
       child: Padding(
         padding: EdgeInsets.zero,
         child: Row(
@@ -355,7 +368,7 @@ class _LoggedChip extends StatelessWidget {
             ),
             Flexible(
               child: Text(
-                'Logged today: ${workout.name}'
+                'Logged today: $name'
                 '${minutes == null ? '' : ', $minutes min'}',
                 style: context.steadyType.body.copyWith(fontSize: 14),
               ),

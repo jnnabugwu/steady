@@ -19,11 +19,15 @@ mixin _$PlanItemWeek {
 /// (their type is linked to it), oldest first.
  List<HealthWorkout> get recorded;/// The person's own "yes" answers this week, oldest day first. Shown
 /// apart from [recorded]. A day Health recorded this item on, or the
-/// person logged it on, has no "yes" here: that workout stands, so one
+/// person logged it or did it from the plan on, has no "yes" here: that workout stands, so one
 /// day isn't counted twice.
  List<WorkoutAnswer> get saidYes;/// Workouts logged by hand toward the item this week (#340), oldest day
 /// first. Each counts, two on one day included.
- List<LoggedWorkout> get logged;
+ List<LoggedWorkout> get logged;/// Finished workouts from the plan toward the item this week (#558) that
+/// Health has no workout for, oldest first: the person's word, like
+/// [logged]. One Health did record is in [recorded] instead, and in
+/// [WorkoutWeek.recordedSessions].
+ List<WorkoutSession> get sessions;
 /// Create a copy of PlanItemWeek
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -35,20 +39,20 @@ $PlanItemWeekCopyWith<PlanItemWeek> get copyWith => _$PlanItemWeekCopyWithImpl<P
 @override
 bool operator ==(Object other) {
   final _this = this as PlanItemWeek;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanItemWeek&&(identical(other.item, _this.item) || other.item == _this.item)&&const DeepCollectionEquality().equals(other.recorded, _this.recorded)&&const DeepCollectionEquality().equals(other.saidYes, _this.saidYes)&&const DeepCollectionEquality().equals(other.logged, _this.logged));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanItemWeek&&(identical(other.item, _this.item) || other.item == _this.item)&&const DeepCollectionEquality().equals(other.recorded, _this.recorded)&&const DeepCollectionEquality().equals(other.saidYes, _this.saidYes)&&const DeepCollectionEquality().equals(other.logged, _this.logged)&&const DeepCollectionEquality().equals(other.sessions, _this.sessions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlanItemWeek;
-  return Object.hash(runtimeType,_this.item,const DeepCollectionEquality().hash(_this.recorded),const DeepCollectionEquality().hash(_this.saidYes),const DeepCollectionEquality().hash(_this.logged));
+  return Object.hash(runtimeType,_this.item,const DeepCollectionEquality().hash(_this.recorded),const DeepCollectionEquality().hash(_this.saidYes),const DeepCollectionEquality().hash(_this.logged),const DeepCollectionEquality().hash(_this.sessions));
 }
 
 @override
 String toString() {
   final _this = this as PlanItemWeek;
-  return 'PlanItemWeek(item: ${_this.item}, recorded: ${_this.recorded}, saidYes: ${_this.saidYes}, logged: ${_this.logged})';
+  return 'PlanItemWeek(item: ${_this.item}, recorded: ${_this.recorded}, saidYes: ${_this.saidYes}, logged: ${_this.logged}, sessions: ${_this.sessions})';
 }
 
 
@@ -59,7 +63,7 @@ abstract mixin class $PlanItemWeekCopyWith<$Res>  {
   factory $PlanItemWeekCopyWith(PlanItemWeek value, $Res Function(PlanItemWeek) _then) = _$PlanItemWeekCopyWithImpl;
 @useResult
 $Res call({
- PlanItem item, List<HealthWorkout> recorded, List<WorkoutAnswer> saidYes, List<LoggedWorkout> logged
+ PlanItem item, List<HealthWorkout> recorded, List<WorkoutAnswer> saidYes, List<LoggedWorkout> logged, List<WorkoutSession> sessions
 });
 
 
@@ -76,13 +80,14 @@ class _$PlanItemWeekCopyWithImpl<$Res>
 
 /// Create a copy of PlanItemWeek
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? item = null,Object? recorded = null,Object? saidYes = null,Object? logged = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? item = null,Object? recorded = null,Object? saidYes = null,Object? logged = null,Object? sessions = null,}) {
   return _then(PlanItemWeek(
 item: null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
 as PlanItem,recorded: null == recorded ? _self.recorded : recorded // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,saidYes: null == saidYes ? _self.saidYes : saidYes // ignore: cast_nullable_to_non_nullable
 as List<WorkoutAnswer>,logged: null == logged ? _self.logged : logged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,sessions: null == sessions ? _self.sessions : sessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,
   ));
 }
 /// Create a copy of PlanItemWeek
@@ -176,10 +181,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlanItemWeek() when $default != null:
-return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
+return $default(_that.item,_that.recorded,_that.saidYes,_that.logged,_that.sessions);case _:
   return orElse();
 
 }
@@ -197,10 +202,10 @@ return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)  $default,) {final _that = this;
 switch (_that) {
 case _PlanItemWeek():
-return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
+return $default(_that.item,_that.recorded,_that.saidYes,_that.logged,_that.sessions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -217,10 +222,10 @@ return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PlanItem item,  List<HealthWorkout> recorded,  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged,  List<WorkoutSession> sessions)?  $default,) {final _that = this;
 switch (_that) {
 case _PlanItemWeek() when $default != null:
-return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
+return $default(_that.item,_that.recorded,_that.saidYes,_that.logged,_that.sessions);case _:
   return null;
 
 }
@@ -232,7 +237,7 @@ return $default(_that.item,_that.recorded,_that.saidYes,_that.logged);case _:
 
 
 class _PlanItemWeek extends PlanItemWeek {
-  const _PlanItemWeek({required this.item, required  List<HealthWorkout> recorded, required  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged = const <LoggedWorkout>[]}): _recorded = recorded,_saidYes = saidYes,_logged = logged,super._();
+  const _PlanItemWeek({required this.item, required  List<HealthWorkout> recorded, required  List<WorkoutAnswer> saidYes,  List<LoggedWorkout> logged = const <LoggedWorkout>[],  List<WorkoutSession> sessions = const <WorkoutSession>[]}): _recorded = recorded,_saidYes = saidYes,_logged = logged,_sessions = sessions,super._();
   
 
 @override final  PlanItem item;
@@ -249,12 +254,12 @@ class _PlanItemWeek extends PlanItemWeek {
 
 /// The person's own "yes" answers this week, oldest day first. Shown
 /// apart from [recorded]. A day Health recorded this item on, or the
-/// person logged it on, has no "yes" here: that workout stands, so one
+/// person logged it or did it from the plan on, has no "yes" here: that workout stands, so one
 /// day isn't counted twice.
  final  List<WorkoutAnswer> _saidYes;
 /// The person's own "yes" answers this week, oldest day first. Shown
 /// apart from [recorded]. A day Health recorded this item on, or the
-/// person logged it on, has no "yes" here: that workout stands, so one
+/// person logged it or did it from the plan on, has no "yes" here: that workout stands, so one
 /// day isn't counted twice.
 @override List<WorkoutAnswer> get saidYes {
   if (_saidYes is EqualUnmodifiableListView) return _saidYes;
@@ -273,6 +278,21 @@ class _PlanItemWeek extends PlanItemWeek {
   return EqualUnmodifiableListView(_logged);
 }
 
+/// Finished workouts from the plan toward the item this week (#558) that
+/// Health has no workout for, oldest first: the person's word, like
+/// [logged]. One Health did record is in [recorded] instead, and in
+/// [WorkoutWeek.recordedSessions].
+ final  List<WorkoutSession> _sessions;
+/// Finished workouts from the plan toward the item this week (#558) that
+/// Health has no workout for, oldest first: the person's word, like
+/// [logged]. One Health did record is in [recorded] instead, and in
+/// [WorkoutWeek.recordedSessions].
+@override@JsonKey() List<WorkoutSession> get sessions {
+  if (_sessions is EqualUnmodifiableListView) return _sessions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_sessions);
+}
+
 
 /// Create a copy of PlanItemWeek
 /// with the given fields replaced by the non-null parameter values.
@@ -284,18 +304,18 @@ _$PlanItemWeekCopyWith<_PlanItemWeek> get copyWith => __$PlanItemWeekCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanItemWeek&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other.recorded, _recorded)&&const DeepCollectionEquality().equals(other.saidYes, _saidYes)&&const DeepCollectionEquality().equals(other.logged, _logged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanItemWeek&&(identical(other.item, item) || other.item == item)&&const DeepCollectionEquality().equals(other.recorded, _recorded)&&const DeepCollectionEquality().equals(other.saidYes, _saidYes)&&const DeepCollectionEquality().equals(other.logged, _logged)&&const DeepCollectionEquality().equals(other.sessions, _sessions));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,item,const DeepCollectionEquality().hash(_recorded),const DeepCollectionEquality().hash(_saidYes),const DeepCollectionEquality().hash(_logged));
+    return Object.hash(runtimeType,item,const DeepCollectionEquality().hash(_recorded),const DeepCollectionEquality().hash(_saidYes),const DeepCollectionEquality().hash(_logged),const DeepCollectionEquality().hash(_sessions));
 }
 
 @override
 String toString() {
-    return 'PlanItemWeek(item: $item, recorded: $recorded, saidYes: $saidYes, logged: $logged)';
+    return 'PlanItemWeek(item: $item, recorded: $recorded, saidYes: $saidYes, logged: $logged, sessions: $sessions)';
 }
 
 
@@ -306,7 +326,7 @@ abstract mixin class _$PlanItemWeekCopyWith<$Res> implements $PlanItemWeekCopyWi
   factory _$PlanItemWeekCopyWith(_PlanItemWeek value, $Res Function(_PlanItemWeek) _then) = __$PlanItemWeekCopyWithImpl;
 @override @useResult
 $Res call({
- PlanItem item, List<HealthWorkout> recorded, List<WorkoutAnswer> saidYes, List<LoggedWorkout> logged
+ PlanItem item, List<HealthWorkout> recorded, List<WorkoutAnswer> saidYes, List<LoggedWorkout> logged, List<WorkoutSession> sessions
 });
 
 
@@ -323,13 +343,14 @@ class __$PlanItemWeekCopyWithImpl<$Res>
 
 /// Create a copy of PlanItemWeek
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? item = null,Object? recorded = null,Object? saidYes = null,Object? logged = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? item = null,Object? recorded = null,Object? saidYes = null,Object? logged = null,Object? sessions = null,}) {
   return _then(_PlanItemWeek(
 item: null == item ? _self.item : item // ignore: cast_nullable_to_non_nullable
 as PlanItem,recorded: null == recorded ? _self._recorded : recorded // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,saidYes: null == saidYes ? _self._saidYes : saidYes // ignore: cast_nullable_to_non_nullable
 as List<WorkoutAnswer>,logged: null == logged ? _self._logged : logged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,sessions: null == sessions ? _self._sessions : sessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,
   ));
 }
 
@@ -356,7 +377,11 @@ mixin _$WorkoutWeek {
  List<HealthWorkout> get unlinked;/// Workouts logged by hand this week that count toward no plan item
 /// (none picked, or theirs left the plan), oldest day first. Shown under
 /// "Other" with [other].
- List<LoggedWorkout> get otherLogged;
+ List<LoggedWorkout> get otherLogged;/// Finished workouts from the plan whose item has since left it, and
+/// that Health has no workout for, oldest first. Under "Other" too.
+ List<WorkoutSession> get otherSessions;/// This week's finished sessions that Health recorded too, oldest first,
+/// each with its workout. They're counted there, not here.
+ List<RecordedSession> get recordedSessions;
 /// Create a copy of WorkoutWeek
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -368,20 +393,20 @@ $WorkoutWeekCopyWith<WorkoutWeek> get copyWith => _$WorkoutWeekCopyWithImpl<Work
 @override
 bool operator ==(Object other) {
   final _this = this as WorkoutWeek;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutWeek&&(identical(other.window, _this.window) || other.window == _this.window)&&const DeepCollectionEquality().equals(other.items, _this.items)&&const DeepCollectionEquality().equals(other.other, _this.other)&&const DeepCollectionEquality().equals(other.unlinked, _this.unlinked)&&const DeepCollectionEquality().equals(other.otherLogged, _this.otherLogged));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkoutWeek&&(identical(other.window, _this.window) || other.window == _this.window)&&const DeepCollectionEquality().equals(other.items, _this.items)&&const DeepCollectionEquality().equals(other.other, _this.other)&&const DeepCollectionEquality().equals(other.unlinked, _this.unlinked)&&const DeepCollectionEquality().equals(other.otherLogged, _this.otherLogged)&&const DeepCollectionEquality().equals(other.otherSessions, _this.otherSessions)&&const DeepCollectionEquality().equals(other.recordedSessions, _this.recordedSessions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WorkoutWeek;
-  return Object.hash(runtimeType,_this.window,const DeepCollectionEquality().hash(_this.items),const DeepCollectionEquality().hash(_this.other),const DeepCollectionEquality().hash(_this.unlinked),const DeepCollectionEquality().hash(_this.otherLogged));
+  return Object.hash(runtimeType,_this.window,const DeepCollectionEquality().hash(_this.items),const DeepCollectionEquality().hash(_this.other),const DeepCollectionEquality().hash(_this.unlinked),const DeepCollectionEquality().hash(_this.otherLogged),const DeepCollectionEquality().hash(_this.otherSessions),const DeepCollectionEquality().hash(_this.recordedSessions));
 }
 
 @override
 String toString() {
   final _this = this as WorkoutWeek;
-  return 'WorkoutWeek(window: ${_this.window}, items: ${_this.items}, other: ${_this.other}, unlinked: ${_this.unlinked}, otherLogged: ${_this.otherLogged})';
+  return 'WorkoutWeek(window: ${_this.window}, items: ${_this.items}, other: ${_this.other}, unlinked: ${_this.unlinked}, otherLogged: ${_this.otherLogged}, otherSessions: ${_this.otherSessions}, recordedSessions: ${_this.recordedSessions})';
 }
 
 
@@ -392,7 +417,7 @@ abstract mixin class $WorkoutWeekCopyWith<$Res>  {
   factory $WorkoutWeekCopyWith(WorkoutWeek value, $Res Function(WorkoutWeek) _then) = _$WorkoutWeekCopyWithImpl;
 @useResult
 $Res call({
- WorkoutWindow window, List<PlanItemWeek> items, List<HealthWorkout> other, List<HealthWorkout> unlinked, List<LoggedWorkout> otherLogged
+ WorkoutWindow window, List<PlanItemWeek> items, List<HealthWorkout> other, List<HealthWorkout> unlinked, List<LoggedWorkout> otherLogged, List<WorkoutSession> otherSessions, List<RecordedSession> recordedSessions
 });
 
 
@@ -409,14 +434,16 @@ class _$WorkoutWeekCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutWeek
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? window = null,Object? items = null,Object? other = null,Object? unlinked = null,Object? otherLogged = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? window = null,Object? items = null,Object? other = null,Object? unlinked = null,Object? otherLogged = null,Object? otherSessions = null,Object? recordedSessions = null,}) {
   return _then(WorkoutWeek(
 window: null == window ? _self.window : window // ignore: cast_nullable_to_non_nullable
 as WorkoutWindow,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
 as List<PlanItemWeek>,other: null == other ? _self.other : other // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,unlinked: null == unlinked ? _self.unlinked : unlinked // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,otherLogged: null == otherLogged ? _self.otherLogged : otherLogged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,otherSessions: null == otherSessions ? _self.otherSessions : otherSessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,recordedSessions: null == recordedSessions ? _self.recordedSessions : recordedSessions // ignore: cast_nullable_to_non_nullable
+as List<RecordedSession>,
   ));
 }
 
@@ -501,10 +528,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged,  List<WorkoutSession> otherSessions,  List<RecordedSession> recordedSessions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkoutWeek() when $default != null:
-return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged);case _:
+return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged,_that.otherSessions,_that.recordedSessions);case _:
   return orElse();
 
 }
@@ -522,10 +549,10 @@ return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherL
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged,  List<WorkoutSession> otherSessions,  List<RecordedSession> recordedSessions)  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutWeek():
-return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged);case _:
+return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged,_that.otherSessions,_that.recordedSessions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -542,10 +569,10 @@ return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherL
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkoutWindow window,  List<PlanItemWeek> items,  List<HealthWorkout> other,  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged,  List<WorkoutSession> otherSessions,  List<RecordedSession> recordedSessions)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkoutWeek() when $default != null:
-return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged);case _:
+return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherLogged,_that.otherSessions,_that.recordedSessions);case _:
   return null;
 
 }
@@ -557,7 +584,7 @@ return $default(_that.window,_that.items,_that.other,_that.unlinked,_that.otherL
 
 
 class _WorkoutWeek extends WorkoutWeek {
-  const _WorkoutWeek({required this.window, required  List<PlanItemWeek> items, required  List<HealthWorkout> other, required  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged = const <LoggedWorkout>[]}): _items = items,_other = other,_unlinked = unlinked,_otherLogged = otherLogged,super._();
+  const _WorkoutWeek({required this.window, required  List<PlanItemWeek> items, required  List<HealthWorkout> other, required  List<HealthWorkout> unlinked,  List<LoggedWorkout> otherLogged = const <LoggedWorkout>[],  List<WorkoutSession> otherSessions = const <WorkoutSession>[],  List<RecordedSession> recordedSessions = const <RecordedSession>[]}): _items = items,_other = other,_unlinked = unlinked,_otherLogged = otherLogged,_otherSessions = otherSessions,_recordedSessions = recordedSessions,super._();
   
 
 @override final  WorkoutWindow window;
@@ -605,6 +632,28 @@ class _WorkoutWeek extends WorkoutWeek {
   return EqualUnmodifiableListView(_otherLogged);
 }
 
+/// Finished workouts from the plan whose item has since left it, and
+/// that Health has no workout for, oldest first. Under "Other" too.
+ final  List<WorkoutSession> _otherSessions;
+/// Finished workouts from the plan whose item has since left it, and
+/// that Health has no workout for, oldest first. Under "Other" too.
+@override@JsonKey() List<WorkoutSession> get otherSessions {
+  if (_otherSessions is EqualUnmodifiableListView) return _otherSessions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_otherSessions);
+}
+
+/// This week's finished sessions that Health recorded too, oldest first,
+/// each with its workout. They're counted there, not here.
+ final  List<RecordedSession> _recordedSessions;
+/// This week's finished sessions that Health recorded too, oldest first,
+/// each with its workout. They're counted there, not here.
+@override@JsonKey() List<RecordedSession> get recordedSessions {
+  if (_recordedSessions is EqualUnmodifiableListView) return _recordedSessions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_recordedSessions);
+}
+
 
 /// Create a copy of WorkoutWeek
 /// with the given fields replaced by the non-null parameter values.
@@ -616,18 +665,18 @@ _$WorkoutWeekCopyWith<_WorkoutWeek> get copyWith => __$WorkoutWeekCopyWithImpl<_
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutWeek&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other.items, _items)&&const DeepCollectionEquality().equals(other.other, this._other)&&const DeepCollectionEquality().equals(other.unlinked, _unlinked)&&const DeepCollectionEquality().equals(other.otherLogged, _otherLogged));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkoutWeek&&(identical(other.window, window) || other.window == window)&&const DeepCollectionEquality().equals(other.items, _items)&&const DeepCollectionEquality().equals(other.other, this._other)&&const DeepCollectionEquality().equals(other.unlinked, _unlinked)&&const DeepCollectionEquality().equals(other.otherLogged, _otherLogged)&&const DeepCollectionEquality().equals(other.otherSessions, _otherSessions)&&const DeepCollectionEquality().equals(other.recordedSessions, _recordedSessions));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,window,const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_other),const DeepCollectionEquality().hash(_unlinked),const DeepCollectionEquality().hash(_otherLogged));
+    return Object.hash(runtimeType,window,const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_other),const DeepCollectionEquality().hash(_unlinked),const DeepCollectionEquality().hash(_otherLogged),const DeepCollectionEquality().hash(_otherSessions),const DeepCollectionEquality().hash(_recordedSessions));
 }
 
 @override
 String toString() {
-    return 'WorkoutWeek(window: $window, items: $items, other: $other, unlinked: $unlinked, otherLogged: $otherLogged)';
+    return 'WorkoutWeek(window: $window, items: $items, other: $other, unlinked: $unlinked, otherLogged: $otherLogged, otherSessions: $otherSessions, recordedSessions: $recordedSessions)';
 }
 
 
@@ -638,7 +687,7 @@ abstract mixin class _$WorkoutWeekCopyWith<$Res> implements $WorkoutWeekCopyWith
   factory _$WorkoutWeekCopyWith(_WorkoutWeek value, $Res Function(_WorkoutWeek) _then) = __$WorkoutWeekCopyWithImpl;
 @override @useResult
 $Res call({
- WorkoutWindow window, List<PlanItemWeek> items, List<HealthWorkout> other, List<HealthWorkout> unlinked, List<LoggedWorkout> otherLogged
+ WorkoutWindow window, List<PlanItemWeek> items, List<HealthWorkout> other, List<HealthWorkout> unlinked, List<LoggedWorkout> otherLogged, List<WorkoutSession> otherSessions, List<RecordedSession> recordedSessions
 });
 
 
@@ -655,14 +704,16 @@ class __$WorkoutWeekCopyWithImpl<$Res>
 
 /// Create a copy of WorkoutWeek
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? window = null,Object? items = null,Object? other = null,Object? unlinked = null,Object? otherLogged = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? window = null,Object? items = null,Object? other = null,Object? unlinked = null,Object? otherLogged = null,Object? otherSessions = null,Object? recordedSessions = null,}) {
   return _then(_WorkoutWeek(
 window: null == window ? _self.window : window // ignore: cast_nullable_to_non_nullable
 as WorkoutWindow,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
 as List<PlanItemWeek>,other: null == other ? _self._other : other // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,unlinked: null == unlinked ? _self._unlinked : unlinked // ignore: cast_nullable_to_non_nullable
 as List<HealthWorkout>,otherLogged: null == otherLogged ? _self._otherLogged : otherLogged // ignore: cast_nullable_to_non_nullable
-as List<LoggedWorkout>,
+as List<LoggedWorkout>,otherSessions: null == otherSessions ? _self._otherSessions : otherSessions // ignore: cast_nullable_to_non_nullable
+as List<WorkoutSession>,recordedSessions: null == recordedSessions ? _self._recordedSessions : recordedSessions // ignore: cast_nullable_to_non_nullable
+as List<RecordedSession>,
   ));
 }
 

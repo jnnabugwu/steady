@@ -1,5 +1,6 @@
 import 'package:failures/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:health_sync_domain/health_sync_domain.dart' show WeightUnit;
 import 'package:workouts_domain/workouts_domain.dart';
 
 /// Runs the shared `WorkoutsRepository` contract against whatever [build]
@@ -188,6 +189,143 @@ void runWorkoutsRepositoryContractTests(WorkoutsRepository Function() build) {
       );
       await store.savePlan(const WorkoutPlan(items: [lift]));
       expect(ok(await store.read()).logged.single.planItemId, isNull);
+    });
+  });
+
+  group('workouts from the plan (#558)', () {
+    const day1 = PlanWorkout(
+      id: 'd1',
+      name: 'Day 1',
+      weekday: DateTime.monday,
+      activityType: 'traditionalStrengthTraining',
+      focuses: [WorkoutFocus.lowerBody, WorkoutFocus('Grip')],
+      note: 'Skip if you hiked that day',
+      rounds: 2,
+      exercises: [
+        PlanExercise(
+          id: 'squat',
+          name: 'Goblet squat',
+          sets: 3,
+          reps: PlannedReps(text: '12–15', count: 12),
+          note: 'Slow on the way down',
+        ),
+        PlanExercise(
+          id: 'carry',
+          name: 'Farmer carry',
+          reps: PlannedReps(text: 'Down & back'),
+        ),
+      ],
+    );
+    final full = WorkoutPlan(
+      items: [
+        lift.copyWith(workouts: const [day1]),
+        tennis,
+      ],
+    );
+    WorkoutSession start(DateTime now) =>
+        WorkoutSession.start(item: full.items.first, workout: day1, now: now);
+    const set = LoggedSet(
+      weight: LiftedWeight(42.5, WeightUnit.pounds),
+      reps: 12,
+    );
+
+    test('a plan keeps its workouts and exercises', () async {
+      await store.savePlan(full);
+      expect(ok(await store.read()).plan, full);
+    });
+
+    test('refuses a plan with an invalid workout', () async {
+      final bad = WorkoutPlan(
+        items: [
+          lift.copyWith(workouts: [day1.copyWith(name: ' ')]),
+        ],
+      );
+      expect(
+        failureOf(await store.savePlan(bad)),
+        isA<WorkoutPlanInvalidFailure>(),
+      );
+      expect(ok(await store.read()), WorkoutsData.empty);
+    });
+
+    test('keeps a session as it goes, one per id', () async {
+      await store.savePlan(full);
+      var session = start(DateTime(2026, 12, 7, 18));
+      await store.saveSession(session);
+      expect(ok(await store.read()).unfinishedSessions, [session]);
+
+      session = session
+          .withSet('squat', set)
+          .withSet(
+            'squat',
+            const LoggedSet(
+              weight: LiftedWeight(20, WeightUnit.kilograms),
+              reps: 8,
+            ),
+          )
+          .withSet('carry', const LoggedSet());
+      await store.saveSession(session);
+      expect(ok(await store.read()).sessions, [session]);
+
+      session = session.finish(DateTime(2026, 12, 7, 19));
+      await store.saveSession(session);
+      final data = ok(await store.read());
+      expect(data.sessions, [session]);
+      expect(data.unfinishedSessions, isEmpty);
+    });
+
+    test('keeps them oldest first, and removes one by id', () async {
+      final later = start(DateTime(2026, 12, 9, 18));
+      final earlier = start(DateTime(2026, 12, 7, 18));
+      await store.saveSession(later);
+      await store.saveSession(earlier);
+      expect(ok(await store.read()).sessions, [earlier, later]);
+      await store.removeSession(later.id);
+      expect(ok(await store.read()).sessions, [earlier]);
+    });
+
+    test('refuses a set that is out of range, and keeps what it had', () async {
+      final session = start(DateTime(2026, 12, 7, 18)).withSet('squat', set);
+      await store.saveSession(session);
+      for (final bad in [
+        const LoggedSet(reps: 0),
+        const LoggedSet(weight: LiftedWeight(0, WeightUnit.pounds)),
+        const LoggedSet(weight: LiftedWeight(double.nan, WeightUnit.pounds)),
+        const LoggedSet(weight: LiftedWeight(12, WeightUnit.stones)),
+      ]) {
+        expect(
+          failureOf(await store.saveSession(session.withSet('squat', bad))),
+          isA<WorkoutSessionInvalidFailure>(),
+        );
+      }
+      expect(ok(await store.read()).sessions, [session]);
+    });
+
+    test('editing, replacing or emptying the plan, and everything else, '
+        'keeps every session', () async {
+      await store.savePlan(full);
+      final done = start(DateTime(2026, 12, 7, 18))
+          .withSet('squat', set)
+          .finish(DateTime(2026, 12, 7, 19));
+      final underway = start(DateTime(2026, 12, 9, 18)).withSet('squat', set);
+      await store.saveSession(done);
+      await store.saveSession(underway);
+
+      await store.savePlan(
+        WorkoutPlan(
+          items: [
+            lift.copyWith(
+              name: 'Gym',
+              workouts: [day1.copyWith(name: 'Legs', exercises: const [])],
+            ),
+          ],
+        ),
+      );
+      expect(ok(await store.read()).sessions, [done, underway]);
+      await store.savePlan(const WorkoutPlan(items: [tennis]));
+      expect(ok(await store.read()).sessions, [done, underway]);
+      await store.savePlan(WorkoutPlan.empty);
+      await store.linkWorkoutType('running', null);
+      expect(ok(await store.read()).sessions, [done, underway]);
     });
   });
 }

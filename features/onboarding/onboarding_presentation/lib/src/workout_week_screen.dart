@@ -300,7 +300,13 @@ class _PlanState extends State<_Plan> {
       final id = row.itemId ?? newPlanItemId(now, sequence++);
       // Two Health types can share one plan item: it's sent once.
       if (row.times != null && ids.add(id)) {
-        items.add(PlanItem(id: id, name: row.name, timesPerWeek: row.times!));
+        // A stored item keeps what this screen doesn't show: its days and
+        // the workouts inside it.
+        final stored = widget.setup.plan.itemById(id);
+        items.add(
+          stored?.copyWith(name: row.name, timesPerWeek: row.times!) ??
+              PlanItem(id: id, name: row.name, timesPerWeek: row.times!),
+        );
       }
       if (row.typeCode != null) {
         links[row.typeCode!] = row.times == null ? null : id;

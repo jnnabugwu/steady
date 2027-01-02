@@ -60,6 +60,17 @@ HealthWorkout workout(
   sourceName: 'Apple Watch',
 );
 
+WorkoutSession session(String item, DateTime day, {String id = 's1'}) =>
+    WorkoutSession(
+      id: id,
+      date: day,
+      planItemId: item,
+      workoutId: 'd1',
+      name: 'Day 1',
+      startedAt: day.add(const Duration(hours: 8)),
+      finishedAt: day.add(const Duration(hours: 9)),
+    );
+
 void main() {
   late InMemoryWorkoutsRepository repo;
   late _Health health;
@@ -316,6 +327,36 @@ void main() {
       expect(find.byKey(const Key('todayWorkoutsNoPlan')), findsOneWidget);
     });
 
+    testWidgets('a finished workout from the plan counts as logged by you, '
+        'and answers the question (#558)', (tester) async {
+      repo.data = repo.data.withSession(session('tennis', monday));
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('1 of 3, 1 you logged'), findsOneWidget);
+      expect(find.textContaining('Did you get'), findsNothing);
+    });
+
+    testWidgets('one Health recorded too is one workout', (tester) async {
+      health.workouts = [workout('tennis', DateTime(2026, 12, 14, 8))];
+      repo.data = repo.data.withSession(session('tennis', monday));
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('1 of 3'), findsOneWidget);
+    });
+
+    testWidgets('an unfinished one counts nothing yet', (tester) async {
+      repo.data = repo.data.withSession(
+        session('tennis', monday).copyWith(finishedAt: null),
+      );
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.textContaining('0 of 3'), findsOneWidget);
+    });
+
+    testWidgets('one whose item left the plan still shows', (tester) async {
+      repo.data = WorkoutsData.empty.withSession(session('gone', monday));
+      await pump(tester, TodayWorkoutsCard(day: monday));
+      expect(find.text('1 workout this week.'), findsOneWidget);
+      expect(find.text('Logged today: Day 1'), findsOneWidget);
+    });
+
     testWidgets('the plan link calls back', (tester) async {
       var opened = 0;
       await pump(
@@ -407,6 +448,29 @@ void main() {
       );
       expect(find.byKey(const Key('weekWorkoutsEditPlan')), findsOneWidget);
       expect(find.textContaining('missed'), findsNothing);
+    });
+
+    testWidgets('finished workouts from the plan fill their days (#558)', (
+      tester,
+    ) async {
+      repo.data = repo.data
+          .withSession(session('tennis', monday))
+          .withSession(session('gone', monday, id: 's2'));
+      await pump(tester, WeekWorkoutsCard(day: monday));
+      for (final row in ['tennis', 'other']) {
+        final cells = tester
+            .widgetList<WorkoutCell>(
+              find.descendant(
+                of: find.byKey(Key('weekWorkoutsRow_$row')),
+                matching: find.byType(WorkoutCell),
+              ),
+            )
+            .toList();
+        // Friday first, so Monday is the fourth.
+        expect(cells[3].mark, WorkoutMark.saidYes, reason: row);
+        expect(cells[3].count, 1, reason: row);
+      }
+      expect(find.text('Logged by you'), findsOneWidget);
     });
 
     testWidgets('unlinked workouts are listed but not in the headline', (

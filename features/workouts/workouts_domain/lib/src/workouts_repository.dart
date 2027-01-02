@@ -2,10 +2,11 @@ import 'package:failures/failures.dart';
 import 'package:workouts_domain/src/logged_workout.dart';
 import 'package:workouts_domain/src/workout_answer.dart';
 import 'package:workouts_domain/src/workout_plan.dart';
+import 'package:workouts_domain/src/workout_session.dart';
 import 'package:workouts_domain/src/workouts_data.dart';
 
-/// Where the plan, links and answers are kept: on this iPhone only. Each
-/// write returns the data as stored.
+/// Where the plan, links, answers and logged workouts are kept: on this
+/// iPhone only. Each write returns the data as stored.
 abstract class WorkoutsRepository {
   /// The stored data. `WorkoutsData.empty` if there's none, or if what's
   /// stored isn't something Steady wrote. `Err(WorkoutsStorageFailure)` if
@@ -35,6 +36,15 @@ abstract class WorkoutsRepository {
 
   /// Removes a logged workout (`WorkoutsData.withoutLoggedWorkout`).
   ResultFuture<WorkoutsData> removeLoggedWorkout(String id);
+
+  /// Stores a workout from the plan as it stands
+  /// (`WorkoutsData.withSession`): when it starts, after each set, and when
+  /// it's finished or corrected. `Err(WorkoutSessionInvalidFailure)` unless
+  /// `session.isValid`; nothing is stored.
+  ResultFuture<WorkoutsData> saveSession(WorkoutSession session);
+
+  /// Removes a session (`WorkoutsData.withoutSession`).
+  ResultFuture<WorkoutsData> removeSession(String id);
 }
 
 /// The workout data couldn't be read or written.
@@ -56,4 +66,11 @@ class LoggedWorkoutInvalidFailure extends Failure {
   /// Creates a [LoggedWorkoutInvalidFailure].
   const LoggedWorkoutInvalidFailure()
     : super('A logged workout needs a name, and minutes from 1 to 1440.');
+}
+
+/// A session that [WorkoutSession.isValid] says can't be stored was refused.
+class WorkoutSessionInvalidFailure extends Failure {
+  /// Creates a [WorkoutSessionInvalidFailure].
+  const WorkoutSessionInvalidFailure()
+    : super("A set's weight or reps are out of range.");
 }
