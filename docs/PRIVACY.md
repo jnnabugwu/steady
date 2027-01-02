@@ -16,6 +16,7 @@ check-in. This policy describes what the app does with your data.
   that makes the Claude model the coach uses, only to write the coach's replies. See
   "Coach" below. From version 1.2.0, food estimates work the same way, and only if you allow
   them: see "Food estimates".
+  Reading a workout plan, planned for version 1.4.2, will too: see "Reading a workout plan".
 - The second is anonymous usage events, on unless you turn them off: that something
   happened, such as "a check-in was saved" or "the Week screen was opened", with a few
   yes/no answers, labels or counts (such as seconds spent on a screen), so the developer can
@@ -342,6 +343,40 @@ no Apple Health data, no check-ins, no craving check-ins, and nothing from "Gett
   like the coach's. You can turn them off any time in Settings → Food estimates, which stops
   them sending anything at once.
 
+## Reading a workout plan
+
+**Planned for version 1.4.2. No released version of Steady does this yet.** On iPhone, Steady
+will be able to turn a workout plan you already have into workouts you can open and log. You can
+bring it in as a photo or screenshot, a PDF, pasted text or by saying it. Reading a plan is **off
+until you agree**: the first time, Steady shows what it sends and asks first, and nothing is sent
+unless you tick the box and tap "Agree and continue". This is its own permission, separate from
+the coach's and food estimates'. It needs a subscription (see "Subscription"). Typing a plan in,
+changing it, following it and logging are free and send nothing to Steady's server or Anthropic.
+
+- **What's sent, and only to read a plan:** the words in your plan, plus your iPhone's language
+  and region. The words go as written, so if your plan has a name, an injury or anything else
+  personal in it, that goes too.
+- **Photos, PDFs and recordings aren't sent.** They're turned into words on your iPhone, and only
+  the words go.
+- **Steady doesn't add** your name, your Apple Health data, your check-ins or what you lift.
+- **Where it goes:** through Steady's server, which keeps no copy (it doesn't store or log the
+  plan's words or the workouts that come back), to Anthropic, whose AI, Claude, sorts the words
+  into days and exercises. The same App Attest signature and subscription record as the coach's
+  requests go with it, to Steady's server only (see "Coach" and "Subscription"), and the server
+  counts plans read per subscription for a daily limit.
+- **Anthropic's retention** is the same as for the coach: under its API terms it deletes the words
+  within 30 days and doesn't use them to train its models. It may keep them longer only if its
+  automated safety systems flag them (up to two years) or the law requires it. The sources are
+  under "Coach".
+- **What you log stays on your iPhone.** Your plan's workouts and exercises, and the weight and
+  reps of each set, are kept **on that iPhone** only, like the rest of your workout plan (see
+  "Workouts" under "Apple Health"): not in iCloud storage, not synced, included in an iCloud
+  Backup of the phone like any other app data, and never written to Apple Health. They aren't in
+  the data export.
+- Whether you agreed is kept only on that iPhone (and in its device backup), like the coach's.
+- Steady copies your plan. It isn't a trainer or a doctor, and it can't tell whether a plan is
+  right for you.
+
 ## Reading a nutrition label
 
 From version 1.2.0, on iPhone, Steady can read a food's Nutrition Facts label with the camera
@@ -388,7 +423,8 @@ permission beyond the camera's.
 ## Subscription
 
 On iPhone, the coach (coach chat and the weekly coach check-in) is an auto-renewable
-subscription. Everything else in Steady is free. You buy, manage and cancel it through Apple,
+subscription, which food estimates need too, and so will reading a workout plan (planned for
+version 1.4.2). Everything else in Steady is free. You buy, manage and cancel it through Apple,
 with your Apple Account. Steady never sees your payment details, and the app keeps no record
 of its own about your subscription: the App Store is the record.
 
@@ -479,8 +515,9 @@ plan item, the "yes" you give for a planned workout Health didn't record, and an
 by hand (its name, the day, and the minutes if you give them; no calories, estimated or typed). A
 "yes" or a logged workout is never written to Apple Health, and you can delete a logged workout from the Week
 view. **Your workouts, plan, links, answers and logged workouts are never sent anywhere by
-Steady:** not to the coach, not to Steady's servers, and they never go into Steady's iCloud (CloudKit)
-storage. The workout reminders are local notifications scheduled on the iPhone. The only thing about
+Steady**, with one exception planned for version 1.4.2: if you ask Steady to read a plan, and agree
+first, that plan's words are sent (see "Reading a workout plan"). Otherwise they go nowhere: not to the coach, not to Steady's servers, and they never go into Steady's iCloud (CloudKit)
+storage. The workout reminders are local notifications scheduled on the iPhone. The only other thing about
 workouts that leaves the phone is the short list of anonymous usage events below (counts and
 yes/nos), if usage sharing is on (see "Anonymous usage events"). If workouts ever go into the coach,
 this policy, the App Privacy answers and the coach's consent are updated first.
@@ -566,7 +603,9 @@ any time.
   conversations, if you turn it on, which go through Steady's coach server, which keeps none
   of it, to Anthropic, only for the coach's replies (see "Coach"); from version 1.2.0, food
   estimates, if you allow them, by the same route, only to estimate the meal (see "Food
-  estimates"); from version 1.2.0, a barcode you scan, its number, and the words of a food
+  estimates"); from version 1.4.2 (planned), the words of a workout plan you ask Steady to
+  read, if you agree, by the same route, only to sort them into workouts (see "Reading a workout
+  plan"); from version 1.2.0, a barcode you scan, its number, and the words of a food
   search you send (with the app's name and your IP address, as any web request carries), to
   Open Food Facts, only to look the product up (see "Scanning a barcode or searching for a
   food"); if you subscribe, your
@@ -575,7 +614,8 @@ any time.
   in "Subscription"; and the anonymous usage events, which the developer sees in PostHog (see
   "Anonymous usage events").
 - No advertising or tracking. The third parties that receive anything are Anthropic, for the
-  coach's replies and food estimates with your permission, RevenueCat, for purchases, PostHog, for the
+  coach's replies, food estimates and (planned for version 1.4.2) reading a workout plan, each with
+  your permission, RevenueCat, for purchases, PostHog, for the
   anonymous usage events described above, Open Food Facts, for a barcode you scan or a
   food you search for (its number, or the words you searched, with the app's name and your IP
   address, as any web request carries), and, if you join a group, Neon, Vercel and Upstash,

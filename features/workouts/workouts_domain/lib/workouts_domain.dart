@@ -8,6 +8,7 @@
 library;
 
 export 'src/logged_workout.dart';
+export 'src/plan_reading_consent.dart';
 export 'src/workout_answer.dart';
 export 'src/workout_plan.dart';
 export 'src/workout_type_names.dart';
