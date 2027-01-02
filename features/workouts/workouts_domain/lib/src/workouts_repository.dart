@@ -72,5 +72,5 @@ class LoggedWorkoutInvalidFailure extends Failure {
 class WorkoutSessionInvalidFailure extends Failure {
   /// Creates a [WorkoutSessionInvalidFailure].
   const WorkoutSessionInvalidFailure()
-    : super("A set's weight or reps are out of range.");
+    : super("A workout session has a workout or a set that can't be saved.");
 }

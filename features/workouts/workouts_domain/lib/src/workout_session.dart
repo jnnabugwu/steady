@@ -81,8 +81,9 @@ abstract class SessionExercise with _$SessionExercise {
 ///
 /// **It keeps its own copy of the workout**, names included, so editing or
 /// replacing the plan never changes it. Saved on this iPhone as each set is
-/// logged (`workouts.json`), so an unfinished one survives a relaunch. Never
-/// written to Apple Health or CloudKit, or sent anywhere.
+/// logged (`workouts.json`), so an unfinished one survives a relaunch. Steady
+/// never writes it to Apple Health or CloudKit and never sends it anywhere. The
+/// file is part of the person's own device backup, which can be in iCloud.
 @freezed
 abstract class WorkoutSession with _$WorkoutSession {
   /// Creates a session. To start one from the plan, use
