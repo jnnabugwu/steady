@@ -3,6 +3,7 @@ import 'package:health_sync_domain/health_sync_domain.dart';
 import 'package:workouts_domain/src/logged_workout.dart';
 import 'package:workouts_domain/src/workout_answer.dart';
 import 'package:workouts_domain/src/workout_plan.dart';
+import 'package:workouts_domain/src/workout_session.dart';
 import 'package:workouts_domain/src/workouts_data.dart';
 
 part 'workout_week.freezed.dart';
@@ -11,6 +12,10 @@ part 'workout_week.freezed.dart';
 /// midnight: the product's Friday to Thursday week. The domain doesn't pick
 /// the week; callers build it from `weekStartFor` (`metrics_domain`).
 typedef WorkoutWindow = ({DateTime first, DateTime last});
+
+/// A session and the workout Apple Health recorded for it: one workout,
+/// counted once, as the recorded one.
+typedef RecordedSession = ({HealthWorkout workout, WorkoutSession session});
 
 /// One plan item's week.
 @freezed
@@ -25,20 +30,29 @@ abstract class PlanItemWeek with _$PlanItemWeek {
 
     /// The person's own "yes" answers this week, oldest day first. Shown
     /// apart from [recorded]. A day Health recorded this item on, or the
-    /// person logged it on, has no "yes" here: that workout stands, so one
-    /// day isn't counted twice.
+    /// person logged it or did it from the plan on, has no "yes" here: that
+    /// workout stands, so one day isn't counted twice.
     required List<WorkoutAnswer> saidYes,
 
     /// Workouts logged by hand toward the item this week (#340), oldest day
     /// first. Each counts, two on one day included.
     @Default(<LoggedWorkout>[]) List<LoggedWorkout> logged,
+
+    /// Finished workouts from the plan toward the item this week (#558) that
+    /// Health has no workout for, oldest first: the person's word, like
+    /// [logged]. One Health did record is in [recorded] instead, and in
+    /// [WorkoutWeek.recordedSessions].
+    @Default(<WorkoutSession>[]) List<WorkoutSession> sessions,
   }) = _PlanItemWeek;
 
   const PlanItemWeek._();
 
+  /// How many the person logged: by hand, or from the plan.
+  int get loggedCount => logged.length + sessions.length;
+
   /// How many times it was done this week: recorded, logged and said yes
   /// together.
-  int get count => recorded.length + saidYes.length + logged.length;
+  int get count => recorded.length + saidYes.length + loggedCount;
 
   /// How many are left of the item's times a week, never below 0.
   int get remaining =>
@@ -70,6 +84,14 @@ abstract class WorkoutWeek with _$WorkoutWeek {
     /// (none picked, or theirs left the plan), oldest day first. Shown under
     /// "Other" with [other].
     @Default(<LoggedWorkout>[]) List<LoggedWorkout> otherLogged,
+
+    /// Finished workouts from the plan whose item has since left it, and
+    /// that Health has no workout for, oldest first. Under "Other" too.
+    @Default(<WorkoutSession>[]) List<WorkoutSession> otherSessions,
+
+    /// This week's finished sessions that Health recorded too, oldest first,
+    /// each with its workout. They're counted there, not here.
+    @Default(<RecordedSession>[]) List<RecordedSession> recordedSessions,
   }) = _WorkoutWeek;
 
   const WorkoutWeek._();
@@ -79,6 +101,12 @@ abstract class WorkoutWeek with _$WorkoutWeek {
   List<LoggedWorkout> get allLogged =>
       [for (final i in items) ...i.logged, ...otherLogged]
         ..sort((a, b) => _day(a.date).compareTo(_day(b.date)));
+
+  /// Every finished session this week that Health has no workout for, toward
+  /// an item or not, oldest first.
+  List<WorkoutSession> get unrecordedSessions =>
+      [for (final i in items) ...i.sessions, ...otherSessions]
+        ..sort(compareSessions);
 
   /// The workout types in [unlinked], once each, in order: what to ask.
   List<String> get unlinkedTypes =>
@@ -99,9 +127,17 @@ abstract class WorkoutWeek with _$WorkoutWeek {
 ///   linked to; otherwise it's in [WorkoutWeek.otherLogged]. Every one
 ///   counts, including two on one day, and next to a recorded one: the
 ///   person added each themselves.
+/// - A finished session of a workout from the plan (#558) is in the week by
+///   its day and counts once, toward its plan item, or as a logged workout
+///   would once that item is gone. **It and a recorded workout that day that
+///   counts toward the same item are one workout**, whichever came first:
+///   each recorded workout stands for at most one session, the one that
+///   started nearest to it, and only sessions left over are counted. With no
+///   item, the same goes for a recorded workout of the session's own type
+///   that counts toward nothing. An unfinished session isn't counted.
 /// - A "yes" counts when it's for a plan item and a day in the window, and
 ///   Health recorded nothing for that item that day, and nothing was logged
-///   for it that day. It's a separate list
+///   or finished from the plan for it that day. It's a separate list
 ///   from recorded workouts, so a view can draw it differently.
 /// - Nothing here is a "behind" or a streak: only what was done and what's
 ///   left.
@@ -112,6 +148,7 @@ WorkoutWeek workoutWeek({
   required List<WorkoutAnswer> answers,
   required WorkoutWindow window,
   List<LoggedWorkout> logged = const [],
+  List<WorkoutSession> sessions = const [],
 }) {
   final first = _day(window.first);
   final last = _day(window.last);
@@ -144,15 +181,13 @@ WorkoutWeek workoutWeek({
     for (final w in logged)
       if (inWindow(_day(w.date))) w,
   ];
+  String? itemFor(String? planItemId, String? activityType) =>
+      [planItemId, links[activityType]].firstWhere(
+        (id) => id != null && plan.itemById(id) != null,
+        orElse: () => null,
+      );
   for (final w in loggedInWeek) {
-    final byType = switch (w.activityType) {
-      final type? => links[type],
-      null => null,
-    };
-    final itemId = [w.planItemId, byType].firstWhere(
-      (id) => id != null && plan.itemById(id) != null,
-      orElse: () => null,
-    );
+    final itemId = itemFor(w.planItemId, w.activityType);
     if (itemId != null) {
       loggedBy.putIfAbsent(itemId, () => []).add(w);
     } else {
@@ -162,13 +197,41 @@ WorkoutWeek workoutWeek({
   int byDay(LoggedWorkout a, LoggedWorkout b) =>
       _day(a.date).compareTo(_day(b.date));
 
+  final sessionsBy = <String, List<WorkoutSession>>{};
+  final sessionsToNone = <WorkoutSession>[];
+  for (final s in [...sessions]..sort(compareSessions)) {
+    if (!s.isFinished || !inWindow(_day(s.date))) continue;
+    final itemId = itemFor(s.planItemId, s.activityType);
+    if (itemId != null) {
+      sessionsBy.putIfAbsent(itemId, () => []).add(s);
+    } else {
+      sessionsToNone.add(s);
+    }
+  }
+  final recordedSessions = <RecordedSession>[];
+  List<WorkoutSession> unrecorded(
+    List<WorkoutSession> sessions,
+    List<HealthWorkout> workouts, {
+    bool sameType = false,
+  }) {
+    final pairs = _pair(sessions, workouts, sameType: sameType);
+    recordedSessions.addAll(pairs);
+    final paired = {for (final p in pairs) p.session.id};
+    return [
+      for (final s in sessions)
+        if (!paired.contains(s.id)) s,
+    ];
+  }
+
   final items = <PlanItemWeek>[];
   for (final item in plan.items) {
     final recorded = recordedBy[item.id] ?? const <HealthWorkout>[];
     final itemLogged = [...?loggedBy[item.id]]..sort(byDay);
-    final recordedDays = {
+    final itemSessions = unrecorded(sessionsBy[item.id] ?? const [], recorded);
+    final doneDays = {
       for (final w in recorded) _day(w.start),
       for (final w in itemLogged) _day(w.date),
+      for (final s in itemSessions) _day(s.date),
     };
     final yes = <WorkoutAnswer>[];
     final seen = <DateTime>{};
@@ -176,7 +239,7 @@ WorkoutWeek workoutWeek({
       final day = _day(a.date);
       if (a.planItemId != item.id ||
           !inWindow(day) ||
-          recordedDays.contains(day) ||
+          doneDays.contains(day) ||
           !seen.add(day)) {
         continue;
       }
@@ -189,9 +252,15 @@ WorkoutWeek workoutWeek({
         recorded: recorded,
         saidYes: yes,
         logged: itemLogged,
+        sessions: itemSessions,
       ),
     );
   }
+
+  final otherSessions = unrecorded(sessionsToNone, [
+    ...other,
+    ...unlinked,
+  ], sameType: true);
 
   return WorkoutWeek(
     window: (first: first, last: last),
@@ -199,7 +268,53 @@ WorkoutWeek workoutWeek({
     other: other,
     unlinked: unlinked,
     otherLogged: otherLogged..sort(byDay),
+    otherSessions: otherSessions,
+    recordedSessions: recordedSessions
+      ..sort((a, b) => compareSessions(a.session, b.session)),
   );
+}
+
+/// Which of [workouts] each of [sessions] is, by local day: nearest start
+/// first, each used once, so as many pairs a day as there can be. With
+/// [sameType], only a workout of the session's own type.
+List<RecordedSession> _pair(
+  List<WorkoutSession> sessions,
+  List<HealthWorkout> workouts, {
+  required bool sameType,
+}) {
+  final candidates =
+      [
+        for (final (s, session) in sessions.indexed)
+          for (final (w, workout) in workouts.indexed)
+            if (_day(session.date) == _day(workout.start) &&
+                (!sameType || session.activityType == workout.activityType))
+              (
+                session: s,
+                workout: w,
+                apart: session.startedAt.difference(workout.start).abs(),
+              ),
+      ]..sort((a, b) {
+        for (final order in [
+          a.apart.compareTo(b.apart),
+          a.session.compareTo(b.session),
+          a.workout.compareTo(b.workout),
+        ]) {
+          if (order != 0) return order;
+        }
+        return 0;
+      });
+  final usedSessions = <int>{};
+  final usedWorkouts = <int>{};
+  final pairs = <RecordedSession>[];
+  for (final c in candidates) {
+    if (usedSessions.contains(c.session) || usedWorkouts.contains(c.workout)) {
+      continue;
+    }
+    usedSessions.add(c.session);
+    usedWorkouts.add(c.workout);
+    pairs.add((workout: workouts[c.workout], session: sessions[c.session]));
+  }
+  return pairs;
 }
 
 /// [workoutWeek] over the stored [data].
@@ -214,6 +329,7 @@ WorkoutWeek workoutWeekOf(
   answers: data.answers,
   window: window,
   logged: data.logged,
+  sessions: data.sessions,
 );
 
 DateTime _day(DateTime d) {

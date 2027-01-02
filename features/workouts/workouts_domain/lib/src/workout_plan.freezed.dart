@@ -20,7 +20,10 @@ mixin _$PlanItem {
  String get name;/// How many times a week, 1 to 7.
  int get timesPerWeek;/// Optional days it's planned for, as `DateTime.monday`..`sunday`
 /// (1 to 7). Empty: no fixed days.
- List<int> get days;
+ List<int> get days;/// What's inside it, if the person's plan says (#558): "Lift" holds
+/// Day 1, Day 2 and Day 3. They stay one item, since Apple Health
+/// records all three as the same type. Empty: just a name and times.
+ List<PlanWorkout> get workouts;
 /// Create a copy of PlanItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +35,20 @@ $PlanItemCopyWith<PlanItem> get copyWith => _$PlanItemCopyWithImpl<PlanItem>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as PlanItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.timesPerWeek, _this.timesPerWeek) || other.timesPerWeek == _this.timesPerWeek)&&const DeepCollectionEquality().equals(other.days, _this.days));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PlanItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.timesPerWeek, _this.timesPerWeek) || other.timesPerWeek == _this.timesPerWeek)&&const DeepCollectionEquality().equals(other.days, _this.days)&&const DeepCollectionEquality().equals(other.workouts, _this.workouts));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PlanItem;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.timesPerWeek,const DeepCollectionEquality().hash(_this.days));
+  return Object.hash(runtimeType,_this.id,_this.name,_this.timesPerWeek,const DeepCollectionEquality().hash(_this.days),const DeepCollectionEquality().hash(_this.workouts));
 }
 
 @override
 String toString() {
   final _this = this as PlanItem;
-  return 'PlanItem(id: ${_this.id}, name: ${_this.name}, timesPerWeek: ${_this.timesPerWeek}, days: ${_this.days})';
+  return 'PlanItem(id: ${_this.id}, name: ${_this.name}, timesPerWeek: ${_this.timesPerWeek}, days: ${_this.days}, workouts: ${_this.workouts})';
 }
 
 
@@ -56,7 +59,7 @@ abstract mixin class $PlanItemCopyWith<$Res>  {
   factory $PlanItemCopyWith(PlanItem value, $Res Function(PlanItem) _then) = _$PlanItemCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int timesPerWeek, List<int> days
+ String id, String name, int timesPerWeek, List<int> days, List<PlanWorkout> workouts
 });
 
 
@@ -73,13 +76,14 @@ class _$PlanItemCopyWithImpl<$Res>
 
 /// Create a copy of PlanItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? timesPerWeek = null,Object? days = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? timesPerWeek = null,Object? days = null,Object? workouts = null,}) {
   return _then(PlanItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,timesPerWeek: null == timesPerWeek ? _self.timesPerWeek : timesPerWeek // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
-as List<int>,
+as List<int>,workouts: null == workouts ? _self.workouts : workouts // ignore: cast_nullable_to_non_nullable
+as List<PlanWorkout>,
   ));
 }
 
@@ -164,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int timesPerWeek,  List<int> days)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int timesPerWeek,  List<int> days,  List<PlanWorkout> workouts)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PlanItem() when $default != null:
-return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
+return $default(_that.id,_that.name,_that.timesPerWeek,_that.days,_that.workouts);case _:
   return orElse();
 
 }
@@ -185,10 +189,10 @@ return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int timesPerWeek,  List<int> days)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int timesPerWeek,  List<int> days,  List<PlanWorkout> workouts)  $default,) {final _that = this;
 switch (_that) {
 case _PlanItem():
-return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
+return $default(_that.id,_that.name,_that.timesPerWeek,_that.days,_that.workouts);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +209,10 @@ return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int timesPerWeek,  List<int> days)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int timesPerWeek,  List<int> days,  List<PlanWorkout> workouts)?  $default,) {final _that = this;
 switch (_that) {
 case _PlanItem() when $default != null:
-return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
+return $default(_that.id,_that.name,_that.timesPerWeek,_that.days,_that.workouts);case _:
   return null;
 
 }
@@ -220,7 +224,7 @@ return $default(_that.id,_that.name,_that.timesPerWeek,_that.days);case _:
 
 
 class _PlanItem extends PlanItem {
-  const _PlanItem({required this.id, required this.name, required this.timesPerWeek,  List<int> days = const <int>[]}): assert(timesPerWeek >= 1 && timesPerWeek <= 7, 'times a week is 1 to 7'),_days = days,super._();
+  const _PlanItem({required this.id, required this.name, required this.timesPerWeek,  List<int> days = const <int>[],  List<PlanWorkout> workouts = const <PlanWorkout>[]}): assert(timesPerWeek >= 1 && timesPerWeek <= 7, 'times a week is 1 to 7'),_days = days,_workouts = workouts,super._();
   
 
 /// Stable for the item's life: links and answers point at it.
@@ -240,6 +244,19 @@ class _PlanItem extends PlanItem {
   return EqualUnmodifiableListView(_days);
 }
 
+/// What's inside it, if the person's plan says (#558): "Lift" holds
+/// Day 1, Day 2 and Day 3. They stay one item, since Apple Health
+/// records all three as the same type. Empty: just a name and times.
+ final  List<PlanWorkout> _workouts;
+/// What's inside it, if the person's plan says (#558): "Lift" holds
+/// Day 1, Day 2 and Day 3. They stay one item, since Apple Health
+/// records all three as the same type. Empty: just a name and times.
+@override@JsonKey() List<PlanWorkout> get workouts {
+  if (_workouts is EqualUnmodifiableListView) return _workouts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_workouts);
+}
+
 
 /// Create a copy of PlanItem
 /// with the given fields replaced by the non-null parameter values.
@@ -251,18 +268,18 @@ _$PlanItemCopyWith<_PlanItem> get copyWith => __$PlanItemCopyWithImpl<_PlanItem>
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.timesPerWeek, timesPerWeek) || other.timesPerWeek == timesPerWeek)&&const DeepCollectionEquality().equals(other.days, _days));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PlanItem&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.timesPerWeek, timesPerWeek) || other.timesPerWeek == timesPerWeek)&&const DeepCollectionEquality().equals(other.days, _days)&&const DeepCollectionEquality().equals(other.workouts, _workouts));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,timesPerWeek,const DeepCollectionEquality().hash(_days));
+    return Object.hash(runtimeType,id,name,timesPerWeek,const DeepCollectionEquality().hash(_days),const DeepCollectionEquality().hash(_workouts));
 }
 
 @override
 String toString() {
-    return 'PlanItem(id: $id, name: $name, timesPerWeek: $timesPerWeek, days: $days)';
+    return 'PlanItem(id: $id, name: $name, timesPerWeek: $timesPerWeek, days: $days, workouts: $workouts)';
 }
 
 
@@ -273,7 +290,7 @@ abstract mixin class _$PlanItemCopyWith<$Res> implements $PlanItemCopyWith<$Res>
   factory _$PlanItemCopyWith(_PlanItem value, $Res Function(_PlanItem) _then) = __$PlanItemCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int timesPerWeek, List<int> days
+ String id, String name, int timesPerWeek, List<int> days, List<PlanWorkout> workouts
 });
 
 
@@ -290,13 +307,14 @@ class __$PlanItemCopyWithImpl<$Res>
 
 /// Create a copy of PlanItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? timesPerWeek = null,Object? days = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? timesPerWeek = null,Object? days = null,Object? workouts = null,}) {
   return _then(_PlanItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,timesPerWeek: null == timesPerWeek ? _self.timesPerWeek : timesPerWeek // ignore: cast_nullable_to_non_nullable
 as int,days: null == days ? _self._days : days // ignore: cast_nullable_to_non_nullable
-as List<int>,
+as List<int>,workouts: null == workouts ? _self._workouts : workouts // ignore: cast_nullable_to_non_nullable
+as List<PlanWorkout>,
   ));
 }
 

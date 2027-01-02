@@ -151,6 +151,36 @@ void main() {
         '{"version":1,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[]}]},"links":{},"answers":[{"date":"2026-12-05","planItemId":"a","answeredAt":"yesterday"}]}'
             .codeUnits,
       ),
+      (
+        'sessions that are not a list',
+        '{"version":3,"plan":{"items":[]},"links":{},"answers":[],"sessions":{}}'
+            .codeUnits,
+      ),
+      (
+        'a session with no name',
+        '{"version":3,"plan":{"items":[]},"links":{},"answers":[],"sessions":[{"id":"s1","date":"2026-12-05","planItemId":"a","workoutId":"d1","name":" ","startedAt":"2026-12-05T18:00:00.000Z","finishedAt":null,"activityType":null,"focuses":[],"note":null,"rounds":null,"exercises":[]}]}'
+            .codeUnits,
+      ),
+      (
+        'a set with a weight in no known unit',
+        '{"version":3,"plan":{"items":[]},"links":{},"answers":[],"sessions":[{"id":"s1","date":"2026-12-05","planItemId":"a","workoutId":"d1","name":"Day 1","startedAt":"2026-12-05T18:00:00.000Z","finishedAt":null,"activityType":null,"focuses":[],"note":null,"rounds":null,"exercises":[{"id":"e","name":"Squat","sets":3,"reps":{"text":"8","count":8},"note":null,"done":[{"weight":{"value":10,"unit":"stones"},"reps":8}]}]}]}'
+            .codeUnits,
+      ),
+      (
+        'a set with 0 reps',
+        '{"version":3,"plan":{"items":[]},"links":{},"answers":[],"sessions":[{"id":"s1","date":"2026-12-05","planItemId":"a","workoutId":"d1","name":"Day 1","startedAt":"2026-12-05T18:00:00.000Z","finishedAt":null,"activityType":null,"focuses":[],"note":null,"rounds":null,"exercises":[{"id":"e","name":"Squat","sets":3,"reps":{"text":"8","count":8},"note":null,"done":[{"weight":null,"reps":0}]}]}]}'
+            .codeUnits,
+      ),
+      (
+        'a workout on an impossible weekday',
+        '{"version":3,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[],"workouts":[{"id":"d1","name":"Day 1","weekday":8,"activityType":null,"focuses":[],"note":null,"rounds":null,"exercises":[]}]}]},"links":{},"answers":[]}'
+            .codeUnits,
+      ),
+      (
+        'workouts that are not a list',
+        '{"version":3,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":1,"days":[],"workouts":null}]},"links":{},"answers":[]}'
+            .codeUnits,
+      ),
     ]) {
       test('$name reads as no plan', () async {
         await file.parent.create(recursive: true);
@@ -172,7 +202,7 @@ void main() {
       expect(data.answers, hasLength(1));
       expect(data.logged, isEmpty);
 
-      // The next write is version 2, with the answer kept.
+      // The next write is the current version, with the answer kept.
       await repo.saveLoggedWorkout(
         LoggedWorkout(
           id: 'l1',
@@ -182,7 +212,7 @@ void main() {
           minutes: 40,
         ),
       );
-      expect(file.readAsStringSync(), contains('"version":2'));
+      expect(file.readAsStringSync(), contains('"version":3'));
       final again =
           ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
               .value;
@@ -191,10 +221,111 @@ void main() {
       expect(file.readAsStringSync(), isNot(contains('alorie')));
     });
 
+    test('a file written by 1.4.1 reads with nothing lost, before and after '
+        'the next write (#558)', () async {
+      // Written by 1.4.1's own FileWorkoutsRepository, byte for byte.
+      const written =
+          '{"version":2,"plan":{"items":[{"id":"w1766000000000000-0","name":"Lift","timesPerWeek":3,"days":[1,3,5]},{"id":"w1766000000000000-1","name":"Tennis","timesPerWeek":2,"days":[]}]},"links":{"tennis":"w1766000000000000-1","traditionalStrengthTraining":"w1766000000000000-0","running":null},"answers":[{"date":"2026-12-21","planItemId":"w1766000000000000-0","answeredAt":"2026-12-21T21:04:05.123456Z"}],"logged":[{"id":"l1766500000000000","date":"2026-12-22","name":"Swim","loggedAt":"2026-12-22T18:00:00.000Z","planItemId":null,"activityType":"swimming","minutes":30},{"id":"l1766600000000000","date":"2026-12-23","name":"Tennis","loggedAt":"2026-12-23T18:00:00.000Z","planItemId":"w1766000000000000-1","activityType":null,"minutes":null}]}';
+      const gym = 'w1766000000000000-0';
+      const court = 'w1766000000000000-1';
+      await file.parent.create(recursive: true);
+      await file.writeAsString(written);
+
+      void expectAll(WorkoutsData data) {
+        expect(data.plan.items, const [
+          PlanItem(id: gym, name: 'Lift', timesPerWeek: 3, days: [1, 3, 5]),
+          PlanItem(id: court, name: 'Tennis', timesPerWeek: 2),
+        ]);
+        expect(data.links, {
+          'tennis': court,
+          'traditionalStrengthTraining': gym,
+          'running': null,
+        });
+        expect(data.answers, [
+          WorkoutAnswer(
+            date: DateTime(2026, 12, 21),
+            planItemId: gym,
+            answeredAt: DateTime.utc(
+              2026,
+              12,
+              21,
+              21,
+              4,
+              5,
+              123,
+              456,
+            ).toLocal(),
+          ),
+        ]);
+        expect(data.logged, [
+          LoggedWorkout(
+            id: 'l1766500000000000',
+            date: DateTime(2026, 12, 22),
+            name: 'Swim',
+            loggedAt: DateTime.utc(2026, 12, 22, 18).toLocal(),
+            activityType: 'swimming',
+            minutes: 30,
+          ),
+          LoggedWorkout(
+            id: 'l1766600000000000',
+            date: DateTime(2026, 12, 23),
+            name: 'Tennis',
+            loggedAt: DateTime.utc(2026, 12, 23, 18).toLocal(),
+            planItemId: court,
+          ),
+        ]);
+      }
+
+      final repo = FileWorkoutsRepository(file);
+      final before = ((await repo.read()) as Ok<WorkoutsData>).value;
+      expectAll(before);
+      expect(before.sessions, isEmpty);
+
+      await repo.saveSession(
+        WorkoutSession.start(
+          item: before.plan.items.first,
+          workout: const PlanWorkout(id: 'd1', name: 'Day 1'),
+          now: DateTime(2026, 12, 28, 18),
+        ),
+      );
+      final after =
+          ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+              .value;
+      expectAll(after);
+      expect(after.sessions, hasLength(1));
+    });
+
+    test('an unfinished session survives a relaunch, sets and all', () async {
+      const day1 = PlanWorkout(
+        id: 'd1',
+        name: 'Day 1',
+        exercises: [
+          PlanExercise(
+            id: 'e1',
+            name: 'Row',
+            sets: 3,
+            reps: PlannedReps(text: '8 each', count: 8),
+          ),
+        ],
+      );
+      final session = WorkoutSession.start(
+        item: lift,
+        workout: day1,
+        now: DateTime(2026, 12, 28, 18),
+      ).withSet('e1', const LoggedSet(reps: 8));
+      await FileWorkoutsRepository(file).saveSession(session);
+
+      final data =
+          ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)
+              .value;
+      expect(data.unfinishedSessions, [session]);
+      expect(file.readAsStringSync(), isNot(contains('alorie')));
+    });
+
     test('a newer version with the same fields still reads', () async {
       await file.parent.create(recursive: true);
       await file.writeAsString(
-        '{"version":3,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"yoga":null},"answers":[],"extra":1}',
+        '{"version":4,"plan":{"items":[{"id":"a","name":"A","timesPerWeek":2,"days":[]}]},"links":{"yoga":null},"answers":[],"extra":1}',
       );
       final data =
           ((await FileWorkoutsRepository(file).read()) as Ok<WorkoutsData>)

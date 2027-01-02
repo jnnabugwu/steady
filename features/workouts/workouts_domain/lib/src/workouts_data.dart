@@ -2,12 +2,14 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:workouts_domain/src/logged_workout.dart';
 import 'package:workouts_domain/src/workout_answer.dart';
 import 'package:workouts_domain/src/workout_plan.dart';
+import 'package:workouts_domain/src/workout_session.dart';
 import 'package:workouts_domain/src/workout_type_names.dart';
 
 part 'workouts_data.freezed.dart';
 
 /// Everything the workout week keeps on this phone (`workouts.json`): the
-/// plan, the links, the answers and the workouts logged by hand.
+/// plan, the links, the answers, the workouts logged by hand and the sessions
+/// of workouts from the plan.
 ///
 /// The `with…` methods hold the rules, so the file store and the in-memory
 /// one can't differ on them.
@@ -27,11 +29,15 @@ abstract class WorkoutsData with _$WorkoutsData {
 
     /// Workouts logged by hand (#340), oldest day first.
     @Default(<LoggedWorkout>[]) List<LoggedWorkout> logged,
+
+    /// Workouts from the plan that were started (#558), oldest first, an
+    /// unfinished one included.
+    @Default(<WorkoutSession>[]) List<WorkoutSession> sessions,
   }) = _WorkoutsData;
 
   const WorkoutsData._();
 
-  /// No plan, links, answers or logged workouts: what a missing or
+  /// No plan, links, answers, logged workouts or sessions: what a missing or
   /// unreadable file reads as.
   static const empty = WorkoutsData();
 
@@ -51,7 +57,8 @@ abstract class WorkoutsData with _$WorkoutsData {
 
   /// Replaces the plan. A link to an item that's gone becomes unlinked (the
   /// person is asked again), and answers for it are dropped. A workout
-  /// logged toward it is kept, and counts under "Other" from then on.
+  /// logged toward it is kept, and counts under "Other" from then on. Every
+  /// session is kept exactly as it was.
   ///
   /// An item called what Health calls a type ("Tennis") gets that type's link
   /// when the type has none, so its workouts count without a visit to "What
@@ -72,7 +79,8 @@ abstract class WorkoutsData with _$WorkoutsData {
       final justNamed = before == null || workoutTypeNamed(before.name) != type;
       if (justNamed || !nextLinks.containsKey(type)) nextLinks[type] = item.id;
     }
-    return WorkoutsData(
+    // copyWith, so a field this method doesn't know about is carried over.
+    return copyWith(
       plan: next,
       logged: [
         for (final w in logged)
@@ -146,6 +154,34 @@ abstract class WorkoutsData with _$WorkoutsData {
     logged: [
       for (final w in logged)
         if (w.id != id) w,
+    ],
+  );
+
+  /// The sessions that were started and not finished, the latest first.
+  List<WorkoutSession> get unfinishedSessions => [
+    for (final s in sessions.reversed)
+      if (!s.isFinished) s,
+  ];
+
+  /// Adds [session], or replaces the one with its id: how a start, each set,
+  /// the finish and a later correction are all stored. Kept oldest first.
+  /// Refused (unchanged) unless `session.isValid`.
+  WorkoutsData withSession(WorkoutSession session) {
+    if (!session.isValid) return this;
+    return copyWith(
+      sessions: [
+        for (final s in sessions)
+          if (s.id != session.id) s,
+        session.copyWith(date: _localDay(session.date)),
+      ]..sort(compareSessions),
+    );
+  }
+
+  /// Removes the session with [id], if there is one.
+  WorkoutsData withoutSession(String id) => copyWith(
+    sessions: [
+      for (final s in sessions)
+        if (s.id != id) s,
     ],
   );
 

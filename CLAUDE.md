@@ -682,7 +682,8 @@ reads as empty/off unless noted, and the next write replaces it. The shape of ea
   totals are worked out from its items; recents are never stored but read from Health), and a
   meal's photo in **caches, never backed up** (written to `.partial` first; deleted when the
   estimate comes back, the meal leaves or after a day).
-- Workouts (`workouts.json`: plan, links, "yes" answers, hand-logged workouts): device-only;
+- Workouts (`workouts.json`: plan and the workouts in it, links, "yes" answers, hand-logged
+  workouts, and each set done from the plan (`WorkoutSession`, not in the export)): device-only;
   the recorded workouts are read live from Health and never stored; nothing is written to
   Health; none of it goes to the proxy, Anthropic or CloudKit. **Planned (#556):** the words of a
   plan someone asks Steady to read go to the proxy and Anthropic, after their own consent

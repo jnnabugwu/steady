@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:workouts_domain/src/plan_workout.dart';
 
 part 'workout_plan.freezed.dart';
 
@@ -38,6 +39,11 @@ abstract class PlanItem with _$PlanItem {
     /// Optional days it's planned for, as `DateTime.monday`..`sunday`
     /// (1 to 7). Empty: no fixed days.
     @Default(<int>[]) List<int> days,
+
+    /// What's inside it, if the person's plan says (#558): "Lift" holds
+    /// Day 1, Day 2 and Day 3. They stay one item, since Apple Health
+    /// records all three as the same type. Empty: just a name and times.
+    @Default(<PlanWorkout>[]) List<PlanWorkout> workouts,
   }) = _PlanItem;
 
   const PlanItem._();
@@ -46,12 +52,14 @@ abstract class PlanItem with _$PlanItem {
   bool plannedOn(int weekday) => days.contains(weekday);
 
   /// Whether the item can be stored: times a week 1 to 7 (also asserted on
-  /// construction, which release builds skip), a name, and every day 1 to 7.
+  /// construction, which release builds skip), a name, every day 1 to 7, and
+  /// every workout valid.
   bool get isValid =>
       timesPerWeek >= 1 &&
       timesPerWeek <= 7 &&
       name.trim().isNotEmpty &&
-      days.every((d) => d >= 1 && d <= 7);
+      days.every((d) => d >= 1 && d <= 7) &&
+      workouts.every((w) => w.isValid);
 }
 
 /// The week's plan: up to [workoutPlanMaxItems] items. Empty is no plan.
@@ -67,12 +75,27 @@ abstract class WorkoutPlan with _$WorkoutPlan {
   static const empty = WorkoutPlan();
 
   /// Whether the plan can be stored: at most [workoutPlanMaxItems] items,
-  /// each valid, with ids that are all different. Repositories refuse a plan
+  /// each valid, with ids that are all different, and the same for the
+  /// workouts inside them. Repositories refuse a plan
   /// that isn't (`WorkoutPlanInvalidFailure`).
   bool get isValid =>
       items.length <= workoutPlanMaxItems &&
       items.every((i) => i.isValid) &&
-      {for (final i in items) i.id}.length == items.length;
+      {for (final i in items) i.id}.length == items.length &&
+      {for (final w in workouts) w.id}.length == workouts.length;
+
+  /// Every item's workouts, in plan order.
+  List<PlanWorkout> get workouts => [for (final i in items) ...i.workouts];
+
+  /// What the person's workouts train in their own words, once each ignoring
+  /// case: offered on every other workout, after [WorkoutFocus.builtIn].
+  List<WorkoutFocus> get ownFocuses {
+    final own = <WorkoutFocus>[];
+    for (final focus in workouts.expand((w) => w.focuses)) {
+      if (!focus.isBuiltIn && !own.any(focus.sameAs)) own.add(focus);
+    }
+    return own;
+  }
 
   /// Whether there's nothing planned.
   bool get isEmpty => items.isEmpty;

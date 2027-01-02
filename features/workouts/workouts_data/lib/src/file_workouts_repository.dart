@@ -2,29 +2,46 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:failures/failures.dart';
+import 'package:health_sync_domain/health_sync_domain.dart' show WeightUnit;
 import 'package:workouts_domain/workouts_domain.dart';
 
 /// The `workouts.json` schema version written today.
-const workoutsSchemaVersion = 2;
+const workoutsSchemaVersion = 3;
 
 /// A [WorkoutsRepository] in one small JSON file on this iPhone,
 /// `workouts.json`:
 ///
 /// ```json
-/// {"version": 2,
+/// {"version": 3,
 ///  "plan": {"items": [
-///    {"id": "a", "name": "Lift", "timesPerWeek": 3, "days": [1, 3]}]},
+///    {"id": "a", "name": "Lift", "timesPerWeek": 3, "days": [1, 3],
+///     "workouts": [{"id": "p1765000000000000-0", "name": "Day 1",
+///       "weekday": 1, "activityType": "traditionalStrengthTraining",
+///       "focuses": ["Lower body"], "note": null, "rounds": null,
+///       "exercises": [{"id": "e1765000000000000-0", "name": "Squat",
+///         "sets": 3, "reps": {"text": "12–15", "count": 12},
+///         "note": null}]}]}]},
 ///  "links": {"tennis": "a", "running": null},
 ///  "answers": [{"date": "2026-12-05", "planItemId": "a",
 ///    "answeredAt": "2026-12-05T21:00:00.000Z"}],
 ///  "logged": [{"id": "l1765000000000000", "date": "2026-12-06",
 ///    "name": "Run", "loggedAt": "2026-12-06T18:00:00.000Z",
-///    "planItemId": null, "activityType": "running", "minutes": 30}]}
+///    "planItemId": null, "activityType": "running", "minutes": 30}],
+///  "sessions": [{"id": "s1765200000000000", "date": "2026-12-08",
+///    "planItemId": "a", "workoutId": "p1765000000000000-0",
+///    "name": "Day 1", "startedAt": "2026-12-08T18:00:00.000Z",
+///    "finishedAt": null, "activityType": "traditionalStrengthTraining",
+///    "focuses": ["Lower body"], "note": null, "rounds": null,
+///    "exercises": [{"id": "e1765000000000000-0", "name": "Squat",
+///      "sets": 3, "reps": {"text": "12–15", "count": 12}, "note": null,
+///      "done": [{"weight": {"value": 95.0, "unit": "pounds"},
+///        "reps": 12}]}]}]}
 /// ```
 ///
-/// Version 2 added `logged`, the workouts logged by hand (#340). A version 1
-/// file has none and reads with an empty list. There are no calories in it,
-/// by decision.
+/// Version 2 added `logged`, the workouts logged by hand (#340). Version 3
+/// (1.4.2, #558) added each item's `workouts` and the `sessions` done from
+/// them. An older file has none of these and reads with empty lists. There
+/// are no calories in it, by decision.
 ///
 /// **Device-only** (CLAUDE.md §7), next to `onboarding.json`: kept out of
 /// Steady's CloudKit and synced storage (never SwiftData; App Store
@@ -33,8 +50,8 @@ const workoutsSchemaVersion = 2;
 ///
 /// - **Missing or unreadable reads as [WorkoutsData.empty]** (no plan), so a
 ///   damaged file can only ever mean no plan. "Unreadable" is the whole
-///   file: one bad item, link or answer fails all of it, so a half-read plan
-///   never shows. The next write replaces it.
+///   file: one bad item, link, answer or session fails all of it, so a
+///   half-read plan never shows. The next write replaces it.
 /// - **Serialized and atomic**, like `FileReminderSettingsRepository`: one
 ///   call at a time (each write reads, changes and writes inside the same
 ///   turn), and a write goes to `<file>.tmp` and is renamed over the file.
@@ -83,6 +100,16 @@ class FileWorkoutsRepository implements WorkoutsRepository {
   @override
   ResultFuture<WorkoutsData> removeLoggedWorkout(String id) =>
       _change((d) => d.withoutLoggedWorkout(id));
+
+  @override
+  ResultFuture<WorkoutsData> saveSession(WorkoutSession session) async {
+    if (!session.isValid) return const Err(WorkoutSessionInvalidFailure());
+    return await _change((d) => d.withSession(session));
+  }
+
+  @override
+  ResultFuture<WorkoutsData> removeSession(String id) =>
+      _change((d) => d.withoutSession(id));
 
   ResultFuture<WorkoutsData> _change(
     WorkoutsData Function(WorkoutsData) change,
@@ -156,6 +183,7 @@ String encodeWorkoutsFile(WorkoutsData data) => jsonEncode({
           'name': i.name,
           'timesPerWeek': i.timesPerWeek,
           'days': i.days,
+          'workouts': [for (final w in i.workouts) _workoutJson(w)],
         },
     ],
   },
@@ -180,13 +208,64 @@ String encodeWorkoutsFile(WorkoutsData data) => jsonEncode({
         'minutes': w.minutes,
       },
   ],
+  'sessions': [for (final s in data.sessions) _sessionJson(s)],
 });
+
+Map<String, Object?> _workoutJson(PlanWorkout w) => {
+  'id': w.id,
+  'name': w.name,
+  'weekday': w.weekday,
+  'activityType': w.activityType,
+  'focuses': [for (final f in w.focuses) f.name],
+  'note': w.note,
+  'rounds': w.rounds,
+  'exercises': [for (final e in w.exercises) _exerciseJson(e)],
+};
+
+Map<String, Object?> _exerciseJson(PlanExercise e) => {
+  'id': e.id,
+  'name': e.name,
+  'sets': e.sets,
+  'reps': {'text': e.reps.text, 'count': e.reps.count},
+  'note': e.note,
+};
+
+Map<String, Object?> _sessionJson(WorkoutSession s) => {
+  'id': s.id,
+  'date': _dateText(s.date),
+  'planItemId': s.planItemId,
+  'workoutId': s.workoutId,
+  'name': s.name,
+  'startedAt': s.startedAt.toUtc().toIso8601String(),
+  'finishedAt': s.finishedAt?.toUtc().toIso8601String(),
+  'activityType': s.activityType,
+  'focuses': [for (final f in s.focuses) f.name],
+  'note': s.note,
+  'rounds': s.rounds,
+  'exercises': [
+    for (final e in s.exercises)
+      {
+        ..._exerciseJson(e.planned),
+        'done': [
+          for (final set in e.sets)
+            {
+              'weight': switch (set.weight) {
+                final w? => {'value': w.value, 'unit': w.unit.name},
+                null => null,
+              },
+              'reps': set.reps,
+            },
+        ],
+      },
+  ],
+};
 
 /// `workouts.json`'s text as data. Anything that isn't the shape Steady
 /// writes (bad JSON, no `version` of at least 1, an invalid plan, a link,
-/// answer or logged workout of the wrong shape) is [WorkoutsData.empty]: no
-/// plan. `logged` may be missing (version 1): none. A newer version with
-/// the same fields still reads. Links and answers that point at
+/// answer, logged workout or session of the wrong shape) is
+/// [WorkoutsData.empty]: no plan. `logged` (version 1), `sessions` and an
+/// item's `workouts` (versions 1 and 2) may be missing: none. A newer version
+/// with the same fields still reads. Links and answers that point at
 /// an item not in the plan are dropped, the same rule the plan's own edits
 /// follow.
 WorkoutsData decodeWorkoutsFile(String text) {
@@ -200,11 +279,8 @@ WorkoutsData decodeWorkoutsFile(String text) {
           'answers': final List<Object?> rawAnswers,
         }
         when version >= 1) {
-      final rawLogged = switch (json) {
-        {'logged': final List<Object?> list} => list,
-        {'logged': _} => throw const _Unreadable(),
-        _ => const <Object?>[],
-      };
+      final rawLogged = _listOrNone(json, 'logged');
+      final rawSessions = _listOrNone(json, 'sessions');
       final items = [for (final r in rawItems) _item(r)];
       final plan = WorkoutPlan(items: items);
       if (!plan.isValid) return WorkoutsData.empty;
@@ -213,11 +289,13 @@ WorkoutsData decodeWorkoutsFile(String text) {
       };
       final answers = [for (final r in rawAnswers) _answer(r)];
       final logged = [for (final r in rawLogged) _logged(r)];
+      final sessions = [for (final r in rawSessions) _session(r)];
       return WorkoutsData(
         plan: plan,
         links: links,
         answers: answers,
         logged: logged,
+        sessions: sessions,
       ).withPlan(plan);
     }
   } on FormatException {
@@ -230,6 +308,13 @@ WorkoutsData decodeWorkoutsFile(String text) {
 
 class _Unreadable implements Exception {
   const _Unreadable();
+}
+
+/// The list under [key], or an empty one where an older version has none.
+List<Object?> _listOrNone(Map<Object?, Object?> json, String key) {
+  if (!json.containsKey(key)) return const [];
+  if (json[key] case final List<Object?> list) return list;
+  throw const _Unreadable();
 }
 
 PlanItem _item(Object? raw) {
@@ -248,6 +333,7 @@ PlanItem _item(Object? raw) {
       name: name,
       timesPerWeek: times,
       days: days.cast<int>(),
+      workouts: [for (final w in _listOrNone(raw, 'workouts')) _workout(w)],
     );
   }
   throw const _Unreadable();
@@ -295,6 +381,120 @@ LoggedWorkout _logged(Object? raw) {
     );
     if (!workout.isValid) throw const _Unreadable();
     return workout;
+  }
+  throw const _Unreadable();
+}
+
+// Whether its values make sense is `WorkoutPlan.isValid`'s, for the whole plan.
+PlanWorkout _workout(Object? raw) {
+  if (raw case {
+    'id': final String id,
+    'name': final String name,
+    'weekday': final int? weekday,
+    'activityType': final String? activityType,
+    'focuses': final List<Object?> focuses,
+    'note': final String? note,
+    'rounds': final int? rounds,
+    'exercises': final List<Object?> exercises,
+  }) {
+    return PlanWorkout(
+      id: id,
+      name: name,
+      weekday: weekday,
+      activityType: activityType,
+      focuses: [for (final f in focuses) _focus(f)],
+      note: note,
+      rounds: rounds,
+      exercises: [for (final e in exercises) _exercise(e)],
+    );
+  }
+  throw const _Unreadable();
+}
+
+WorkoutFocus _focus(Object? raw) =>
+    raw is String ? WorkoutFocus(raw) : throw const _Unreadable();
+
+PlanExercise _exercise(Object? raw) {
+  if (raw case {
+    'id': final String id,
+    'name': final String name,
+    'sets': final int sets,
+    'reps': {'text': final String text, 'count': final int? count},
+    'note': final String? note,
+  }) {
+    return PlanExercise(
+      id: id,
+      name: name,
+      sets: sets,
+      reps: PlannedReps(text: text, count: count),
+      note: note,
+    );
+  }
+  throw const _Unreadable();
+}
+
+WorkoutSession _session(Object? raw) {
+  if (raw case {
+    'id': final String id,
+    'date': final String date,
+    'planItemId': final String planItemId,
+    'workoutId': final String workoutId,
+    'name': final String name,
+    'startedAt': final String startedAt,
+    'finishedAt': final String? finishedAt,
+    'activityType': final String? activityType,
+    'focuses': final List<Object?> focuses,
+    'note': final String? note,
+    'rounds': final int? rounds,
+    'exercises': final List<Object?> exercises,
+  }) {
+    final session = WorkoutSession(
+      id: id,
+      date: _parseDay(date),
+      planItemId: planItemId,
+      workoutId: workoutId,
+      name: name,
+      startedAt: _parseInstant(startedAt),
+      finishedAt: finishedAt == null ? null : _parseInstant(finishedAt),
+      activityType: activityType,
+      focuses: [for (final f in focuses) _focus(f)],
+      note: note,
+      rounds: rounds,
+      exercises: [for (final e in exercises) _sessionExercise(e)],
+    );
+    if (!session.isValid) throw const _Unreadable();
+    return session;
+  }
+  throw const _Unreadable();
+}
+
+SessionExercise _sessionExercise(Object? raw) {
+  if (raw case {'done': final List<Object?> done}) {
+    return SessionExercise(
+      planned: _exercise(raw),
+      sets: [for (final s in done) _set(s)],
+    );
+  }
+  throw const _Unreadable();
+}
+
+LoggedSet _set(Object? raw) {
+  if (raw case {'weight': final Object? weight, 'reps': final int? reps}) {
+    return LoggedSet(
+      weight: switch (weight) {
+        null => null,
+        {'value': final num value, 'unit': 'pounds'} => LiftedWeight(
+          value.toDouble(),
+          WeightUnit.pounds,
+        ),
+        {'value': final num value, 'unit': 'kilograms'} => LiftedWeight(
+          value.toDouble(),
+          WeightUnit.kilograms,
+        ),
+        _ => throw const _Unreadable(),
+      },
+      reps: reps,
+    );
   }
   throw const _Unreadable();
 }

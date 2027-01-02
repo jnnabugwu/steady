@@ -452,4 +452,23 @@ void main() {
     expect(find.byKey(const Key('aboutMeActivitiesFromPlan')), findsOneWidget);
     expect(find.byKey(const Key('aboutMeOption_yoga')), findsNothing);
   });
+
+  testWidgets('a stored item keeps its days and the workouts inside it', (
+    tester,
+  ) async {
+    const lift = PlanItem(
+      id: 'p',
+      name: 'Yoga',
+      timesPerWeek: 2,
+      days: [DateTime.monday],
+      workouts: [PlanWorkout(id: 'd1', name: 'Day 1')],
+    );
+    await pump(
+      tester,
+      record: const OnboardingRecord(step: OnboardingStep.week),
+      setup: const WorkoutSetup(plan: WorkoutPlan(items: [lift])),
+    );
+    await tapKey(tester, 'onboardingContinue');
+    expect(saved.single.$1.items, [lift]);
+  });
 }

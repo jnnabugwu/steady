@@ -18,6 +18,9 @@ dependencies:
   # imports it.
   flutter_test:
     sdk: flutter
+  # WeightUnit, for a set's weight. Another feature's domain only.
+  health_sync_domain:
+    path: ../../health_sync/health_sync_domain
   workouts_domain:
     path: ../workouts_domain
 
