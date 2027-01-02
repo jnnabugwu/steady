@@ -7,6 +7,58 @@ Written the same way CLAUDE.md §12 explains its own departures from its source 
 
 ---
 
+## Workout plans: bring your own, and log it (2027-01-02)
+
+**Status: decided for 1.4.2, not built.** Tracking issue: #556. Amends "A workout week" (2026-12-14,
+below), points 2 and 6.
+
+**Why it came up.** The workout week knows how many times someone plans to work out, not what's in each
+workout. This brings in a plan they already have, opens today's workout in one tap, and logs weight and
+reps, so nobody has to look for a screenshot of their plan at the gym (#562).
+
+**Decision:**
+
+1. **Only plans people already have.** Steady never writes one. Changing one for them isn't in 1.4.2 either.
+2. **Ways in:** a photo or screenshot, a PDF, pasted text or voice, or typing it in. Sets aren't logged by
+   voice.
+3. **Reading a plan is part of the subscription.** Typing one in, editing, following and logging are free.
+   This changes point 6 of "A workout week" ("Free"): reading calls a model, and the rest still doesn't.
+4. **A consent before the first one:** what's sent, and that Steady isn't a trainer or a doctor. It's a
+   separate answer from the coach's and food estimates'. The words are `PlanReadingConsent`
+   (`workouts_domain`), with the same facts as `docs/PRIVACY.md`, "Reading a workout plan".
+5. **A plan holds workouts.** Each has a type and what it trains: upper body, lower body, single leg, full
+   body, or the person's own. This changes point 2 of "A workout week", where a plan was only "how many
+   times".
+6. **Finishing a workout from the plan offers today's stone,** and never places it by itself.
+7. **This time and last time are both shown,** with no celebration.
+8. **A trainer can send a plan.** The client chooses whether the trainer sees what they lift. This comes in
+   1.5 with trainer groups (#566, steady-backend#61), not in 1.4.2.
+
+**Not in 1.4.2:** Steady writing or changing a plan, rest timers, logging by voice, the Lock Screen, and
+logged sets in Settings → Export.
+
+**Consequences:**
+
+- **What leaves the phone:** the plan's words, with the iPhone's language and region, through Steady's proxy
+  (which keeps none of them) to Anthropic. Photos, PDFs, recordings and logged weights stay on the iPhone.
+- **The words go as written,** so a name or an injury in a plan goes too. The consent says so, and
+  never promises that a name isn't sent.
+- **App Privacy:** no new answer (`docs/testflight.md` §6, checked 2027-01-02).
+- **Storage:** device-only, in `workouts.json`, under the same rules as the rest of the workout week (#558).
+  Nothing is written to Apple Health.
+
+**Still open:**
+
+- **Whether pictures can be read well enough on the iPhone (#560).** The consent says photos are turned into
+  words there and aren't sent. If tables can't be read well enough and the picture is sent instead, the
+  consent's words and `docs/PRIVACY.md` change before anything ships.
+- **Where someone turns plan reading off again.** The coach and food estimates each have a switch in
+  Settings; no issue plans one for this.
+- **The daily limit.** steady-backend#60 proposes starting at 10 plans a day.
+- **The "isn't a trainer or a doctor" words** haven't had a legal review.
+
+---
+
 ## A calorie calculator, and never a target (2026-12-31)
 
 **Decided:** the Week tab has a calculator that shows roughly how many calories a day keep
@@ -622,6 +674,8 @@ in rather than build a workout app, and to keep the feature free.
 2. **A plan: up to 5 items a week.** Each has a name the person chooses ("Lift"), how many times
    a week (1–7) and, optionally, which days. No durations, calories or other goals: only "how many
    times". The week is Friday to Thursday, like the cairn.
+   *(Changed 2027-01-02: a plan can hold workouts with exercises, "Workout plans: bring your own, and log
+   it", above.)*
 3. **Links come from the person's own workouts.** Steady lists the workout types Apple Health has
    for them (recent history), and they choose which plan item each counts toward, or "not in the
    plan". A type seen for the first time asks once. With no workouts in Health, they pick from
@@ -643,6 +697,8 @@ in rather than build a workout app, and to keep the feature free.
    from the check-in reminder, at a different time, because its three lock-screen actions are
    already used.
 6. **Free.** Gate on usage, not on features (the call's advice). Nothing here calls a model.
+   *(Changed 2027-01-02: reading a plan you already have calls a model and is paid, above. The rest stays
+   free.)*
 7. **Where it shows:** a "This week's workouts" card on Today (under the tiles) and a Workouts view
    on the Week tab: plan items by day, plus "Other" for anything recorded that isn't in the plan.
 8. **Set up in onboarding, without days.** No new screens. Screen 4 asks for workouts with the
