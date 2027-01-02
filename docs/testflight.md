@@ -269,6 +269,28 @@ or day. The App Privacy answers in App Store Connect haven't been changed yet (s
 - **This holds only while workouts stay out of the coach's week context.** If they go in, change
   Health and Fitness here, `docs/PRIVACY.md`, the consent copy and `CoachConsent.currentVersion` first.
 
+**Checked 2027-01-02 (workout plans, #557; planned for 1.4.2, not built): no new answer.** Checked
+against the definitions on Apple's "App privacy details" page.
+
+- **The plan's words are collected.** They go through the proxy, which keeps none, to Anthropic, which
+  keeps them up to 30 days: longer than "what is necessary to service the transmitted request in real
+  time". They can't be left off as optional either, since that needs every one of Apple's criteria.
+- **Fitness** ("fitness and exercise data") is where a workout plan belongs. Already declared, App
+  Functionality and Analytics, not linked, not tracking. The plan is App Functionality. "Not linked"
+  rests on the coach's reasoning above: Anthropic gets no identifier from Steady.
+- **Health** and **Other User Content**: a plan can mention an injury ("any other user provided health or
+  medical data") or anything else the person wrote. Both are already declared for App Functionality.
+- **Photos or Videos** and **Audio Data**: not collected by this. Pictures, PDFs and recordings are turned
+  into words on the iPhone. If #560 can't read pictures well enough and they're sent instead, Photos or
+  Videos is already declared for App Functionality (food photos), so the consent and `docs/PRIVACY.md`
+  would change, not this answer.
+- **Device ID, User ID and Purchase History**: the same App Attest key, signed transaction and counts as
+  food estimates, for the same purpose.
+- **Logged weights and reps** stay on the iPhone, so they aren't collected.
+- **What to change in App Store Connect: nothing.**
+- **Check again** when the usage events are written (#565), and before a trainer can send a plan (1.5,
+  steady-backend#61): a plan kept on the server with a member would make Fitness Linked.
+
 **Decided 2026-12-23 (Groups, #408). Entered and published 2026-12-28**, with 1.4.1, the first version
 with Groups, waiting for review and 1.3.8 on the App Store. The label is per app, not per version,
 so until 1.4.1 is out it declares more than 1.3.8 collects. Groups stores data with a member ID and a name, so what it collects is **Linked to you**. All of it is App Functionality and

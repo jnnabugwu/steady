@@ -447,6 +447,12 @@ that touches Today shows before and after screenshots** (`pr-screenshots` skill)
   `workoutTypeName`. The plan is 1 to 7 a week; what's counted isn't capped. With no question
   due, a recorded type that counts toward nothing is asked about (`WorkoutTypeQuestion`), and a
   plan item named like a Health type is linked to it by itself (`WorkoutsData.withPlan`).
+- **Workout plans (#556, planned for 1.4.2, not built):** only plans people already have; Steady
+  never writes, changes or judges one. Reading one (photo, PDF, pasted text, voice) is paid and will
+  go through the paywall, then its own consent; typing one in, editing, following and logging are
+  free. Finishing a workout offers today's stone and never places it. This time and last time are
+  shown with no celebration. Bump `PlanReadingConsent.currentVersion` (`workouts_domain`) when what's
+  sent changes.
 - **Onboarding's screen 10** also asks "How's today going so far?" (#512, `OnboardingCheckIn`):
   optional, saved through Today's own `CheckInController`; that evening's reminder still comes
   (`ReminderSettings.askAgainOn`) until they answer.
@@ -679,7 +685,10 @@ reads as empty/off unless noted, and the next write replaces it. The shape of ea
 - Workouts (`workouts.json`: plan and the workouts in it, links, "yes" answers, hand-logged
   workouts, and each set done from the plan (`WorkoutSession`, not in the export)): device-only;
   the recorded workouts are read live from Health and never stored; nothing is written to
-  Health; none of it goes to the proxy, Anthropic or CloudKit. Usage events carry counts,
+  Health; none of it goes to the proxy, Anthropic or CloudKit. **Planned (#556):** the words of a
+  plan someone asks Steady to read go to the proxy and Anthropic, after their own consent
+  (`PlanReadingConsent`, a separate device-only answer); pictures, PDFs, recordings and logged sets
+  never leave the iPhone. Usage events carry counts,
   yes/nos and fixed labels only (`AnalyticsEvent`, `docs/PRIVACY.md`, App Privacy: Fitness for
   Analytics, not linked, not tracking).
 - **Logging a meal** writes each item to Health with `SteadyMealName` and
@@ -1049,6 +1058,8 @@ keeps (up to 30 days; longer only if its safety systems flag a conversation or t
 requires it) isn't linked to any identifier Steady supplies, which is what the App Privacy label's "not
 linked" rests on; adding one back means answering "Linked to you" first); and streams replies as
 server-sent events.
+**Planned (steady-backend#60):** an endpoint that reads a workout plan's words, stateless like the
+food estimate's. It isn't the coach: nothing from a plan goes into the coach's week context.
 
 **The app side** (`coach_domain`, `coach_data`, `coach_presentation`):
 

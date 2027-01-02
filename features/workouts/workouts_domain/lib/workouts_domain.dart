@@ -9,6 +9,7 @@
 library;
 
 export 'src/logged_workout.dart';
+export 'src/plan_reading_consent.dart';
 export 'src/plan_workout.dart';
 export 'src/workout_answer.dart';
 export 'src/workout_plan.dart';
